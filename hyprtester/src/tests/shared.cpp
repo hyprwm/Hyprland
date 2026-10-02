@@ -126,7 +126,7 @@ bool Tests::killAllWindows() {
     return true;
 }
 
-void Tests::waitUntilWindowsN(int n) {
+void Tests::waitUntilWindowsN(int n, const std::string& why) {
     int counter = 0;
     while (Tests::windowCount() != n) {
         counter++;
@@ -134,6 +134,8 @@ void Tests::waitUntilWindowsN(int n) {
 
         if (counter > 50) {
             std::println("{}Timed out waiting for windows", Colors::RED);
+            if (!why.empty())
+                std::println("{}\tExpected because: {}", Colors::RED, why);
             return;
         }
     }

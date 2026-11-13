@@ -2624,7 +2624,7 @@ static void applyAutoHDR(PHLMONITOR pMonitor, bool wantHDR, bool configuredHDR) 
     if (!*PAUTOHDR || DESC_IS_HDR == wantHDR || (DESC_IS_HDR && configuredHDR))
         return;
 
-    const auto targetCM = wantHDR ? (*PAUTOHDR == 2 ? NCMType::CM_HDR_EDID : NCMType::CM_HDR) : pMonitor->m_cmType;
+    const auto targetCM = wantHDR ? pMonitor->getAutoHDRType() : pMonitor->m_cmType;
     LOG(Log::INFO, "[CM] Auto HDR: changing monitor cm to {}", sc<uint8_t>(targetCM));
     pMonitor->applyCMType(targetCM, pMonitor->m_sdrEotf);
     pMonitor->m_previousFSWindow.reset(); // trigger CTM update

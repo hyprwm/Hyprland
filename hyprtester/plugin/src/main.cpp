@@ -23,7 +23,10 @@
 #include <src/managers/SeatManager.hpp>
 #include <src/managers/input/trackpad/TrackpadGestures.hpp>
 #include <src/output/Monitor.hpp>
+#include <src/desktop/rule/Engine.hpp>
+#include <src/desktop/rule/windowRule/WindowRule.hpp>
 #include <src/desktop/rule/windowRule/WindowRuleEffectContainer.hpp>
+#include <src/desktop/rule/layerRule/LayerRule.hpp>
 #include <src/desktop/rule/layerRule/LayerRuleEffectContainer.hpp>
 #include <src/config/lua/types/LuaConfigCssGap.hpp>
 #include <src/config/lua/types/LuaConfigString.hpp>
@@ -1358,7 +1361,9 @@ static SDispatchResult checkKeyboardFocusLayer(std::string in) {
     return {};
 }
 
-static Desktop::Rule::CWindowRuleEffectContainer::storageType windowRuleIDX = 0;
+static Desktop::Rule::CWindowRuleEffectContainer::storageType windowRuleIDX             = 0;
+static Desktop::Rule::CWindowRuleEffectContainer::storageType typedWindowRuleIDX        = 0;
+static Desktop::Rule::CWindowRuleEffectContainer::storageType removedTypedWindowRuleIDX = 0;
 
 static SP<Config::Values::IValue>                             luaCssGapValue() {
     return makeShared<Config::Values::CCssGapValue>("plugin_typed_rule", "", 0);
@@ -1380,6 +1385,99 @@ static SDispatchResult addTypedWindowRule(std::string in) {
 
     if (HyprlandAPI::addWindowEffect(PHANDLE, "plugin_typed_rule", ::luaCssGapValue()) != IDX)
         return {.success = false, .error = "re-registering typed rule returned a different id?"};
+
+    typedWindowRuleIDX = IDX;
+    return {};
+}
+
+static SDispatchResult removeTypedWindowRule(std::string in) {
+    if (!typedWindowRuleIDX)
+        return {.success = false, .error = "add a typed window rule first"};
+
+    removedTypedWindowRuleIDX = typedWindowRuleIDX;
+    if (!HyprlandAPI::removeWindowEffect(PHANDLE, removedTypedWindowRuleIDX))
+        return {.success = false, .error = "removeWindowEffect failed"};
+
+    if (HyprlandAPI::removeWindowEffect(PHANDLE, removedTypedWindowRuleIDX))
+        return {.success = false, .error = "removeWindowEffect accepted an already removed effect"};
+
+    return {};
+}
+
+static SDispatchResult checkTypedWindowRuleRemoved(std::string in) {
+    if (!removedTypedWindowRuleIDX)
+        return {.success = false, .error = "no removed typed window rule"};
+
+    const auto IDX = removedTypedWindowRuleIDX;
+    if (Desktop::Rule::windowEffects()->get("plugin_typed_rule").has_value())
+        return {.success = false, .error = "typed window rule is still registered by name"};
+
+    if (!Desktop::Rule::windowEffects()->get(IDX).empty())
+        return {.success = false, .error = "typed window rule is still registered by index"};
+
+    for (const auto& RULE : Desktop::Rule::ruleEngine()->rules()) {
+        if (RULE->type() != Desktop::Rule::RULE_TYPE_WINDOW)
+            continue;
+
+        const auto WINDOWRULE = dynamicPointerCast<Desktop::Rule::CWindowRule>(RULE);
+        if (WINDOWRULE && WINDOWRULE->effectsSet().contains(IDX))
+            return {.success = false, .error = "a window rule still contains the removed effect"};
+    }
+
+    for (const auto& WINDOW : Desktop::windowState()->windows()) {
+        if (WINDOW && WINDOW->m_ruleApplicator && WINDOW->m_ruleApplicator->m_otherProps.props.contains(IDX))
+            return {.success = false, .error = "a window applicator still contains the removed effect"};
+    }
+
+    return {};
+}
+
+static SDispatchResult checkTypedWindowRuleReregistered(std::string in) {
+    if (!typedWindowRuleIDX)
+        return {.success = false, .error = "typed window rule is not registered"};
+
+    if (typedWindowRuleIDX == removedTypedWindowRuleIDX)
+        return {.success = false, .error = "re-registering reused the removed index"};
+
+    const auto EFFECT = Desktop::Rule::windowEffects()->get("plugin_typed_rule");
+    if (!EFFECT.has_value() || *EFFECT != typedWindowRuleIDX)
+        return {.success = false, .error = "typed window rule did not get a new registry index"};
+
+    return {};
+}
+
+static SDispatchResult rejectForeignWindowRule(std::string in) {
+    static const std::string NAME = "plugin_foreign_rule";
+
+    if (Desktop::Rule::windowEffects()->get(NAME).has_value())
+        return {.success = false, .error = "foreign window rule name is already registered"};
+
+    const auto FOREIGN_IDX = Desktop::Rule::windowEffects()->registerEffect(std::string{NAME}, ::luaCssGapValue());
+    if (!FOREIGN_IDX)
+        return {.success = false, .error = "failed to directly register a foreign window effect"};
+
+    CScopeGuard CLEANUP([FOREIGN_IDX] { Desktop::Rule::windowEffects()->unregisterEffect(FOREIGN_IDX); });
+
+    if (HyprlandAPI::addWindowEffect(PHANDLE, NAME, ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addWindowEffect accepted another registrant's name"};
+
+    if (HyprlandAPI::removeWindowEffect(PHANDLE, FOREIGN_IDX))
+        return {.success = false, .error = "removeWindowEffect removed a non-owned effect"};
+
+    if (HyprlandAPI::removeWindowEffect(nullptr, FOREIGN_IDX))
+        return {.success = false, .error = "removeWindowEffect accepted a null handle"};
+
+    if (HyprlandAPI::removeWindowEffect(reinterpret_cast<HANDLE>(0x1), FOREIGN_IDX))
+        return {.success = false, .error = "removeWindowEffect accepted an invalid handle"};
+
+    if (HyprlandAPI::addWindowEffect(nullptr, "plugin_invalid_handle_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addWindowEffect accepted a null handle"};
+
+    if (HyprlandAPI::addWindowEffect(reinterpret_cast<HANDLE>(0x1), "plugin_invalid_handle_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addWindowEffect accepted an invalid handle"};
+
+    if (!Desktop::Rule::windowEffects()->get(NAME).has_value())
+        return {.success = false, .error = "failed removal unregistered the foreign effect"};
 
     return {};
 }
@@ -1425,7 +1523,9 @@ static SDispatchResult checkWindowRule(std::string in) {
     return {};
 }
 
-static Desktop::Rule::CLayerRuleEffectContainer::storageType layerRuleIDX = 0;
+static Desktop::Rule::CLayerRuleEffectContainer::storageType layerRuleIDX             = 0;
+static Desktop::Rule::CLayerRuleEffectContainer::storageType typedLayerRuleIDX        = 0;
+static Desktop::Rule::CLayerRuleEffectContainer::storageType removedTypedLayerRuleIDX = 0;
 
 static SDispatchResult                                       addLayerRule(std::string in) {
     layerRuleIDX = Desktop::Rule::layerEffects()->registerEffect("plugin_rule", makeShared<Config::Values::CStringValue>("plugin_rule", "", ""));
@@ -1469,6 +1569,99 @@ static SDispatchResult addTypedLayerRule(std::string in) {
 
     if (HyprlandAPI::addLayerEffect(PHANDLE, "plugin_typed_rule", ::luaCssGapValue()) != IDX)
         return {.success = false, .error = "re-registering typed layer rule returned a different id?"};
+
+    typedLayerRuleIDX = IDX;
+    return {};
+}
+
+static SDispatchResult removeTypedLayerRule(std::string in) {
+    if (!typedLayerRuleIDX)
+        return {.success = false, .error = "add a typed layer rule first"};
+
+    removedTypedLayerRuleIDX = typedLayerRuleIDX;
+    if (!HyprlandAPI::removeLayerEffect(PHANDLE, removedTypedLayerRuleIDX))
+        return {.success = false, .error = "removeLayerEffect failed"};
+
+    if (HyprlandAPI::removeLayerEffect(PHANDLE, removedTypedLayerRuleIDX))
+        return {.success = false, .error = "removeLayerEffect accepted an already removed effect"};
+
+    return {};
+}
+
+static SDispatchResult checkTypedLayerRuleRemoved(std::string in) {
+    if (!removedTypedLayerRuleIDX)
+        return {.success = false, .error = "no removed typed layer rule"};
+
+    const auto IDX = removedTypedLayerRuleIDX;
+    if (Desktop::Rule::layerEffects()->get("plugin_typed_rule").has_value())
+        return {.success = false, .error = "typed layer rule is still registered by name"};
+
+    if (!Desktop::Rule::layerEffects()->get(IDX).empty())
+        return {.success = false, .error = "typed layer rule is still registered by index"};
+
+    for (const auto& RULE : Desktop::Rule::ruleEngine()->rules()) {
+        if (RULE->type() != Desktop::Rule::RULE_TYPE_LAYER)
+            continue;
+
+        const auto LAYERRULE = dynamicPointerCast<Desktop::Rule::CLayerRule>(RULE);
+        if (LAYERRULE && LAYERRULE->effectsSet().contains(IDX))
+            return {.success = false, .error = "a layer rule still contains the removed effect"};
+    }
+
+    for (const auto& LAYER : Desktop::layerState()->layers()) {
+        if (LAYER && LAYER->m_ruleApplicator && LAYER->m_ruleApplicator->m_otherProps.props.contains(IDX))
+            return {.success = false, .error = "a layer applicator still contains the removed effect"};
+    }
+
+    return {};
+}
+
+static SDispatchResult checkTypedLayerRuleReregistered(std::string in) {
+    if (!typedLayerRuleIDX)
+        return {.success = false, .error = "typed layer rule is not registered"};
+
+    if (typedLayerRuleIDX == removedTypedLayerRuleIDX)
+        return {.success = false, .error = "re-registering reused the removed index"};
+
+    const auto EFFECT = Desktop::Rule::layerEffects()->get("plugin_typed_rule");
+    if (!EFFECT.has_value() || *EFFECT != typedLayerRuleIDX)
+        return {.success = false, .error = "typed layer rule did not get a new registry index"};
+
+    return {};
+}
+
+static SDispatchResult rejectForeignLayerRule(std::string in) {
+    static const std::string NAME = "plugin_foreign_layer_rule";
+
+    if (Desktop::Rule::layerEffects()->get(NAME).has_value())
+        return {.success = false, .error = "foreign layer rule name is already registered"};
+
+    const auto FOREIGN_IDX = Desktop::Rule::layerEffects()->registerEffect(std::string{NAME}, ::luaCssGapValue());
+    if (!FOREIGN_IDX)
+        return {.success = false, .error = "failed to directly register a foreign layer effect"};
+
+    CScopeGuard CLEANUP([FOREIGN_IDX] { Desktop::Rule::layerEffects()->unregisterEffect(FOREIGN_IDX); });
+
+    if (HyprlandAPI::addLayerEffect(PHANDLE, NAME, ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addLayerEffect accepted another registrant's name"};
+
+    if (HyprlandAPI::removeLayerEffect(PHANDLE, FOREIGN_IDX))
+        return {.success = false, .error = "removeLayerEffect removed a non-owned effect"};
+
+    if (HyprlandAPI::removeLayerEffect(nullptr, FOREIGN_IDX))
+        return {.success = false, .error = "removeLayerEffect accepted a null handle"};
+
+    if (HyprlandAPI::removeLayerEffect(reinterpret_cast<HANDLE>(0x1), FOREIGN_IDX))
+        return {.success = false, .error = "removeLayerEffect accepted an invalid handle"};
+
+    if (HyprlandAPI::addLayerEffect(nullptr, "plugin_invalid_handle_layer_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addLayerEffect accepted a null handle"};
+
+    if (HyprlandAPI::addLayerEffect(reinterpret_cast<HANDLE>(0x1), "plugin_invalid_handle_layer_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addLayerEffect accepted an invalid handle"};
+
+    if (!Desktop::Rule::layerEffects()->get(NAME).has_value())
+        return {.success = false, .error = "failed removal unregistered the foreign effect"};
 
     return {};
 }
@@ -1901,6 +2094,22 @@ static int luaCheckTypedWindowRule(lua_State* L) {
     return luaResult(L, ::checkTypedWindowRule(""));
 }
 
+static int luaRemoveTypedWindowRule(lua_State* L) {
+    return luaResult(L, ::removeTypedWindowRule(""));
+}
+
+static int luaCheckTypedWindowRuleRemoved(lua_State* L) {
+    return luaResult(L, ::checkTypedWindowRuleRemoved(""));
+}
+
+static int luaCheckTypedWindowRuleReregistered(lua_State* L) {
+    return luaResult(L, ::checkTypedWindowRuleReregistered(""));
+}
+
+static int luaRejectForeignWindowRule(lua_State* L) {
+    return luaResult(L, ::rejectForeignWindowRule(""));
+}
+
 static int luaAddLayerRule(lua_State* L) {
     return luaResult(L, ::addLayerRule(""));
 }
@@ -1915,6 +2124,22 @@ static int luaAddTypedLayerRule(lua_State* L) {
 
 static int luaCheckTypedLayerRule(lua_State* L) {
     return luaResult(L, ::checkTypedLayerRule(""));
+}
+
+static int luaRemoveTypedLayerRule(lua_State* L) {
+    return luaResult(L, ::removeTypedLayerRule(""));
+}
+
+static int luaCheckTypedLayerRuleRemoved(lua_State* L) {
+    return luaResult(L, ::checkTypedLayerRuleRemoved(""));
+}
+
+static int luaCheckTypedLayerRuleReregistered(lua_State* L) {
+    return luaResult(L, ::checkTypedLayerRuleReregistered(""));
+}
+
+static int luaRejectForeignLayerRule(lua_State* L) {
+    return luaResult(L, ::rejectForeignLayerRule(""));
 }
 
 static int luaCheckPointerFocusWindow(lua_State* L) {
@@ -1996,10 +2221,18 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     addLuaFn("check_window_rule", ::luaCheckWindowRule);
     addLuaFn("add_typed_window_rule", ::luaAddTypedWindowRule);
     addLuaFn("check_typed_window_rule", ::luaCheckTypedWindowRule);
+    addLuaFn("remove_typed_window_rule", ::luaRemoveTypedWindowRule);
+    addLuaFn("check_typed_window_rule_removed", ::luaCheckTypedWindowRuleRemoved);
+    addLuaFn("check_typed_window_rule_reregistered", ::luaCheckTypedWindowRuleReregistered);
+    addLuaFn("reject_foreign_window_rule", ::luaRejectForeignWindowRule);
     addLuaFn("add_layer_rule", ::luaAddLayerRule);
     addLuaFn("check_layer_rule", ::luaCheckLayerRule);
     addLuaFn("add_typed_layer_rule", ::luaAddTypedLayerRule);
     addLuaFn("check_typed_layer_rule", ::luaCheckTypedLayerRule);
+    addLuaFn("remove_typed_layer_rule", ::luaRemoveTypedLayerRule);
+    addLuaFn("check_typed_layer_rule_removed", ::luaCheckTypedLayerRuleRemoved);
+    addLuaFn("check_typed_layer_rule_reregistered", ::luaCheckTypedLayerRuleReregistered);
+    addLuaFn("reject_foreign_layer_rule", ::luaRejectForeignLayerRule);
     addLuaFn("check_pointer_focus_window", ::luaCheckPointerFocusWindow);
     addLuaFn("check_pointer_focus_layer", ::luaCheckPointerFocusLayer);
     addLuaFn("check_pointer_focus_none", ::luaCheckPointerFocusNone);

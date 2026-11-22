@@ -216,6 +216,7 @@ namespace Input {
         bool m_lastInputTablet = false;
 
         // for tracking mouse refocus
+        PHLWINDOWREF m_mouseFocusCandidate;
         PHLWINDOWREF m_lastMouseFocus;
 
         // makes the next refocus onto nothing set the default cursor again
@@ -262,7 +263,7 @@ namespace Input {
 
         uint32_t           m_capabilities = 0;
 
-        void               mouseMoveUnified(uint32_t, bool refocus = false, bool mouse = false, std::optional<Vector2D> overridePos = std::nullopt, bool pointerOnly = false);
+        void               mouseMoveUnified(uint32_t time, bool force_refocus = false, bool mouse = false, std::optional<Vector2D> overridePos = std::nullopt, bool pointerOnly = false);
         void               recheckMouseWarpOnMouseInput();
 
         SP<CTabletTool>    ensureTabletToolPresent(SP<Aquamarine::ITabletTool>);

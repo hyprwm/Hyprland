@@ -34,6 +34,7 @@ namespace Config::Supplementary {
         std::optional<uint64_t> spawnRaw(const std::string& args);
 
         std::optional<uint64_t> spawnRawProc(const std::string&, PHLWORKSPACE pInitialWorkspace = nullptr, const std::string& execRuleToken = "");
+        bool                    spawnRawSync(const std::string& args, std::chrono::milliseconds timeout);
         std::optional<uint64_t> spawnWithRules(std::string, PHLWORKSPACE pInitialWorkspace = nullptr);
 
       private:

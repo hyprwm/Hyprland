@@ -215,3 +215,29 @@ std::optional<uint64_t> CExecutor::spawnRawProc(const std::string& args, PHLWORK
 
     return child;
 }
+
+bool CExecutor::spawnRawSync(const std::string& args, std::chrono::milliseconds timeout) {
+    const auto PROC = spawnRawProc(args);
+    if (!PROC)
+        return false;
+
+    const auto CHILD    = sc<pid_t>(*PROC);
+    const auto DEADLINE = std::chrono::steady_clock::now() + timeout;
+
+    while (std::chrono::steady_clock::now() < DEADLINE) {
+        const pid_t RET = waitpid(CHILD, nullptr, WNOHANG);
+        if (RET == CHILD || (RET < 0 && errno == ECHILD))
+            return true;
+        if (RET < 0 && errno != EINTR)
+            break;
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    kill(CHILD, SIGKILL);
+    while (waitpid(CHILD, nullptr, 0) < 0 && errno == EINTR) {
+        ;
+    }
+
+    return false;
+}

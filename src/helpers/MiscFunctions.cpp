@@ -17,6 +17,8 @@
 #include <iomanip>
 #include <sstream>
 #include <fstream>
+#include <future>
+#include <thread>
 #ifdef HAS_EXECINFO
 #include <execinfo.h>
 #endif
@@ -163,6 +165,19 @@ std::string execAndGet(const char* cmd) {
         return "error";
 
     return proc.stdOut();
+}
+
+std::optional<std::string> execAndGetWithTimeout(const std::string& cmd, std::chrono::milliseconds timeout) {
+    std::promise<std::string> promise;
+    auto                      future = promise.get_future();
+
+    // detached, because std::async's future would block on destruction
+    std::thread([cmd, promise = std::move(promise)]() mutable { promise.set_value(execAndGet(cmd.c_str())); }).detach();
+
+    if (future.wait_for(timeout) != std::future_status::ready)
+        return std::nullopt;
+
+    return future.get();
 }
 
 int64_t getPPIDof(int64_t pid) {

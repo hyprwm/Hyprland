@@ -565,9 +565,13 @@ void CCompositor::cleanEnvironment() {
 
     if (shouldManageSdEnv()) {
 #ifdef USES_SYSTEMD
-        if (m_sdSessionTarget)
-            // stopping hyprland-session doesn't wait for dependent services; this does
-            Config::Supplementary::executor()->spawn("systemctl --user stop graphical-session.target");
+        if (m_sdSessionTarget) {
+            // stopping hyprland-session doesn't wait for dependent services; this does.
+            // wait for it, so session services can exit before their wayland clients are destroyed,
+            // but don't let a stuck service block our exit
+            if (!Config::Supplementary::executor()->spawnRawSync("systemctl --user stop graphical-session.target", std::chrono::seconds(5)))
+                LOG(Log::WARN, "Timed out waiting for graphical-session.target to stop");
+        }
 #endif
         const auto CMD =
 #ifdef USES_SYSTEMD

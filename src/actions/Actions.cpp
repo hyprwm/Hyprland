@@ -1111,10 +1111,8 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
         Pointer::pointerController()->warpTo(middle);
     }
 
-    if (!Input::mgr()->m_lastFocusOnLS) {
-        if (Desktop::focusState()->surface())
-            Input::mgr()->sendMotionEventsToFocused();
-    }
+    if (Desktop::focusState()->surface())
+        Input::mgr()->sendMotionEventsToFocused();
 
     const static auto PWARPONWORKSPACECHANGE = CConfigValue<Config::INTEGER>("cursor:warp_on_change_workspace");
     const static auto PWARPONMONITORCHANGE   = CConfigValue<Config::INTEGER>("cursor:warp_on_monitor_change");

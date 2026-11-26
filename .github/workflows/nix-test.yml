@@ -21,7 +21,8 @@ jobs:
         run: |
           grep 0 result/exit_status || echo "hyprtester failed"
           grep 0 result/exit_status_gtests || echo "gtests failed"
-          [ 0 = $(cat result/exit_status) ] && [ 0 = $(cat result/exit_status_gtests) ]
+          grep 0 result/exit_status_hyprpm_gtests || echo "hyprpm gtests failed"
+          [ 0 = $(cat result/exit_status) ] && [ 0 = $(cat result/exit_status_gtests) ] && [ 0 = $(cat result/exit_status_hyprpm_gtests) ]
 
       - name: Upload artifacts
         if: always()

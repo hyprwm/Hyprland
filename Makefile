@@ -65,7 +65,12 @@ installheaders: $(CMAKE_BUILDTYPE_FILE)
 	find src -type f \( -name '*.hpp' -o -name '*.h' -o -name '*.inc' \) -print0 | cpio --quiet -0dump ${PREFIX}/include/hyprland
 	cp ./protocols/*.h* ${PREFIX}/include/hyprland/protocols
 	cp $(BUILDDIR)/hyprland.pc ${PREFIX}/share/pkgconfig
-	if [ -d /usr/share/pkgconfig ]; then cp $(BUILDDIR)/hyprland.pc /usr/share/pkgconfig 2>/dev/null || true; fi
+	if [ -d /usr/share/pkgconfig ]; then \
+		pc=/usr/share/pkgconfig/hyprland.pc; \
+		if { [ ! -e "$$pc" ] && [ ! -L "$$pc" ]; } || { [ -f "$$pc" ] && [ ! -L "$$pc" ] && grep -q '^prefix=/var/cache/hyprpm/' "$$pc"; }; then \
+			cp $(BUILDDIR)/hyprland.pc "$$pc" 2>/dev/null || true; \
+		fi; \
+	fi
 
 	chmod -R 755 ${PREFIX}/include/hyprland
 	chmod 755 ${PREFIX}/share/pkgconfig
@@ -127,6 +132,7 @@ format-fix:
 
 gtest: debug
 	./build/hyprland_gtests
+	./build/hyprpm/hyprpm_gtests
 
 hyprtest: debug
 	$(BUILDDIR)/hyprtester/hyprtester -c hyprtester/test.lua -b $(BUILDDIR)/Hyprland -p hyprtester/plugin/hyprtestplugin.so $(HYPRTESTS)

@@ -9,6 +9,7 @@
 #include "../helpers/Die.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstdio>
 #include <iostream>
 #include <filesystem>
@@ -58,6 +59,30 @@ static std::string getTempRoot() {
 
 static bool isValidHash(std::string_view sv) {
     return std::ranges::all_of(sv, [](const char& c) { return std::isdigit(c) || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f'); });
+}
+
+static bool isManagedHeaderPath(const std::filesystem::path& path) {
+    std::error_code candEc, cacheEc;
+    const auto      cand  = std::filesystem::weakly_canonical(path, candEc);
+    const auto      cache = std::filesystem::weakly_canonical("/var/cache/hyprpm", cacheEc);
+    if (candEc || cacheEc)
+        return false;
+
+    const auto rel = cand.lexically_relative(cache);
+    auto       it  = rel.begin();
+    if (it == rel.end() || *it == "." || *it == "..")
+        return false;
+
+    ++it;
+    if (it == rel.end() || *it != "headersRoot")
+        return false;
+
+    for (; it != rel.end(); ++it) {
+        if (*it == "..")
+            return false;
+    }
+
+    return true;
 }
 
 CPluginManager::CPluginManager() {
@@ -148,13 +173,6 @@ bool CPluginManager::addNewPluginRepo(const std::string& url, const std::string&
         return false;
     }
 
-    if (!hasDeps()) {
-        std::println(
-            stderr, "\n{}",
-            failureString("Could not clone the plugin repository. Dependencies not satisfied. Hyprpm requires: cmake, cpio, hyprwayland-scanner, pkg-config, git, g++, gcc"));
-        return false;
-    }
-
     if (DataState::pluginRepoExists(SPluginRepoIdentifier::fromUrl(url))) {
         std::println(stderr, "\n{}", failureString("Could not clone the plugin repository. Repository already installed."));
         return false;
@@ -167,7 +185,8 @@ bool CPluginManager::addNewPluginRepo(const std::string& url, const std::string&
                      "Run them at your own risk.\n"
                      "This message will not appear again.");
         GLOBALSTATE.dontWarnInstall = true;
-        DataState::updateGlobalState(GLOBALSTATE);
+        if (!DataState::updateGlobalState(GLOBALSTATE))
+            std::exit(1);
     }
 
     if (GLOBALSTATE.headersAbiCompiled.empty()) {
@@ -376,7 +395,8 @@ bool CPluginManager::addNewPluginRepo(const std::string& url, const std::string&
     for (auto const& p : pManifest->m_plugins) {
         repo.plugins.push_back(SPlugin{p.name, std::format("{}/{}", m_szWorkingPluginDirectory, p.output), false, p.failed});
     }
-    DataState::addNewPluginRepo(repo);
+    if (!DataState::addNewPluginRepo(repo))
+        std::exit(1);
 
     progress.printMessageAbove(successString("installed repository"));
     progress.printMessageAbove(successString("you can now enable the plugin(s) with hyprpm enable"));
@@ -410,7 +430,8 @@ bool CPluginManager::removePluginRepo(const SPluginRepoIdentifier& identifier) {
         return false;
     }
 
-    DataState::removePluginRepo(identifier);
+    if (!DataState::removePluginRepo(identifier))
+        std::exit(1);
 
     return true;
 }
@@ -418,7 +439,7 @@ bool CPluginManager::removePluginRepo(const SPluginRepoIdentifier& identifier) {
 eHeadersErrors CPluginManager::headersValid() {
     const auto HLVER = getHyprlandVersion(false);
 
-    if (!std::filesystem::exists(std::format("{}/share/pkgconfig/hyprland.pc", DataState::getHeadersPath())))
+    if (!m_bSystemHeaders && !std::filesystem::exists(std::format("{}/share/pkgconfig/hyprland.pc", DataState::getHeadersPath())))
         return HEADERS_MISSING;
 
     // find headers commit
@@ -450,13 +471,22 @@ eHeadersErrors CPluginManager::headersValid() {
     if (verHeader.empty())
         return HEADERS_CORRUPTED;
 
+    if (m_bSystemHeaders && isManagedHeaderPath(verHeader))
+        return HEADERS_MANAGED;
+
     // read header
-    std::ifstream ifs(verHeader);
-    if (!ifs.good())
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(verHeader, ec) || ec)
         return HEADERS_CORRUPTED;
 
-    std::string verHeaderContent((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-    ifs.close();
+    std::string verHeaderContent;
+    try {
+        std::ifstream ifs(verHeader);
+        if (!ifs.good())
+            return HEADERS_CORRUPTED;
+
+        verHeaderContent.assign((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
+    } catch (const std::ios_base::failure&) { return HEADERS_CORRUPTED; }
 
     const auto HASHPOS = verHeaderContent.find("#define GIT_COMMIT_HASH");
 
@@ -492,19 +522,30 @@ eHeadersErrors CPluginManager::headersValid() {
 }
 
 bool CPluginManager::updateHeaders(bool force) {
-    DataState::ensureStateStoreExists();
-
     const auto HLVER = getHyprlandVersion(false);
+
+    if (!std::filesystem::exists(getTempRoot())) {
+        std::filesystem::create_directory(getTempRoot());
+        std::filesystem::permissions(getTempRoot(), std::filesystem::perms::owner_all, std::filesystem::perm_options::replace);
+    }
+
+    if (m_bSystemHeaders) {
+        const auto CURRENTHEADERS = headersValid();
+        if (CURRENTHEADERS == HEADERS_OK || CURRENTHEADERS == HEADERS_ABI_MISMATCH) {
+            std::println("\n{}", successString("Using system headers."));
+            return true;
+        }
+
+        std::print(stderr, "\n{}", headerError(CURRENTHEADERS));
+        return false;
+    }
 
     if (!hasDeps()) {
         std::println("\n{}", failureString("Could not update. Dependencies not satisfied. Hyprpm requires: cmake, cpio, hyprwayland-scanner, pkg-config, git, g++, gcc"));
         return false;
     }
 
-    if (!std::filesystem::exists(getTempRoot())) {
-        std::filesystem::create_directory(getTempRoot());
-        std::filesystem::permissions(getTempRoot(), std::filesystem::perms::owner_all, std::filesystem::perm_options::replace);
-    }
+    DataState::ensureStateStoreExists();
 
     const auto CURRENTHEADERS = headersValid();
 
@@ -661,6 +702,42 @@ bool CPluginManager::updateHeaders(bool force) {
     return true;
 }
 
+// Remove compiled artifacts and mark the repository not current. state.toml keeps the
+// registration and the enabled flags so a later update can rebuild it.
+static bool invalidateInstalledRepository(SPluginRepository repo) {
+    if (!DataState::isSafeRepoName(repo.name))
+        return false;
+
+    const auto dir = DataState::getDataStatePath() / repo.name;
+    if (!DataState::containedInDirectory(DataState::getDataStatePath(), dir))
+        return false;
+
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec) || ec)
+        return false;
+
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (!entry.path().string().ends_with(".so"))
+            continue;
+        if (!DataState::containedInDirectory(dir, entry.path()))
+            return false;
+
+        g_pPluginManager->loadUnloadPlugin(std::filesystem::absolute(entry.path()).string(), false);
+        if (!NSys::root::removeRecursive(entry.path().string()))
+            return false;
+    }
+    if (ec)
+        return false;
+
+    repo.hash = "";
+    for (auto& plugin : repo.plugins) {
+        plugin.failed   = true;
+        plugin.filename = (dir / std::format("{}.so", plugin.name)).string();
+    }
+
+    return DataState::addNewPluginRepo(repo);
+}
+
 bool CPluginManager::updatePlugins(bool forceUpdateAll) {
     const auto HEADERSVALID = headersValid();
 
@@ -669,15 +746,40 @@ bool CPluginManager::updatePlugins(bool forceUpdateAll) {
         return false;
     }
 
-    const auto HLVER = getHyprlandVersion(false);
-    const auto REPOS = DataState::getAllRepositories();
+    const auto HLVER        = getHyprlandVersion(false);
+    const auto REPOS        = DataState::getAllRepositories();
+    const bool sourceChange = DataState::getGlobalState().useSystemHeaders != m_bSystemHeaders;
 
     if (REPOS.size() < 1) {
         auto GLOBALSTATE               = DataState::getGlobalState();
         GLOBALSTATE.headersAbiCompiled = HLVER.abiHash;
-        DataState::updateGlobalState(GLOBALSTATE);
+        GLOBALSTATE.useSystemHeaders   = m_bSystemHeaders;
+        if (!DataState::updateGlobalState(GLOBALSTATE))
+            std::exit(1);
         std::println("{}", failureString("No repos to update."));
         return true;
+    }
+
+    if (m_bSystemHeaders && !execAndGet("command -v git").contains("/")) {
+        std::println(stderr, "{}", failureString("Missing dependency: git"));
+        return false;
+    }
+
+    if (sourceChange) {
+        for (const auto& repo : REPOS) {
+            if (invalidateInstalledRepository(repo))
+                continue;
+
+            std::println(stderr, "{}", failureString("failed to invalidate plugins for {}", repo.name));
+            return false;
+        }
+
+        // The old binaries are gone. Refuse loads until a later successful rebuild records the ABI.
+        auto state               = DataState::getGlobalState();
+        state.useSystemHeaders   = m_bSystemHeaders;
+        state.headersAbiCompiled = "";
+        if (!DataState::updateGlobalState(state))
+            return false;
     }
 
     CProgressBar progress;
@@ -702,7 +804,13 @@ bool CPluginManager::updatePlugins(bool forceUpdateAll) {
     };
 
     for (auto const& repo : REPOS) {
-        bool update = forceUpdateAll;
+        if (!DataState::isSafeRepoName(repo.name)) {
+            failedRepos.emplace_back(repo.name);
+            std::println(stderr, "\n{}", failureString("invalid repository name"));
+            continue;
+        }
+
+        bool update = forceUpdateAll || sourceChange;
 
         progress.m_iSteps++;
         progress.m_szCurrentMessage = std::format("Updating {}", repo.name);
@@ -871,8 +979,8 @@ bool CPluginManager::updatePlugins(bool forceUpdateAll) {
                                                  .enabled  = OLDPLUGINIT != repo.plugins.end() ? OLDPLUGINIT->enabled : false,
                                                  .failed   = p.failed});
         }
-        DataState::removePluginRepo(SPluginRepoIdentifier::fromName(newrepo.name));
-        DataState::addNewPluginRepo(newrepo);
+        if (!DataState::removePluginRepo(SPluginRepoIdentifier::fromName(newrepo.name)) || !DataState::addNewPluginRepo(newrepo))
+            std::exit(1);
 
         std::filesystem::remove_all(m_szWorkingPluginDirectory);
 
@@ -896,10 +1004,13 @@ bool CPluginManager::updatePlugins(bool forceUpdateAll) {
     progress.m_szCurrentMessage = "Updating global state...";
     progress.print();
 
+    // Record the ABI only after every repository updated. A source switch cleared it until then.
     if (failedRepos.empty()) {
         auto GLOBALSTATE               = DataState::getGlobalState();
         GLOBALSTATE.headersAbiCompiled = HLVER.abiHash;
-        DataState::updateGlobalState(GLOBALSTATE);
+        GLOBALSTATE.useSystemHeaders   = m_bSystemHeaders;
+        if (!DataState::updateGlobalState(GLOBALSTATE))
+            std::exit(1);
     }
 
     progress.m_iSteps++;
@@ -943,8 +1054,12 @@ bool CPluginManager::disablePlugin(const SPluginRepoIdentifier& identifier) {
 }
 
 ePluginLoadStateReturn CPluginManager::ensurePluginsLoadState(bool forceReload) {
-    if (headersValid() != HEADERS_OK) {
-        std::println(stderr, "\n{}", failureString("headers are not up-to-date, please run hyprpm update."));
+    const auto HEADERSTATE = headersValid();
+    if (HEADERSTATE != HEADERS_OK) {
+        if (m_bSystemHeaders)
+            std::println(stderr, "\n{}", headerError(HEADERSTATE));
+        else
+            std::println(stderr, "\n{}", failureString("headers are not up-to-date, please run hyprpm update."));
         return LOADSTATE_HEADERS_OUTDATED;
     }
 
@@ -1048,7 +1163,8 @@ bool CPluginManager::loadUnloadPlugin(const std::string& path, bool load) {
 
     if (state.headersAbiCompiled != HLVER.abiHash) {
         if (load)
-            std::println("{}", infoString("Running Hyprland version ({}) differs from plugin state ({}), please restart Hyprland.", HLVER.hash, state.headersAbiCompiled));
+            std::println(
+                "{}", infoString("Running Hyprland ABI ({}) differs from the ABI plugins were built for ({}), please restart Hyprland.", HLVER.abiHash, state.headersAbiCompiled));
         return false;
     }
 
@@ -1084,12 +1200,19 @@ void CPluginManager::notify(const eNotifyIcons icon, uint32_t color, int duratio
 }
 
 std::string CPluginManager::headerError(const eHeadersErrors err) {
+    if (m_bSystemHeaders && err == HEADERS_MISSING)
+        return failureString("System headers for Hyprland were not found.\n");
+
+    if (m_bSystemHeaders && (err == HEADERS_MISMATCHED || err == HEADERS_CORRUPTED || err == HEADERS_NOT_HYPRLAND))
+        return failureString("System headers do not match the installed Hyprland binary.\n");
+
     switch (err) {
         case HEADERS_CORRUPTED: return failureString("Headers corrupted. Please run hyprpm update to fix those.\n");
         case HEADERS_MISMATCHED: return failureString("Headers version mismatch. Please run hyprpm update to fix those.\n");
         case HEADERS_NOT_HYPRLAND: return failureString("It doesn't seem you are running on hyprland.\n");
         case HEADERS_MISSING: return failureString("Headers missing. Please run hyprpm update to fix those.\n");
         case HEADERS_ABI_MISMATCH: return failureString("ABI is mismatched. Please run hyprpm update to fix that.\n");
+        case HEADERS_MANAGED: return failureString("pkg-config resolved Hyprland headers inside the hyprpm cache.\n");
         case HEADERS_DUPLICATED: {
             return failureString("Headers duplicated!!! This is a very bad sign.\n"
                                  "This could be due to e.g. installing hyprland manually while a system package of hyprland is also installed.\n"
@@ -1108,6 +1231,7 @@ std::string CPluginManager::headerErrorShort(const eHeadersErrors err) {
         case HEADERS_NOT_HYPRLAND: return "Not running on Hyprland";
         case HEADERS_MISSING: return "Headers missing";
         case HEADERS_DUPLICATED: return "Headers duplicated";
+        case HEADERS_MANAGED: return "Headers resolved inside the hyprpm cache";
         default: break;
     }
     return "?";
@@ -1118,7 +1242,12 @@ bool CPluginManager::hasDeps() {
         return true; // dep check not needed if we are on nix
 
     bool                     hasAllDeps = true;
-    std::vector<std::string> deps       = {"cmake", "cpio", "hyprwayland-scanner", "pkg-config", "g++", "gcc", "git"};
+    std::vector<std::string> deps       = {"pkg-config", "g++", "gcc", "git"};
+    if (!m_bSystemHeaders) {
+        deps.emplace_back("cmake");
+        deps.emplace_back("cpio");
+        deps.emplace_back("hyprwayland-scanner");
+    }
 
     for (auto const& d : deps) {
         if (!execAndGet(std::format("command -v {}", d)).contains("/")) {
@@ -1147,8 +1276,13 @@ std::string CPluginManager::getPluginBuildEnv() {
 }
 
 const std::string& CPluginManager::getPkgConfigPath() {
-    static const auto str = std::format("{}/share/pkgconfig:$PKG_CONFIG_PATH", DataState::getHeadersPath());
-    return str;
+    if (m_bSystemHeaders) {
+        static const auto STR = std::string{"$PKG_CONFIG_PATH"};
+        return STR;
+    }
+
+    static const auto STR = std::format("{}/share/pkgconfig:$PKG_CONFIG_PATH", DataState::getHeadersPath());
+    return STR;
 }
 
 static std::expected<std::string, std::string> getNixDevelopFromPath(const std::string& argv0) {

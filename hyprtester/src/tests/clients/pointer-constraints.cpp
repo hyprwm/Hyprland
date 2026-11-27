@@ -279,3 +279,71 @@ TEST_CASE(nativePointerLockOverridesConfineRule) {
     CALL_SUBTEST(nativeConstraintLifecycle, "lock", "root", true, true);
     CALL_SUBTEST(nativeConstraintLifecycle, "lock", "child", true, true);
 }
+
+TEST_CASE(popupSubsurfacePointerFocus) {
+    CScopeGuard cleanup([&] {
+        EXPECT(Tests::killAllWindows(), true);
+        EXPECT_OK(getFromSocket("/reload"));
+    });
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:popup_subsurface' })"));
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = '^pointer-constraints$' }, float = true, size = {320, 240}, no_anim = true })"));
+
+    std::optional<CPointerConstraintsClient> client;
+    try {
+        client.emplace();
+    } catch (const std::exception& e) { FAIL_TEST("{}", e.what()); }
+    ASSERT_CONTAINS(waitReport(*client, {"keyboard=root"}), "keyboard=root");
+    const auto window = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(window, "class: pointer-constraints\n");
+    int                x = 0, y = 0;
+    char               comma = 0;
+    std::istringstream position(Tests::getAttribute(window, "at"));
+    ASSERT(static_cast<bool>(position >> x >> comma >> y), true);
+    const auto move = [&](int dx, int dy) { return getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", x + dx, y + dy)); };
+
+    for (const bool grab : {false, true}) {
+        OK(move(10, 10));
+        ASSERT_CONTAINS(waitReport(*client, {"pointer=root"}), "pointer=root");
+        if (grab)
+            OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+        const auto opened = client->command(grab ? "grab-popup" : "popup");
+        if (grab)
+            OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+        OK(opened);
+        OK(move(22, 22));
+        EXPECT_CONTAINS(client->command("report"), "pointer=root");
+        OK(move(150, 115));
+        EXPECT_CONTAINS(client->command("report"), "pointer=child");
+        OK(move(37, 35));
+        const auto hit = client->command("report");
+        ASSERT_CONTAINS(hit, "pointer=popup-child");
+        EXPECT(count(hit, "enter_x"), 5);
+        EXPECT(count(hit, "enter_y"), 7);
+
+        if (grab) {
+            OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+            const auto nested = client->command("grab-nested");
+            OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+            OK(nested);
+            OK(getFromSocket("/eval hl.config({ input = { follow_mouse = 1, mouse_refocus = true } })"));
+            OK(getFromSocket("/eval hl.plugin.test.nullfocus()"));
+            OK(move(57, 55));
+            const auto focused = waitReport(*client, {"pointer=nested-child", "keyboard=nested-child"});
+            ASSERT(matches(focused, {"pointer=nested-child", "keyboard=nested-child"}), true);
+
+            OK(client->command("unmap-nested"));
+            OK(getFromSocket("/eval hl.plugin.test.keybind(1, 0, 38)"));
+            OK(getFromSocket("/eval hl.plugin.test.keybind(0, 0, 38)"));
+            const auto remaining = client->command("report");
+            EXPECT_CONTAINS(remaining, "keyboard=popup ");
+            EXPECT_CONTAINS(remaining, "key=popup ");
+            EXPECT_CONTAINS(remaining, "pointer=popup-child");
+        }
+
+        OK(client->command("unmap-popup"));
+        EXPECT_CONTAINS(client->command("report"), "pointer=root");
+        OK(getFromSocket("/eval hl.plugin.test.scroll(10)"));
+        EXPECT_CONTAINS(client->command("report"), "scroll=root");
+    }
+}

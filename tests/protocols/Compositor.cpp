@@ -4,6 +4,7 @@
 #include <config/shared/inotify/ConfigWatcher.hpp>
 #include <config/supplementary/jeremy/Jeremy.hpp>
 #include <event/EventBus.hpp>
+#include <managers/SeatManager.hpp>
 #include <managers/eventLoop/EventLoopManager.hpp>
 #include <pointer/PointerManager.hpp>
 #include <protocols/InputMethodV2.hpp>
@@ -247,6 +248,28 @@ TEST_F(CSurfaceCommitTest, SynchronizedNullBufferUnmapsOnlyOnParentCommit) {
     EXPECT_EQ(unmaps, 1);
     commit(parent);
     EXPECT_EQ(unmaps, 1);
+}
+
+TEST_F(CSurfaceCommitTest, SeatGrabOnlyIncludesDescendantsOfItsRootsWhenRequested) {
+    auto      parent = surface(), popup = surface(), other = surface();
+    auto      parentChild = surface(), popupChild = surface(), grandchild = surface(), otherChild = surface();
+    auto      parentSub = subsurface(parentChild, parent), popupSub = subsurface(popupChild, popup);
+    auto      nestedSub = subsurface(grandchild, popupChild), otherSub = subsurface(otherChild, other);
+
+    CSeatGrab grab;
+    grab.add(parent);
+    grab.add(popup);
+    EXPECT_TRUE(grab.accepts(parent));
+    EXPECT_TRUE(grab.accepts(popup));
+    EXPECT_FALSE(grab.accepts(parentChild));
+    EXPECT_FALSE(grab.accepts(grandchild));
+
+    grab.m_includeSubsurfaces = true;
+    EXPECT_TRUE(grab.accepts(parentChild));
+    EXPECT_TRUE(grab.accepts(popupChild));
+    EXPECT_TRUE(grab.accepts(grandchild));
+    EXPECT_FALSE(grab.accepts(other));
+    EXPECT_FALSE(grab.accepts(otherChild));
 }
 
 TEST_F(CSurfaceCommitTest, SubsurfaceAncestryTraversesEveryParent) {

@@ -17,6 +17,14 @@
 using namespace Hyprutils::Memory;
 using namespace Hyprutils::OS;
 
+struct STestPopup {
+    CSharedPointer<CCWlSurface>    root, child;
+    CSharedPointer<CCWlSubsurface> subsurface;
+    CSharedPointer<CCXdgSurface>   xdg;
+    CSharedPointer<CCXdgPopup>     role;
+    bool                           configured = false;
+};
+
 struct SWlState {
     wl_display*                               display = nullptr;
     CSharedPointer<CCWlRegistry>              registry;
@@ -29,6 +37,7 @@ struct SWlState {
     CSharedPointer<CCWlSurface>               root, child;
     CSharedPointer<CCWlSubsurface>            subsurface;
     CSharedPointer<CCXdgSurface>              xdgSurface;
+    STestPopup                                popup, nested;
     CSharedPointer<CCXdgToplevel>             toplevel;
     CSharedPointer<CCWlBuffer>                rootBuffer, childBuffer;
     CSharedPointer<CCWlPointer>               pointer;
@@ -43,6 +52,9 @@ struct SWlState {
     int                                       motionX = 0, motionY = 0;
     std::string                               pointerTarget = "none", keyboardTarget = "none";
     std::string                               constraintTarget;
+    std::string                               scrollTarget, keyTarget;
+    int                                       enterX = 0, enterY = 0;
+    uint32_t                                  pressSerial = 0;
 };
 
 static bool sync(SWlState& state) {
@@ -69,6 +81,12 @@ static std::string surfaceName(const SWlState& state, wl_proxy* surface) {
         return "root";
     if (surface && state.child && surface == state.child->resource())
         return "child";
+    if (surface && state.nested.child && surface == state.nested.child->resource())
+        return "nested-child";
+    if (surface && state.popup.child && surface == state.popup.child->resource())
+        return "popup-child";
+    if (surface && state.popup.root && surface == state.popup.root->resource())
+        return "popup";
     return "other";
 }
 
@@ -99,7 +117,9 @@ static bool setup(SWlState& state) {
     state.pointer = makeShared<CCWlPointer>(state.seat->sendGetPointer());
     if (!state.pointer->resource())
         return false;
-    state.pointer->setEnter([&](CCWlPointer*, uint32_t, wl_proxy* surface, wl_fixed_t, wl_fixed_t) {
+    state.pointer->setEnter([&](CCWlPointer*, uint32_t, wl_proxy* surface, wl_fixed_t x, wl_fixed_t y) {
+        state.enterX        = wl_fixed_to_int(x);
+        state.enterY        = wl_fixed_to_int(y);
         state.pointerTarget = surfaceName(state, surface);
         if (state.pointerTarget == "root")
             ++state.rootEnters;
@@ -107,6 +127,11 @@ static bool setup(SWlState& state) {
             ++state.childEnters;
     });
     state.pointer->setLeave([&](CCWlPointer*, uint32_t, wl_proxy*) { state.pointerTarget = "none"; });
+    state.pointer->setAxis([&](CCWlPointer*, uint32_t, wl_pointer_axis, wl_fixed_t) { state.scrollTarget = state.pointerTarget; });
+    state.pointer->setButton([&](CCWlPointer*, uint32_t serial, uint32_t, uint32_t, wl_pointer_button_state buttonState) {
+        if (buttonState == WL_POINTER_BUTTON_STATE_PRESSED)
+            state.pressSerial = serial;
+    });
     state.pointer->setMotion([&](CCWlPointer*, uint32_t, wl_fixed_t x, wl_fixed_t y) {
         ++state.motions;
         state.motionX = wl_fixed_to_int(x);
@@ -134,6 +159,7 @@ static bool setup(SWlState& state) {
         state.keyboardTarget = "none";
         ++state.keyboardLeaves;
     });
+    state.keyboard->setKey([&](CCWlKeyboard*, uint32_t, uint32_t, uint32_t, wl_keyboard_key_state) { state.keyTarget = state.keyboardTarget; });
 
     state.root  = makeShared<CCWlSurface>(state.compositor->sendCreateSurface());
     state.child = makeShared<CCWlSurface>(state.compositor->sendCreateSurface());
@@ -171,12 +197,51 @@ static bool setup(SWlState& state) {
     return sync(state);
 }
 
+static bool openPopup(SWlState& state, STestPopup& popup, CCXdgSurface* parent, bool grab) {
+    if (!parent || popup.role || (grab && !state.pressSerial))
+        return false;
+
+    popup.root       = makeShared<CCWlSurface>(state.compositor->sendCreateSurface());
+    popup.child      = makeShared<CCWlSurface>(state.compositor->sendCreateSurface());
+    popup.subsurface = makeShared<CCWlSubsurface>(state.subcompositor->sendGetSubsurface(popup.child.get(), popup.root.get()));
+    popup.subsurface->sendSetPosition(12, 8);
+    popup.child->sendAttach(state.childBuffer.get(), 0, 0);
+    popup.child->sendCommit();
+    const auto empty = makeShared<CCWlRegion>(state.compositor->sendCreateRegion());
+    popup.root->sendSetInputRegion(empty.get());
+    empty->sendDestroy();
+
+    const auto positioner = makeShared<CCXdgPositioner>(state.shell->sendCreatePositioner());
+    positioner->sendSetSize(96, 80);
+    positioner->sendSetAnchorRect(20, 20, 1, 1);
+    positioner->sendSetAnchor(XDG_POSITIONER_ANCHOR_TOP_LEFT);
+    positioner->sendSetGravity(XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+    popup.xdg  = makeShared<CCXdgSurface>(state.shell->sendGetXdgSurface(popup.root->resource()));
+    popup.role = makeShared<CCXdgPopup>(popup.xdg->sendGetPopup(parent, positioner.get()));
+    positioner->sendDestroy();
+    if (grab)
+        popup.role->sendGrab(state.seat->resource(), state.pressSerial);
+    popup.xdg->setConfigure([&](CCXdgSurface* xdg, uint32_t serial) {
+        xdg->sendAckConfigure(serial);
+        xdg->sendSetWindowGeometry(0, 0, 96, 80);
+        popup.root->sendAttach(state.childBuffer.get(), 0, 0);
+        popup.root->sendCommit();
+        popup.configured = true;
+    });
+    popup.root->sendCommit();
+    while (!popup.configured) {
+        if (wl_display_dispatch(state.display) < 0)
+            return false;
+    }
+    return sync(state);
+}
+
 static std::string report(const SWlState& state) {
     return std::format("locked={} unlocked={} confined={} unconfined={} active={} pointer={} root_enters={} child_enters={} keyboard={} keyboard_enters={} keyboard_leaves={} "
-                       "motions={} motion_x={} motion_y={} locked_motions={} confined_motions={} outside_motions={} bad_activations={}",
+                       "motions={} motion_x={} motion_y={} locked_motions={} confined_motions={} outside_motions={} bad_activations={} enter_x={} enter_y={} key={} scroll={}",
                        state.locked, state.unlocked, state.confined, state.unconfined, state.active ? 1 : 0, state.pointerTarget, state.rootEnters, state.childEnters,
                        state.keyboardTarget, state.keyboardEnters, state.keyboardLeaves, state.motions, state.motionX, state.motionY, state.lockedMotions, state.confinedMotions,
-                       state.outsideMotions, state.badActivations);
+                       state.outsideMotions, state.badActivations, state.enterX, state.enterY, state.keyTarget, state.scrollTarget);
 }
 
 static bool constrain(SWlState& state, const std::string& command) {
@@ -242,7 +307,18 @@ int main() {
             return 1;
         if (command == "report")
             std::println("{}", report(state));
-        else if (command == "destroy") {
+        else if (command == "popup" || command == "grab-popup")
+            std::println("{}", openPopup(state, state.popup, state.xdgSurface.get(), command == "grab-popup") ? "ok" : "error popup");
+        else if (command == "grab-nested")
+            std::println("{}", openPopup(state, state.nested, state.popup.xdg.get(), true) ? "ok" : "error popup");
+        else if (command == "unmap-popup" || command == "unmap-nested") {
+            auto& popup = command == "unmap-popup" ? state.popup : state.nested;
+            popup.role.reset();
+            popup.xdg.reset();
+            popup.configured = false;
+            state.scrollTarget.clear();
+            std::println("{}", sync(state) ? "ok" : "error unmap-popup");
+        } else if (command == "destroy") {
             if (state.lock)
                 state.lock->sendDestroy();
             if (state.confine)

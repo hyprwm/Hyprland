@@ -344,6 +344,10 @@ void CSeatManager::sendKeyboardMods(uint32_t depressed, uint32_t latched, uint32
     }
 }
 
+bool CSeatManager::pointerFocusInTree(SP<CWLSurfaceResource> root) const {
+    return surfaceInTree(root, m_state.pointerFocus.lock());
+}
+
 void CSeatManager::setPointerFocus(SP<CWLSurfaceResource> surf, const Vector2D& local) {
     const bool dndActive = PROTO::data && PROTO::data->dndActive();
 
@@ -877,7 +881,10 @@ void CSeatManager::resendEnterEvents() {
 }
 
 bool CSeatGrab::accepts(SP<CWLSurfaceResource> surf) {
-    return std::ranges::find(m_surfs, surf) != m_surfs.end();
+    if (!m_includeSubsurfaces)
+        return std::ranges::find(m_surfs, surf) != m_surfs.end();
+
+    return std::ranges::any_of(m_surfs, [&surf](const auto& root) { return surfaceInTree(root.lock(), surf); });
 }
 
 void CSeatGrab::add(SP<CWLSurfaceResource> surf) {

@@ -273,12 +273,9 @@ SP<CWLSurfaceResource> CViewHitTester::windowSurfaceAt(const Vector2D& pos, PHLW
     RASSERT(!window->backend().isX11(), "Cannot call windowSurfaceAt on an X11 window!");
 
     // try popups first
-    const auto PPOPUP = window->popupHead()->at(pos, true);
-
-    if (PPOPUP) {
-        const auto OFF = PPOPUP->coordsRelativeToParent();
-        surfaceLocal   = pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - OFF;
-        return PPOPUP->wlSurface()->resource();
+    if (const auto [surf, local] = window->popupHead()->surfaceAt(pos); surf) {
+        surfaceLocal = local;
+        return surf;
     }
 
     auto [surf, local] = window->wlSurface()->resource()->at(pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL), true);
@@ -297,9 +294,8 @@ Vector2D CViewHitTester::surfaceLocalAt(const Vector2D& pos, PHLWINDOW window, S
     if (window->backend().isX11())
         return pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
 
-    const auto PPOPUP = window->popupHead()->at(pos, true);
-    if (PPOPUP && PPOPUP->wlSurface()->resource() == surface)
-        return pos - PPOPUP->coordsGlobal();
+    if (const auto [surf, local] = window->popupHead()->surfaceAt(pos); surf && surf == surface)
+        return local;
 
     std::tuple<SP<CWLSurfaceResource>, Vector2D> iterData = {surface, {-1337, -1337}};
 
@@ -325,12 +321,10 @@ SP<CWLSurfaceResource> CViewHitTester::layerPopupSurfaceAt(const Vector2D& pos, 
             if (!ls->mapped() || !ls->acceptsInput())
                 continue;
 
-            auto SURFACEAT = ls->popupHead()->at(pos, true);
-
-            if (SURFACEAT) {
+            if (const auto [surf, local] = ls->popupHead()->surfaceAt(pos); surf) {
                 *layerFound    = ls.lock();
-                *surfaceCoords = pos - SURFACEAT->coordsGlobal();
-                return SURFACEAT->wlSurface()->resource();
+                *surfaceCoords = local;
+                return surf;
             }
         }
     }

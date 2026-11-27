@@ -297,7 +297,7 @@ void CPopup::onUnmap() {
         },
         nullptr);
 
-    if (g_pSeatManager->m_state.pointerFocus == m_wlSurface->resource())
+    if (g_pSeatManager->pointerFocusInTree(m_wlSurface->resource()))
         g_pInputManager->refocusPointer();
 }
 
@@ -648,7 +648,7 @@ size_t CPopup::countChildren(bool onlyMapped) const {
     return cache;
 }
 
-SP<CPopup> CPopup::at(const Vector2D& globalCoords, bool allowsInput) {
+std::pair<SP<CWLSurfaceResource>, Vector2D> CPopup::surfaceAt(const Vector2D& globalCoords) {
     thread_local std::vector<SP<CPopup>> popups;
     popups.clear();
 
@@ -664,39 +664,18 @@ SP<CPopup> CPopup::at(const Vector2D& globalCoords, bool allowsInput) {
         }
     }
 
-    SP<CPopup> found;
+    std::pair<SP<CWLSurfaceResource>, Vector2D> hit;
     for (const auto& p : popups | std::views::reverse) {
-        if (!p)
+        if (!p || !p->m_backend || !p->m_mapped)
             continue;
 
-        if (!p->m_backend || !p->m_mapped)
-            continue;
-
-        if (!allowsInput) {
-            const bool HASSURFACE = p->m_backend->valid();
-
-            Vector2D   offset = HASSURFACE ? p->m_backend->surfaceGeometry().pos() : Vector2D{};
-            Vector2D   size   = HASSURFACE ? p->m_backend->surfaceGeometry().size() : p->size();
-
-            if (size == Vector2D{})
-                size = p->size();
-
-            const auto BOX = CBox{p->coordsGlobal() + offset, size};
-            if (BOX.containsPoint(globalCoords)) {
-                found = p;
-                break;
-            }
-        } else {
-            const auto REGION = p->wlSurface()->resource()->m_current.effectiveInputRegion().translate(p->coordsGlobal());
-            if (REGION.containsPoint(globalCoords)) {
-                found = p;
-                break;
-            }
-        }
+        hit = p->wlSurface()->resource()->at(globalCoords - p->coordsGlobal(), true);
+        if (hit.first)
+            break;
     }
 
     popups.clear();
-    return found;
+    return hit;
 }
 
 bool CPopup::inert() const {

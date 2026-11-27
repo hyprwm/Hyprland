@@ -61,8 +61,9 @@ class CSeatGrab {
     void setCallback(std::function<void()> onEnd_);
     void clear();
 
-    bool m_keyboard = false;
-    bool m_pointer  = false;
+    bool m_keyboard           = false;
+    bool m_pointer            = false;
+    bool m_includeSubsurfaces = false;
 
   private:
     std::vector<WP<CWLSurfaceResource>> m_surfs;
@@ -86,6 +87,7 @@ class CSeatManager {
 
     CKeyboardEventHandlerStack m_keyboardEventHandlers;
 
+    bool                       pointerFocusInTree(SP<CWLSurfaceResource> root) const;
     void                       setPointerFocus(SP<CWLSurfaceResource> surf, const Vector2D& local);
     void                       sendPointerMotion(uint32_t timeMs, const Vector2D& local);
     void                       sendPointerButton(uint32_t timeMs, uint32_t key, wl_pointer_button_state state);
@@ -184,7 +186,7 @@ class CSeatManager {
     void                                    onNewSeatResource(SP<CWLSeatResource> resource);
     SP<SSeatResourceContainer>              containerForResource(SP<CWLSeatResource> seatResource);
 
-    void                                    refocusGrab();
+    void                                    refocusGrab(bool keyboard, bool pointer);
 
     struct {
         CHyprSignalListener newSeatResource;

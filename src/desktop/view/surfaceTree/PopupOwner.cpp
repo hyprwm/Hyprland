@@ -33,10 +33,5 @@ size_t CPopupOwner::popupMappedTreeSize() const {
 }
 
 bool CPopupOwner::hasPopupAt(const Vector2D& vec) const {
-    if (popupMappedTreeSize() == 0)
-        return false;
-
-    auto popup = popupHead()->at(vec, true);
-
-    return popup && popup->wlSurface() && popup->wlSurface()->resource();
+    return popupMappedTreeSize() && popupHead()->surfaceAt(vec).first;
 }

@@ -4008,3 +4008,65 @@ TEST_CASE(scrollMoveWindowToOtherMonitorRetilesSource) {
     ASSERT(clientAttr("col_stays", "at"), REF_AT);
     ASSERT(clientAttr("col_stays", "size"), REF_SIZE);
 }
+
+TEST_CASE(scrollTapeOnClickOnLayerOverWindow) {
+    /*
+     * follow_focus = 1: a click that lands on a layer surface overlapping the focused window
+     * is not a click on that window, so it must not move the viewport.
+     */
+
+    constexpr const char* LAYER_NAMESPACE = "overlap-layer";
+    constexpr int         CURSOR_X        = 300;
+    constexpr int         CURSOR_Y        = 450;
+
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling' } })"));
+    OK(getFromSocket(
+        "r/eval hl.config({ scrolling = { follow_focus = 1, follow_min_visible = 1.0 } })")); // min_visible = 1.0: soft focus never moves the viewport - this test is about click
+    OK(getFromSocket("r/eval hl.config({ input = { follow_mouse = 1 } })"));
+
+    const auto clientAttr = [&](const std::string& cls, const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), cls), attr); };
+    const auto firstInt   = [](const std::string& pair) { return std::stoi(pair.substr(0, pair.find(','))); };
+
+    SPAWN_KITTY("A");
+    OK(getFromSocket("/dispatch hl.dsp.layout('colresize 0.8')"));
+    SPAWN_KITTY("B");
+    // [ A (0.8) | B ] -> viewport is on B, A is partially off-screen to the left
+
+    const auto SIZE_A = clientAttr("A", "size");
+    const auto SIZE_B = clientAttr("B", "size");
+
+    // overlay layer at x 100..500, y 300..600, overlapping A's visible part. No keyboard focus.
+    ASSERT(
+        spawnLayer(LAYER_NAMESPACE, {"--edge=none", "--layer=overlay", "--margin-left=100", "--margin-top=300", "--columns=400px", "--lines=300px", "--focus-policy=not-allowed"}),
+        true);
+    Tests::waitUntilLayersN(1);
+
+    // the layer overlaps the windows without reserving space: nothing was resized
+    ASSERT(clientAttr("A", "size"), SIZE_A);
+    ASSERT(clientAttr("B", "size"), SIZE_B);
+
+    // focus A, viewport stays on B
+    OK(getFromSocket("/eval hl.plugin.test.window_soft_focus('A')"));
+    ASSERT_CONTAINS(getFromSocket("/activewindow"), "class: A");
+
+    const auto AT_A = clientAttr("A", "at");
+    const int  A_X  = firstInt(AT_A);
+    const int  A_W  = firstInt(SIZE_A);
+
+    // setup sanity: A is not fully visible, and its visible part is under the cursor
+    if (A_X >= 0 || A_X + A_W <= CURSOR_X)
+        FAIL_TEST("Bad setup: expected A partially off-screen to the left and under the cursor, got x={} w={}", A_X, A_W);
+
+    // cursor over the layer/A overlap: pointer is on the layer, keyboard focus stays on A
+    OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", CURSOR_X, CURSOR_Y)));
+    OK(getFromSocket(std::format("/eval hl.plugin.test.check_pointer_focus_layer('{}')", LAYER_NAMESPACE)));
+    OK(getFromSocket("/eval hl.plugin.test.check_keyboard_focus_window('A')"));
+
+    // full click on the layer
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+
+    // viewport must not have moved. If it had, A's `at` would change (and so would B's)
+    ASSERT_CONTAINS(getFromSocket("/activewindow"), "class: A");
+    ASSERT(clientAttr("A", "at"), AT_A);
+}

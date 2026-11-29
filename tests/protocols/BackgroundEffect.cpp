@@ -497,6 +497,28 @@ TEST_F(CBackgroundEffectTest, BlurRegionChangeDamagesOnlyChangedAreaClippedToSur
     EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 80, 40}.pixman()));
 }
 
+TEST_F(CBackgroundEffectTest, ShaderBlendedBlurRegionTransitionsDamageWholeSurface) {
+    *CConfigValue<Config::BOOL>("render:use_shader_blur_blend").ptr()      = true;
+    *CConfigValue<Config::BOOL>("decoration:blur:new_optimizations").ptr() = false;
+
+    const uint32_t surfId   = createSurface({50, 100, 400, 300});
+    const uint32_t effectId = getBackgroundEffect(surfId);
+    const uint32_t region   = createRegion({{0, 0, 80, 40}});
+    setBlurRegion(effectId, region);
+    commit(surfId);
+    takeDamage();
+
+    // The shader-blend path does not clip blur to the protocol region, so
+    // enabling or disabling a nonempty region changes the entire surface.
+    setBlurRegion(effectId, 0);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+
+    setBlurRegion(effectId, region);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+}
+
 TEST_F(CBackgroundEffectTest, BlurRegionDisjointOverlappingAndPartiallyClippedTransitions) {
     const uint32_t surfId   = createSurface({50, 100, 400, 300});
     const uint32_t effectId = getBackgroundEffect(surfId);

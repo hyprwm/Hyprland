@@ -665,16 +665,10 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
         if (reason == Desktop::FOCUS_REASON_CLICK_DOWN)
             return;
 
-        // if follow_focus != 0, focuswindow always moves scrolling view
-        // if follow_focus != 0, change in a group's current window state always moves scrolling view
-        // if follow_focus != 0, moving a window into group via the corresponding dispatches `moveintogroup`, `movewindoworgroup` always moves scrolling view
-        // if follow_focus != 0, moving focus via dispatches that cause switching to a specific window via calling switchToWindow(), such as movefocus, cyclenext, focuscurrentor(last/urgent); always moves scrolling view
-        if (*PFOLLOW_FOCUS &&
-            (reason == Desktop::FOCUS_REASON_DISPATCH_FOCUSWINDOW || reason == Desktop::FOCUS_REASON_GROUP_CURRENT_WINDOW_CHANGE ||
-             reason == Desktop::FOCUS_REASON_DISPATCH_MOVEWINDOWINTOGROUP || reason == Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_SOFT))
+        if (*PFOLLOW_FOCUS && Desktop::isHardInputFocusReason(reason))
             focusOnInput(TARGET, INPUT_MODE_HARD);
         else
-            focusOnInput(TARGET, reason == Desktop::FOCUS_REASON_CLICK_UP ? INPUT_MODE_CLICK : (Desktop::isHardInputFocusReason(reason) ? INPUT_MODE_HARD : INPUT_MODE_SOFT));
+            focusOnInput(TARGET, INPUT_MODE_SOFT);
     });
 
     // Initialize default widths and direction

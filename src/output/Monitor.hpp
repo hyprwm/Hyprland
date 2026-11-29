@@ -282,7 +282,7 @@ namespace Monitor {
         bool         isMirror();
         float        getDefaultScale();
         void         changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag = WORKSPACE_CHANGE_UNKNOWN);
-        void         setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, bool noFocus = false);
+        void         setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag = WORKSPACE_CHANGE_UNKNOWN);
         PHLWORKSPACE getCurrentWorkspace();
         void         scheduleDone();
         uint32_t     isSolitaryBlocked(bool full = false);

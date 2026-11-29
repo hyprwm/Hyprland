@@ -55,7 +55,10 @@ static int monitorSetWorkspace(lua_State* L) {
         ws = State::Workspace::state()->create(TARGET, ref->lock());
 
     State::Workspace::placementController()->moveWorkspaceToMonitor(ws, ref->lock(), true, false);
-    (*ref)->changeWorkspace(ws, false, true, Desktop::focusState()->monitor() != *ref);
+    (*ref)->changeWorkspace(ws,
+                            (Desktop::focusState()->monitor() != *ref) ?
+                                sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
+                                Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
     ws->ready();
 
     return 0;

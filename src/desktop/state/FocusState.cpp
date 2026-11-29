@@ -172,9 +172,9 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         // This is to fix incorrect feedback on the focus history.
         PWORKSPACE->rememberFocusedWindow(pWindow);
         if (PWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL)
-            m_focusMonitor->changeWorkspace(PWORKSPACE, false, true); // if special ws, open on current monitor
+            m_focusMonitor->changeWorkspace(PWORKSPACE, Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE); // if special ws, open on current monitor
         else if (PMONITOR)
-            PMONITOR->changeWorkspace(PWORKSPACE, false, true);
+            PMONITOR->changeWorkspace(PWORKSPACE, Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
         // changeworkspace already calls focusWindow
         return;
     }

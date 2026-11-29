@@ -155,7 +155,7 @@ class CHyprlandPolicyContext final : public IPolicyContext {
         if (!MONITOR || !WORKSPACE)
             return;
 
-        MONITOR->changeWorkspace(WORKSPACE, true, false, false);
+        MONITOR->changeWorkspace(WORKSPACE, Monitor::WORKSPACE_CHANGE_INTERNAL);
         WORKSPACE->setVisible(true);
         finishLifecycleTransition(WORKSPACE);
     }

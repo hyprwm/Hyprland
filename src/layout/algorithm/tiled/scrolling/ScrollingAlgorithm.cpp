@@ -652,7 +652,7 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
 
         static const auto PFOLLOW_FOCUS = CConfigValue<Config::INTEGER>("scrolling:follow_focus");
 
-        if (!*PFOLLOW_FOCUS && !Desktop::isHardInputFocusReason(reason))
+        if (!Desktop::isHardInputFocusReason(reason))
             return;
 
         if (pWindow->m_workspace != m_parent->space()->workspace())
@@ -666,10 +666,7 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
         if (reason == Desktop::FOCUS_REASON_CLICK_DOWN)
             return;
 
-        if (*PFOLLOW_FOCUS && Desktop::isHardInputFocusReason(reason))
-            focusOnInput(TARGET, INPUT_MODE_HARD);
-        else
-            focusOnInput(TARGET, INPUT_MODE_SOFT);
+        focusOnInput(TARGET, Desktop::isHardInputFocusReason(reason) ? INPUT_MODE_HARD : INPUT_MODE_SOFT);
     });
 
     // Initialize default widths and direction

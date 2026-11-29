@@ -168,13 +168,20 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
     const auto PMONITOR = pWindow->m_monitor.lock();
 
     if (!pWindow->m_workspace || !pWindow->m_workspace->visible()) {
-        const auto PWORKSPACE = pWindow->m_workspace;
+        const auto PWORKSPACE                          = pWindow->m_workspace;
+        const bool NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE = PWORKSPACE->getLastFocusedWindow() != pWindow;
         // This is to fix incorrect feedback on the focus history.
         PWORKSPACE->rememberFocusedWindow(pWindow);
         if (PWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL)
-            m_focusMonitor->changeWorkspace(PWORKSPACE, Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE); // if special ws, open on current monitor
+            m_focusMonitor->changeWorkspace(PWORKSPACE,
+                                            NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ? static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE |
+                                                                                                                              Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
+                                                                                  Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE); // if special ws, open on current monitor
         else if (PMONITOR)
-            PMONITOR->changeWorkspace(PWORKSPACE, Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+            PMONITOR->changeWorkspace(PWORKSPACE,
+                                      NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ?
+                                          static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE | Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
+                                          Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
         // changeworkspace already calls focusWindow
         return;
     }

@@ -103,7 +103,10 @@ void CHyprlandSurface::setResource(SP<CHyprlandSurfaceV1> resource) {
             if (box.has_value())
                 g_pHyprRenderer->damageBox(*box);
         } else if (regionChanged && box.has_value()) {
-            if (cur.bufferSize.x > 0 && cur.bufferSize.y > 0) {
+            if (surface->small()) {
+                surface->m_visibleRegion = m_visibleRegion;
+                g_pHyprRenderer->damageBox(*box);
+            } else if (cur.bufferSize.x > 0 && cur.bufferSize.y > 0) {
                 const CBox bufferBox{Vector2D(), cur.bufferSize};
 
                 CRegion    oldRegion = effectiveVisibleRegion(surface->m_visibleRegion, bufferBox);

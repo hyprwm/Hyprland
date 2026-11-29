@@ -1,9 +1,9 @@
 #include "BackgroundEffect.hpp"
+#include "../config/ConfigValue.hpp"
 #include "../desktop/view/WLSurface.hpp"
 #include "../render/Renderer.hpp"
 #include "core/Compositor.hpp"
 #include "ext-background-effect-v1.hpp"
-#include <hyprutils/math/Region.hpp>
 #include <wayland-server.h>
 
 CBackgroundEffect::CBackgroundEffect(SP<CExtBackgroundEffectSurfaceV1> resource, SP<CWLSurfaceResource> surface) : m_surface(surface) {
@@ -61,9 +61,14 @@ void CBackgroundEffect::setResource(SP<CExtBackgroundEffectSurfaceV1> resource) 
             return;
         }
 
-        const auto box = hlSurface->getSurfaceBoxGlobal();
+        static auto PSHADERBLURBLEND      = CConfigValue<Config::BOOL>("render:use_shader_blur_blend");
+        static auto PBLURNEWOPTIMIZATIONS = CConfigValue<Config::BOOL>("decoration:blur:new_optimizations");
+
+        const auto  box = hlSurface->getSurfaceBoxGlobal();
         if (box.has_value()) {
-            if (!hlSurface->m_hasBackgroundEffect)
+            const bool shaderBlurChangesWholeSurface = *PSHADERBLURBLEND && !*PBLURNEWOPTIMIZATIONS && hlSurface->m_blurRegion.empty() != m_blurRegion.empty();
+
+            if (!hlSurface->m_hasBackgroundEffect || shaderBlurChangesWholeSurface)
                 g_pHyprRenderer->damageBox(*box);
             else
                 g_pHyprRenderer->damageRegionDiff(hlSurface->m_blurRegion, m_blurRegion, *box);

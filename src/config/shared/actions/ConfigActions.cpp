@@ -1063,7 +1063,8 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
 
     if (*PHIDESPECIALONWORKSPACECHANGE)
         PMONITORWORKSPACEOWNER->setSpecialWorkspace(nullptr);
-    PMONITORWORKSPACEOWNER->changeWorkspace(ws, false, true, noFocus);
+    PMONITORWORKSPACEOWNER->changeWorkspace(
+        ws, noFocus ? sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) : Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
 
     if (noFocus) {
         // Everything else is only relevant when we want to change the focus.

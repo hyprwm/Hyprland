@@ -295,7 +295,10 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
 
             LOG(Log::DEBUG, "moveWorkspaceToMonitor: Plugging gap with existing {}", nextWorkspaceOnMonitor ? nextWorkspaceOnMonitor->addressableName() : "none");
             if (POLDMON)
-                POLDMON->changeWorkspace(nextWorkspaceOnMonitor, false, true, carryFocus || POLDMON != Desktop::focusState()->monitor());
+                POLDMON->changeWorkspace(nextWorkspaceOnMonitor,
+                                         (carryFocus || POLDMON != Desktop::focusState()->monitor()) ?
+                                             sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
+                                             Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
         }
     }
 

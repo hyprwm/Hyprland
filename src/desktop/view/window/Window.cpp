@@ -830,7 +830,7 @@ void CWindow::activate(bool force) {
     if (m_target->floating())
         Desktop::windowState()->raise(m_self.lock());
 
-    Desktop::focusState()->fullWindowFocus(m_self.lock(), FOCUS_REASON_DESKTOP_STATE_CHANGE);
+    Desktop::focusState()->fullWindowFocus(m_self.lock(), FOCUS_REASON_SWITCH_TO_WINDOW_HARD);
     warpCursor();
 }
 

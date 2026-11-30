@@ -2005,11 +2005,11 @@ uint16_t CMonitor::isDSBlocked(bool full) {
 
     if (CM.valid() && !CM->isScanoutable())
         reasons |= DS_BLOCK_CM; // block content the display can't decode
+    else if (surfaceIsHDR != inHDR())
+        reasons |= DS_BLOCK_CM; // block content that doesn't match the monitor's mode
     else if (*PNONSHADER != CM_NS_IGNORE) {
         if (!surfaceIsHDR && needsCM() && !canNoShaderCM(true))
             reasons |= DS_BLOCK_CM; // block SDR that needs CM while non-shader CM isn't available
-        else if (surfaceIsHDR && !inHDR())
-            reasons |= DS_BLOCK_CM; // block HDR while monitor isn't in HDR mode
     }
 
     return reasons;

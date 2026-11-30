@@ -29,6 +29,10 @@ bool CServerDecorationKDE::good() {
     return m_resource->resource();
 }
 
+bool CServerDecorationKDE::wantsCSD() const {
+    return m_mostRecentlyRequested == ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_CLIENT;
+}
+
 uint32_t CServerDecorationKDE::kdeDefaultModeCSD() {
     return ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_SERVER;
 }
@@ -68,13 +72,17 @@ void CServerDecorationKDEProtocol::destroyResource(CServerDecorationKDE* hayperl
 }
 
 void CServerDecorationKDEProtocol::createDecoration(COrgKdeKwinServerDecorationManager* pMgr, uint32_t id, wl_resource* surf) {
-    const auto CLIENT = pMgr->client();
+    const auto CLIENT  = pMgr->client();
+    const auto SURFACE = CWLSurfaceResource::fromResource(surf);
     const auto RESOURCE =
-        m_decos.emplace_back(makeUnique<CServerDecorationKDE>(makeShared<COrgKdeKwinServerDecoration>(CLIENT, pMgr->version(), id), CWLSurfaceResource::fromResource(surf))).get();
+        WP<CServerDecorationKDE>{m_decos.emplace_back(makeUnique<CServerDecorationKDE>(makeShared<COrgKdeKwinServerDecoration>(CLIENT, pMgr->version(), id), SURFACE))};
 
     if UNLIKELY (!RESOURCE->good()) {
         pMgr->noMemory();
         m_decos.pop_back();
         return;
     }
+
+    if (SURFACE)
+        SURFACE->m_kdeDecoration = RESOURCE;
 }

@@ -373,7 +373,6 @@ bool CProtocolManager::isGlobalPrivileged(const wl_global* global) {
 
     // this is a static whitelist of allowed protocols,
     // outputs are dynamic so we checked them above
-    // clang-format off
     static const std::vector<wl_global*> ALLOWED_WHITELIST = {
         PROTO::seat->getGlobal(),
         PROTO::data->getGlobal(),
@@ -402,21 +401,20 @@ bool CProtocolManager::isGlobalPrivileged(const wl_global* global) {
         PROTO::xdgDialog->getGlobal(),
         PROTO::singlePixel->getGlobal(),
         PROTO::primarySelection->getGlobal(),
-		PROTO::hyprlandSurface->getGlobal(),
-		PROTO::xdgTag->getGlobal(),
-		PROTO::xdgBell->getGlobal(),
+        PROTO::hyprlandSurface->getGlobal(),
+        PROTO::xdgTag->getGlobal(),
+        PROTO::xdgBell->getGlobal(),
         PROTO::fifo->getGlobal(),
         PROTO::commitTiming->getGlobal(),
         PROTO::xdgForeignExporter->getGlobal(),
         PROTO::xdgForeignImporter->getGlobal(),
         PROTO::backgroundEffect->getGlobal(),
-        PROTO::sync     ? PROTO::sync->getGlobal()      : nullptr,
-        PROTO::mesaDRM  ? PROTO::mesaDRM->getGlobal()   : nullptr,
-        PROTO::linuxDma ? PROTO::linuxDma->getGlobal()  : nullptr,
+        PROTO::sync ? PROTO::sync->getGlobal() : nullptr,
+        PROTO::mesaDRM ? PROTO::mesaDRM->getGlobal() : nullptr,
+        PROTO::linuxDma ? PROTO::linuxDma->getGlobal() : nullptr,
         PROTO::colorRepresentation ? PROTO::colorRepresentation->getGlobal() : nullptr,
-	PROTO::colorManagement ? PROTO::colorManagement->getGlobal() : nullptr,
+        PROTO::colorManagement ? PROTO::colorManagement->getGlobal() : nullptr,
     };
-    // clang-format on
 
     return std::ranges::find(ALLOWED_WHITELIST, global) == ALLOWED_WHITELIST.end();
 }

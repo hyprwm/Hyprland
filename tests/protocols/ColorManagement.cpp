@@ -248,6 +248,44 @@ TEST_F(CColorManagementTest, FailedDescriptionsAreNotReady) {
     ASSERT_NO_FATAL_FAILURE(expectProtocolError(5, WP_IMAGE_DESCRIPTION_V1_ERROR_NOT_READY));
 }
 
+TEST_F(CColorManagementTest, ParametricDescriptionsRequireTransferFunction) {
+    ASSERT_NO_FATAL_FAILURE(sendRequest({
+        2,
+        (12U << 16) | 5U,
+        3,
+    }));
+    ASSERT_NO_FATAL_FAILURE(sendRequest({
+        3,
+        (12U << 16) | 3U,
+        WP_COLOR_MANAGER_V1_PRIMARIES_SRGB,
+    }));
+    ASSERT_NO_FATAL_FAILURE(sendRequest({
+        3,
+        12U << 16,
+        4,
+    }));
+    ASSERT_NO_FATAL_FAILURE(expectProtocolError(3, WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_INCOMPLETE_SET));
+}
+
+TEST_F(CColorManagementTest, ParametricDescriptionsRequirePrimaries) {
+    ASSERT_NO_FATAL_FAILURE(sendRequest({
+        2,
+        (12U << 16) | 5U,
+        3,
+    }));
+    ASSERT_NO_FATAL_FAILURE(sendRequest({
+        3,
+        (12U << 16) | 1U,
+        WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ST2084_PQ,
+    }));
+    ASSERT_NO_FATAL_FAILURE(sendRequest({
+        3,
+        12U << 16,
+        4,
+    }));
+    ASSERT_NO_FATAL_FAILURE(expectProtocolError(3, WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_INCOMPLETE_SET));
+}
+
 TEST_F(CColorManagementTest, OmittedLinearLuminancesUseSDRDefaults) {
     PImageDescription description;
     ASSERT_NO_FATAL_FAILURE(createParametric(WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_EXT_LINEAR, description));

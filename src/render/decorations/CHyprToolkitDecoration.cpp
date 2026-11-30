@@ -21,6 +21,7 @@
 #include "../../hyprtoolkit/Host.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../layout/supplementary/DragController.hpp"
+#include "../../managers/eventLoop/EventLoopManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../Framebuffer.hpp"
@@ -314,8 +315,15 @@ bool CHyprToolkitDecoration::updateSize() {
 void CHyprToolkitDecoration::onFrameRequested() {
     m_needsRender = true;
 
-    if (const auto WINDOW = window(); WINDOW && WINDOW->m_monitor)
-        WINDOW->m_monitor->scheduleFrame();
+    const auto WINDOW = window();
+    if (!WINDOW)
+        return;
+
+    // animations request their next frame while rendering, the commit of the current one would drop it
+    g_pEventLoopManager->doLater([monitor = WINDOW->m_monitor] {
+        if (monitor)
+            monitor->scheduleFrame();
+    });
 }
 
 void CHyprToolkitDecoration::onDamage(const CRegion& damage) {

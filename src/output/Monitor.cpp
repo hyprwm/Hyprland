@@ -587,14 +587,17 @@ void CMonitor::applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdr
         default: UNREACHABLE();
     }
 
-    if (oldImageDescription != m_imageDescription) {
-        if (PROTO::colorManagement)
-            PROTO::colorManagement->onMonitorImageDescriptionChanged(m_self);
-        m_blurFBDirty = true;
-        // the output's colour transform changed, so everything already composited is stale
-        g_pHyprRenderer->damageMonitor(m_self.lock());
-        m_events.imageDescriptionChanged.emit();
-    }
+    if (oldImageDescription != m_imageDescription)
+        onImageDescriptionChanged();
+}
+
+void CMonitor::onImageDescriptionChanged() {
+    if (PROTO::colorManagement)
+        PROTO::colorManagement->onMonitorImageDescriptionChanged(m_self);
+    m_blurFBDirty = true;
+    // the output's colour transform changed, so everything already composited is stale
+    g_pHyprRenderer->damageMonitor(m_self.lock());
+    m_events.imageDescriptionChanged.emit();
 }
 
 bool CMonitor::applyMonitorRuleSoft(Config::CMonitorRule&& pMonitorRule) {
@@ -641,6 +644,8 @@ bool CMonitor::applyMonitorRuleSoft(Config::CMonitorRule&& pMonitorRule) {
                 ErrorOverlay::overlay()->queueError(std::format("failed to apply icc {} to {}: {}", m_activeMonitorRule.m_iccFile, m_name, image.error()));
                 m_imageDescription = CImageDescription::from(SImageDescription{});
             }
+
+            onImageDescriptionChanged();
         }
     }
 

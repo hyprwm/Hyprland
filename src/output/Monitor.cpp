@@ -645,6 +645,8 @@ bool CMonitor::applyMonitorRuleSoft(Config::CMonitorRule&& pMonitorRule) {
                 m_imageDescription = CImageDescription::from(SImageDescription{});
             }
 
+            // an ICC overrides the preset
+            m_cmType = NCMType::CM_SRGB;
             onImageDescriptionChanged();
         }
     }

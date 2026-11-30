@@ -217,6 +217,7 @@ namespace Pointer {
 
         std::vector<SP<SMonitorPointerState>> m_monitorStates;
         SP<SMonitorPointerState>              stateFor(PHLMONITOR mon);
+        bool                                  isCursorOn(const SP<SMonitorPointerState>& state);
         bool                                  attemptHardwareCursor(SP<SMonitorPointerState> state);
         SP<Aquamarine::IBuffer>               renderHWCursorBuffer(SP<SMonitorPointerState> state, SP<Render::ITexture> texture);
         bool                                  setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquamarine::IBuffer> buf);

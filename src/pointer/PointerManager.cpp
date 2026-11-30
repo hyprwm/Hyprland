@@ -143,9 +143,13 @@ void CPointerManager::unlockSoftwareForMonitor(PHLMONITOR mon) {
         updateCursorBackend();
 }
 
+bool CPointerManager::isCursorOn(const SP<SMonitorPointerState>& state) {
+    return hasCursor() && !state->box.intersection(CBox{{}, state->monitor->m_size}).empty();
+}
+
 bool CPointerManager::softwareLockedFor(PHLMONITOR mon) {
     auto const state = stateFor(mon);
-    return state->softwareLocks > 0 || (state->hardwareFailed && hasCursor() && g_pHyprRenderer->shouldRenderCursor());
+    return state->softwareLocks > 0 || (state->hardwareFailed && isCursorOn(state) && g_pHyprRenderer->shouldRenderCursor());
 }
 
 bool CPointerManager::hasVisibleHWCursor(PHLMONITOR pMonitor) {
@@ -412,7 +416,7 @@ void CPointerManager::updateCursorBackend() {
             continue;
         }
 
-        const auto CROSSES = hasCursor() && !state->box.intersection(CBox{{}, m->m_size}).empty();
+        const auto CROSSES = isCursorOn(state);
 
         // previous display manager might have left a cursor on the plane.
         // so clear the plane once, even if we never have set it ourselves.

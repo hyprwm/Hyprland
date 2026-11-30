@@ -162,6 +162,8 @@ static int windowIndex(lua_State* L) {
         lua_pushinteger(L, sc<lua_Integer>(w->backend().pid()));
     else if (key == "xwayland")
         lua_pushboolean(L, w->backend().isX11());
+    else if (key == "csd")
+        lua_pushboolean(L, w->backend().traits().csd);
     else if (key == "pinned")
         lua_pushboolean(L, sc<bool>(w->m_state & Desktop::View::WINDOW_STATE_PINNED));
     else if (key == "pin_fullscreened")

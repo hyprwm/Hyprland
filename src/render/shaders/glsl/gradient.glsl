@@ -14,10 +14,10 @@ vec4 okLabAToSrgb(vec4 lab) {
     float m = m_ * m_ * m_;
     float s = s_ * s_ * s_;
 
-    return vec4(fromLinearRGB(vec3(l * 4.0767416621 + m * -3.3077115913 + s * 0.2309699292, l * (-1.2684380046) + m * 2.6097574011 + s * (-0.3413193965),
-                                   l * (-0.0041960863) + m * (-0.7034186147) + s * 1.7076147010),
-                              CM_TRANSFER_FUNCTION_GAMMA22),
-                lab[3]);
+    vec3 linear = vec3(l * 4.0767416621 + m * -3.3077115913 + s * 0.2309699292, l * (-1.2684380046) + m * 2.6097574011 + s * (-0.3413193965),
+                       l * (-0.0041960863) + m * (-0.7034186147) + s * 1.7076147010);
+
+    return vec4(fromLinearRGB(max(linear, vec3(0.0)), CM_TRANSFER_FUNCTION_SRGB), lab[3]);
 }
 
 vec4 getOkColorForCoordArray1(vec2 normalizedCoord, int gradientLength, vec4 gradient[10], float angle) {

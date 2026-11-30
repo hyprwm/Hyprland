@@ -2696,8 +2696,8 @@ bool CMonitor::needsACopyFB() {
 
 bool CMonitor::needsUnmodifiedCopy() {
     static const auto PKEEP = CConfigValue<Config::INTEGER>("render:keep_unmodified_copy");
-    if (*PKEEP == 1)
-        return true;
+    if (*PKEEP != 2)
+        return *PKEEP == 1;
 
     const bool HAS_MODS = m_sdrMinLuminance != SDR_MIN_LUMINANCE || m_sdrMaxLuminance != SDR_MAX_LUMINANCE || (m_sdrBrightness > 0 && m_sdrBrightness != 1.0) ||
         (m_sdrSaturation > 0 && m_sdrSaturation != 1.0);
@@ -2706,10 +2706,7 @@ bool CMonitor::needsUnmodifiedCopy() {
         return false;
 
     // TODO handle some FP16 cases
-    if (m_imageDescription->value().transferFunction != CM_TRANSFER_FUNCTION_ST2084_PQ && m_imageDescription->value().transferFunction != CM_TRANSFER_FUNCTION_HLG)
-        return false;
-
-    return *PKEEP == 2 ? true : needsACopyFB();
+    return m_imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_ST2084_PQ || m_imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_HLG;
 }
 
 bool CMonitor::useFP16() {

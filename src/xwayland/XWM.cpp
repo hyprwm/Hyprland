@@ -344,6 +344,20 @@ void CXWM::readProp(SP<CXWaylandSurface> XSURF, uint32_t atom, xcb_get_property_
         XSURF->m_protocols.assign(atoms, atoms + reply->value_len);
     };
 
+    auto handleMotifHints = [&]() {
+        // fields: flags, functions, decorations, input mode, status
+        constexpr uint32_t MWM_HINTS_DECORATIONS = 1 << 1;
+
+        const auto*        hints         = rc<const uint32_t*>(value);
+        const bool         NODECORATIONS = reply->format == 32 && reply->value_len >= 3 && (hints[0] & MWM_HINTS_DECORATIONS) && hints[2] == 0;
+
+        if (XSURF->m_noDecorations == NODECORATIONS)
+            return;
+
+        XSURF->m_noDecorations = NODECORATIONS;
+        XSURF->m_events.decorationsChanged.emit();
+    };
+
     if (atom == XCB_ATOM_WM_CLASS)
         handleWMClass();
     else if (atom == XCB_ATOM_WM_NAME || atom == HYPRATOMS["_NET_WM_NAME"])
@@ -362,6 +376,8 @@ void CXWM::readProp(SP<CXWaylandSurface> XSURF, uint32_t atom, xcb_get_property_
         handleSizeHints();
     else if (atom == HYPRATOMS["WM_PROTOCOLS"])
         handleWMProtocols();
+    else if (atom == HYPRATOMS["_MOTIF_WM_HINTS"])
+        handleMotifHints();
     else {
         LOG(Log::TRACE, "[xwm] Unhandled prop {} -> {}", atom, propName);
         return;
@@ -1190,10 +1206,17 @@ void CXWM::onNewResource(SP<CXWaylandSurfaceResource> resource) {
 }
 
 void CXWM::readWindowData(SP<CXWaylandSurface> surf) {
-    const std::array<xcb_atom_t, 9> interestingProps = {
-        XCB_ATOM_WM_CLASS,          XCB_ATOM_WM_NAME,          XCB_ATOM_WM_TRANSIENT_FOR,        HYPRATOMS["WM_HINTS"],
-        HYPRATOMS["_NET_WM_STATE"], HYPRATOMS["_NET_WM_NAME"], HYPRATOMS["_NET_WM_WINDOW_TYPE"], HYPRATOMS["WM_NORMAL_HINTS"],
+    const std::array<xcb_atom_t, 10> interestingProps = {
+        XCB_ATOM_WM_CLASS,
+        XCB_ATOM_WM_NAME,
+        XCB_ATOM_WM_TRANSIENT_FOR,
+        HYPRATOMS["WM_HINTS"],
+        HYPRATOMS["_NET_WM_STATE"],
+        HYPRATOMS["_NET_WM_NAME"],
+        HYPRATOMS["_NET_WM_WINDOW_TYPE"],
+        HYPRATOMS["WM_NORMAL_HINTS"],
         HYPRATOMS["WM_PROTOCOLS"],
+        HYPRATOMS["_MOTIF_WM_HINTS"],
     };
 
     for (size_t i = 0; i < interestingProps.size(); i++) {

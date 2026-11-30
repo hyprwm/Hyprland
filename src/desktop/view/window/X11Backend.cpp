@@ -83,6 +83,7 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
     const auto HINTS      = surface->m_sizeHints.get();
     const bool FIXED_SIZE = HINTS && HINTS->min_width > 0 && HINTS->min_height > 0 && HINTS->max_width > 0 && HINTS->max_height > 0 && HINTS->min_width == HINTS->max_width &&
         HINTS->min_height == HINTS->max_height;
+    const bool NO_BORDER       = NO_BORDER_ATOM || surface->m_overrideRedirect;
     const bool ROLE_FLOATS     = surface->m_role.contains("task_dialog") || surface->m_role.contains("pop-up");
     const bool HAS_MODAL_CHILD = std::ranges::any_of(surface->m_children, [](const auto& child) { return child && child->m_mapped && child->m_modal; });
 
@@ -95,8 +96,9 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
         .suggestsFloat          = FLOATING_ATOM || surface->m_modal || surface->m_transient || ROLE_FLOATS || surface->m_overrideRedirect || surface->m_parent || FIXED_SIZE,
         .suggestsNoInitialFocus = NO_INITIAL_FOCUS_ATOM,
         .preventsFocus          = PREVENTS_FOCUS_ATOM,
-        .suggestsNoBorder       = NO_BORDER_ATOM || surface->m_overrideRedirect,
+        .suggestsNoBorder       = NO_BORDER,
         .fullscreen             = surface->m_fullscreen,
+        .csd                    = NO_BORDER || surface->m_noDecorations,
     };
 }
 
@@ -207,6 +209,7 @@ CX11Backend::CX11Backend(SP<CXWaylandSurface> surface) : m_xwaylandSurface(surfa
         updateMetadata(true);
         updateTraits(true);
     });
+    m_listeners.decorations    = surface->m_events.decorationsChanged.listen([this] { updateTraits(true); });
     m_listeners.configureRequest =
         surface->m_events.configureRequest.listen([this](const CBox& box) { m_events.configureRequest.emit(clientToLogical(box, preferredMonitor(nullptr))); });
     m_listeners.setGeometry = surface->m_events.setGeometry.listen([this] {

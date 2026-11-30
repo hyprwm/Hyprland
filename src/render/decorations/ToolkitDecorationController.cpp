@@ -31,6 +31,10 @@ static bool toolkitAvailable() {
 }
 
 static std::vector<std::string> wantedDecorations(PHLWINDOW window) {
+    // they'd never be drawn, but would still reserve space and take input
+    if (window->backend().traits().suggestsNoBorder)
+        return {};
+
     std::vector<std::string> names;
 
     for (const auto& name : Hyprutils::String::CVarList2(std::string{window->m_ruleApplicator->decorations().valueOrDefault()}, 0, 's', true)) {

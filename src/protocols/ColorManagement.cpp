@@ -562,8 +562,7 @@ CColorManagementParametricCreator::CColorManagementParametricCreator(SP<CWpImage
     m_resource->setCreate([this](CWpImageDescriptionCreatorParamsV1* r, uint32_t id) {
         LOG(Log::TRACE, "Create image description from params for id {}", id);
 
-        // FIXME actually check completeness
-        if (!m_valuesSet) {
+        if (!(m_valuesSet & (PC_TF | PC_TF_POWER)) || !(m_valuesSet & PC_PRIMARIES)) {
             r->error(WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_INCOMPLETE_SET, "Missing required settings");
             return;
         }
@@ -578,10 +577,6 @@ CColorManagementParametricCreator::CColorManagementParametricCreator(SP<CWpImage
         }
 
         // FIXME actually check support
-        if (!m_valuesSet) {
-            RESOURCE->resource()->sendFailed(WP_IMAGE_DESCRIPTION_V1_CAUSE_UNSUPPORTED, "unsupported");
-            return;
-        }
 
         if ((m_valuesSet & PC_TF) && !(m_valuesSet & PC_LUMINANCES)) {
             m_settings.luminances = {

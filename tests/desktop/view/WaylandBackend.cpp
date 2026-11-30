@@ -3,6 +3,8 @@
 #include <event/EventBus.hpp>
 #include <managers/eventLoop/EventLoopManager.hpp>
 #include <protocols/PresentationTime.hpp>
+#include <protocols/ServerDecorationKDE.hpp>
+#include <protocols/XDGDecoration.hpp>
 #include <protocols/XDGShell.hpp>
 #include <protocols/core/Compositor.hpp>
 
@@ -31,11 +33,11 @@ class CWaylandBackendTest : public ::testing::Test {
 
     UP<CWaylandBackend> m_backend;
     uint32_t            m_lastSerial = 0;
+    wl_client*          m_client     = nullptr; // Owned by m_display.
 
   private:
     std::unique_ptr<wl_display, decltype(&wl_display_destroy)> m_display{nullptr, wl_display_destroy};
     CFileDescriptor                                            m_socket;
-    wl_client*                                                 m_client = nullptr; // Owned by m_display.
     SP<CWLSurfaceResource>                                     m_surface;
     SP<CXDGSurfaceResource>                                    m_xdgSurface;
     SP<CXDGToplevelResource>                                   m_toplevel;
@@ -216,4 +218,151 @@ TEST_F(CWaylandBackendTest, CoalescedConfigureAcknowledgesTheLastClientSize) {
 
     m_backend->configure({0, 0, 641.9, 481.1}, nullptr);
     ASSERT_NO_FATAL_FAILURE(expectNoConfigure());
+}
+
+class CWaylandBackendDecorationTest : public CWaylandBackendTest {
+  protected:
+    static constexpr uint32_t SURFACE     = 2;
+    static constexpr uint32_t TOPLEVEL    = 4;
+    static constexpr uint32_t XDG_MANAGER = 5;
+    static constexpr uint32_t KDE_MANAGER = 6;
+    static constexpr uint32_t FIRST_DECO  = 7;
+    static constexpr uint32_t SECOND_DECO = 8;
+
+    void                      SetUp() override;
+    void                      TearDown() override;
+
+    void                      createXDG(uint32_t id);
+    void                      destroyXDG(uint32_t id);
+    void                      setXDGMode(uint32_t id, uint32_t mode);
+    void                      unsetXDGMode(uint32_t id);
+    void                      createKDE(uint32_t id);
+    void                      requestKDEMode(uint32_t id, uint32_t mode);
+    void                      commit();
+
+    bool                      csd();
+
+  private:
+    UP<CXDGDecorationProtocol>       m_previousXDGDecoration;
+    UP<CServerDecorationKDEProtocol> m_previousKDEDecoration;
+};
+
+void CWaylandBackendDecorationTest::SetUp() {
+    ASSERT_NO_FATAL_FAILURE(CWaylandBackendTest::SetUp());
+
+    m_previousXDGDecoration    = std::move(PROTO::xdgDecoration);
+    m_previousKDEDecoration    = std::move(PROTO::serverDecorationKDE);
+    PROTO::xdgDecoration       = makeUnique<CXDGDecorationProtocol>(&zxdg_decoration_manager_v1_interface, 2, "wayland-backend-test-xdg-decoration");
+    PROTO::serverDecorationKDE = makeUnique<CServerDecorationKDEProtocol>(&org_kde_kwin_server_decoration_manager_interface, 1, "wayland-backend-test-kde-decoration");
+
+    PROTO::xdgDecoration->bindManager(m_client, nullptr, 2, XDG_MANAGER);
+    PROTO::serverDecorationKDE->bindManager(m_client, nullptr, 1, KDE_MANAGER);
+}
+
+void CWaylandBackendDecorationTest::TearDown() {
+    CWaylandBackendTest::TearDown();
+
+    PROTO::xdgDecoration       = std::move(m_previousXDGDecoration);
+    PROTO::serverDecorationKDE = std::move(m_previousKDEDecoration);
+}
+
+void CWaylandBackendDecorationTest::createXDG(uint32_t id) {
+    request(XDG_MANAGER, 1, {id, TOPLEVEL}); // zxdg_decoration_manager_v1.get_toplevel_decoration
+}
+
+void CWaylandBackendDecorationTest::destroyXDG(uint32_t id) {
+    request(id, 0); // zxdg_toplevel_decoration_v1.destroy
+}
+
+void CWaylandBackendDecorationTest::setXDGMode(uint32_t id, uint32_t mode) {
+    request(id, 1, {mode}); // zxdg_toplevel_decoration_v1.set_mode
+}
+
+void CWaylandBackendDecorationTest::unsetXDGMode(uint32_t id) {
+    request(id, 2); // zxdg_toplevel_decoration_v1.unset_mode
+}
+
+void CWaylandBackendDecorationTest::createKDE(uint32_t id) {
+    request(KDE_MANAGER, 0, {id, SURFACE}); // org_kde_kwin_server_decoration_manager.create
+}
+
+void CWaylandBackendDecorationTest::requestKDEMode(uint32_t id, uint32_t mode) {
+    request(id, 1, {mode}); // org_kde_kwin_server_decoration.request_mode
+}
+
+void CWaylandBackendDecorationTest::commit() {
+    request(SURFACE, 6); // wl_surface.commit
+}
+
+bool CWaylandBackendDecorationTest::csd() {
+    return m_backend->traits().csd;
+}
+
+TEST_F(CWaylandBackendDecorationTest, NoDecorationObjectIsCSD) {
+    EXPECT_TRUE(csd());
+}
+
+TEST_F(CWaylandBackendDecorationTest, XDGDecorationFollowsTheRequestedMode) {
+    ASSERT_NO_FATAL_FAILURE(createXDG(FIRST_DECO));
+    EXPECT_FALSE(csd());
+
+    ASSERT_NO_FATAL_FAILURE(setXDGMode(FIRST_DECO, ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE));
+    EXPECT_TRUE(csd());
+
+    ASSERT_NO_FATAL_FAILURE(setXDGMode(FIRST_DECO, ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE));
+    EXPECT_FALSE(csd());
+
+    ASSERT_NO_FATAL_FAILURE(setXDGMode(FIRST_DECO, ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE));
+    ASSERT_NO_FATAL_FAILURE(unsetXDGMode(FIRST_DECO));
+    EXPECT_FALSE(csd());
+}
+
+TEST_F(CWaylandBackendDecorationTest, KDEDecorationFollowsTheRequestedMode) {
+    ASSERT_NO_FATAL_FAILURE(createKDE(FIRST_DECO));
+    EXPECT_FALSE(csd());
+
+    ASSERT_NO_FATAL_FAILURE(requestKDEMode(FIRST_DECO, ORG_KDE_KWIN_SERVER_DECORATION_MODE_CLIENT));
+    EXPECT_TRUE(csd());
+
+    ASSERT_NO_FATAL_FAILURE(requestKDEMode(FIRST_DECO, ORG_KDE_KWIN_SERVER_DECORATION_MODE_NONE));
+    EXPECT_FALSE(csd());
+}
+
+TEST_F(CWaylandBackendDecorationTest, KDEDecorationIsTrackedPastTheRequestLimit) {
+    ASSERT_NO_FATAL_FAILURE(createKDE(FIRST_DECO));
+
+    // GTK3 insists on CSD every time we answer with SSD
+    for (size_t i = 0; i < 10; ++i) {
+        ASSERT_NO_FATAL_FAILURE(requestKDEMode(FIRST_DECO, ORG_KDE_KWIN_SERVER_DECORATION_MODE_CLIENT));
+    }
+    EXPECT_TRUE(csd());
+
+    ASSERT_NO_FATAL_FAILURE(requestKDEMode(FIRST_DECO, ORG_KDE_KWIN_SERVER_DECORATION_MODE_SERVER));
+    EXPECT_FALSE(csd());
+}
+
+TEST_F(CWaylandBackendDecorationTest, XDGDecorationTakesPrecedenceOverKDE) {
+    ASSERT_NO_FATAL_FAILURE(createKDE(FIRST_DECO));
+    ASSERT_NO_FATAL_FAILURE(requestKDEMode(FIRST_DECO, ORG_KDE_KWIN_SERVER_DECORATION_MODE_CLIENT));
+    ASSERT_NO_FATAL_FAILURE(createXDG(SECOND_DECO));
+    EXPECT_FALSE(csd());
+
+    ASSERT_NO_FATAL_FAILURE(destroyXDG(SECOND_DECO));
+    EXPECT_TRUE(csd());
+}
+
+TEST_F(CWaylandBackendDecorationTest, ChangesAreReportedOnCommit) {
+    std::vector<bool> reported;
+    auto              listener = m_backend->m_events.traitsChanged.listen([&](const SBackendTraits& traits) { reported.emplace_back(traits.csd); });
+
+    ASSERT_NO_FATAL_FAILURE(createXDG(FIRST_DECO));
+    EXPECT_TRUE(reported.empty());
+    ASSERT_NO_FATAL_FAILURE(commit());
+    EXPECT_EQ(reported, (std::vector{false}));
+
+    // closing clients destroy the decoration right before the toplevel, that must not be reported
+    ASSERT_NO_FATAL_FAILURE(destroyXDG(FIRST_DECO));
+    EXPECT_EQ(reported, (std::vector{false}));
+    ASSERT_NO_FATAL_FAILURE(commit());
+    EXPECT_EQ(reported, (std::vector{false, true}));
 }

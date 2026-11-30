@@ -34,6 +34,7 @@ class CFifoResource;
 class CCommitTimerResource;
 class CColorManagementSurface;
 class CContentType;
+class CServerDecorationKDE;
 
 class CWLCallbackResource {
   public:
@@ -119,6 +120,7 @@ class CWLSurfaceResource {
     WP<CCommitTimerResource>               m_commitTimer; // may not be present
     WP<CColorManagementSurface>            m_colorManagement;
     WP<CContentType>                       m_contentType;
+    WP<CServerDecorationKDE>               m_kdeDecoration;
 
     void                                   breadthfirst(std::function<void(SP<CWLSurfaceResource>, const Vector2D&, void*)> fn, void* data);
     SP<CWLSurfaceResource>                 findFirstPreorder(std::function<bool(SP<CWLSurfaceResource>)> fn);

@@ -19,7 +19,7 @@ vec4 saturate(vec4 color, mat3 primaries, float saturation) {
 #endif
 
 vec3 applyIcc3DLut(vec3 linearRgb01, highp sampler3D iccLut3D, float iccLutSize) {
-    vec3 x = clamp(linearRgb01, 0.0, 1.0);
+    vec3 x = pow(clamp(linearRgb01, 0.0, 1.0), vec3(1.0 / ICC_LUT_GAMMA));
 
     // Map [0..1] to texel centers to avoid edge issues
     float N     = iccLutSize;

@@ -552,6 +552,12 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
 
     const bool  shouldUseCpuBuffer = *PCPUBUFFER == 1 || (*PCPUBUFFER != 0 && g_pHyprRenderer->isNvidia());
 
+    // CPU buffers aren't color managed, and sRGB values are blinding on a PQ output
+    if (shouldUseCpuBuffer && state->monitor->m_imageDescription->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ) {
+        LOG(Log::TRACE, "CPU cursor buffers can't be used in HDR, falling back to sw");
+        return nullptr;
+    }
+
     if (maxSize == Vector2D{} || cursorSize.x <= 0 || cursorSize.y <= 0) {
         LOG(Log::TRACE, "hardware cursor has zero max size {}, current {}", maxSize, cursorSize);
         return nullptr;

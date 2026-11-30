@@ -1,5 +1,6 @@
 #include "ColorManagement.hpp"
 #include "../math/Math.hpp"
+#include <cmath>
 #include <cstddef>
 #include <fstream>
 
@@ -200,13 +201,16 @@ static std::expected<void, std::string> buildIcc3DLut(cmsHPROFILE profile, SImag
         return ((size_t)b * image.icc.lutSize * image.icc.lutSize + (size_t)g * image.icc.lutSize + (size_t)r) * 3;
     };
 
+    // linear nodes would be far too sparse in the shadows
+    auto node = [&image](size_t i) -> float { return std::pow(i / float(image.icc.lutSize - 1), ICC_LUT_GAMMA); };
+
     for (size_t bz = 0; bz < image.icc.lutSize; ++bz) {
         for (size_t gy = 0; gy < image.icc.lutSize; ++gy) {
             for (size_t rx = 0; rx < image.icc.lutSize; ++rx) {
                 float in[3] = {
-                    rx / float(image.icc.lutSize - 1),
-                    gy / float(image.icc.lutSize - 1),
-                    bz / float(image.icc.lutSize - 1),
+                    node(rx),
+                    node(gy),
+                    node(bz),
                 };
                 float outRGB[3];
                 cmsDoTransform(xform.get(), in, outRGB, 1);

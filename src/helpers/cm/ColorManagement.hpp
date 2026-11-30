@@ -21,6 +21,9 @@
 #define HDR_REF_LUMINANCE 203.0f
 #define HLG_MAX_LUMINANCE 1000.0f
 
+// keep in sync with constants.h
+#define ICC_LUT_GAMMA 2.2f
+
 namespace Render {
     class ITexture;
     struct SCMSettings;

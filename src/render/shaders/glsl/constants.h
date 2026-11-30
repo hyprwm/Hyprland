@@ -58,6 +58,9 @@
 #define HDR_MAX_LUMINANCE 10000.0
 #define HLG_MAX_LUMINANCE 1000.0
 
+// keep in sync with ColorManagement.hpp
+#define ICC_LUT_GAMMA 2.2
+
 #define M_E 2.718281828459045
 
 #endif

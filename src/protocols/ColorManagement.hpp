@@ -62,6 +62,7 @@ class CColorManagementSurface {
     bool                                       needsHdrMetadataUpdate();
     bool                                       isHDR();
     bool                                       isWindowsScRGB();
+    bool                                       isScanoutable(); // whether the TF can be signalled to a display
 
   private:
     SP<CWpColorManagementSurfaceV1>     m_resource;

@@ -2657,12 +2657,11 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
         // HDR scRGB - monitor settings
         // HDR PQ surface & DS is active - surface settings
 
-        bool       hdrIsHandled = false;
-        const auto ROOT_SURF    = FULLSCREEN_WINDOW ? FULLSCREEN_WINDOW->wlSurface()->resource() : nullptr;
-        const auto SURF         = ROOT_SURF ? ROOT_SURF->findWithCM() : nullptr;
-        const bool SURF_HAS_CM  = SURF && SURF->m_colorManagement.valid() && SURF->m_colorManagement->hasImageDescription();
-        // we can't DS scRGB
-        const bool SURF_HDR_PASSTHROUGH = SURF_HAS_CM && SURF->m_colorManagement->isHDR() && !SURF->m_colorManagement->isWindowsScRGB();
+        bool       hdrIsHandled         = false;
+        const auto ROOT_SURF            = FULLSCREEN_WINDOW ? FULLSCREEN_WINDOW->wlSurface()->resource() : nullptr;
+        const auto SURF                 = ROOT_SURF ? ROOT_SURF->findWithCM() : nullptr;
+        const bool SURF_HAS_CM          = SURF && SURF->m_colorManagement.valid() && SURF->m_colorManagement->hasImageDescription();
+        const bool SURF_HDR_PASSTHROUGH = SURF_HAS_CM && SURF->m_colorManagement->isHDR() && SURF->m_colorManagement->isScanoutable();
 
         if (FULLSCREEN_WINDOW) {
             // we have a surface with image description

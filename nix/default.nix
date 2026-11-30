@@ -267,6 +267,7 @@ customStdenv.mkDerivation (finalAttrs: {
       install hyprtester/surface-scale-transform -t $out/bin
       install hyprtester/xdg-interactive -t $out/bin
       install hyprtester/xdg-activation -t $out/bin
+      install hyprtester/xdg-activation-self -t $out/bin
       install hyprtester/xdg-initial-maximize -t $out/bin
       install hyprtester/popup-render -t $out/bin
       install hyprtester/fractional-subsurface -t $out/bin

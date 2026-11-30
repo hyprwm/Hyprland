@@ -2667,7 +2667,7 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
             // we have a surface with image description
             if (SURF_HAS_CM) {
                 const bool surfaceIsHDR = SURF->m_colorManagement->isHDR();
-                wantHDR                 = *PAUTOHDR && surfaceIsHDR;
+                wantHDR                 = configuredHDR || (*PAUTOHDR && surfaceIsHDR);
                 if (FULLSCREEN_WINDOW && FULLSCREEN_WINDOW->m_ruleApplicator->noAutoHDR().valueOrDefault())
                     wantHDR = configuredHDR;
                 if (SURF_HDR_PASSTHROUGH && !pMonitor->m_lastScanout.expired()) {
@@ -2682,10 +2682,6 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
                 }
             }
         }
-
-        // Do it here instead of disabling the block above to allow hdr -> hdr metadata changes in fullscreen
-        if (!*PAUTOHDR && !pMonitor->m_lastScanout)
-            wantHDR = configuredHDR;
 
         if (!hdrIsHandled) {
             const bool HDR_CHANGED = pMonitor->inHDR() != wantHDR;

@@ -131,6 +131,7 @@ namespace Render {
             ;
         };
         virtual SRenderResult               endRender(const std::function<void()>& renderingDoneCallback = {}) = 0;
+        virtual void                        submitImplicitSync()                                               = 0;
         virtual void                        abortRender();
         CRenderContext&                     context();
 

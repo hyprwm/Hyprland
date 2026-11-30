@@ -644,6 +644,8 @@ bool CMonitor::applyMonitorRuleSoft(Config::CMonitorRule&& pMonitorRule) {
         }
     }
 
+    updateVCGTRamps();
+
     Vector2D xfmd     = m_transform % 2 == 1 ? Vector2D{m_pixelSize.y, m_pixelSize.x} : m_pixelSize;
     m_size            = (xfmd / m_scale).round();
     m_transformedSize = xfmd;
@@ -1024,8 +1026,6 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
         m_background.reset();
         m_splash.reset();
     }
-
-    updateVCGTRamps();
 
     LOG(Log::DEBUG, "Monitor {} data dump: res {:X}@{:.2f}Hz, scale {:.2f}, transform {}, pos {:X}, 10b {}", m_name, m_pixelSize, m_refreshRate, m_scale, sc<int>(m_transform),
         m_position, sc<int>(m_enabled10bit));

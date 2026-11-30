@@ -20,7 +20,6 @@ uniform vec2  dstTFRange;
 
 uniform mat3  convertMatrix;
 
-uniform float sdrBrightnessMultiplier;
 #include "cm_helpers.glsl"
 #endif
 
@@ -31,7 +30,7 @@ void main() {
     fragColor = fragColor = blurPrepare(texture(tex, v_texcoord), contrast, brightness
 #if USE_CM
                                         ,
-                                        sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange, sdrBrightnessMultiplier
+                                        sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange
 #endif
     );
 }

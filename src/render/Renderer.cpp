@@ -3795,7 +3795,8 @@ SP<ITexture> IHyprRenderer::renderSplash(const std::function<SP<ITexture>(const 
     return tex;
 }
 
-using ColorConversionKey = std::tuple<float, float, float, float, uint64_t>;
+// color, target description, SDR min and max luminance, saturation, brightness
+using ColorConversionKey = std::tuple<float, float, float, float, uint64_t, float, int, float, float>;
 
 struct SColorConversionKeyHash {
     size_t operator()(const ColorConversionKey& key) const {
@@ -3806,11 +3807,7 @@ struct SColorConversionKeyHash {
         // distribute bits and reduce collisions between adjacent fields.
         const auto hashCombine = [&hash](const auto& value) { hash ^= std::hash<std::decay_t<decltype(value)>>{}(value) + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
 
-        hashCombine(std::get<0>(key));
-        hashCombine(std::get<1>(key));
-        hashCombine(std::get<2>(key));
-        hashCombine(std::get<3>(key));
-        hashCombine(std::get<4>(key));
+        std::apply([&hashCombine](const auto&... values) { (hashCombine(values), ...); }, key);
 
         return hash;
     }
@@ -3836,13 +3833,17 @@ CHyprColor IHyprRenderer::getConvertedColor(CRenderContext& ctx, const CHyprColo
     if (colorConversionCache.size() >= MAX_COLOR_CONVERSION_CACHE_SIZE)
         colorConversionCache.clear();
 
-    const ColorConversionKey key = {color.r, color.g, color.b, color.a, DESCR->id()};
+    const auto               PMONITOR        = ctx.m_data.pMonitor;
+    const float              SDRMINLUMINANCE = PMONITOR ? PMONITOR->m_sdrMinLuminance : -1.F;
+    const int                SDRMAXLUMINANCE = PMONITOR ? PMONITOR->m_sdrMaxLuminance : -1;
+    const ColorConversionKey key             = {
+        color.r, color.g, color.b, color.a, DESCR->id(), SDRMINLUMINANCE, SDRMAXLUMINANCE, PMONITOR ? PMONITOR->m_sdrSaturation : 1.F, PMONITOR ? PMONITOR->m_sdrBrightness : 1.F,
+    };
 
     if (const auto IT = colorConversionCache.find(key); IT != colorConversionCache.end())
         return IT->second;
 
-    const auto settings  = getCMSettings(ctx, DEFAULT_SRGB_IMAGE_DESCRIPTION, DESCR, nullptr, true, ctx.m_data.pMonitor ? ctx.m_data.pMonitor->m_sdrMinLuminance : -1,
-                                         ctx.m_data.pMonitor ? ctx.m_data.pMonitor->m_sdrMaxLuminance : -1);
+    const auto settings  = getCMSettings(ctx, DEFAULT_SRGB_IMAGE_DESCRIPTION, DESCR, nullptr, true, SDRMINLUMINANCE, SDRMAXLUMINANCE);
     const auto converted = convertColor(color, DEFAULT_SRGB_IMAGE_DESCRIPTION, DESCR, settings);
     colorConversionCache.emplace(key, converted);
 

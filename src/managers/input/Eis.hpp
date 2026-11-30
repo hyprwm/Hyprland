@@ -55,7 +55,6 @@ class CEis {
     void             clearPointer();
     void             clearKeyboard();
 
-    bool             m_stop   = false;
     eis*             m_eisCtx = nullptr;
 
     wl_event_source* m_eventSource = nullptr;

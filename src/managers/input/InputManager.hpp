@@ -311,6 +311,8 @@ class CInputManager {
         std::string                   name; // if not empty, means set by name.
     } m_cursorSurfaceInfo;
 
+    void restoreCursorIcon();
+    void restoreCursorIconFor(PHLWINDOW window, const Vector2D& coords);
     void restoreCursorIconToApp(); // no-op if restored
 
     // discrete scrolling emulation using v120 data

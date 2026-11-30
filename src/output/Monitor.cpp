@@ -2000,11 +2000,11 @@ uint16_t CMonitor::isDSBlocked(bool full) {
             return reasons;
     }
 
-    const bool surfaceIsHDR   = PSURFACE->m_colorManagement.valid() && PSURFACE->m_colorManagement->isHDR();
-    const bool surfaceIsScRGB = surfaceIsHDR && PSURFACE->m_colorManagement->isWindowsScRGB();
+    const auto& CM           = PSURFACE->m_colorManagement;
+    const bool  surfaceIsHDR = CM.valid() && CM->isHDR();
 
-    if (surfaceIsScRGB)
-        reasons |= DS_BLOCK_CM; // block scRGB
+    if (CM.valid() && !CM->isScanoutable())
+        reasons |= DS_BLOCK_CM; // block content the display can't decode
     else if (*PNONSHADER != CM_NS_IGNORE) {
         if (!surfaceIsHDR && needsCM() && !canNoShaderCM(true))
             reasons |= DS_BLOCK_CM; // block SDR that needs CM while non-shader CM isn't available

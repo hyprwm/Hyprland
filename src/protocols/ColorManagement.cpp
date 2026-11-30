@@ -388,6 +388,11 @@ bool CColorManagementSurface::isWindowsScRGB() {
     return m_imageDescription->value().primariesNamed == CM_PRIMARIES_SRGB && m_imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_EXT_LINEAR;
 }
 
+bool CColorManagementSurface::isScanoutable() {
+    const auto TF = m_imageDescription->value().transferFunction;
+    return TF != CM_TRANSFER_FUNCTION_EXT_LINEAR && TF != CM_TRANSFER_FUNCTION_HLG;
+}
+
 CColorManagementFeedbackSurface::CColorManagementFeedbackSurface(SP<CWpColorManagementSurfaceFeedbackV1> resource, SP<CWLSurfaceResource> surface_) :
     m_surface(surface_), m_resource(resource) {
     if UNLIKELY (!good())

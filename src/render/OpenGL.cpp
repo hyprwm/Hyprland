@@ -2487,8 +2487,17 @@ bool CHyprOpenGLImpl::saveBufferForMirror(CRenderContext& ctx, const CBox& box) 
         LOG(Log::ERR, "Invalid source texture for mirror");
         return false;
     }
-    auto fb    = ctx.m_data.pMonitor->resources()->mirrorFB();
-    auto guard = g_pHyprRenderer->bindTempFB(ctx, fb);
+    auto              fb    = ctx.m_data.pMonitor->resources()->mirrorFB();
+    auto              guard = g_pHyprRenderer->bindTempFB(ctx, fb);
+
+    const auto        DESCRIPTION = TEX->m_imageDescription;
+    const CScopeGuard restoreDescription([&] { TEX->m_imageDescription = DESCRIPTION; });
+
+    // SDR white isn't at the reference luminance in HDR work buffers. Map it to the copy's white and let anything brighter clip.
+    if (!ctx.m_data.pMonitor->resources()->m_mirrorTex && ctx.m_data.pMonitor->m_imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_ST2084_PQ) {
+        const auto SDR_WHITE    = sc<uint32_t>(std::max(1, ctx.m_data.pMonitor->m_sdrMaxLuminance));
+        TEX->m_imageDescription = DESCRIPTION->with({.min = DESCRIPTION->value().luminances.min, .max = SDR_WHITE, .reference = SDR_WHITE});
+    }
 
     LOG(Log::TRACE, "CM: saveBufferForMirror {} -> {}", TEX->m_imageDescription->value(), ctx.m_data.currentFB->imageDescription()->value());
 

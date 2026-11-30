@@ -2644,6 +2644,7 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
     static auto PNSINTEROP = CConfigValue<Config::INTEGER>("render:non_shader_cm_interop");
 
     const bool  configuredHDR = (pMonitor->m_cmType == NCMType::CM_HDR_EDID || pMonitor->m_cmType == NCMType::CM_HDR);
+    const bool  canAutoHDR    = *PAUTOHDR && pMonitor->m_activeMonitorRule.m_iccFile.empty();
     bool        wantHDR       = configuredHDR;
 
     const auto  FULLSCREEN_WORKSPACE = pMonitor->getCurrentWorkspace();
@@ -2667,7 +2668,7 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
             // we have a surface with image description
             if (SURF_HAS_CM) {
                 const bool surfaceIsHDR = SURF->m_colorManagement->isHDR();
-                wantHDR                 = configuredHDR || (*PAUTOHDR && surfaceIsHDR);
+                wantHDR                 = configuredHDR || (canAutoHDR && surfaceIsHDR);
                 if (FULLSCREEN_WINDOW && FULLSCREEN_WINDOW->m_ruleApplicator->noAutoHDR().valueOrDefault())
                     wantHDR = configuredHDR;
                 if (SURF_HDR_PASSTHROUGH && !pMonitor->m_lastScanout.expired()) {

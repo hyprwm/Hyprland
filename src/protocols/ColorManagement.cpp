@@ -320,6 +320,11 @@ CColorManagementSurface::CColorManagementSurface(SP<CWpColorManagementSurfaceV1>
             return;
         }
 
+        if (!imageDescription->get()->m_settings) {
+            r->error(WP_COLOR_MANAGEMENT_SURFACE_V1_ERROR_IMAGE_DESCRIPTION, "Image description is not ready");
+            return;
+        }
+
         setHasImageDescription(true);
         m_imageDescription = imageDescription->get()->m_settings;
     });
@@ -765,6 +770,12 @@ CColorManagementImageDescription::CColorManagementImageDescription(SP<CWpImageDe
 
     m_resource->setGetInformation([this](CWpImageDescriptionV1* r, uint32_t id) {
         LOG(Log::TRACE, "Get image information for image={}, id={}", (uintptr_t)r, id);
+
+        if (!m_settings) {
+            r->error(WP_IMAGE_DESCRIPTION_V1_ERROR_NOT_READY, "Image description is not ready");
+            return;
+        }
+
         if (!m_allowGetInformation) {
             r->error(WP_IMAGE_DESCRIPTION_V1_ERROR_NO_INFORMATION, "Image descriptions doesn't allow get_information request");
             return;

@@ -251,7 +251,8 @@ static std::expected<void, std::string> buildPrimaries(cmsHPROFILE profile, SIma
     const cmsUInt32Number flags  = cmsFLAGS_BLACKPOINTCOMPENSATION | cmsFLAGS_HIGHRESPRECALC; // good quality precalc in LCMS
 
     // float->float transform
-    UniqueTransform xform{cmsCreateTransform(profile, TYPE_RGB_FLT, cmsCreateXYZProfile(), TYPE_XYZ_FLT, intent, flags)};
+    UniqueProfile   dst{cmsCreateXYZProfile()};
+    UniqueTransform xform{cmsCreateTransform(profile, TYPE_RGB_FLT, dst.get(), TYPE_XYZ_FLT, intent, flags)};
     if (!xform)
         return std::unexpected("Failed to create ICC transform");
 

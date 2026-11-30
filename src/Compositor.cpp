@@ -1009,20 +1009,11 @@ PImageDescription CCompositor::getHDRImageDescription() {
         return getDefaultImageDescription();
     }
 
-    return State::monitorState()->monitors().size() == 1 && State::monitorState()->monitors()[0]->m_output &&
-            State::monitorState()->monitors()[0]->m_output->parsedEDID.hdrMetadata.has_value() ?
-        CImageDescription::from(SImageDescription{.transferFunction    = NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ,
-                                                  .primariesNameSet    = true,
-                                                  .primariesNamed      = NColorManagement::CM_PRIMARIES_BT2020,
-                                                  .primaries           = NColorManagement::getPrimaries(NColorManagement::CM_PRIMARIES_BT2020),
-                                                  .masteringPrimaries  = State::monitorState()->monitors()[0]->getMasteringPrimaries(),
-                                                  .luminances          = {.min       = State::monitorState()->monitors()[0]->minLuminance(HDR_MIN_LUMINANCE),
-                                                                          .max       = State::monitorState()->monitors()[0]->maxLuminance(HDR_MAX_LUMINANCE),
-                                                                          .reference = HDR_REF_LUMINANCE},
-                                                  .masteringLuminances = State::monitorState()->monitors()[0]->getMasteringLuminances(),
-                                                  .maxCLL              = State::monitorState()->monitors()[0]->maxCLL(),
-                                                  .maxFALL             = State::monitorState()->monitors()[0]->maxFALL()}) :
-        DEFAULT_HDR_IMAGE_DESCRIPTION;
+    const auto& MONITORS = State::monitorState()->monitors();
+    if (MONITORS.size() != 1 || !MONITORS[0]->m_output || !MONITORS[0]->m_output->parsedEDID.hdrMetadata.has_value())
+        return DEFAULT_HDR_IMAGE_DESCRIPTION;
+
+    return MONITORS[0]->getHDRImageDescription(NCMType::CM_HDR);
 }
 
 bool CCompositor::shouldChangePreferredImageDescription() {

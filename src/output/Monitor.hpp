@@ -193,6 +193,7 @@ namespace Monitor {
             CSignalT<>                disconnect;
             CSignalT<>                dpmsChanged;
             CSignalT<>                modeChanged;
+            CSignalT<>                imageDescriptionChanged;
             CSignalT<Time::steady_tp> presented;
         } m_events;
 

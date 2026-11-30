@@ -89,6 +89,8 @@ CPointerManager::CPointerManager() {
         onMonitorLayoutChange();
 
         monitor->m_events.modeChanged.listenStatic([this] { g_pEventLoopManager->doLater([this]() { onMonitorLayoutChange(); }); });
+        // the hw cursor buffer is encoded for the old description
+        monitor->m_events.imageDescriptionChanged.listenStatic([this] { g_pEventLoopManager->doLater([this]() { updateCursorBackend(); }); });
         monitor->m_events.disconnect.listenStatic([this] { g_pEventLoopManager->doLater([this]() { onMonitorLayoutChange(); }); });
         monitor->m_events.destroy.listenStatic([this] {
             if (g_pCompositor && !g_pCompositor->m_isShuttingDown)

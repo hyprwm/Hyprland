@@ -2369,7 +2369,8 @@ float CMonitor::maxCLL() {
 }
 
 bool CMonitor::wantsWideColor() {
-    return supportsWideColor() && (wantsHDR() || m_imageDescription->value().primariesNamed == CM_PRIMARIES_BT2020);
+    const auto& DESC = m_imageDescription->value();
+    return supportsWideColor() && (wantsHDR() || (DESC.primariesNameSet && DESC.primariesNamed == CM_PRIMARIES_BT2020));
 }
 
 bool CMonitor::wantsHDR() {

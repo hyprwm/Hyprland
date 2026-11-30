@@ -78,7 +78,7 @@ static std::expected<std::optional<SVCGTTable16>, std::string> readVCGT16(cmsHPR
 
     LOG(Log::DEBUG, "readVCGT16: table has {} channels, {} entries, and entry size of {}", table.channels, table.entries, table.entrySize);
 
-    if (table.channels != 3 || table.entrySize != 2 || table.entries == 0)
+    if (table.channels != 3 || table.entrySize != 2 || table.entries < 2)
         return std::unexpected("invalid vcgt table size");
 
     size_t tableBytes = (size_t)table.channels * (size_t)table.entries * (size_t)table.entrySize;

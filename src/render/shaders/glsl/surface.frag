@@ -210,8 +210,8 @@ void main() {
 #endif
     vec4  blurredMirrorColor = texture(blurredBG, blurUV);
 #if USE_BLUR_PROPORTIONAL
-    float t                  = 1.0 - pixColor.a;
-    float blurredMirrorAlpha = 1.0 - t * t * t;
+    float mirrorT            = 1.0 - mirrorColor.a;
+    float blurredMirrorAlpha = 1.0 - mirrorT * mirrorT * mirrorT;
 #else
     float blurredMirrorAlpha = 1.0;
 #endif
@@ -228,8 +228,8 @@ void main() {
 #endif
         vec4  blurredMirrorColor = texture(blurredBG, blurUV);
 #if USE_BLUR_PROPORTIONAL
-        float t                  = 1.0 - pixColor.a;
-        float blurredMirrorAlpha = 1.0 - t * t * t;
+        float mirrorT            = 1.0 - mirrorColor.a;
+        float blurredMirrorAlpha = 1.0 - mirrorT * mirrorT * mirrorT;
 #else
         float blurredMirrorAlpha = 1.0;
 #endif

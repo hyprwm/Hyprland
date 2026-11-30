@@ -467,6 +467,10 @@ bool CWindowRule::matches(PHLWINDOW w, bool allowEnvLookup) {
                 if (const auto TAG = w->backend().metadata().tag; !TAG.has_value() || !engine->match(*TAG))
                     return false;
                 break;
+            case RULE_PROP_CSD:
+                if (!engine->match(w->backend().traits().csd))
+                    return false;
+                break;
 
             case RULE_PROP_EXEC_TOKEN:
                 if (!allowEnvLookup)

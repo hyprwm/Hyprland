@@ -4,6 +4,8 @@
 
 #include "Window.hpp"
 #include "../popup/WaylandPopupBackend.hpp"
+#include "../../../protocols/ServerDecorationKDE.hpp"
+#include "../../../protocols/XDGDecoration.hpp"
 #include "../../../protocols/XDGDialog.hpp"
 #include "../../../protocols/XDGShell.hpp"
 #include "../../../protocols/core/Compositor.hpp"
@@ -24,6 +26,18 @@ static SBackendMetadata metadataFrom(const SP<CXDGToplevelResource>& toplevel) {
     };
 }
 
+static bool usesCSD(const SP<CXDGToplevelResource>& toplevel) {
+    if (toplevel->m_decoration)
+        return toplevel->m_decoration->wantsCSD();
+
+    const auto SURFACE = toplevel->m_owner ? toplevel->m_owner->m_surface.lock() : nullptr;
+    if (SURFACE && SURFACE->m_kdeDecoration)
+        return SURFACE->m_kdeDecoration->wantsCSD();
+
+    // both protocols treat a missing decoration object as CSD
+    return true;
+}
+
 static SBackendTraits traitsFrom(const SP<CXDGToplevelResource>& toplevel) {
     if (!toplevel)
         return {};
@@ -36,6 +50,7 @@ static SBackendTraits traitsFrom(const SP<CXDGToplevelResource>& toplevel) {
         .hasModalChild = toplevel->anyChildModal(),
         .transient     = !!toplevel->m_parent,
         .suggestsFloat = toplevel->m_parent || FIXED_SIZE,
+        .csd           = usesCSD(toplevel),
     };
 }
 
@@ -77,7 +92,7 @@ static bool metadataEqual(const SBackendMetadata& lhs, const SBackendMetadata& r
 static bool traitsEqual(const SBackendTraits& lhs, const SBackendTraits& rhs) {
     return lhs.overrideRedirect == rhs.overrideRedirect && lhs.modal == rhs.modal && lhs.hasModalChild == rhs.hasModalChild && lhs.transient == rhs.transient &&
         lhs.wantsFocus == rhs.wantsFocus && lhs.suggestsFloat == rhs.suggestsFloat && lhs.suggestsNoInitialFocus == rhs.suggestsNoInitialFocus &&
-        lhs.preventsFocus == rhs.preventsFocus && lhs.suggestsNoBorder == rhs.suggestsNoBorder && lhs.fullscreen == rhs.fullscreen;
+        lhs.preventsFocus == rhs.preventsFocus && lhs.suggestsNoBorder == rhs.suggestsNoBorder && lhs.fullscreen == rhs.fullscreen && lhs.csd == rhs.csd;
 }
 
 static eBackendResizeEdge normalizeResizeEdge(xdgToplevelResizeEdge edge) {

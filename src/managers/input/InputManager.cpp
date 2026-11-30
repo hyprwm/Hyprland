@@ -103,7 +103,7 @@ CInputManager::CInputManager() {
     m_listeners.overrideChanged = Pointer::Cursor::overrideController->m_events.overrideChanged.listen([this](const std::string& shape) {
         if (shape.empty()) {
             m_cursorImageOverridden = false;
-            restoreCursorIconToApp();
+            restoreCursorIcon();
             return;
         }
 
@@ -635,13 +635,8 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         return;
     }
 
-    if (pFoundWindow && foundSurface == pFoundWindow->wlSurface()->resource() && !m_cursorImageOverridden) {
-        const auto BOX = pFoundWindow->getWindowMainSurfaceBox();
-        if (VECNOTINRECT(mouseCoords, BOX.x, BOX.y, BOX.x + BOX.width, BOX.y + BOX.height))
-            g_pHyprRenderer->setCursorFromName("left_ptr");
-        else
-            restoreCursorIconToApp();
-    }
+    if (pFoundWindow && foundSurface == pFoundWindow->wlSurface()->resource() && !m_cursorImageOverridden)
+        restoreCursorIconFor(pFoundWindow, mouseCoords);
 
     if (pFoundWindow) {
         // change cursor icon if hovering over border
@@ -806,6 +801,30 @@ void CInputManager::processMouseRequest(const CSeatManager::SSetCursorEvent& eve
         return;
 
     g_pHyprRenderer->setCursorSurface(m_cursorSurfaceInfo.wlSurface, event.hotspot.x, event.hotspot.y);
+}
+
+void CInputManager::restoreCursorIcon() {
+    const auto SURFACE   = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(SURFACE);
+    const auto WINDOW    = HLSURFACE ? Desktop::View::CWindow::fromView(HLSURFACE->view()) : nullptr;
+
+    // popups and subsurfaces may extend past the window, and a constrained pointer always belongs to the app
+    if (!WINDOW || WINDOW->wlSurface()->resource() != SURFACE || isConstrained()) {
+        restoreCursorIconToApp();
+        return;
+    }
+
+    restoreCursorIconFor(WINDOW, getMouseCoordsInternal());
+}
+
+void CInputManager::restoreCursorIconFor(PHLWINDOW window, const Vector2D& coords) {
+    const auto BOX = window->getWindowMainSurfaceBox();
+
+    // the app doesn't own the cursor over decorations
+    if (VECNOTINRECT(coords, BOX.x, BOX.y, BOX.x + BOX.width, BOX.y + BOX.height))
+        g_pHyprRenderer->setCursorFromName("left_ptr");
+    else
+        restoreCursorIconToApp();
 }
 
 void CInputManager::restoreCursorIconToApp() {

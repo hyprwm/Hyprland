@@ -400,6 +400,7 @@ namespace Monitor {
         void                scheduleModeRetry();
         void                clearModeRetry();
         void                updateVCGTRamps();
+        void                onImageDescriptionChanged();
         bool                trySetFormat(std::span<const uint32_t> formats);
 
         bool                m_doneScheduled  = false;

@@ -2712,6 +2712,11 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
 
             pMonitor->m_needsHDRupdate = true;
         }
+    } else if (pMonitor->inHDR()) {
+        LOG(Log::INFO, "[CM] HDR isn't supported anymore, restoring SDR mode");
+        pMonitor->m_output->state->setHDRMetadata(NO_HDR_METADATA);
+        pMonitor->m_hdrMetadataFromSurface = false;
+        pMonitor->m_hdrMetadataWindow.reset();
     }
 
     const bool needsWCG = pMonitor->wantsWideColor();

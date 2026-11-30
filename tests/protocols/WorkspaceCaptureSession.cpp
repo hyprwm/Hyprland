@@ -287,6 +287,9 @@ class CSessionTestRenderer : public Render::IHyprRenderer {
     SP<Render::ITexture> renderText(const std::string&, CHyprColor, int, bool, const std::string&, int, int) override {
         return nullptr; // initAssets must not load fonts in this fixture.
     }
+    void submitImplicitSync() override {
+        ;
+    }
     UP<Render::ISyncFDManager> createSyncFDManager() override {
         return nullptr;
     }

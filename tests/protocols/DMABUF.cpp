@@ -314,6 +314,9 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     Render::SRenderResult endRender(const std::function<void()>&) override {
         return {};
     }
+    void submitImplicitSync() override {
+        ;
+    }
     UP<Render::ISyncFDManager> createSyncFDManager() override {
         return nullptr;
     }

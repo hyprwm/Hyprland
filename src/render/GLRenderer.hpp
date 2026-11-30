@@ -17,6 +17,7 @@ namespace Render::GL {
 
         eType                   type() override;
         SRenderResult           endRender(const std::function<void()>& renderingDoneCallback = {}) override;
+        void                    submitImplicitSync() override;
         void                    abortRender() override;
         UP<ISyncFDManager>      createSyncFDManager() override;
         SP<ITexture>            createStencilTexture(const int width, const int height) override;

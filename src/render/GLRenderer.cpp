@@ -123,9 +123,8 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
             abortRender();
     });
 
-    const auto        PMONITOR           = m_context.m_data.pMonitor;
-    const auto        mode               = m_context.m_mode;
-    static auto       PNVIDIAANTIFLICKER = CConfigValue<Config::BOOL>("opengl:nvidia_anti_flicker");
+    const auto        PMONITOR = m_context.m_data.pMonitor;
+    const auto        mode     = m_context.m_mode;
 
     m_context.m_data.damage = m_context.m_pass.render(m_context, m_context.m_data.damage);
 
@@ -154,11 +153,7 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
     if (!explicitSyncSupported()) {
         LOG(Log::TRACE, "renderer: Explicit sync unsupported, falling back to implicit in endRender");
 
-        // nvidia doesn't have implicit sync, so we have to explicitly wait here, llvmpipe and other software renderer seems to bug out as well.
-        if ((isNvidia() && *PNVIDIAANTIFLICKER) || isSoftware())
-            glFinish();
-        else
-            glFlush(); // mark an implicit sync point
+        submitImplicitSync();
 
         completedBuffers.clear(); // release all buffer refs and hope implicit sync works
         if (renderingDoneCallback)
@@ -207,6 +202,16 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
     }
 
     return result;
+}
+
+void CHyprGLRenderer::submitImplicitSync() {
+    static auto PNVIDIAANTIFLICKER = CConfigValue<Config::BOOL>("opengl:nvidia_anti_flicker");
+
+    // nvidia doesn't have implicit sync, so we have to explicitly wait here, llvmpipe and other software renderer seems to bug out as well.
+    if ((isNvidia() && *PNVIDIAANTIFLICKER) || isSoftware())
+        glFinish();
+    else
+        glFlush(); // mark an implicit sync point
 }
 
 void CHyprGLRenderer::abortRender() {

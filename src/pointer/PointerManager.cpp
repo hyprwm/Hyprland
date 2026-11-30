@@ -730,6 +730,11 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
     finishing = true;
     g_pHyprRenderer->endRender();
 
+    // a nested backend hands the buffer to its host right away, which samples it only once.
+    // without submitting, the host finds no fence to wait on and is left with the previous image.
+    if (state->monitor->m_output->getBackend()->type() == Aquamarine::AQ_BACKEND_WAYLAND)
+        g_pHyprRenderer->submitImplicitSync();
+
     return buf;
 }
 

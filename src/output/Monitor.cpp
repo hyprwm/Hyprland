@@ -2010,6 +2010,8 @@ uint16_t CMonitor::isDSBlocked(bool full) {
     else if (*PNONSHADER != CM_NS_IGNORE) {
         if (!surfaceIsHDR && needsCM() && !canNoShaderCM(true))
             reasons |= DS_BLOCK_CM; // block SDR that needs CM while non-shader CM isn't available
+        else if (surfaceIsHDR && CM->imageDescription().getPrimaries() != NColorPrimaries::BT2020)
+            reasons |= DS_BLOCK_CM; // block HDR with primaries other than the signalled ones
     }
 
     return reasons;

@@ -428,6 +428,7 @@ CColorManagementFeedbackSurface::CColorManagementFeedbackSurface(SP<CWpColorMana
 
         RESOURCE->m_self     = RESOURCE;
         RESOURCE->m_settings = m_surface->getPreferredImageDescription();
+        m_currentPreferredId = RESOURCE->m_settings->id();
 
         RESOURCE->sendMaybeReady();
     });
@@ -473,6 +474,8 @@ void CColorManagementFeedbackSurface::onPreferredChanged() {
     if (m_surface->m_enteredOutputs.size() == 1) {
         const auto newId = m_surface->getPreferredImageDescription()->id();
         if (m_currentPreferredId != newId) {
+            m_currentPreferredId = newId;
+
             const uint32_t lo = sc<uint32_t>(newId & 0xFFFFFFFF);
             const uint32_t hi = sc<uint32_t>(newId >> 32);
             if (m_resource->version() > 1)

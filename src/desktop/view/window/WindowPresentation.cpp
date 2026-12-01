@@ -442,6 +442,19 @@ Math::SCornerRadii CWindowPresentation::rounding() {
     return effectiveWindowRounding(ROUNDING, ROUNDINGPOWER, m_window.size(IGeometric::GEOMETRIC_CURRENT));
 }
 
+Math::SCornerRadii CWindowPresentation::surfaceRounding() {
+    uint32_t edges = 0;
+
+    for (const auto& decoration : m_windowDecorations) {
+        if (!(decoration->getDecorationFlags() & DECORATION_INSIDE_BORDER))
+            continue;
+
+        edges |= decoration->getPositioningInfo().edges;
+    }
+
+    return roundingWithoutEdges(rounding(), edges);
+}
+
 float CWindowPresentation::roundingPower() {
     static auto PROUNDINGPOWER = CConfigValue<Config::FLOAT>("decoration:rounding_power");
 
@@ -453,7 +466,7 @@ float CWindowPresentation::roundingPower() {
 bool CWindowPresentation::isInCurvedCorner(double x, double y) {
     const auto POSITION = m_window.position(IGeometric::GEOMETRIC_CURRENT);
     const auto SIZE     = m_window.size(IGeometric::GEOMETRIC_CURRENT);
-    return isInWindowCorner(Vector2D{x, y} - POSITION, SIZE, rounding(), roundingPower(), borderSize());
+    return isInWindowCorner(Vector2D{x, y} - POSITION, SIZE, surfaceRounding(), roundingPower(), borderSize());
 }
 
 bool CWindowPresentation::visibleOnMonitor(PHLMONITOR monitor) {

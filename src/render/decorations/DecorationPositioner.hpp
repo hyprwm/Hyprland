@@ -13,6 +13,9 @@ enum eDecorationPositioningPolicy : uint8_t {
     DECORATION_POSITION_STICKY,       /* Decoration is stuck to some edge of a window */
 };
 
+// decorations with a higher priority sit inside the border
+constexpr uint32_t DECORATION_PRIORITY_BORDER = 10000;
+
 enum eDecorationEdges : uint8_t {
     DECORATION_EDGE_TOP    = 1 << 0,
     DECORATION_EDGE_BOTTOM = 1 << 1,

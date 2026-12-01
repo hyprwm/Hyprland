@@ -307,10 +307,18 @@ void CWindowTarget::setFloating(bool x) {
         *m_window->presentation().alpha(Desktop::View::WINDOW_ALPHA_FULLSCREEN) = 1.F;
     } else {
         // undo the policy granted on float so a tiled window drops back below fullscreen
-        const auto WORKSPACE = m_window->m_workspace;
+        const auto WORKSPACE  = m_window->m_workspace;
+        const bool WASFOCUSED = Desktop::focusState()->window() == m_window;
         m_window->fullscreenPolicy().setAllowedOverFullscreen(!WORKSPACE || !Fullscreen::controller()->hasFullscreen(WORKSPACE));
         m_window->updateFullscreenInputState();
         m_window->presentation().setFullscreenAlpha(m_window->isBlockedByFullscreen() ? 0.F : 1.F);
+
+        // dropping below fullscreen input-blocks us and clears seat focus if we held it: hand it to the fullscreen window
+        if (WASFOCUSED && m_window->isBlockedByFullscreen()) {
+            const auto FS = Fullscreen::controller()->getFullscreenWindow(WORKSPACE);
+            if (FS)
+                Desktop::focusState()->fullWindowFocus(FS, Desktop::FOCUS_REASON_DESKTOP_STATE_CHANGE);
+        }
     }
 
     m_window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_FLOATING);

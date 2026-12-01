@@ -277,7 +277,7 @@ TEST_F(CWorkspaceCaptureSourceTest, SurvivesWorkspaceDestructionWithoutOwningWor
 }
 
 TEST_F(CWorkspaceCaptureSourceTest, PreventsWorkspaceDestruction) {
-    auto            source    = makeShared<Screenshare::CWorkspaceCaptureSource>(m_workspace, 0, true);
+    auto            source    = makeShared<Screenshare::CWorkspaceCaptureSource>(m_workspace, 0);
     PHLWORKSPACEREF workspace = m_workspace;
     PHLMONITORREF   monitor   = m_monitor;
     int             changes   = 0;

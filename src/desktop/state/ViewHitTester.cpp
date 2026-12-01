@@ -54,22 +54,32 @@ PHLWINDOW CViewHitTester::windowAtInternal(const Vector2D& pos, uint16_t propert
 
     const auto  isShadowedByModal = [](PHLWINDOW w) -> bool { return *PMODALPARENTBLOCKING && !w->backend().isX11() && w->backend().traits().hasModalChild; };
 
-    // band-only matches are for gaps: a real box under the cursor wins over a grab band
-    const bool REAL_BOX_AT = BORDER_GRAB_AREA > 0 && [&]() -> bool {
+    // band-only matches are for gaps: a real box the scan can return wins over a grab band
+    const auto realBoxAt = [&](bool special) -> bool {
+        if (BORDER_GRAB_AREA <= 0)
+            return false;
+
         for (auto const& w : WINDOWS) {
             if (!w->mapped() || !w->acceptsInput() || !w->m_workspace || !w->m_workspace->visible())
                 continue;
-            // windows the scans below can never return must not suppress the band hit
-            if (w == ignoreWindow || w->m_ruleApplicator->noFocus().valueOrDefault())
+            // windows the scan can never return must not suppress the band hit
+            if (w == ignoreWindow || w->m_ruleApplicator->noFocus().valueOrDefault() || isShadowedByModal(w))
+                continue;
+            if (special && !w->onSpecialWorkspace())
                 continue;
             if (w->getWindowBoxUnified(properties).containsPoint(pos))
                 return true;
         }
         return false;
-    }();
+    };
+
+    // the scope the rest of the hit test searches: suppression may only come from windows it can return
+    const bool PRIMARY_SPECIAL = workspace ? workspace->type() == Workspace::eWorkspaceType::SPECIAL : (PMONITOR->m_activeSpecialWorkspace && !*PSPECIALFALLTHRU);
 
     // pinned windows on top of floating regardless
     if (properties & ALLOW_FLOATING) {
+        const bool REAL_BOX_AT = realBoxAt(PRIMARY_SPECIAL);
+
         for (auto const& w : WINDOWS | std::views::reverse) {
             if (ONLY_PRIORITY && !w->priorityFocus())
                 continue;
@@ -92,19 +102,22 @@ PHLWINDOW CViewHitTester::windowAtInternal(const Vector2D& pos, uint16_t propert
     }
 
     auto windowForWorkspace = [&](bool special) -> PHLWINDOW {
-        auto floating = [&](bool aboveFullscreen) -> PHLWINDOW {
+        const bool REAL_BOX_AT = realBoxAt(special);
+
+        auto       floating = [&](bool aboveFullscreen) -> PHLWINDOW {
             const auto scan = [&](bool fullscreenWindows) -> PHLWINDOW {
                 for (auto const& w : WINDOWS | std::views::reverse) {
-                    if (aboveFullscreen && Fullscreen::controller()->isFullscreen(w) != fullscreenWindows)
+                    if (!w->mapped() || !w->m_workspace)
                         continue;
 
                     if (special && !w->onSpecialWorkspace()) // because special floating may creep up into regular
                         continue;
 
-                    if (!w->m_workspace)
+                    if (ONLY_PRIORITY && !w->priorityFocus())
                         continue;
 
-                    if (ONLY_PRIORITY && !w->priorityFocus())
+                    // after the eligibility guards: unmapped windows have no fullscreen handler and would log
+                    if (aboveFullscreen && Fullscreen::controller()->isFullscreen(w) != fullscreenWindows)
                         continue;
 
                     const auto PWINDOWMONITOR = w->m_monitor.lock();

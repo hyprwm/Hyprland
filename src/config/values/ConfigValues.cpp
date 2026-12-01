@@ -397,10 +397,15 @@ std::vector<SP<IValue>> Values::getConfigValues() {
         // TODO in 0.59 - Remove this config option entirely
         MS<Bool>("input:mouse_refocus", "if disabled, mouse focus won't switch to the hovered window unless the mouse crosses a window boundary when follow_mouse=1.", true,
                  {.deprecationNotice = "mouse_refocus is deprecated. Use follow_mouse_threshold = 0.0 instead"}),
+        // TODO in 0.59 - Remove this config option entirely
         MS<Int>("input:float_switch_override_focus",
                 "If enabled (1 or 2), focus will change to the window under the cursor when changing from tiled-to-floating and vice versa. If 2, focus will also follow mouse on "
                 "float-to-float switches.",
-                1, {.min = 0, .max = 2, .refresh = Supplementary::REFRESH_INPUT_DEVICES}),
+                1,
+                {.min               = 0,
+                 .max               = 2,
+                 .refresh           = Supplementary::REFRESH_INPUT_DEVICES,
+                 .deprecationNotice = "float_switch_override_focus is deprecated. Use no_follow_mouse window rule instead."}),
         MS<Bool>("input:special_fallthrough", "if enabled, having only floating windows in the special workspace will not block focusing windows in the regular workspace.", false),
         MS<Int>("input:off_window_axis_events", "How to handle axis events around a focused window.", 1,
                 {.min = 0, .max = 3, .map = OptionMap{{"ignore", 0}, {"send", 1}, {"clamp", 2}, {"warp", 3}}, .refresh = Supplementary::REFRESH_INPUT_DEVICES}),

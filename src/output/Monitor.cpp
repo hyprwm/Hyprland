@@ -2509,12 +2509,17 @@ bool CMonitor::canNoShaderCM(bool forDSmode) {
 
     LOG(Log::TRACE, "CM: can no shder compares src={} to output={}", SRC_DESC_VALUE, m_imageDescription->value());
 
+    // SDR black and reference white are mapped to the output, only the headroom can differ
+    const bool IS_SDR     = SRC_DESC_VALUE.transferFunction == CM_TRANSFER_FUNCTION_SRGB || SRC_DESC_VALUE.transferFunction == CM_TRANSFER_FUNCTION_GAMMA22;
+    const bool SAME_RANGE = IS_SDR ?
+        SRC_DESC_VALUE.getTFMaxLuminance() * DST_DESC->value().getTFRefLuminance() == DST_DESC->value().getTFMaxLuminance() * SRC_DESC_VALUE.getTFRefLuminance() :
+        SRC_DESC_VALUE.getTFMinLuminance() == DST_DESC->value().getTFMinLuminance() && SRC_DESC_VALUE.getTFMaxLuminance() == DST_DESC->value().getTFMaxLuminance();
+
     // only primaries differ
     return (
         isCompatibleTF(SRC_DESC_VALUE.transferFunction, DST_DESC->value().transferFunction) //
         && SRC_DESC_VALUE.transferFunctionPower == DST_DESC->value().transferFunctionPower  //
-        && SRC_DESC_VALUE.getTFMinLuminance() == DST_DESC->value().getTFMinLuminance()      //
-        && SRC_DESC_VALUE.getTFMaxLuminance() == DST_DESC->value().getTFMaxLuminance()      //
+        && SAME_RANGE                                                                       //
         && (!inHDR() || SRC_DESC_VALUE.luminances == DST_DESC->value().luminances)
         // not used by shaders atm
         // && SRC_DESC_VALUE.masteringLuminances == m_imageDescription->value().masteringLuminances && SRC_DESC_VALUE.maxCLL == m_imageDescription->value().maxCLL && SRC_DESC_VALUE.maxFALL == m_imageDescription->value().maxFALL

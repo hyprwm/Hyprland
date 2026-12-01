@@ -612,8 +612,10 @@ TEST_F(CWorkspaceCaptureSessionTest, MoveReplacesDisconnectListenerEvenWhenSizeI
 }
 
 TEST_F(CWorkspaceCaptureSessionTest, RemovalRetainsConstraintsAndAllowsNewSessionsAndFrames) {
-    auto state   = source();
-    auto session = Screenshare::mgr()->newSession(nullptr, state);
+    CConfigValue<Config::BOOL> PPERSIST("misc:workspace_persist_shared");
+    *PPERSIST.ptr() = false;
+    auto state      = source();
+    auto session    = Screenshare::mgr()->newSession(nullptr, state);
     ASSERT_TRUE(session);
     int  changes = 0, stops = 0;
     auto changed = session->m_events.constraintsChanged.listen([&] { ++changes; });

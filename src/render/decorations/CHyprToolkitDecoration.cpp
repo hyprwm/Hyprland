@@ -165,7 +165,16 @@ eDecorationLayer CHyprToolkitDecoration::getDecorationLayer() {
 }
 
 uint64_t CHyprToolkitDecoration::getDecorationFlags() {
-    return m_provider->spec().input ? DECORATION_ALLOWS_MOUSE_INPUT : 0;
+    const auto& SPEC  = m_provider->spec();
+    uint64_t    flags = 0;
+
+    if (SPEC.input)
+        flags |= DECORATION_ALLOWS_MOUSE_INPUT;
+
+    if (m_visible && SPEC.priority > DECORATION_PRIORITY_BORDER)
+        flags |= DECORATION_INSIDE_BORDER;
+
+    return flags;
 }
 
 std::string CHyprToolkitDecoration::getDisplayName() {

@@ -16,6 +16,7 @@ build/
 result*
 /.pre-commit-config.yaml
 /.vscode/
+/.clangd
 /.idea/
 .envrc
 .cache

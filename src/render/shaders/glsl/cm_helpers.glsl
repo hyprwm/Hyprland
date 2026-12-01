@@ -8,6 +8,8 @@
 #include "defines.h"
 #include "constants.h"
 
+uniform float bt1886Black; // (LB / LW)^(1 / 2.4)
+
 #if USE_SDR_MOD
 vec4 saturate(vec4 color, mat3 primaries, float saturation) {
     if (saturation == 1.0)
@@ -74,10 +76,9 @@ vec3 tfInvBT709(vec3 color) {
 
 // BT.1886 EOTF: L = a * max(V + b, 0)^2.4, normalized so that [LB, LW] maps to [0, 1].
 vec3 tfInvBT1886(vec3 color) {
-    float lb = pow(BT1886_LB, 1.0 / BT1886_GAMMA);
-    float lw = pow(BT1886_LW, 1.0 / BT1886_GAMMA);
-    vec3  L  = pow(max(color * (lw - lb) + lb, vec3(0.0)), vec3(BT1886_GAMMA));
-    return (L - BT1886_LB) / (BT1886_LW - BT1886_LB);
+    float LB = pow(bt1886Black, BT1886_GAMMA);
+    vec3  L  = pow(max(color * (1.0 - bt1886Black) + bt1886Black, vec3(0.0)), vec3(BT1886_GAMMA));
+    return (L - LB) / (1.0 - LB);
 }
 
 vec3 tfInvXVYCC(vec3 color) {
@@ -124,10 +125,9 @@ vec3 tfBT709(vec3 color) {
 }
 
 vec3 tfBT1886(vec3 color) {
-    float lb = pow(BT1886_LB, 1.0 / BT1886_GAMMA);
-    float lw = pow(BT1886_LW, 1.0 / BT1886_GAMMA);
-    vec3  L  = max(color * (BT1886_LW - BT1886_LB) + BT1886_LB, vec3(0.0));
-    return (pow(L, vec3(1.0 / BT1886_GAMMA)) - lb) / (lw - lb);
+    float LB = pow(bt1886Black, BT1886_GAMMA);
+    vec3  L  = max(color * (1.0 - LB) + LB, vec3(0.0));
+    return (pow(L, vec3(1.0 / BT1886_GAMMA)) - bt1886Black) / (1.0 - bt1886Black);
 }
 
 vec3 tfXVYCC(vec3 color) {

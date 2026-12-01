@@ -28,8 +28,6 @@
 #define BT709_ALPHA (1.0 + 5.5 * BT709_CUT)
 
 #define BT1886_GAMMA 2.4
-#define BT1886_LB    0.01
-#define BT1886_LW    100.0
 
 // See http://car.france3.mars.free.fr/HD/INA-%2026%20jan%2006/SMPTE%20normes%20et%20confs/s240m.pdf
 #define ST240_POW   (1.0 / 0.45)

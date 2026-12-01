@@ -255,6 +255,8 @@ TEST_F(CWorkspaceCaptureSourceTest, RenameAndRemovalFreezeStateAndDetachListener
 }
 
 TEST_F(CWorkspaceCaptureSourceTest, SurvivesWorkspaceDestructionWithoutOwningWorkspaceOrMonitor) {
+    CConfigValue<Config::BOOL> PPERSIST("misc:workspace_persist_shared");
+    *PPERSIST.ptr()           = false;
     auto            source    = makeShared<Screenshare::CWorkspaceCaptureSource>(m_workspace, 0);
     PHLWORKSPACEREF workspace = m_workspace;
     PHLMONITORREF   monitor   = m_monitor;
@@ -314,6 +316,8 @@ TEST_F(CWorkspaceCaptureSourceTest, NullWorkspaceAndInitiallyMissingMonitor) {
 }
 
 TEST_F(CWorkspaceCaptureSourceTest, WorkspaceAccessorLocksOnlyForTheReturnedReference) {
+    CConfigValue<Config::BOOL> PPERSIST("misc:workspace_persist_shared");
+    *PPERSIST.ptr() = false;
     Screenshare::CWorkspaceCaptureSource source{m_workspace, 0};
     PHLWORKSPACEREF                      weak      = m_workspace;
     auto                                 workspace = source.workspace();
@@ -447,6 +451,8 @@ class CWorkspaceCaptureProtocolTest : public CWorkspaceCaptureSourceTest {
 };
 
 TEST_F(CWorkspaceCaptureProtocolTest, ValidModesCreateIndependentSourcesAndManagerMayBeDestroyedFirst) {
+    CConfigValue<Config::BOOL> PPERSIST("misc:workspace_persist_shared");
+    *PPERSIST.ptr() = false;
     createSource(5, HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_WINDOWS_ONLY);
     createSource(6, HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_EVERYTHING);
     auto first  = source(5);

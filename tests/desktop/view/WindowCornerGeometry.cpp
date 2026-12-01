@@ -1,4 +1,5 @@
 #include <desktop/view/window/WindowCornerGeometry.hpp>
+#include <render/decorations/DecorationPositioner.hpp>
 #include <hyprutils/math/Vector2D.hpp>
 
 #include <gtest/gtest.h>
@@ -92,4 +93,18 @@ TEST(WindowCornerGeometry, StraightEdgesAndInteriorRemainVisible) {
     EXPECT_FALSE(isInWindowCorner({200, 108}, SIZE, RADII, 2.F, 0));
     EXPECT_FALSE(isInWindowCorner({4, 120}, SIZE, RADII, 2.F, 0));
     EXPECT_FALSE(isInWindowCorner({100, 60}, SIZE, RADII, 2.F, 0));
+}
+
+TEST(WindowCornerGeometry, CoveredEdgesSquareOnlyTheCornersTheyTouch) {
+    const SCornerRadii RADII{1, 2, 3, 4};
+
+    EXPECT_EQ(roundingWithoutEdges(RADII, 0), RADII);
+
+    EXPECT_EQ(roundingWithoutEdges(RADII, DECORATION_EDGE_TOP), (SCornerRadii{0, 0, 3, 4}));
+    EXPECT_EQ(roundingWithoutEdges(RADII, DECORATION_EDGE_BOTTOM), (SCornerRadii{1, 2, 0, 0}));
+    EXPECT_EQ(roundingWithoutEdges(RADII, DECORATION_EDGE_LEFT), (SCornerRadii{0, 2, 3, 0}));
+    EXPECT_EQ(roundingWithoutEdges(RADII, DECORATION_EDGE_RIGHT), (SCornerRadii{1, 0, 0, 4}));
+
+    EXPECT_EQ(roundingWithoutEdges(RADII, DECORATION_EDGE_TOP | DECORATION_EDGE_LEFT), (SCornerRadii{0, 0, 3, 0}));
+    EXPECT_EQ(roundingWithoutEdges(RADII, DECORATION_EDGE_TOP | DECORATION_EDGE_BOTTOM), SCornerRadii{});
 }

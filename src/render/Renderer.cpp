@@ -2293,8 +2293,6 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     static int                                   damageBlinkCleanup = 0; // because double-buffered
 
-    const float                                  ZOOMFACTOR = pMonitor->m_cursorZoom->value();
-
     if (pMonitor->m_pixelSize.x < 1 || pMonitor->m_pixelSize.y < 1) {
         LOG(Log::ERR, "Refusing to render a monitor because of an invalid pixel size: {}", pMonitor->m_pixelSize);
         return;
@@ -2390,6 +2388,9 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     // potentially can save on resources.
 
     TRACY_GPU_ZONE("Render");
+
+    // read after frameTick(), which can change the zoom
+    const float ZOOMFACTOR = pMonitor->m_cursorZoom->value();
 
     static bool zoomLock = false;
     if (zoomLock && ZOOMFACTOR == 1.f) {

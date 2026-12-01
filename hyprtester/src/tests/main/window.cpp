@@ -522,6 +522,10 @@ TEST_CASE(unfloatedWindowGoesBackBelowFullscreen) {
     OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 300, y = 300, window = 'class:unfloat_target' })"));
     OK(getFromSocket("/eval hl.plugin.test.expect_window_at_workspace('5305', 450, 450, 'unfloat_target')"));
 
+    // focus the floating window: un-floating the focused one must hand focus on, not drop it
+    OK(getFromSocket("/eval hl.plugin.test.window_soft_focus('unfloat_target')"));
+    ASSERT_CONTAINS(getFromSocket("/activewindow"), "class: unfloat_target");
+
     // Un-floating while the fullscreen window is still active must push it back down.
     OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'unset', window = 'class:unfloat_target' })"));
     OK(getFromSocket("/eval hl.plugin.test.expect_window_at_workspace('5305', 450, 450, 'unfloat_fs')"));
@@ -529,6 +533,8 @@ TEST_CASE(unfloatedWindowGoesBackBelowFullscreen) {
     // is no longer a floating candidate, so the fullscreen short-circuit answers for it either
     // way. Assert the policy and input block directly.
     OK(getFromSocket("/eval hl.plugin.test.expect_blocked_by_fullscreen('unfloat_target')"));
+    // the input block clears seat focus off the un-floated window: it must land on the fullscreen one
+    OK(getFromSocket("/eval hl.plugin.test.check_keyboard_focus_window('unfloat_fs')"));
 }
 
 TEST_CASE(groupFallbackFocus) {

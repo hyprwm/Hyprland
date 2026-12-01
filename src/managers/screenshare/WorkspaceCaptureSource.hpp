@@ -10,7 +10,7 @@
 namespace Screenshare {
     class CWorkspaceCaptureSource {
       public:
-        CWorkspaceCaptureSource(PHLWORKSPACE workspace, uint32_t mode, bool persist = false);
+        CWorkspaceCaptureSource(PHLWORKSPACE workspace, uint32_t mode);
         CWorkspaceCaptureSource(const CWorkspaceCaptureSource&) = delete;
         CWorkspaceCaptureSource(CWorkspaceCaptureSource&&)      = delete;
 

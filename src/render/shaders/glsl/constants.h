@@ -27,7 +27,6 @@
 #define BT709_SCALE 4.5
 #define BT709_ALPHA (1.0 + 5.5 * BT709_CUT)
 
-// keep in sync with getTFMinLuminance / getTFMaxLuminance in ColorManagement.hpp
 #define BT1886_GAMMA 2.4
 #define BT1886_LB    0.01
 #define BT1886_LW    100.0

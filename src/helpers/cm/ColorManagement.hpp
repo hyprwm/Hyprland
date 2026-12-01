@@ -290,7 +290,7 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_EXT_LINEAR: return isWindows ? 0.0f : luminances.min;
                 case CM_TRANSFER_FUNCTION_ST2084_PQ:
                 case CM_TRANSFER_FUNCTION_HLG: return HDR_MIN_LUMINANCE;
-                case CM_TRANSFER_FUNCTION_BT1886: return 0.01;
+                case CM_TRANSFER_FUNCTION_BT1886: return luminances.min;
                 case CM_TRANSFER_FUNCTION_GAMMA22:
                 case CM_TRANSFER_FUNCTION_GAMMA28:
                 case CM_TRANSFER_FUNCTION_ST240:
@@ -311,7 +311,7 @@ namespace NColorManagement {
                     return isWindows ? SDR_MAX_LUMINANCE : luminances.max;
                 case CM_TRANSFER_FUNCTION_ST2084_PQ: return HDR_MAX_LUMINANCE;
                 case CM_TRANSFER_FUNCTION_HLG: return HLG_MAX_LUMINANCE;
-                case CM_TRANSFER_FUNCTION_BT1886: return 100;
+                case CM_TRANSFER_FUNCTION_BT1886: return luminances.max;
                 case CM_TRANSFER_FUNCTION_GAMMA22:
                 case CM_TRANSFER_FUNCTION_GAMMA28:
                 case CM_TRANSFER_FUNCTION_ST240:
@@ -330,7 +330,7 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_EXT_LINEAR: return isWindows ? HDR_REF_LUMINANCE : luminances.reference;
                 case CM_TRANSFER_FUNCTION_ST2084_PQ:
                 case CM_TRANSFER_FUNCTION_HLG: return HDR_REF_LUMINANCE;
-                case CM_TRANSFER_FUNCTION_BT1886: return 100;
+                case CM_TRANSFER_FUNCTION_BT1886: return luminances.reference;
                 case CM_TRANSFER_FUNCTION_GAMMA22:
                 case CM_TRANSFER_FUNCTION_GAMMA28:
                 case CM_TRANSFER_FUNCTION_ST240:

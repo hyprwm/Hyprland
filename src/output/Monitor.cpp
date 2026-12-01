@@ -83,8 +83,12 @@ constexpr const char* drmFormatToString(uint32_t drmFormat) {
     switch (drmFormat) {
         case DRM_FORMAT_XRGB2101010: return "DRM_FORMAT_XRGB2101010";
         case DRM_FORMAT_XBGR2101010: return "DRM_FORMAT_XBGR2101010";
+        case DRM_FORMAT_ARGB2101010: return "DRM_FORMAT_ARGB2101010";
+        case DRM_FORMAT_ABGR2101010: return "DRM_FORMAT_ABGR2101010";
         case DRM_FORMAT_XRGB8888: return "DRM_FORMAT_XRGB8888";
         case DRM_FORMAT_XBGR8888: return "DRM_FORMAT_XBGR8888";
+        case DRM_FORMAT_ARGB8888: return "DRM_FORMAT_ARGB8888";
+        case DRM_FORMAT_ABGR8888: return "DRM_FORMAT_ABGR8888";
         default: return "Invalid";
     }
 }
@@ -818,7 +822,17 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
     m_customDrmMode = {};
     m_currentMode   = nullptr;
 
-    const auto initialFormat = m_drmFormat != DRM_FORMAT_INVALID ? m_drmFormat : DRM_FORMAT_XRGB8888;
+    auto pickInitialFormat = [&]() -> uint32_t {
+        if (m_drmFormat != DRM_FORMAT_INVALID)
+            return m_drmFormat;
+        const auto formats = m_output->getRenderFormats();
+        for (const uint32_t candidate : {DRM_FORMAT_XRGB8888, DRM_FORMAT_XBGR8888, DRM_FORMAT_ARGB8888, DRM_FORMAT_ABGR8888}) {
+            if (std::ranges::any_of(formats, [candidate](const auto& f) { return f.drmFormat == candidate; }))
+                return candidate;
+        }
+        return DRM_FORMAT_XRGB8888;
+    };
+    const auto initialFormat = pickInitialFormat();
     m_output->state->setFormat(initialFormat);
     m_prevDrmFormat = m_drmFormat;
     m_drmFormat     = initialFormat;
@@ -939,8 +953,8 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
 
     m_output->state->setMaxBpc(RULE->m_enable10bit ? 10 : 8);
 
-    static constexpr auto formats10bit = std::to_array<uint32_t>({DRM_FORMAT_XRGB2101010, DRM_FORMAT_XBGR2101010});
-    static constexpr auto formats8bit  = std::to_array<uint32_t>({DRM_FORMAT_XRGB8888, DRM_FORMAT_XBGR8888});
+    static constexpr auto formats10bit = std::to_array<uint32_t>({DRM_FORMAT_XRGB2101010, DRM_FORMAT_XBGR2101010, DRM_FORMAT_ARGB2101010, DRM_FORMAT_ABGR2101010});
+    static constexpr auto formats8bit  = std::to_array<uint32_t>({DRM_FORMAT_XRGB8888, DRM_FORMAT_XBGR8888, DRM_FORMAT_ARGB8888, DRM_FORMAT_ABGR8888});
 
     const bool            set10bit = RULE->m_enable10bit && trySetFormat(formats10bit);
     if (!set10bit)

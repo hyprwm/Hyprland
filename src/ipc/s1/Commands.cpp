@@ -102,8 +102,12 @@ static std::string formatToString(uint32_t drmFormat) {
     switch (drmFormat) {
         case DRM_FORMAT_XRGB2101010: return "XRGB2101010";
         case DRM_FORMAT_XBGR2101010: return "XBGR2101010";
+        case DRM_FORMAT_ARGB2101010: return "ARGB2101010";
+        case DRM_FORMAT_ABGR2101010: return "ABGR2101010";
         case DRM_FORMAT_XRGB8888: return "XRGB8888";
         case DRM_FORMAT_XBGR8888: return "XBGR8888";
+        case DRM_FORMAT_ARGB8888: return "ARGB8888";
+        case DRM_FORMAT_ABGR8888: return "ABGR8888";
         default: break;
     }
 

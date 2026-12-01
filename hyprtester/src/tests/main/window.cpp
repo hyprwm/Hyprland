@@ -485,7 +485,6 @@ TEST_CASE(groupFallbackFocus) {
 
 TEST_CASE(bringActiveToTopMouseMovement) {
     OK(getFromSocket("/eval hl.config({ input = { follow_mouse = 2 } })"));
-    OK(getFromSocket("/eval hl.config({ input = { float_switch_override_focus = 0 } })"));
 
     SPAWN_KITTY("a");
     OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set' })"));
@@ -519,7 +518,6 @@ TEST_CASE(bringActiveToTopMouseMovement) {
 
 TEST_CASE(initialFloatSize) {
     OK(getFromSocket("/eval hl.window_rule({ match = { class = 'kitty' }, float = true })"));
-    OK(getFromSocket("/eval hl.config({ input = { float_switch_override_focus = 0 } })"));
 
     SPAWN_KITTY("kitty");
 

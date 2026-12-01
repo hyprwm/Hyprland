@@ -83,6 +83,7 @@ namespace Desktop::View {
         void                                              discardPendingState();
         void                                              animateWorkspaceMove(PHLWORKSPACE source, bool wasVisible);
         Math::SCornerRadii                                rounding();
+        Math::SCornerRadii                                surfaceRounding(); // rounding(), without the corners covered by decorations inside the border
         float                                             roundingPower();
         bool                                              isInCurvedCorner(double x, double y);
         bool                                              visibleOnMonitor(PHLMONITOR monitor);

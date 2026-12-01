@@ -115,7 +115,7 @@ void CHyprInnerGlowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR pM
     if (!validMapped(PWINDOW))
         return;
 
-    const auto ROUNDING      = Math::SCornerRadii{PWINDOW->presentation().rounding()};
+    const auto ROUNDING      = PWINDOW->presentation().surfaceRounding();
     const auto ROUNDINGPOWER = PWINDOW->presentation().roundingPower();
 
     CBox       windowBox = {m_lastWindowPos.x, m_lastWindowPos.y, m_lastWindowSize.x, m_lastWindowSize.y};

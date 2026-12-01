@@ -278,7 +278,8 @@ namespace Input {
 
         uint32_t           m_capabilities = 0;
 
-        void               mouseMoveUnified(const uint32_t time, const bool force_refocus = false, const bool mouse_input = false, const bool pointerOnly = false, const bool simulated = false, const std::optional<Vector2D> overridePos = std::nullopt);
+        void mouseMoveUnified(const uint32_t time, const bool force_refocus = false, const bool mouse_input = false, const bool pointerOnly = false, const bool simulated = false,
+                            const std::optional<Vector2D> overridePos = std::nullopt);
         void               recheckMouseWarpOnMouseInput();
 
         SP<CTabletTool>    ensureTabletToolPresent(SP<Aquamarine::ITabletTool>);

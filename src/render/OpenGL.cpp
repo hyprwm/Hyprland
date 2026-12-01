@@ -2371,7 +2371,7 @@ void CHyprOpenGLImpl::renderRoundedShadow(CRenderContext& ctx, const CBox& box, 
                 const auto cutoutTopLeft     = scaledWindowBox.pos() - newBox.pos();
                 const auto cutoutBottomRight = cutoutTopLeft + scaledWindowBox.size();
 
-                auto       cutoutRadius = Math::SCornerRadii{PWINDOW->presentation().rounding()} * m_renderData.pMonitor->m_scale * m_renderData.renderModif.combinedScale();
+                auto       cutoutRadius = PWINDOW->presentation().surfaceRounding() * m_renderData.pMonitor->m_scale * m_renderData.renderModif.combinedScale();
                 cutoutRadius            = Math::SCornerRadii{std::round(cutoutRadius.topLeft), std::round(cutoutRadius.topRight), std::round(cutoutRadius.bottomRight),
                                                              std::round(cutoutRadius.bottomLeft)}
                                               .clamped(scaledWindowBox.size());

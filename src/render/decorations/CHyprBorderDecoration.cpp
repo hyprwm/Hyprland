@@ -27,7 +27,7 @@ SDecorationPositioningInfo CHyprBorderDecoration::getPositioningInfo() {
     m_extents             = {{BORDERSIZE, BORDERSIZE}, {BORDERSIZE, BORDERSIZE}};
 
     SDecorationPositioningInfo info;
-    info.priority       = 10000;
+    info.priority       = DECORATION_PRIORITY_BORDER;
     info.policy         = DECORATION_POSITION_STICKY;
     info.desiredExtents = m_extents;
     info.reserved       = true;

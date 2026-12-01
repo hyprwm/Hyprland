@@ -223,7 +223,10 @@ void CHyprToolkitDecoration::pointerMotion(const Vector2D& coords) {
     }
 
     m_surface->pointerMotion(LOCAL);
-    startPendingDrag();
+
+    // starts the drag, which will consume the release. The next motion enters again.
+    if (m_dragPending)
+        pointerLeave();
 
     if (const auto WINDOW = window())
         Event::bus()->m_events.decoration.pointerMove.emit(WINDOW, m_provider->name(), LOCAL);

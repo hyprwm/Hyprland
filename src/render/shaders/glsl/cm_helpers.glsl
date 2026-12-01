@@ -50,7 +50,7 @@ vec3 tfInvHLG(vec3 color) {
 
 // Many transfer functions (including sRGB) follow the same pattern: a linear
 // segment for small values and a power function for larger values. The
-// following function implements this pattern from which sRGB, BT.1886, and
+// following function implements this pattern from which sRGB, BT.709, and
 // others can be derived by plugging in the right constants.
 vec3 tfInvLinPow(vec3 color, float gamma, float thres, float scale, float alpha) {
     bvec3 isLow = lessThanEqual(color.rgb, vec3(thres * scale));
@@ -68,14 +68,22 @@ vec3 tfInvExtSRGB(vec3 color) {
     return sign(color) * tfInvSRGB(abs(color));
 }
 
+vec3 tfInvBT709(vec3 color) {
+    return tfInvLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
+}
+
+// BT.1886 EOTF: L = a * max(V + b, 0)^2.4, normalized so that [LB, LW] maps to [0, 1].
 vec3 tfInvBT1886(vec3 color) {
-    return tfInvLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+    float lb = pow(BT1886_LB, 1.0 / BT1886_GAMMA);
+    float lw = pow(BT1886_LW, 1.0 / BT1886_GAMMA);
+    vec3  L  = pow(max(color * (lw - lb) + lb, vec3(0.0)), vec3(BT1886_GAMMA));
+    return (L - BT1886_LB) / (BT1886_LW - BT1886_LB);
 }
 
 vec3 tfInvXVYCC(vec3 color) {
-    // The inverse transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
+    // The inverse transfer function for XVYCC is the BT.709 transfer function mirrored around 0,
     // same as what EXT sRGB is to sRGB.
-    return sign(color) * tfInvBT1886(abs(color));
+    return sign(color) * tfInvBT709(abs(color));
 }
 
 vec3 tfInvST240(vec3 color) {
@@ -111,14 +119,21 @@ vec3 tfExtSRGB(vec3 color) {
     return sign(color) * tfSRGB(abs(color));
 }
 
+vec3 tfBT709(vec3 color) {
+    return tfLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
+}
+
 vec3 tfBT1886(vec3 color) {
-    return tfLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+    float lb = pow(BT1886_LB, 1.0 / BT1886_GAMMA);
+    float lw = pow(BT1886_LW, 1.0 / BT1886_GAMMA);
+    vec3  L  = max(color * (BT1886_LW - BT1886_LB) + BT1886_LB, vec3(0.0));
+    return (pow(L, vec3(1.0 / BT1886_GAMMA)) - lb) / (lw - lb);
 }
 
 vec3 tfXVYCC(vec3 color) {
-    // The transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
+    // The transfer function for XVYCC is the BT.709 transfer function mirrored around 0,
     // same as what EXT sRGB is to sRGB.
-    return sign(color) * tfBT1886(abs(color));
+    return sign(color) * tfBT709(abs(color));
 }
 
 vec3 tfST240(vec3 color) {

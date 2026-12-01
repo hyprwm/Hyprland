@@ -230,10 +230,15 @@ Mat3x3 NColorManagement::adaptBradford(Hyprgraphics::CColor::xy srcW, Hyprgraphi
 #define SRGB_SCALE 12.92
 #define SRGB_ALPHA 1.055
 
-#define BT1886_POW   (1.0 / 0.45)
-#define BT1886_CUT   0.018053968510807
-#define BT1886_SCALE 4.5
-#define BT1886_ALPHA (1.0 + 5.5 * BT1886_CUT)
+#define BT709_POW   (1.0 / 0.45)
+#define BT709_CUT   0.018053968510807
+#define BT709_SCALE 4.5
+#define BT709_ALPHA (1.0 + 5.5 * BT709_CUT)
+
+// keep in sync with getTFMinLuminance / getTFMaxLuminance in ColorManagement.hpp
+#define BT1886_GAMMA 2.4
+#define BT1886_LB    0.01
+#define BT1886_LW    100.0
 
 // See http://car.france3.mars.free.fr/HD/INA-%2026%20jan%2006/SMPTE%20normes%20et%20confs/s240m.pdf
 #define ST240_POW   (1.0 / 0.45)
@@ -283,7 +288,7 @@ static RGBAColor tfInvHLG(RGBAColor color) {
 
 // Many transfer functions (including sRGB) follow the same pattern: a linear
 // segment for small values and a power function for larger values. The
-// following function implements this pattern from which sRGB, BT.1886, and
+// following function implements this pattern from which sRGB, BT.709, and
 // others can be derived by plugging in the right constants.
 static RGBAColor tfInvLinPow(RGBAColor color, float gamma, float thres, float scale, float alpha) {
     for (uint i = 0; i <= 2; i++) {
@@ -308,14 +313,25 @@ static RGBAColor tfInvExtSRGB(RGBAColor color) {
     }};
 }
 
+static RGBAColor tfInvBT709(RGBAColor color) {
+    return tfInvLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
+}
+
+// BT.1886 EOTF: L = a * max(V + b, 0)^2.4, normalized so that [LB, LW] maps to [0, 1].
 static RGBAColor tfInvBT1886(RGBAColor color) {
-    return tfInvLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+    const double lb = pow(BT1886_LB, 1.0 / BT1886_GAMMA);
+    const double lw = pow(BT1886_LW, 1.0 / BT1886_GAMMA);
+    for (uint i = 0; i <= 2; i++) {
+        const double L = pow(std::max(color.v[i] * (lw - lb) + lb, 0.0), BT1886_GAMMA);
+        color.v[i]     = (L - BT1886_LB) / (BT1886_LW - BT1886_LB);
+    }
+    return color;
 }
 
 static RGBAColor tfInvXVYCC(RGBAColor color) {
-    // The inverse transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
+    // The inverse transfer function for XVYCC is the BT.709 transfer function mirrored around 0,
     // same as what EXT sRGB is to sRGB.
-    const auto absColor = tfInvBT1886({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
+    const auto absColor = tfInvBT709({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
     return {{
         .r = absColor.c.r * sign(color.c.r),
         .g = absColor.c.g * sign(color.c.g),
@@ -368,14 +384,24 @@ static RGBAColor tfExtSRGB(RGBAColor color) {
     }};
 }
 
+static RGBAColor tfBT709(RGBAColor color) {
+    return tfLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
+}
+
 static RGBAColor tfBT1886(RGBAColor color) {
-    return tfLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+    const double lb = pow(BT1886_LB, 1.0 / BT1886_GAMMA);
+    const double lw = pow(BT1886_LW, 1.0 / BT1886_GAMMA);
+    for (uint i = 0; i <= 2; i++) {
+        const double L = std::max(color.v[i] * (BT1886_LW - BT1886_LB) + BT1886_LB, 0.0);
+        color.v[i]     = (pow(L, 1.0 / BT1886_GAMMA) - lb) / (lw - lb);
+    }
+    return color;
 }
 
 static RGBAColor tfXVYCC(RGBAColor color) {
-    // The transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
+    // The transfer function for XVYCC is the BT.709 transfer function mirrored around 0,
     // same as what EXT sRGB is to sRGB.
-    const auto absColor = tfBT1886({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
+    const auto absColor = tfBT709({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
     return {{
         .r = absColor.c.r * sign(color.c.r),
         .g = absColor.c.g * sign(color.c.g),

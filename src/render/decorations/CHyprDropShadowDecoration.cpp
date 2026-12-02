@@ -182,6 +182,8 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
     const auto  ROUNDING         = ROUNDINGBASE.expanded(BORDERSIZE - CORRECTIONOFFSET);
     const auto  WORKSPACEOFFSET  = presentation.workspaceOffset;
 
+    updateWindow(PWINDOW);
+
     // draw the shadow
     CBox fullBox = m_lastWindowBoxWithDecos;
     fullBox.translate(-pMonitor->m_position + WORKSPACEOFFSET);
@@ -195,7 +197,14 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
     // scale the box in relation to the center of the box
     fullBox.scaleFromCenter(SHADOWSCALE).translate({(*PSHADOWOFFSET).x, (*PSHADOWOFFSET).y});
 
-    updateWindow(PWINDOW);
+    // Build the rendered box in device pixels from the window box, so it lines up with the surface and border.
+    const auto WINDOWORIGIN = m_lastWindowPos + WORKSPACEOFFSET + presentation.floatingOffset - pMonitor->m_position;
+    const auto DECOEXTENTS  = g_pDecorationPositioner->getLocalBoxWithIncludedDecos(PWINDOW).extentsFrom({{}, m_lastWindowSize});
+    CBox       renderBox    = CBox{WINDOWORIGIN, m_lastWindowSize}.scale(pMonitor->m_scale).round();
+    renderBox.addExtents((DECOEXTENTS * pMonitor->m_scale).round());
+    renderBox.expand(std::round(*PSHADOWSIZE * pMonitor->m_scale));
+    renderBox.scaleFromCenter(SHADOWSCALE).translate(Vector2D{(*PSHADOWOFFSET).x, (*PSHADOWOFFSET).y} * pMonitor->m_scale).round();
+
     m_lastWindowPos += WORKSPACEOFFSET;
     m_extents = {
         .topLeft =
@@ -210,18 +219,14 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
             },
     };
 
-    fullBox.translate(presentation.floatingOffset);
-
     if (fullBox.width < 1 || fullBox.height < 1)
         return {}; // don't draw invisible shadows
 
     ctx.m_data.currentWindow = m_window;
 
-    fullBox.scale(pMonitor->m_scale).round();
-
     return {
         .valid         = true,
-        .fullBox       = fullBox,
+        .fullBox       = renderBox,
         .rounding      = ROUNDING,
         .roundingPower = ROUNDINGPOWER,
         .size          = *PSHADOWSIZE,

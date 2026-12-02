@@ -71,6 +71,7 @@ class CDecorationPositioner {
     SBoxExtents getWindowDecorationReserved(PHLWINDOWREF pWindow);
     SBoxExtents getWindowDecorationExtents(PHLWINDOWREF pWindow, bool inputOnly = false);
     CBox        getBoxWithIncludedDecos(PHLWINDOW pWindow);
+    CBox        getLocalBoxWithIncludedDecos(PHLWINDOW pWindow);
     void        repositionDeco(IHyprWindowDecoration* deco);
     CBox        getWindowDecorationBox(IHyprWindowDecoration* deco);
     void        forceRecalcFor(PHLWINDOW pWindow);

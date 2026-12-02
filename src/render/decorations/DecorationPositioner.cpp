@@ -363,7 +363,12 @@ SBoxExtents CDecorationPositioner::getWindowDecorationExtents(PHLWINDOWREF pWind
 }
 
 CBox CDecorationPositioner::getBoxWithIncludedDecos(PHLWINDOW pWindow) {
-    CBox       accum = pWindow->getWindowMainSurfaceBox();
+    return getLocalBoxWithIncludedDecos(pWindow).translate(pWindow->getWindowMainSurfaceBox().pos());
+}
+
+CBox CDecorationPositioner::getLocalBoxWithIncludedDecos(PHLWINDOW pWindow) {
+    const auto WINDOWBOX = pWindow->getWindowMainSurfaceBox();
+    CBox       accum     = {{}, WINDOWBOX.size()};
 
     const auto WIT = m_windowDatas.find(pWindow);
     if (WIT == m_windowDatas.end())
@@ -376,12 +381,12 @@ CBox CDecorationPositioner::getBoxWithIncludedDecos(PHLWINDOW pWindow) {
         CBox decoBox;
 
         if (data->positioningInfo.policy == DECORATION_POSITION_ABSOLUTE) {
-            decoBox = pWindow->getWindowMainSurfaceBox();
+            decoBox = {{}, WINDOWBOX.size()};
             decoBox.addExtents(data->positioningInfo.desiredExtents);
         } else {
             decoBox              = data->lastReply.assignedGeometry;
             const auto EDGEPOINT = getEdgeDefinedPoint(data->positioningInfo.edges, pWindow);
-            decoBox.translate(EDGEPOINT);
+            decoBox.translate(EDGEPOINT - WINDOWBOX.pos());
         }
 
         SBoxExtents extentsToAdd;

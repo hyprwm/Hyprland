@@ -851,7 +851,8 @@ std::vector<SP<IValue>> Values::getConfigValues() {
          * experimental:
          */
 
-        MS<Bool>("experimental:wp_cm_1_2", "Allow wp-cm-v1 version 2", true),
+        MS<Bool>("experimental:wp_cm_1_2", "Allow wp-cm-v1 version 2", true,
+                 {.deprecationNotice = "no longer does anything, the latest wp-color-management-v1 version is always enabled."}),
 
         /*
 		 * input_capture:

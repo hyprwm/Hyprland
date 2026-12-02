@@ -1175,6 +1175,10 @@ TEST_CASE(specialBandGrabNotSuppressedByRegularWorkspaceWindow) {
     OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 520, y = 100, window = 'class:special_band_up' })"));
     OK(getFromSocket("/dispatch hl.dsp.workspace.toggle_special('band')"));
 
+    // moving a window onto a workspace animates it into place and the probes hit-test the
+    // current box: give the moves above time to land before probing
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
     // special_band_up's grab band starts at x=468. (480, 220) is inside the band but
     // outside both floating real boxes; only the tiled window's real box lies underneath,
     // and it lives on the regular workspace where this special-only hit test can never

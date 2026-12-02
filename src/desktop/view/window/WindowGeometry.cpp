@@ -1,6 +1,7 @@
 #include "Window.hpp"
 #include "WindowPresentation.hpp"
 #include "../../../config/ConfigValue.hpp"
+#include "../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../output/MonitorWindowTransaction.hpp"
 #include "../../../render/Renderer.hpp"
@@ -8,6 +9,17 @@
 #include <utility>
 
 using namespace Desktop::View;
+
+// A move during the open animation uses windowsMove, like the neighbors.
+static void setOpeningAnimToMove(PHLANIMVAR<Vector2D>& animation, const Vector2D& goal) {
+    if (!animation->isBeingAnimated() || animation->goal() == goal)
+        return;
+
+    if (animation->getConfig() != Config::animationTree()->getAnimationPropertyConfig("windowsIn"))
+        return;
+
+    animation->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsMove"));
+}
 
 Vector2D CWindow::position(eGeometricValueType type) const {
     if (type == GEOMETRIC_GOAL && m_pendingGeometry)
@@ -33,6 +45,7 @@ void CWindow::move(const Vector2D& position) {
         return;
     }
 
+    setOpeningAnimToMove(m_realPosition, position);
     CGeometricMovableAnimated::move(position);
 }
 
@@ -42,6 +55,7 @@ void CWindow::resize(const Vector2D& size) {
         return;
     }
 
+    setOpeningAnimToMove(m_realSize, size);
     CGeometricMovableAnimated::resize(size);
 }
 
@@ -53,6 +67,8 @@ void CWindow::setBox(const CBox& box) {
 
     cancelPendingGeometry();
 
+    setOpeningAnimToMove(m_realPosition, box.pos());
+    setOpeningAnimToMove(m_realSize, box.size());
     CGeometricMovableAnimated::setBox(box);
 }
 
@@ -99,6 +115,8 @@ void CWindow::applyPendingGeometry() {
     const auto SELF = m_self.lock();
     g_pHyprRenderer->damageWindow(SELF);
 
+    setOpeningAnimToMove(m_realPosition, PENDING->box.pos());
+    setOpeningAnimToMove(m_realSize, PENDING->box.size());
     CGeometricMovableAnimated::setBox(PENDING->box);
 
     static auto PANIMATIONS   = CConfigValue<Config::INTEGER>("animations:enabled");

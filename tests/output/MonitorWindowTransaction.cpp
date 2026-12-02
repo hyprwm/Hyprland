@@ -1256,6 +1256,58 @@ TEST_F(CMonitorWindowTransactionTest, CoalescesMovesAndPublishesGoalsBeforeApply
     transaction.onPostRender();
 }
 
+static bool usesAnimation(const PHLANIMVAR<Vector2D>& animation, const std::string& leaf) {
+    return animation->getConfig() == Config::animationTree()->getAnimationPropertyConfig(leaf);
+}
+
+static void startOpenAnimation(PHLWINDOW window, const CBox& goal) {
+    window->presentation().setAnimatingIn(true);
+    window->move(goal.pos());
+    window->resize(goal.size());
+}
+
+TEST_F(CMonitorWindowTransactionTest, NewPositionDuringTheOpenAnimationUsesTheMoveAnimation) {
+    auto       window = makeWindow({20, 28, 80, 64});
+    const CBox open{10, 20, 100, 80}, scrolled{-310, 20, 100, 80};
+    startOpenAnimation(window, open);
+    ASSERT_TRUE(window->positionAnimation()->isBeingAnimated());
+    EXPECT_TRUE(usesAnimation(window->positionAnimation(), "windowsIn"));
+    EXPECT_TRUE(usesAnimation(window->sizeAnimation(), "windowsIn"));
+
+    window->setBox(open);
+    EXPECT_TRUE(usesAnimation(window->positionAnimation(), "windowsIn"));
+
+    window->setBox(scrolled);
+    EXPECT_TRUE(usesAnimation(window->positionAnimation(), "windowsMove"));
+    EXPECT_TRUE(usesAnimation(window->sizeAnimation(), "windowsIn"));
+    EXPECT_TRUE(window->presentation().animatingIn());
+}
+
+TEST_F(CMonitorWindowTransactionTest, NewSizeDuringTheOpenAnimationKeepsThePositionOnTheOpenAnimation) {
+    auto window = makeWindow({20, 28, 80, 64});
+    startOpenAnimation(window, {10, 20, 100, 80});
+
+    window->resize({100, 40});
+
+    EXPECT_TRUE(usesAnimation(window->positionAnimation(), "windowsIn"));
+    EXPECT_TRUE(usesAnimation(window->sizeAnimation(), "windowsMove"));
+}
+
+TEST_F(CMonitorWindowTransactionTest, TransactionBoxDuringTheOpenAnimationMovesPositionAndSize) {
+    auto       window = makeWindow({20, 28, 80, 64});
+    const CBox split{60, 20, 50, 80};
+    startOpenAnimation(window, {10, 20, 100, 80});
+    auto& transaction = *m_monitor->m_windowTransaction;
+
+    transaction.queue(window, split);
+    EXPECT_TRUE(usesAnimation(window->positionAnimation(), "windowsIn"));
+    expire(m_monitor);
+
+    EXPECT_EQ(appliedGoal(window), split);
+    EXPECT_TRUE(usesAnimation(window->positionAnimation(), "windowsMove"));
+    EXPECT_TRUE(usesAnimation(window->sizeAnimation(), "windowsMove"));
+}
+
 TEST_F(CMonitorWindowTransactionTest, IdenticalGoalIsANoopUnlessTheWindowIsAlreadyHeld) {
     auto  window      = makeWindow();
     auto& transaction = *m_monitor->m_windowTransaction;

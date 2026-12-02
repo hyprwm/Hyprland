@@ -2210,11 +2210,9 @@ SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManage
     // in HDR, we need to map the sources reference white onto the target by scaling srcTFRange
     const bool SRC_IS_HDR = srcTF == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ || srcTF == NColorManagement::CM_TRANSFER_FUNCTION_HLG ||
         srcTF == NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR;
-    // extended sRGB keeps its 80-nit encoding range, but carries a declared reference white like other HDR TFs
-    const bool  SRC_HAS_DECLARED_REF = SRC_IS_HDR || srcTF == NColorManagement::CM_TRANSFER_FUNCTION_EXT_SRGB;
-    const float SRC_REF            = SRC_HAS_DECLARED_REF ? sc<float>(std::max(1U, imageDescription->value().luminances.reference)) : imageDescription->value().getTFRefLuminance();
+    const float SRC_REF            = SRC_IS_HDR ? sc<float>(std::max(1U, imageDescription->value().luminances.reference)) : imageDescription->value().getTFRefLuminance();
     const float REF_SCALE          = needsSDRmod ? 1.F : sc<float>(targetImageDescription->value().luminances.reference) / SRC_REF;
-    const float SRC_MAX            = SRC_IS_HDR ? maxLuminance : (srcTF == NColorManagement::CM_TRANSFER_FUNCTION_EXT_SRGB ? std::max(srcTFMax, maxLuminance) : srcTFMax);
+    const float SRC_MAX            = SRC_IS_HDR ? maxLuminance : srcTFMax;
     const float scaledMaxLuminance = SRC_MAX * REF_SCALE;
 
     const bool  needsTonemap = scaledMaxLuminance >= dstMaxLuminance * 1.01;

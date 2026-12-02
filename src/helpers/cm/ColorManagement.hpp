@@ -298,7 +298,6 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_LOG_100:
                 case CM_TRANSFER_FUNCTION_LOG_316:
                 case CM_TRANSFER_FUNCTION_XVYCC:
-                case CM_TRANSFER_FUNCTION_EXT_SRGB:
                 case CM_TRANSFER_FUNCTION_ST428:
                 default: return sdrMinLuminance >= 0 ? sdrMinLuminance : SDR_MIN_LUMINANCE;
             }
@@ -319,7 +318,6 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_LOG_100:
                 case CM_TRANSFER_FUNCTION_LOG_316:
                 case CM_TRANSFER_FUNCTION_XVYCC:
-                case CM_TRANSFER_FUNCTION_EXT_SRGB:
                 case CM_TRANSFER_FUNCTION_ST428:
                 default: return sdrMaxLuminance >= 0 ? sdrMaxLuminance : SDR_MAX_LUMINANCE;
             }
@@ -338,7 +336,6 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_LOG_100:
                 case CM_TRANSFER_FUNCTION_LOG_316:
                 case CM_TRANSFER_FUNCTION_XVYCC:
-                case CM_TRANSFER_FUNCTION_EXT_SRGB:
                 case CM_TRANSFER_FUNCTION_ST428:
                 default: return sdrRefLuminance >= 0 ? sdrRefLuminance : SDR_REF_LUMINANCE;
             }

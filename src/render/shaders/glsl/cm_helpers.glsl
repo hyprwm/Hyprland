@@ -73,11 +73,6 @@ vec3 tfInvSRGB(vec3 color) {
     return tfInvLinPow(color, SRGB_POW, SRGB_CUT, SRGB_SCALE, SRGB_ALPHA);
 }
 
-vec3 tfInvExtSRGB(vec3 color) {
-    // EXT sRGB is the sRGB transfer function mirrored around 0.
-    return sign(color) * tfInvSRGB(abs(color));
-}
-
 vec3 tfInvBT709(vec3 color) {
     return tfInvLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
 }
@@ -90,8 +85,7 @@ vec3 tfInvBT1886(vec3 color) {
 }
 
 vec3 tfInvXVYCC(vec3 color) {
-    // The inverse transfer function for XVYCC is the BT.709 transfer function mirrored around 0,
-    // same as what EXT sRGB is to sRGB.
+    // The inverse transfer function for XVYCC is the BT.709 transfer function mirrored around 0.
     return sign(color) * tfInvBT709(abs(color));
 }
 
@@ -123,11 +117,6 @@ vec3 tfSRGB(vec3 color) {
     return tfLinPow(color, SRGB_POW, SRGB_CUT, SRGB_SCALE, SRGB_ALPHA);
 }
 
-vec3 tfExtSRGB(vec3 color) {
-    // EXT sRGB is the sRGB transfer function mirrored around 0.
-    return sign(color) * tfSRGB(abs(color));
-}
-
 vec3 tfBT709(vec3 color) {
     return tfLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
 }
@@ -139,8 +128,7 @@ vec3 tfBT1886(vec3 color) {
 }
 
 vec3 tfXVYCC(vec3 color) {
-    // The transfer function for XVYCC is the BT.709 transfer function mirrored around 0,
-    // same as what EXT sRGB is to sRGB.
+    // The transfer function for XVYCC is the BT.709 transfer function mirrored around 0.
     return sign(color) * tfBT709(abs(color));
 }
 
@@ -156,7 +144,6 @@ vec3 toLinearRGB(vec3 color, int tf) {
         case CM_TRANSFER_FUNCTION_GAMMA22: return pow(max(color, vec3(0.0)), vec3(2.2));
         case CM_TRANSFER_FUNCTION_GAMMA28: return pow(max(color, vec3(0.0)), vec3(2.8));
         case CM_TRANSFER_FUNCTION_HLG: return tfInvHLG(color);
-        case CM_TRANSFER_FUNCTION_EXT_SRGB: return tfInvExtSRGB(color);
         case CM_TRANSFER_FUNCTION_BT1886: return tfInvBT1886(color);
         case CM_TRANSFER_FUNCTION_ST240: return tfInvST240(color);
         case CM_TRANSFER_FUNCTION_LOG_100: return mix(exp((color - 1.0) * 2.0 * log(10.0)), vec3(0.0), lessThanEqual(color, vec3(0.0)));
@@ -190,7 +177,6 @@ vec3 fromLinearRGB(vec3 color, int tf) {
         case CM_TRANSFER_FUNCTION_GAMMA22: return pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
         case CM_TRANSFER_FUNCTION_GAMMA28: return pow(max(color, vec3(0.0)), vec3(1.0 / 2.8));
         case CM_TRANSFER_FUNCTION_HLG: return tfHLG(color);
-        case CM_TRANSFER_FUNCTION_EXT_SRGB: return tfExtSRGB(color);
         case CM_TRANSFER_FUNCTION_BT1886: return tfBT1886(color);
         case CM_TRANSFER_FUNCTION_ST240: return tfST240(color);
         case CM_TRANSFER_FUNCTION_LOG_100: return mix(1.0 + log(color) / log(10.0) / 2.0, vec3(0.0), lessThanEqual(color, vec3(0.01)));
@@ -281,7 +267,7 @@ vec4
 #endif
 
 #if USE_MIRROR
-    if (srcTF != CM_TRANSFER_FUNCTION_ST2084_PQ && srcTF != CM_TRANSFER_FUNCTION_HLG && srcTF != CM_TRANSFER_FUNCTION_EXT_LINEAR && srcTF != CM_TRANSFER_FUNCTION_EXT_SRGB)
+    if (srcTF != CM_TRANSFER_FUNCTION_ST2084_PQ && srcTF != CM_TRANSFER_FUNCTION_HLG && srcTF != CM_TRANSFER_FUNCTION_EXT_LINEAR)
         mirrorColor = fromLinearNit(mirrorColor, mirrorTF, srcTFRange);
     else {
 #if USE_TONEMAP

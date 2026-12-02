@@ -61,7 +61,10 @@ void CHyprBorderDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMonito
     if (m_assignedGeometry.width < m_extents.topLeft.x + 1 || m_assignedGeometry.height < m_extents.topLeft.y + 1)
         return;
 
-    CBox windowBox = assignedBoxGlobal(presentation).translate(-pMonitor->m_position + presentation.floatingOffset).expand(-m_extents.topLeft.x).scale(pMonitor->m_scale).round();
+    // Shrink while still window-relative, so the fractional extent cancels out exactly before rounding.
+    const auto ORIGIN = g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_window) +
+        presentation.workspaceOffset + presentation.floatingOffset - pMonitor->m_position;
+    CBox windowBox = m_assignedGeometry.copy().expand(-m_extents.topLeft.x).translate(ORIGIN).scale(pMonitor->m_scale).round();
 
     if (windowBox.width < 1 || windowBox.height < 1)
         return;

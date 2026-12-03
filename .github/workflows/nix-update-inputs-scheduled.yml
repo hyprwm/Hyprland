@@ -1,0 +1,14 @@
+name: Nix (Scheduled Update Inputs)
+
+on:
+  schedule:
+    - cron: "7 8 1/14 * *"
+  workflow_dispatch:
+
+jobs:
+  update:
+    if: github.repository == 'hyprwm/Hyprland'
+    uses: hyprwm/actions/.github/workflows/nix-update-inputs.yml@main
+    secrets:
+      PAT: ${{ secrets.PAT }}
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}

@@ -65,6 +65,7 @@ extern "C" {
 #include "SpecialWorkspaceGestures.hpp"
 #include "XWaylandSelection.hpp"
 #include "XWaylandPointer.hpp"
+#include "XWaylandMotifHints.hpp"
 #include "FractionalSubsurface.hpp"
 
 // Do NOT change this function.
@@ -1905,6 +1906,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     SpecialWorkspaceGestures::registerFunctions();
     XWaylandSelection::registerFunctions();
     XWaylandPointer::registerFunctions();
+    XWaylandMotifHints::registerFunctions();
     FractionalSubsurface::registerFunctions();
 
     // init mouse

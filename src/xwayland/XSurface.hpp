@@ -47,6 +47,7 @@ class CXWaylandSurface {
     struct {
         CSignalT<>     stateChanged;    // maximized, fs, minimized, etc.
         CSignalT<>     metadataChanged; // title, appid
+        CSignalT<>     decorationsChanged;
         CSignalT<>     destroy;
 
         CSignalT<>     resourceChange; // associated / dissociated
@@ -85,6 +86,7 @@ class CXWaylandSurface {
     bool                              m_minimized        = false;
     bool                              m_mapped           = false;
     bool                              m_modal            = false;
+    bool                              m_noDecorations    = false;
 
     WP<CXWaylandSurface>              m_parent;
     WP<CXWaylandSurface>              m_self;

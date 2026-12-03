@@ -8,13 +8,14 @@ CServerDecorationKDE::CServerDecorationKDE(SP<COrgKdeKwinServerDecoration> resou
     m_resource->setRelease([this](COrgKdeKwinServerDecoration* pMgr) { PROTO::serverDecorationKDE->destroyResource(this); });
     m_resource->setOnDestroy([this](COrgKdeKwinServerDecoration* pMgr) { PROTO::serverDecorationKDE->destroyResource(this); });
     m_resource->setRequestMode([this](COrgKdeKwinServerDecoration*, uint32_t mode) {
+        m_mostRecentlyRequested = mode;
+
         if (m_requestsSent > 3)
             return; // don't start a tug of war
 
         auto sendMode = kdeModeOnRequestCSD(mode);
         m_resource->sendMode(sendMode);
-        m_mostRecentlySent      = sendMode;
-        m_mostRecentlyRequested = mode;
+        m_mostRecentlySent = sendMode;
         m_requestsSent++;
     });
 
@@ -26,6 +27,10 @@ CServerDecorationKDE::CServerDecorationKDE(SP<COrgKdeKwinServerDecoration> resou
 
 bool CServerDecorationKDE::good() {
     return m_resource->resource();
+}
+
+bool CServerDecorationKDE::wantsCSD() const {
+    return m_mostRecentlyRequested == ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_CLIENT;
 }
 
 uint32_t CServerDecorationKDE::kdeDefaultModeCSD() {
@@ -67,13 +72,17 @@ void CServerDecorationKDEProtocol::destroyResource(CServerDecorationKDE* hayperl
 }
 
 void CServerDecorationKDEProtocol::createDecoration(COrgKdeKwinServerDecorationManager* pMgr, uint32_t id, wl_resource* surf) {
-    const auto CLIENT = pMgr->client();
+    const auto CLIENT  = pMgr->client();
+    const auto SURFACE = CWLSurfaceResource::fromResource(surf);
     const auto RESOURCE =
-        m_decos.emplace_back(makeUnique<CServerDecorationKDE>(makeShared<COrgKdeKwinServerDecoration>(CLIENT, pMgr->version(), id), CWLSurfaceResource::fromResource(surf))).get();
+        WP<CServerDecorationKDE>{m_decos.emplace_back(makeUnique<CServerDecorationKDE>(makeShared<COrgKdeKwinServerDecoration>(CLIENT, pMgr->version(), id), SURFACE))};
 
     if UNLIKELY (!RESOURCE->good()) {
         pMgr->noMemory();
         m_decos.pop_back();
         return;
     }
+
+    if (SURFACE)
+        SURFACE->m_kdeDecoration = RESOURCE;
 }

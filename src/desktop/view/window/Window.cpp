@@ -144,6 +144,7 @@ void CWindow::attachBackendListeners() {
     m_backendListeners.destroy           = m_backend->m_events.destroy.listen([this] { destroyWindow(); });
     m_backendListeners.surfaceChanged    = m_backend->m_events.surfaceChanged.listen([this](const auto& surface) { onSurfaceChanged(surface); });
     m_backendListeners.metadataChanged   = m_backend->m_events.metadataChanged.listen([this](const auto& metadata) { onUpdateMeta(metadata); });
+    m_backendListeners.traitsChanged     = m_backend->m_events.traitsChanged.listen([this] { onUpdateTraits(); });
     m_backendListeners.stateRequest      = m_backend->m_events.stateRequest.listen([this](const auto& request) { onUpdateState(request); });
     m_backendListeners.configureRequest  = m_backend->m_events.configureRequest.listen([this](const auto& box) { onConfigureRequest(box); });
     m_backendListeners.geometryChanged   = m_backend->m_events.geometryChanged.listen([this](const auto& box) { onGeometryChanged(box); });
@@ -937,6 +938,10 @@ void CWindow::onUpdateMeta(const SBackendMetadata& metadata) {
         m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_TITLE | Desktop::Rule::RULE_PROP_CLASS);
         updateToplevel();
     }
+}
+
+void CWindow::onUpdateTraits() {
+    m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_CSD);
 }
 
 void CWindow::onSurfaceChanged(SP<CWLSurfaceResource> surface) {

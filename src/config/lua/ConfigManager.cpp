@@ -822,7 +822,7 @@ void CConfigManager::postConfigReload() {
     Config::Supplementary::refresher()->scheduleRefresh(Supplementary::REFRESH_ALL);
 
     Event::bus()->m_events.config.reloaded.emit();
-    if (IPC::Socket2::sock())
+    if (!g_pCompositor->m_onlyConfigVerification && IPC::Socket2::sock())
         IPC::Socket2::sock()->postEvent({"configreloaded", ""});
 }
 

@@ -531,6 +531,7 @@ void CCompositor::initAllSignals() {
 
                 for (auto const& m : State::monitorState()->monitors()) {
                     m->m_activeMonitorRule = {}; // rules were lost
+                    g_pHyprRenderer->damageMonitor(m);
                 }
 
                 Config::monitorRuleMgr()->scheduleReload();

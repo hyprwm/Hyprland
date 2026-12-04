@@ -930,9 +930,10 @@ void CXDGWMBase::ping() {
 }
 
 CXDGShellProtocol::CXDGShellProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    m_grab             = makeShared<CSeatGrab>();
-    m_grab->m_keyboard = true;
-    m_grab->m_pointer  = true;
+    m_grab                       = makeShared<CSeatGrab>();
+    m_grab->m_keyboard           = true;
+    m_grab->m_pointer            = true;
+    m_grab->m_includeSubsurfaces = true;
     m_grab->setCallback([this]() {
         for (auto const& g : m_grabbed) {
             g->done();

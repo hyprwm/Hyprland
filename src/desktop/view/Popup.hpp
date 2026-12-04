@@ -75,9 +75,9 @@ namespace Desktop::View {
         bool                                                      inert() const;
 
         // will also loop over this node
-        void                      breadthfirst(std::function<void(SP<Desktop::View::CPopup>, void*)> fn, void* data);
-        SP<Desktop::View::CPopup> at(const Vector2D& globalCoords, bool allowsInput = false);
-        SP<Desktop::View::CPopup> popupHead() const;
+        void                                        breadthfirst(std::function<void(SP<Desktop::View::CPopup>, void*)> fn, void* data);
+        std::pair<SP<CWLSurfaceResource>, Vector2D> surfaceAt(const Vector2D& globalCoords);
+        SP<Desktop::View::CPopup>                   popupHead() const;
 
         //
         WP<Desktop::View::CPopup> m_self;

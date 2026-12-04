@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <optional>
 #include <wayland-server.h>
 #include <vector>
@@ -21,6 +22,7 @@ bool                                    isDirection(std::string_view);
 std::optional<std::string>              cleanCmdForWorkspace(const std::string&, std::string);
 float                                   vecToRectDistanceSquared(const Vector2D& vec, const Vector2D& p1, const Vector2D& p2);
 std::string                             execAndGet(const char*);
+std::optional<std::string>              execAndGetWithTimeout(const std::string& cmd, std::chrono::milliseconds timeout);
 int64_t                                 getPPIDof(int64_t pid);
 std::optional<float>                    getPlusMinusKeywordResult(std::string in, float relative);
 double                                  normalizeAngleRad(double ang);

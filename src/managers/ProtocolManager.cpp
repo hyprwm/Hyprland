@@ -151,7 +151,10 @@ CProtocolManager::CProtocolManager() {
         PROTO::outputs.emplace(M->m_name, ref);
         ref->m_self = ref;
 
-        m_modeChangeListeners[M->m_name] = M->m_events.modeChanged.listen([this, M] { onMonitorModeChange(M); });
+        m_modeChangeListeners[M->m_name] = M->m_events.modeChanged.listen([this, monitor = PHLMONITORREF{M}] {
+            if (monitor)
+                onMonitorModeChange(monitor.lock());
+        });
     });
 
     static auto P2 = Event::bus()->m_events.monitor.removed.listen([this](PHLMONITOR M) {

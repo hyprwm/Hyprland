@@ -589,6 +589,9 @@ CColorManagementParametricCreator::CColorManagementParametricCreator(SP<CWpImage
 
         // FIXME actually check support
 
+        if (!(m_valuesSet & PC_LUMINANCES) && m_settings.transferFunction == CM_TRANSFER_FUNCTION_BT1886)
+            m_settings.luminances = {.min = 0.01F, .max = 100, .reference = 100};
+
         if ((m_valuesSet & PC_TF) && !(m_valuesSet & PC_LUMINANCES)) {
             m_settings.luminances = {
                 .min       = m_settings.getTFMinLuminance(),

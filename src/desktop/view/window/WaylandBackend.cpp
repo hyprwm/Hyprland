@@ -3,6 +3,7 @@
 #include <limits>
 
 #include "Window.hpp"
+#include "WindowFullscreenPolicy.hpp"
 #include "../popup/WaylandPopupBackend.hpp"
 #include "../../../protocols/XDGDialog.hpp"
 #include "../../../protocols/XDGShell.hpp"
@@ -126,6 +127,9 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
         updateGeometry(true);
         updateGeometryHints();
         updateTraits(true);
+        // the map commit forces XDG_TOPLEVEL_STATE_MAXIMIZED at the app to suppress CSD: expect the echo back
+        if (const auto WINDOW = m_window.lock())
+            WINDOW->fullscreenPolicy().expectMaximizeEcho();
         m_events.map.emit();
     });
     m_listeners.unmap   = resource->m_events.unmap.listen([this] {
@@ -133,6 +137,9 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
         m_events.unmap.emit();
         m_initialCommit = true;
         m_pendingReportedSize.reset();
+        // an echo that never came must not swallow a later genuine client request
+        if (const auto WINDOW = m_window.lock())
+            WINDOW->fullscreenPolicy().clearExpectedMaximizeEcho();
     });
     m_listeners.commit  = resource->m_events.commit.listen([this] {
         const bool INITIAL = m_initialCommit;

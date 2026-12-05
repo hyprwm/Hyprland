@@ -88,6 +88,10 @@ COutputCommitCoordinator::eSubmitResult COutputCommitCoordinator::submit(SFrame&
 
     LOG(Log::TRACE, "COutputCommitCoordinator: submit() with caps={}", m_monitor->m_name, sc<uint32_t>(CAPS));
 
+    // can't tear and modeset at the same time
+    if (frame.tearing && m_monitor->m_output->state->needsReconfig())
+        frame.tearing = false;
+
     if (!canSubmitAsync(frame))
         return submitSynchronously(std::move(frame));
 

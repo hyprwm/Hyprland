@@ -224,13 +224,17 @@ uint64_t CEventLoopManager::doLater(const std::function<void()>& fn) {
         m_wayland.loop,
         [](void* data) {
             auto IDLE = sc<CEventLoopManager::SIdleData*>(data);
-            auto fns  = std::move(IDLE->fns);
-            IDLE->fns.clear();
+            auto fns  = std::move(IDLE->spareFns);
+            fns.swap(IDLE->fns);
             IDLE->eventSource = nullptr;
             for (auto& f : fns) {
                 if (f.second)
                     f.second();
             }
+
+            // keep the buffer so the next batch doesn't have to allocate it again
+            fns.clear();
+            IDLE->spareFns.swap(fns);
         },
         &m_idle);
 

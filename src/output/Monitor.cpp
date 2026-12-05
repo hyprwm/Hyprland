@@ -2163,6 +2163,9 @@ bool CMonitor::attemptDirectScanout() {
 
     scanoutCommitted = true;
 
+    if (m_tearingState.activelyTearing)
+        m_tearingState.busy = true;
+
     m_scanoutNeedsCursorUpdate = false;
 
     if (!PBUFFER->lockedByBackend || PBUFFER->m_hlEvents.backendRelease)

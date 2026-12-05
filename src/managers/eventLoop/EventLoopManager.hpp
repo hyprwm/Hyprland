@@ -70,6 +70,7 @@ class CEventLoopManager {
     struct SIdleData {
         wl_event_source*                                        eventSource = nullptr;
         std::vector<std::pair<uint64_t, std::function<void()>>> fns;
+        decltype(fns)                                           spareFns;
     };
 
     WP<SReadableWaiter> doOnReadable(Hyprutils::OS::CFileDescriptor fd, std::function<void()>&& fn);

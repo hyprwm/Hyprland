@@ -193,18 +193,20 @@ namespace Screenshare {
         bool                    m_isFirst       = false;
 
         //
-        void copy();
-        bool copyDmabuf();
-        bool copyShm();
-        bool beginCopy(SP<Render::IFramebuffer> framebuffer = nullptr);
+        void      copy();
+        bool      copyDmabuf();
+        bool      copyShm();
+        bool      beginCopy(SP<Render::IFramebuffer> framebuffer = nullptr);
 
-        void render(Render::CRenderContext& ctx);
-        void renderMonitor(Render::CRenderContext& ctx);
-        void renderMonitorRegion(Render::CRenderContext& ctx);
-        void renderWindow(Render::CRenderContext& ctx);
-        void renderWorkspace(Render::CRenderContext& ctx);
+        void      render(Render::CRenderContext& ctx);
+        void      renderMonitor(Render::CRenderContext& ctx);
+        void      renderMonitorRegion(Render::CRenderContext& ctx);
+        void      renderWindow(Render::CRenderContext& ctx);
+        void      renderWorkspace(Render::CRenderContext& ctx);
 
-        void storeTempFB();
+        void      storeTempFB();
+
+        PHLWINDOW scanoutSource() const;
 
         friend class CScreenshareManager;
         friend class CScreenshareSession;

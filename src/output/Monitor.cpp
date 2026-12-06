@@ -2066,6 +2066,10 @@ bool CMonitor::attemptDirectScanout() {
         if (PSURFACE->m_fifo && !m_tearingState.activelyTearing && *PSAMEFIFO)
             PSURFACE->m_stateQueue.unlockFirst(LOCK_REASON_FIFO);
 
+        // nothing gets committed here, so pending captures would otherwise wait for the next client buffer
+        if (Screenshare::mgr())
+            Screenshare::mgr()->onOutputCommit(m_self.lock(), false);
+
         return true;
     }
 

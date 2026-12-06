@@ -200,22 +200,27 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
     if ((m_session->m_type != SHARE_MONITOR && m_session->m_type != SHARE_REGION) || done())
         return;
 
-    const auto PMONITOR = m_session->monitor();
+    const auto           PMONITOR = m_session->monitor();
 
-    auto       TEXTURE = ctx.m_data.pMonitor->resources()->getMirrorTexture();
-    if (!TEXTURE) {
-        LOG(Log::ERR, "Invalid source texture");
-        return;
+    const auto           SCANOUT = scanoutSource();
+
+    SP<Render::ITexture> TEXTURE;
+    if (!SCANOUT) {
+        TEXTURE = ctx.m_data.pMonitor->resources()->getMirrorTexture();
+        if (!TEXTURE) {
+            LOG(Log::ERR, "Invalid source texture");
+            return;
+        }
+
+        if (!TEXTURE->m_imageDescription)
+            LOG(Log::ERR, "CM: FIXME no source image description for screenshare");
+
+        if (!ctx.m_data.currentFB->imageDescription())
+            LOG(Log::ERR, "CM: FIXME no target image description for screenshare");
+
+        if (TEXTURE->m_imageDescription && ctx.m_data.currentFB->imageDescription())
+            LOG(Log::TRACE, "CM: screenshot renderMonitor {} -> {}", TEXTURE->m_imageDescription->value(), ctx.m_data.currentFB->imageDescription()->value());
     }
-
-    if (!TEXTURE->m_imageDescription)
-        LOG(Log::ERR, "CM: FIXME no source image description for screenshare");
-
-    if (!ctx.m_data.currentFB->imageDescription())
-        LOG(Log::ERR, "CM: FIXME no target image description for screenshare");
-
-    if (TEXTURE->m_imageDescription && ctx.m_data.currentFB->imageDescription())
-        LOG(Log::TRACE, "CM: screenshot renderMonitor {} -> {}", TEXTURE->m_imageDescription->value(), ctx.m_data.currentFB->imageDescription()->value());
 
     const bool IS_CM_AWARE = PROTO::colorManagement && PROTO::colorManagement->isClientCMAware(m_session->m_client);
     ctx.m_data.fbSize      = m_bufferSize;
@@ -224,19 +229,25 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
     ctx.m_data.noSimplify      = true;
     g_pHyprRenderer->setViewport(0, 0, m_bufferSize.x, m_bufferSize.y);
 
-    // render monitor texture
-    CBox       monbox = CBox{{}, PMONITOR->m_transformedSize}.translate(-m_session->m_captureBox.pos());
-
     const auto OLD                 = ctx.m_data.renderModif.enabled;
     ctx.m_data.renderModif.enabled = false;
     g_pHyprRenderer->startRenderPass(ctx);
-    g_pHyprRenderer->draw(ctx,
-                          CTexPassElement::SRenderData{
-                              .tex          = TEXTURE,
-                              .box          = monbox,
-                              .cmBackToSRGB = !IS_CM_AWARE,
-                          },
-                          {0, 0, m_bufferSize.x, m_bufferSize.y});
+    if (SCANOUT) {
+        const auto OLDFEEDBACK     = ctx.m_blockSurfaceFeedback;
+        ctx.m_blockSurfaceFeedback = true; // ds already sent feedback for this buffer
+        g_pHyprRenderer->renderWindow(ctx, SCANOUT, PMONITOR, SCANOUT->presentation().renderPresentation(nullptr), Time::steadyNow(), false, Render::RENDER_PASS_ALL, true, true);
+        ctx.m_blockSurfaceFeedback = OLDFEEDBACK;
+    } else {
+        // render monitor texture
+        CBox monbox = CBox{{}, PMONITOR->m_transformedSize}.translate(-m_session->m_captureBox.pos());
+        g_pHyprRenderer->draw(ctx,
+                              CTexPassElement::SRenderData{
+                                  .tex          = TEXTURE,
+                                  .box          = monbox,
+                                  .cmBackToSRGB = !IS_CM_AWARE,
+                              },
+                              {0, 0, m_bufferSize.x, m_bufferSize.y});
+    }
     ctx.m_data.renderModif.enabled = OLD;
 
     // render black boxes for noscreenshare
@@ -593,6 +604,18 @@ void CScreenshareFrame::storeTempFB() {
 
     finishing = true;
     g_pHyprRenderer->endRender();
+}
+
+PHLWINDOW CScreenshareFrame::scanoutSource() const {
+    // regions would need the window offset by the capture box, they stay on the mirror fb
+    if (m_session.expired() || m_session->m_type != SHARE_MONITOR)
+        return nullptr;
+
+    const auto PMONITOR = m_session->monitor();
+    if (!PMONITOR || !PMONITOR->m_directScanoutIsActive)
+        return nullptr;
+
+    return PMONITOR->m_lastScanout.lock();
 }
 
 Vector2D CScreenshareFrame::bufferSize() const {

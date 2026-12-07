@@ -920,6 +920,63 @@ TEST_F(CWindowGeometryTest, CoveringScrollingMaximizedBorderChangesRefreshDeferr
     window->windowTarget()->setSpaceGhost(nullptr);
 }
 
+TEST_F(CWindowGeometryTest, ScrollingHiddenTowardsRespectsDirectionAndMinVisible) {
+    const auto                          WAS_SHUTTING_DOWN = g_pCompositor->m_isShuttingDown;
+    const Hyprutils::Utils::CScopeGuard RESTORE_SHUTDOWN([WAS_SHUTTING_DOWN] { g_pCompositor->m_isShuttingDown = WAS_SHUTTING_DOWN; });
+    auto* const                         MINVISIBLE = CConfigValue<Config::FLOAT>("scrolling:follow_min_visible").ptr();
+    const Hyprutils::Utils::CScopeGuard RESTORE_MINVISIBLE([MINVISIBLE, previous = *MINVISIBLE] { *MINVISIBLE = previous; });
+    *MINVISIBLE = 0.4F;
+    setGaps("general:gaps_in", {0});
+
+    const auto workspace = makeGeometryWorkspace();
+    const auto algorithm = workspace->space()->algorithm();
+    algorithm->updateTiledAlgo(makeUnique<Layout::Tiled::CScrollingAlgorithm>());
+    // The headless fixture has no input manager for fullscreen-handler teardown.
+    const Hyprutils::Utils::CScopeGuard SKIP_INPUT_TEARDOWN([] { g_pCompositor->m_isShuttingDown = true; });
+    auto&                               scrolling = *sc<Layout::Tiled::CScrollingAlgorithm*>(algorithm->tiledAlgo().get());
+
+    std::vector<PHLWINDOW>              windows;
+    for (size_t i = 0; i < 4; ++i) {
+        windows.emplace_back(makeTiledWindow(workspace));
+        scrolling.newTarget(windows.back()->windowTarget());
+    }
+
+    const auto data = scrolling.dataFor(windows.front()->windowTarget())->column->scrollingData.lock();
+    ASSERT_EQ(data->columns.size(), 4);
+    for (const auto& col : data->columns) {
+        col->setColumnWidth(0.5F);
+    }
+
+    const double PRIMARY = scrolling.primaryViewportSize();
+    const auto&  COLS    = data->columns;
+
+    // | 0 | 1 | 2 3: 2 is entirely offscreen forward, 1 is fully visible
+    data->controller->setOffset(0);
+    EXPECT_TRUE(data->hiddenTowards(COLS[2], true));
+    EXPECT_FALSE(data->hiddenTowards(COLS[2], false));
+    EXPECT_FALSE(data->hiddenTowards(COLS[1], true));
+    EXPECT_FALSE(data->hiddenTowards(COLS[1], false));
+
+    // 0 and 2 both peek in with a quarter of the viewport each, which is below 0.4
+    data->controller->setOffset(PRIMARY * 0.25);
+    EXPECT_TRUE(data->hiddenTowards(COLS[2], true));
+    EXPECT_TRUE(data->hiddenTowards(COLS[0], false));
+    EXPECT_FALSE(data->hiddenTowards(COLS[0], true));
+
+    // 2 is clipped, but shows enough of itself
+    data->controller->setOffset(PRIMARY * 0.45);
+    EXPECT_FALSE(data->hiddenTowards(COLS[2], true));
+
+    // 0 disables the check
+    *MINVISIBLE = 0.F;
+    data->controller->setOffset(0);
+    EXPECT_FALSE(data->hiddenTowards(COLS[2], true));
+
+    for (const auto& w : windows) {
+        w->windowTarget()->setSpaceGhost(nullptr);
+    }
+}
+
 TEST_F(CWindowGeometryTest, InverseWorkspaceEdgesUseTheWholeOddGapPair) {
     setGaps("general:gaps_in", {-0.5});
     const auto workspace = makeGeometryWorkspace();

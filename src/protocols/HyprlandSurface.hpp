@@ -20,7 +20,8 @@ class CHyprlandSurface {
   private:
     SP<CHyprlandSurfaceV1> m_resource;
     WP<CWLSurfaceResource> m_surface;
-    float                  m_opacity = 1.0;
+    float                  m_opacity        = 1.0;
+    Vector2D               m_lastBufferSize = {};
     CRegion                m_visibleRegion;
 
     void                   destroy();

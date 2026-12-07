@@ -5,8 +5,11 @@
 #include <config/shared/animation/AnimationTree.hpp>
 #include <config/shared/inotify/ConfigWatcher.hpp>
 #include <config/supplementary/jeremy/Jeremy.hpp>
+#include <desktop/view/Subsurface.hpp>
 #include <desktop/view/View.hpp>
 #include <desktop/view/WLSurface.hpp>
+#include <desktop/view/window/Window.hpp>
+#include <desktop/view/window/WindowBackend.hpp>
 #include <event/EventBus.hpp>
 #include <managers/eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
@@ -20,6 +23,7 @@
 #include <render/Renderer.hpp>
 #include <render/SyncFDManager.hpp>
 #include <state/MonitorState.hpp>
+#include <workspace/HLWorkspace.hpp>
 
 #include <array>
 #include <gtest/gtest.h>
@@ -28,6 +32,131 @@
 #include <sys/socket.h>
 
 using namespace Hyprutils::OS;
+
+static bool& hlSurfTestWindowMapped(PHLWINDOW window);
+
+template <bool Desktop::View::CWindow::* Mapped>
+struct SHlSurfTestWindowMappedAccess {
+    friend bool& hlSurfTestWindowMapped(PHLWINDOW window) {
+        return window.get()->*Mapped;
+    }
+};
+
+template struct SHlSurfTestWindowMappedAccess<&Desktop::View::CWindow::m_isMapped>;
+
+class CHlSurfTestWorkspace : public Workspace::CHLWorkspace {
+  public:
+    explicit CHlSurfTestWorkspace(PHLMONITOR monitor) : CHLWorkspace(Workspace::SWorkspaceNumberedID{1}, monitor, "1", "1", Workspace::eWorkspaceType::NORMAL) {
+        ;
+    }
+};
+
+class CHlSurfTestWindowBackend : public Desktop::View::IWindowBackend {
+  public:
+    CHlSurfTestWindowBackend(SP<CWLSurfaceResource> surface, const Vector2D& reportedSize) : m_surface(surface), m_reportedSize(reportedSize) {
+        ;
+    }
+
+    bool valid() const override {
+        return true;
+    }
+    bool isMapped() const override {
+        return true;
+    }
+    Desktop::View::eBackendType type() const override {
+        return Desktop::View::eBackendType::WINDOW_BACKEND_WAYLAND;
+    }
+    pid_t pid() const override {
+        return -1;
+    }
+    SP<CWLSurfaceResource> surface() const override {
+        return m_surface.lock();
+    }
+    PHLWINDOW parent() const override {
+        return nullptr;
+    }
+    Desktop::View::SBackendClientID clientID() const override {
+        return {};
+    }
+    bool initialCommit() const override {
+        return false;
+    }
+    Desktop::View::SClientGeometry geometry() const override {
+        return {};
+    }
+    Desktop::View::SGeometryHints geometryHints(Desktop::View::eBackendState) const override {
+        return {};
+    }
+    Desktop::View::SBackendMetadata metadata() const override {
+        return {};
+    }
+    Desktop::View::SBackendTraits traits() const override {
+        return {};
+    }
+    double surfaceScale() const override {
+        return 1.0;
+    }
+    Vector2D reportedSize() const override {
+        return m_reportedSize;
+    }
+    CBox clientToLogical(const CBox& box, PHLMONITOR) const override {
+        return box;
+    }
+    CBox logicalToClient(const CBox& box, PHLMONITOR) const override {
+        return box;
+    }
+    Vector2D surfaceLocalToBuffer(const Vector2D& local) const override {
+        return local;
+    }
+    Vector2D bufferToSurfaceLocal(const Vector2D& buffer) const override {
+        return buffer;
+    }
+    Vector2D globalToBuffer(const Vector2D& pos, const Vector2D& origin) const override {
+        return pos - origin;
+    }
+    void configure(const CBox&, PHLMONITOR, bool) override {
+        ;
+    }
+    void acknowledgeConfigure(const CBox&) override {
+        ;
+    }
+    void setActive(bool) override {
+        ;
+    }
+    void setFullscreen(bool) override {
+        ;
+    }
+    void setMaximized(bool) override {
+        ;
+    }
+    void setResizing(bool) override {
+        ;
+    }
+    bool setSuspended(bool) override {
+        return false;
+    }
+    void setMinimized(bool) override {
+        ;
+    }
+    void restackToTop() override {
+        ;
+    }
+    void close() override {
+        ;
+    }
+    void ping() override {
+        ;
+    }
+
+  protected:
+    void attach(PHLWINDOWREF) override {
+        ;
+    }
+
+  private:
+    WP<CWLSurfaceResource> m_surface;
+    Vector2D               m_reportedSize;
+};
 
 class CHyprlandSurfaceTestOutput : public Aquamarine::IOutput {
   public:
@@ -92,6 +221,9 @@ class CHyprlandSurfaceTestRenderer : public Render::IHyprRenderer {
     }
     bool explicitSyncSupported() override {
         return false;
+    }
+    void submitImplicitSync() override {
+        ;
     }
     bool fp16Supported() override {
         return false;
@@ -310,6 +442,7 @@ class CHyprlandSurfaceTest : public ::testing::Test {
     }
 
     void TearDown() override {
+        m_window.reset();
         m_view.reset();
         m_hlSurface.reset();
         m_monitor.reset();
@@ -363,6 +496,37 @@ class CHyprlandSurfaceTest : public ::testing::Test {
         buffer->m_resource           = CWLBufferResource::create(wire);
         buffer->m_resource->m_buffer = buffer;
         buffer->size                 = box.size() * bufferScale;
+        buffer->m_texture            = makeShared<CHyprlandSurfaceTestTexture>();
+        m_buffers.emplace_back(buffer);
+
+        request(surfId, 1, {wl_resource_get_id(buffer->m_resource->getResource()), 0, 0}); // wl_surface.attach
+        if (bufferScale != 1)
+            request(surfId, 8, {sc<uint32_t>(bufferScale)}); // wl_surface.set_buffer_scale
+        request(surfId, 6);                                  // wl_surface.commit
+        surf->map();
+        m_monitor->m_damage.rotate();
+        return surfId;
+    }
+
+    uint32_t createWindowSurface(const CBox& windowBox, const Vector2D& bufferSize, const Vector2D& reportedSize, int32_t bufferScale = 1) {
+        const uint32_t         surfId = m_nextID++;
+        SP<CWLSurfaceResource> surf;
+        auto                   newSurfListener = PROTO::compositor->m_events.newSurface.listen([&](SP<CWLSurfaceResource> s) { surf = s; });
+        request(m_compositorId, 0, {surfId}); // wl_compositor.create_surface
+        EXPECT_TRUE(surf);
+
+        m_window            = Desktop::View::CWindow::create(makeUnique<CHlSurfTestWindowBackend>(surf, reportedSize));
+        m_window->m_monitor = m_monitor;
+        m_window->positionAnimation()->setValueAndWarp(windowBox.pos());
+        m_window->sizeAnimation()->setValueAndWarp(windowBox.size());
+        hlSurfTestWindowMapped(m_window) = true;
+        m_hlSurface                      = m_window->wlSurface();
+
+        auto buffer                  = makeShared<CHyprlandSurfaceTestBuffer>();
+        auto wire                    = makeShared<CWlBuffer>(m_client, 1, m_nextID++);
+        buffer->m_resource           = CWLBufferResource::create(wire);
+        buffer->m_resource->m_buffer = buffer;
+        buffer->size                 = bufferSize;
         buffer->m_texture            = makeShared<CHyprlandSurfaceTestTexture>();
         m_buffers.emplace_back(buffer);
 
@@ -440,6 +604,7 @@ class CHyprlandSurfaceTest : public ::testing::Test {
     PHLMONITOR                    m_monitor;
     SP<Desktop::View::CWLSurface> m_hlSurface;
     SP<CHyprlandSurfaceTestView>  m_view;
+    PHLWINDOW                     m_window;
     std::vector<SP<IHLBuffer>>    m_buffers;
 
   private:
@@ -773,4 +938,238 @@ TEST_F(CHyprlandSurfaceTest, DestroyDamagesOnlyChangedVisibleRegionOnCommit) {
     destroyHyprlandSurface(hlId2);
     commit(surfId);
     EXPECT_TRUE(takeDamage().empty());
+}
+
+TEST_F(CHyprlandSurfaceTest, WaylandWindowRatioCroppedUVMapsVisibleMaskDamageAccurately) {
+    // Settled Wayland window at scale 1 with 200x100 surface/buffer and 100x100
+    // assigned and reported window size: !surface->small(), while calculateSurfaceUV()
+    // crops uvBR.x to 0.5 via its RATIO adjustment.
+    const uint32_t surfId = createWindowSurface({50, 100, 100, 100}, {200, 100}, {100, 100}, 1);
+    ASSERT_FALSE(m_hlSurface->small());
+    const uint32_t hlId = getHyprlandSurface(surfId);
+    takeDamage();
+
+    // Set initial mask [20, 30) x [10, 20) -> expanded [19, 31) x [9, 21).
+    // With uvBR.x = 0.5, scale is (1/0.5)*(100/200) = 1.0, so surface x=19..31
+    // (global x=69..81) is visible, and the complement inside {50, 100, 100, 100} is hidden.
+    const uint32_t mask1 = createRegion({{20, 10, 10, 10}});
+    setVisibleRegion(hlId, mask1);
+    commit(surfId);
+    CRegion expectedHidden{50, 100, 100, 100};
+    expectedHidden.subtract(CBox{69, 109, 12, 12});
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), expectedHidden.pixman()));
+
+    // Move mask to [40, 50) x [10, 20) -> must damage x=19..31 and x=39..51 in surface
+    // coordinates (global x=69..81 and x=89..101), NOT uncropped x=9..16.
+    const uint32_t mask2 = createRegion({{40, 10, 10, 10}});
+    setVisibleRegion(hlId, mask2);
+    commit(surfId);
+    CRegion expectedMove{69, 109, 12, 12};
+    expectedMove.add(CBox{89, 109, 12, 12});
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), expectedMove.pixman()));
+
+    // Masks strictly inside the cropped-out right half x=[120, 140) lie outside the
+    // visible 100x100 window box after UV scaling.
+    const uint32_t croppedOut1 = createRegion({{120, 10, 20, 20}});
+    setVisibleRegion(hlId, croppedOut1);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{89, 109, 12, 12}.pixman()));
+
+    const uint32_t croppedOut2 = createRegion({{150, 10, 20, 20}});
+    setVisibleRegion(hlId, croppedOut2);
+    commit(surfId);
+    EXPECT_TRUE(takeDamage().empty());
+}
+
+TEST_F(CHyprlandSurfaceTest, ExpandedUndersizedUVDamagesExpandedEdgesOnMaskTransitions) {
+    *CConfigValue<Config::INTEGER>("render:expand_undersized_textures").ptr() = 1;
+
+    // 100x100 surface/buffer with 200x100 assigned window size and 100x100 reported
+    // size: !surface->small(), while calculateSurfaceUV() expands uvBR.x to 2.0 via RATIO.
+    const uint32_t surfId = createWindowSurface({50, 100, 200, 100}, {100, 100}, {100, 100}, 1);
+    ASSERT_FALSE(m_hlSurface->small());
+    const uint32_t hlId = getHyprlandSurface(surfId);
+    takeDamage();
+
+    // Transition from unrestricted (covers expanded x=0..200) to full buffer {0, 0, 100, 100}
+    // (expanded to {-1, -1, 102, 102}, covering x=0..101): must damage the newly hidden
+    // expanded edge x=101..200 (global x=151..250).
+    const uint32_t fullBufMask = createRegion({{0, 0, 100, 100}});
+    setVisibleRegion(hlId, fullBufMask);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{151, 100, 99, 100}.pixman()));
+
+    // Clearing back to unrestricted must damage the reappearing expanded edge x=101..200.
+    setVisibleRegion(hlId, 0);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{151, 100, 99, 100}.pixman()));
+}
+
+TEST_F(CHyprlandSurfaceTest, MultiMonitorVisibleMaskDamageUsesPerMonitorUV) {
+    // Second monitor at scale 1.5 where SCALE_UNAWARE skips RATIO cropping for a scale-1
+    // surface without wp_viewport.destination, while m_monitor (scale 1.0) applies RATIO=0.5.
+    auto monitor2               = makeShared<Monitor::CMonitor>(makeShared<CHyprlandSurfaceTestOutput>());
+    monitor2->m_self            = monitor2;
+    monitor2->m_position        = {0, 0};
+    monitor2->m_size            = {1920, 1080};
+    monitor2->m_pixelSize       = {2880, 1620};
+    monitor2->m_transformedSize = {2880, 1620};
+    monitor2->m_scale           = 1.5F;
+    monitor2->m_damage.setSize(monitor2->m_transformedSize);
+    monitor2->m_damage.rotate();
+    Event::bus()->m_events.monitor.added.emit(monitor2);
+
+    const uint32_t surfId = createWindowSurface({0, 0, 100, 100}, {200, 100}, {100, 100}, 1);
+    const uint32_t hlId   = getHyprlandSurface(surfId);
+    takeDamage();
+    monitor2->m_damage.rotate();
+
+    const uint32_t mask1 = createRegion({{20, 10, 10, 10}});
+    setVisibleRegion(hlId, mask1);
+    commit(surfId);
+    takeDamage();
+    monitor2->m_damage.rotate();
+
+    const uint32_t mask2 = createRegion({{40, 10, 10, 10}});
+    setVisibleRegion(hlId, mask2);
+    commit(surfId);
+
+    // Monitor 1 (scale 1.0): RATIO crops uvBR.x = 0.5 -> logical scale (1, 1) -> [19,31) & [39,51).
+    CRegion expectedMon1{19, 9, 12, 12};
+    expectedMon1.add(CBox{39, 9, 12, 12});
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), expectedMon1.pixman()));
+
+    // Monitor 2 (scale 1.5): SCALE_UNAWARE skips RATIO -> uvBR.x = 1.0 -> logical scale (0.5, 1.0)
+    // -> logical x=[9.5, 15.5) and [19.5, 25.5), y=[9, 21) -> 1.5x pixels x=[14, 24) and [29, 39), y=[13, 32).
+    CRegion expectedMon2{14, 13, 10, 19};
+    expectedMon2.add(CBox{29, 13, 10, 19});
+    CRegion mon2Damage = monitor2->m_damage.getBufferDamage(1);
+    EXPECT_TRUE(pixman_region32_equal(mon2Damage.pixman(), expectedMon2.pixman()));
+}
+
+TEST_F(CHyprlandSurfaceTest, MisalignedFSV1UVMapsVisibleMaskDamageAccurately) {
+    // Fractional monitor scale 1.5x with scale=1 surface and 151x151 buffer on a
+    // 100x100 logical box (projBox = 150x150, off by 1px): isMisalignedFSV1 adjusts
+    // uvBR to 150/151 so buffer pixels map 1:1 to monitor pixels without scaling drift.
+    m_monitor->m_scale    = 1.5F;
+    const uint32_t surfId = createWindowSurface({0, 0, 100, 100}, {151, 151}, {100, 100}, 1);
+    const uint32_t hlId   = getHyprlandSurface(surfId);
+    takeDamage();
+
+    const uint32_t mask1 = createRegion({{121, 22, 19, 19}});
+    setVisibleRegion(hlId, mask1);
+    commit(surfId);
+    takeDamage();
+
+    // Move mask to [61, 80) x [22, 41): expanded buffer rects [120, 141) x [21, 42)
+    // and [60, 81) x [21, 42) map 1:1 in 1.5x monitor pixels -> {120, 21, 21, 21}
+    // and {60, 21, 21, 21} (whereas without misalignedFSV1, 141 * 150/151 = 140.006 -> 141,
+    // 120 * 150/151 = 119.2 -> floor 119!).
+    const uint32_t mask2 = createRegion({{61, 22, 19, 19}});
+    setVisibleRegion(hlId, mask2);
+    commit(surfId);
+    CRegion expected{120, 21, 21, 21};
+    expected.add(CBox{60, 21, 21, 21});
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), expected.pixman()));
+}
+
+TEST_F(CHyprlandSurfaceTest, BufferSizeChangeWithActiveMaskDamagesFullSurface) {
+    const uint32_t surfId = createWindowSurface({50, 100, 100, 100}, {100, 100}, {100, 100}, 1);
+    const uint32_t hlId   = getHyprlandSurface(surfId);
+    takeDamage();
+
+    const uint32_t mask = createRegion({{20, 20, 40, 40}});
+    setVisibleRegion(hlId, mask);
+    commit(surfId);
+    takeDamage();
+
+    // Attaching a new buffer of the SAME size with an active mask must NOT trigger
+    // full-surface mappingChanged damage.
+    auto sameSizeBuf                  = makeShared<CHyprlandSurfaceTestBuffer>();
+    auto sameSizeWire                 = makeShared<CWlBuffer>(m_client, 1, m_nextID++);
+    sameSizeBuf->m_resource           = CWLBufferResource::create(sameSizeWire);
+    sameSizeBuf->m_resource->m_buffer = sameSizeBuf;
+    sameSizeBuf->size                 = {100, 100};
+    sameSizeBuf->m_texture            = makeShared<CHyprlandSurfaceTestTexture>();
+    m_buffers.emplace_back(sameSizeBuf);
+
+    request(surfId, 1, {wl_resource_get_id(sameSizeBuf->m_resource->getResource()), 0, 0}); // wl_surface.attach
+    damageSurface(surfId, 0, 0, 1, 1);
+    commit(surfId);
+    EXPECT_TRUE(takeDamage().empty());
+
+    // Attaching a buffer of a DIFFERENT size (200x100) without updating viewport,
+    // scale, or transform changes UV/buffer mapping and must damage the full surface.
+    auto resizedBuf                  = makeShared<CHyprlandSurfaceTestBuffer>();
+    auto resizedWire                 = makeShared<CWlBuffer>(m_client, 1, m_nextID++);
+    resizedBuf->m_resource           = CWLBufferResource::create(resizedWire);
+    resizedBuf->m_resource->m_buffer = resizedBuf;
+    resizedBuf->size                 = {200, 100};
+    resizedBuf->m_texture            = makeShared<CHyprlandSurfaceTestTexture>();
+    m_buffers.emplace_back(resizedBuf);
+
+    request(surfId, 1, {wl_resource_get_id(resizedBuf->m_resource->getResource()), 0, 0}); // wl_surface.attach
+    damageSurface(surfId, 0, 0, 1, 1);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 100, 100}.pixman()));
+}
+
+TEST_F(CHyprlandSurfaceTest, ScaledSubsurfaceDamagesProjectedBox) {
+    // Parent window at {50, 100} animating from 100x100 reportedSize to 200x200
+    // current size -> subsurface renderScale() is {2.0, 2.0}.
+    const uint32_t parentSurfId = createWindowSurface({50, 100, 100, 100}, {100, 100}, {100, 100}, 1);
+    auto           workspace        = makeShared<CHlSurfTestWorkspace>(m_monitor);
+    workspace->m_self               = workspace;
+    workspace->m_forceRendering     = true;
+    m_window->m_workspace           = workspace;
+    auto subHead                = Desktop::View::CSubsurface::create(m_window);
+    subHead->m_self             = subHead;
+
+    m_window->sizeAnimation()->setValueAndWarp({200, 200});
+    *m_window->sizeAnimation() = Vector2D{250, 250};
+    ASSERT_TRUE(m_window->sizeAnimation()->isBeingAnimated());
+    ASSERT_EQ(m_window->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT), Vector2D(200, 200));
+
+    const uint32_t subcompId = m_nextID++;
+    PROTO::subcompositor->bindManager(m_client, nullptr, 1, subcompId);
+
+    const uint32_t         childSurfId = m_nextID++;
+    SP<CWLSurfaceResource> childSurf;
+    auto                   newSurfListener = PROTO::compositor->m_events.newSurface.listen([&](SP<CWLSurfaceResource> s) { childSurf = s; });
+    request(m_compositorId, 0, {childSurfId}); // wl_compositor.create_surface
+    ASSERT_TRUE(childSurf);
+
+    const uint32_t wlSubId = m_nextID++;
+    request(subcompId, 1, {wlSubId, childSurfId, parentSurfId}); // wl_subcompositor.get_subsurface
+    request(wlSubId, 1, {10, 15});                               // wl_subsurface.set_position(10, 15)
+    request(wlSubId, 5);                                         // wl_subsurface.set_desync
+
+    auto childBuf                  = makeShared<CHyprlandSurfaceTestBuffer>();
+    auto childWire                 = makeShared<CWlBuffer>(m_client, 1, m_nextID++);
+    childBuf->m_resource           = CWLBufferResource::create(childWire);
+    childBuf->m_resource->m_buffer = childBuf;
+    childBuf->size                 = {20, 30};
+    childBuf->m_texture            = makeShared<CHyprlandSurfaceTestTexture>();
+    m_buffers.emplace_back(childBuf);
+
+    request(childSurfId, 1, {wl_resource_get_id(childBuf->m_resource->getResource()), 0, 0}); // wl_surface.attach
+    commit(childSurfId);
+    commit(parentSurfId);
+    childSurf->m_mapped = true;
+    takeDamage();
+
+    // Unprojected subsurface box is {50+10, 100+15, 20, 30} = {60, 115, 20, 30}.
+    // With renderScale() = {2, 2}, projected box is {50 + 10*2, 100 + 15*2, 20*2, 30*2} = {70, 130, 40, 60}.
+    const uint32_t childHlId = getHyprlandSurface(childSurfId);
+    const uint32_t mask      = createRegion({{0, 0, 10, 10}});
+    setVisibleRegion(childHlId, mask);
+    commit(childSurfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{70, 130, 40, 60}.pixman()));
+
+    setOpacity(childHlId, 0.5);
+    commit(childSurfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{70, 130, 40, 60}.pixman()));
+
+    childSurf->m_mapped = false;
+    subHead.reset();
 }

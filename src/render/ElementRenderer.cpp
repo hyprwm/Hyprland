@@ -249,7 +249,7 @@ void IElementRenderer::drawSurface(CRenderContext& ctx, WP<CSurfacePassElement> 
     const float OVERALL_ALPHA = PSURFACE ? PSURFACE->m_overallOpacity : 1.F;
     const bool  BLUR          = m_data.blur && (!TEXTURE->m_opaque || ALPHA < 1.F || OVERALL_ALPHA < 1.F);
 
-    auto windowBox = element->getTexBox();
+    auto        windowBox = element->getTexBox();
 
     windowBox.scale(m_data.pMonitor->m_scale);
     windowBox.round();

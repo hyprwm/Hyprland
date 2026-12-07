@@ -1,6 +1,7 @@
 #include "Parser.hpp"
 
 #include "../../../debug/log/Logger.hpp"
+#include "../../../output/MonitorScale.hpp"
 
 #include <hyprutils/string/VarList2.hpp>
 #include <hyprutils/string/Numeric.hpp>
@@ -207,7 +208,7 @@ bool CMonitorRuleParser::parseScale(const std::string& value) {
         } else {
             m_rule.m_scale = stof(value);
 
-            if (m_rule.m_scale < 0.25F) {
+            if (m_rule.m_scale < Monitor::MIN_SCALE) {
                 m_error += "invalid scale ";
                 m_rule.m_scale = 1;
                 return false;

@@ -4,11 +4,13 @@
 #include "../../desktop/view/window/WindowPresentation.hpp"
 #include "../../desktop/view/window/WindowSwallowController.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../output/MonitorScale.hpp"
 #include "../../pointer/PointerManager.hpp"
 #include "workspace/AbstractWorkspace.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <format>
 #include <fstream>
 #include <iterator>
@@ -125,6 +127,24 @@ static std::string availableModesForOutput(PHLMONITOR pMonitor, eHyprCtlOutputFo
     return result;
 }
 
+static std::string availableScalesForOutput(const Vector2D& pixelSize, eHyprCtlOutputFormat format) {
+    std::string result;
+    for (float scale : Monitor::availableScales(pixelSize)) {
+        if (!result.empty())
+            result += ", ";
+
+        if (format == FORMAT_NORMAL) {
+            const float rounded = std::round(scale * 100.0) / 100.0;
+            if (Monitor::cleanScale(pixelSize, rounded) == scale)
+                scale = rounded;
+        }
+
+        result += std::format("{}", scale);
+    }
+
+    return result;
+}
+
 const std::array<const char*, Monitor::CMonitor::SC_CHECKS_COUNT> SOLITARY_REASONS_JSON = {
     "\"UNKNOWN\"",   "\"NOTIFICATION\"", "\"LOCK\"",      "\"WORKSPACE\"", "\"WINDOWED\"", "\"DND\"",        "\"SPECIAL\"",  "\"ALPHA\"",       "\"OFFSET\"",
     "\"CANDIDATE\"", "\"OPAQUE\"",       "\"TRANSFORM\"", "\"OVERLAYS\"",  "\"FLOAT\"",    "\"WORKSPACES\"", "\"SURFACES\"", "\"CONFIGERROR\"", "\"FADEOUT\"",
@@ -218,6 +238,8 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
     static auto tf = [](bool t) -> const char* { return t ? "true" : "false"; };
     static auto yn = [](bool t) -> const char* { return t ? "yes" : "no"; };
 
+    const auto  scales = m->m_enabled ? availableScalesForOutput(m->m_pixelSize, format) : "";
+
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
 
         result += std::format(
@@ -247,6 +269,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
     }},
     "reserved": [{}, {}, {}, {}],
     "scale": {},
+    "availableScales": [{}],
     "transform": {},
     "focused": {},
     "dpmsStatus": {},
@@ -302,6 +325,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             sc<int>(m->m_reservedArea.right()),
             sc<int>(m->m_reservedArea.bottom()),
             m->m_scale,
+            scales,
             sc<int>(m->m_transform),
             tf(m == Desktop::focusState()->monitor()),
             tf(m->m_dpmsStatus),
@@ -326,7 +350,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
     } else {
         result += std::format(
             "Monitor {} (ID {}):\n\t{}x{}@{:.5f} at {}x{}\n\tdescription: {}\n\tmake: {}\n\tmodel: {}\n\tphysical size (mm): {}x{}\n\tserial: {}\n\tactive workspace: {} ({})\n\t"
-            "special workspace: {} ({})\n\treserved: {} {} {} {}\n\tscale: {}\n\ttransform: {}\n\tfocused: {}\n\t"
+            "special workspace: {} ({})\n\treserved: {} {} {} {}\n\tscale: {}\n\tavailableScales: {}\n\ttransform: {}\n\tfocused: {}\n\t"
             "dpmsStatus: {}\n\tvrr: {}\n\tsolitary: {:x}\n\tsolitaryBlockedBy: {}\n\tactivelyTearing: {}\n\ttearingBlockedBy: {}\n\tdirectScanoutTo: "
             "{:x}\n\tdirectScanoutBlockedBy: {}\n\tdisabled: "
             "{}\n\tcurrentFormat: {}\n\tmirrorOf: "
@@ -351,6 +375,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             sc<int>(m->m_reservedArea.right()),
             sc<int>(m->m_reservedArea.bottom()),
             m->m_scale,
+            scales,
             sc<int>(m->m_transform),
             yn(m == Desktop::focusState()->monitor()),
             sc<int>(m->m_dpmsStatus),

@@ -1,4 +1,5 @@
 #include "Monitor.hpp"
+#include "MonitorScale.hpp"
 #include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "../helpers/MiscFunctions.hpp"
@@ -955,23 +956,16 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
 
     m_setScale = m_scale;
 
-    Vector2D logicalSize = m_pixelSize / m_scale;
-    if (!*PDISABLESCALECHECKS && (logicalSize.x != std::round(logicalSize.x) || logicalSize.y != std::round(logicalSize.y))) {
-        // invalid scale, will produce fractional pixels.
-        // find the nearest valid.
-
-        float    searchScale = std::round(m_scale * 120.0);
-        bool     found       = false;
-
-        double   scaleZero = searchScale / 120.0;
-
-        Vector2D logicalZero = m_pixelSize / scaleZero;
-        if (logicalZero == logicalZero.round())
-            m_scale = scaleZero;
+    if (!*PDISABLESCALECHECKS) {
+        if (const auto scale = cleanScale(m_pixelSize, m_scale))
+            m_scale = *scale;
         else {
+            // Invalid scale, find the nearest one that produces integral logical pixels.
+            float searchScale = std::round(m_scale * SCALE_DENOMINATOR);
+            bool  found       = false;
             for (size_t i = 1; i < 90; ++i) {
-                double   scaleUp   = (searchScale + i) / 120.0;
-                double   scaleDown = (searchScale - i) / 120.0;
+                double   scaleUp   = (searchScale + i) / SCALE_DENOMINATOR;
+                double   scaleDown = (searchScale - i) / SCALE_DENOMINATOR;
 
                 Vector2D logicalUp   = m_pixelSize / scaleUp;
                 Vector2D logicalDown = m_pixelSize / scaleDown;
@@ -990,7 +984,7 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
 
             if (!found) {
                 if (autoScale)
-                    m_scale = std::round(scaleZero);
+                    m_scale = std::round(searchScale / SCALE_DENOMINATOR);
                 else {
                     LOG(Log::ERR, "Invalid scale passed to monitor, {} failed to find a clean divisor", m_scale);
                     ErrorOverlay::overlay()->queueError(std::format("Invalid scale passed to monitor {}, failed to find a clean divisor", m_name));

@@ -386,6 +386,11 @@ TEST_CASE(hyprctlBindsJson) {
     EXPECT(getFromSocket("/eval hl.unbind('SUPER + F12')"), "ok");
 }
 
+TEST_CASE(hyprctlMonitorScales) {
+    EXPECT_CONTAINS(getFromSocket("/monitors"), "availableScales: 0.25, ");
+    EXPECT(hyprctlJsonMatches("monitors", R"(any(.[]; .name == "HEADLESS-2" and (.availableScales | index(1.25) != null and all(.[]; type == "number"))))"), true);
+}
+
 TEST_CASE(hyprctlWorkspaceJson) {
     static constexpr auto WORKSPACE_ID      = 4201;
     static constexpr auto WORKSPACE_NAME    = "hyprctl_workspace_json";

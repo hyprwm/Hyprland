@@ -1553,7 +1553,9 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
             g_pSeatManager->setPointerFocus(window->wlSurface()->resource(), {1, 1});
     }
 
-    g_pSeatManager->sendKeyboardMods(g_pInputManager->hyprlandModsToXkb(g_pSeatManager->m_keyboard.lock(), g_pInputManager->getModsFromAllKBs()), 0, 0, 0);
+    const auto KB = g_pSeatManager->m_keyboard.lock();
+    g_pSeatManager->sendKeyboardMods(g_pInputManager->hyprlandModsToXkb(KB, g_pInputManager->getModsFromAllKBs()), KB->m_modifiersState.latched, KB->m_modifiersState.locked,
+                                     KB->m_modifiersState.group);
 
     if (S.m_passPressed == 1) {
         if (S.m_lastCode != 0)
@@ -1625,7 +1627,14 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
             window = nullptr;
     }
 
-    g_pSeatManager->sendKeyboardMods(g_pSeatManager->m_keyboard ? g_pInputManager->hyprlandModsToXkb(g_pSeatManager->m_keyboard.lock(), modMask) : 0, 0, 0, 0);
+    const auto KB           = g_pSeatManager->m_keyboard.lock();
+    const auto SHORTCUTMODS = KB ? g_pInputManager->hyprlandModsToXkb(KB, modMask) : 0;
+    const auto HELDMODS     = KB ? g_pInputManager->hyprlandModsToXkb(KB, g_pInputManager->getModsFromAllKBs()) : 0;
+    const auto LATCHED      = KB ? KB->m_modifiersState.latched : 0;
+    const auto LOCKED       = KB ? KB->m_modifiersState.locked : 0;
+    const auto GROUP        = KB ? KB->m_modifiersState.group : 0;
+
+    g_pSeatManager->sendKeyboardMods(SHORTCUTMODS, LATCHED, LOCKED, GROUP);
 
     if (S.m_passPressed == 1) {
         if (!isMouse)
@@ -1647,7 +1656,7 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
         }
     }
 
-    g_pSeatManager->sendKeyboardMods(0, 0, 0, 0);
+    g_pSeatManager->sendKeyboardMods(HELDMODS, LATCHED, LOCKED, GROUP);
 
     if (!window)
         return {};

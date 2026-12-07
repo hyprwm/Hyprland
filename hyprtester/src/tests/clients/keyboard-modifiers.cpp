@@ -5,6 +5,7 @@
 
 #include <hyprutils/os/FileDescriptor.hpp>
 #include <hyprutils/os/Process.hpp>
+#include <hyprutils/utils/ScopeGuard.hpp>
 
 #include <optional>
 #include <format>
@@ -14,6 +15,7 @@
 
 using namespace Hyprutils::OS;
 using namespace Hyprutils::Memory;
+using namespace Hyprutils::Utils;
 
 #define SP CSharedPointer
 
@@ -29,7 +31,11 @@ namespace {
         CClient();
         ~CClient();
         uint32_t getLockedMods();
+        uint32_t getGroup();
         pid_t    pid();
+
+      private:
+        uint32_t request(const std::string& cmd);
     };
 }
 
@@ -111,7 +117,14 @@ CClient::~CClient() {
 }
 
 uint32_t CClient::getLockedMods() {
-    std::string cmd = "get\n";
+    return request("getlocked\n");
+}
+
+uint32_t CClient::getGroup() {
+    return request("getgroup\n");
+}
+
+uint32_t CClient::request(const std::string& cmd) {
     if ((size_t)write(this->writeFd.get(), cmd.c_str(), cmd.length()) != cmd.length())
         return false;
 
@@ -160,4 +173,31 @@ TEST_CASE(keyboardModifiersMergedOnFocus) {
     const uint32_t locked = client->getLockedMods();
     NLog::log("{}Client reports locked mods: {}", Colors::BLUE, locked);
     EXPECT(locked, 18u);
+}
+
+TEST_CASE(keyboardModifiersKeptAfterSendShortcut) {
+    NLog::log("{}Testing layout group and locked mods kept after send_shortcut", Colors::GREEN);
+
+    CScopeGuard guard = {[&]() { getFromSocket("/reload"); }};
+
+    OK(getFromSocket("r/eval hl.config({ input = { kb_layout = 'us,pl' } })"));
+
+    std::optional<CClient> client;
+
+    try {
+        client.emplace();
+    } catch (...) { FAIL_TEST("Couldn't start the client"); }
+
+    // second layout, NumLock (Mod2) locked
+    OK(getFromSocket("/eval hl.plugin.test.set_mods(0, 0, 0, 16, 1)"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+    EXPECT(client->getGroup(), 1u);
+    EXPECT(client->getLockedMods(), 16u);
+
+    OK(getFromSocket("/dispatch hl.dsp.send_shortcut({ mods = 'ctrl', key = 'v', window = 'activewindow' })"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+    EXPECT(client->getGroup(), 1u);
+    EXPECT(client->getLockedMods(), 16u);
 }

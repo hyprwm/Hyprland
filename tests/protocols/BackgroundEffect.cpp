@@ -7,7 +7,11 @@
 #include <config/supplementary/jeremy/Jeremy.hpp>
 #include <desktop/view/View.hpp>
 #include <desktop/view/WLSurface.hpp>
+#include <desktop/view/window/Window.hpp>
+#include <desktop/view/window/WindowBackend.hpp>
+#include <desktop/view/window/WindowEffectsController.hpp>
 #include <event/EventBus.hpp>
+#include <layout/target/WindowTarget.hpp>
 #include <managers/eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/BackgroundEffect.hpp>
@@ -18,6 +22,8 @@
 #include <render/ElementRenderer.hpp>
 #include <render/Renderer.hpp>
 #include <render/SyncFDManager.hpp>
+#include <render/transformer/Transformer.hpp>
+#include <render/transformer/TransformerList.hpp>
 #include <state/MonitorState.hpp>
 
 #include <array>
@@ -27,6 +33,134 @@
 #include <sys/socket.h>
 
 using namespace Hyprutils::OS;
+
+static bool& bgTestWindowMapped(PHLWINDOW window);
+
+template <bool Desktop::View::CWindow::* Mapped>
+struct SBgTestWindowMappedAccess {
+    friend bool& bgTestWindowMapped(PHLWINDOW window) {
+        return window.get()->*Mapped;
+    }
+};
+
+template struct SBgTestWindowMappedAccess<&Desktop::View::CWindow::m_isMapped>;
+
+class CBgTestShiftTransformer : public Render::IWindowTransformer {
+  public:
+    Render::SWindowTransformBuffer transform(Render::CRenderContext&, const Render::SWindowTransformBuffer& in, const Render::SWindowTransformContext&) override {
+        return in;
+    }
+    CBox transformBoxForDamage(const CBox& currentBox) const override {
+        return currentBox.copy().translate({40.0, 30.0});
+    }
+};
+
+class CBgTestWindowBackend : public Desktop::View::IWindowBackend {
+  public:
+    CBgTestWindowBackend(SP<CWLSurfaceResource> surface, const Vector2D& reportedSize) : m_surface(surface), m_reportedSize(reportedSize) {
+        ;
+    }
+
+    bool valid() const override {
+        return true;
+    }
+    bool isMapped() const override {
+        return true;
+    }
+    Desktop::View::eBackendType type() const override {
+        return Desktop::View::eBackendType::WINDOW_BACKEND_WAYLAND;
+    }
+    pid_t pid() const override {
+        return -1;
+    }
+    SP<CWLSurfaceResource> surface() const override {
+        return m_surface.lock();
+    }
+    PHLWINDOW parent() const override {
+        return nullptr;
+    }
+    Desktop::View::SBackendClientID clientID() const override {
+        return {};
+    }
+    bool initialCommit() const override {
+        return false;
+    }
+    Desktop::View::SClientGeometry geometry() const override {
+        return {};
+    }
+    Desktop::View::SGeometryHints geometryHints(Desktop::View::eBackendState) const override {
+        return {};
+    }
+    Desktop::View::SBackendMetadata metadata() const override {
+        return {};
+    }
+    Desktop::View::SBackendTraits traits() const override {
+        return {};
+    }
+    double surfaceScale() const override {
+        return 1.0;
+    }
+    Vector2D reportedSize() const override {
+        return m_reportedSize;
+    }
+    CBox clientToLogical(const CBox& box, PHLMONITOR) const override {
+        return box;
+    }
+    CBox logicalToClient(const CBox& box, PHLMONITOR) const override {
+        return box;
+    }
+    Vector2D surfaceLocalToBuffer(const Vector2D& local) const override {
+        return local;
+    }
+    Vector2D bufferToSurfaceLocal(const Vector2D& buffer) const override {
+        return buffer;
+    }
+    Vector2D globalToBuffer(const Vector2D& pos, const Vector2D& origin) const override {
+        return pos - origin;
+    }
+    void configure(const CBox&, PHLMONITOR, bool) override {
+        ;
+    }
+    void acknowledgeConfigure(const CBox&) override {
+        ;
+    }
+    void setActive(bool) override {
+        ;
+    }
+    void setFullscreen(bool) override {
+        ;
+    }
+    void setMaximized(bool) override {
+        ;
+    }
+    void setResizing(bool) override {
+        ;
+    }
+    bool setSuspended(bool) override {
+        return false;
+    }
+    void setMinimized(bool) override {
+        ;
+    }
+    void restackToTop() override {
+        ;
+    }
+    void close() override {
+        ;
+    }
+    void ping() override {
+        ;
+    }
+
+  protected:
+    void attach(PHLWINDOWREF) override {
+        ;
+    }
+
+  private:
+    WP<CWLSurfaceResource> m_surface;
+    Vector2D               m_reportedSize;
+};
 
 class CBackgroundEffectTestOutput : public Aquamarine::IOutput {
   public:
@@ -91,6 +225,9 @@ class CBackgroundEffectTestRenderer : public Render::IHyprRenderer {
     }
     bool explicitSyncSupported() override {
         return false;
+    }
+    void submitImplicitSync() override {
+        ;
     }
     bool fp16Supported() override {
         return false;
@@ -305,6 +442,7 @@ class CBackgroundEffectTest : public ::testing::Test {
     }
 
     void TearDown() override {
+        m_window.reset();
         m_view.reset();
         m_hlSurface.reset();
         m_monitor.reset();
@@ -367,6 +505,37 @@ class CBackgroundEffectTest : public ::testing::Test {
         return surfId;
     }
 
+    uint32_t createWindowSurface(const CBox& windowBox, const Vector2D& surfaceSize, const Vector2D& reportedSize, bool floating = false) {
+        const uint32_t         surfId = m_nextID++;
+        SP<CWLSurfaceResource> surf;
+        auto                   newSurfListener = PROTO::compositor->m_events.newSurface.listen([&](SP<CWLSurfaceResource> s) { surf = s; });
+        request(m_compositorId, 0, {surfId}); // wl_compositor.create_surface
+        EXPECT_TRUE(surf);
+
+        m_window            = Desktop::View::CWindow::create(makeUnique<CBgTestWindowBackend>(surf, reportedSize));
+        m_window->m_monitor = m_monitor;
+        m_window->positionAnimation()->setValueAndWarp(windowBox.pos());
+        m_window->sizeAnimation()->setValueAndWarp(windowBox.size());
+        bgTestWindowMapped(m_window) = true;
+        if (floating)
+            m_window->windowTarget()->setFloatingInitial(true);
+        m_hlSurface = m_window->wlSurface();
+
+        auto buffer                  = makeShared<CBackgroundEffectTestBuffer>();
+        auto wire                    = makeShared<CWlBuffer>(m_client, 1, m_nextID++);
+        buffer->m_resource           = CWLBufferResource::create(wire);
+        buffer->m_resource->m_buffer = buffer;
+        buffer->size                 = surfaceSize;
+        buffer->m_texture            = makeShared<CBackgroundEffectTestTexture>();
+        m_buffers.emplace_back(buffer);
+
+        request(surfId, 1, {wl_resource_get_id(buffer->m_resource->getResource()), 0, 0}); // wl_surface.attach
+        request(surfId, 6);                                                                // wl_surface.commit
+        surf->map();
+        m_monitor->m_damage.rotate();
+        return surfId;
+    }
+
     uint32_t createRegion(const std::vector<CBox>& rects) {
         const uint32_t regionId = m_nextID++;
         request(m_compositorId, 1, {regionId}); // wl_compositor.create_region
@@ -407,6 +576,7 @@ class CBackgroundEffectTest : public ::testing::Test {
     PHLMONITOR                    m_monitor;
     SP<Desktop::View::CWLSurface> m_hlSurface;
     SP<CBackgroundEffectTestView> m_view;
+    PHLWINDOW                     m_window;
     std::vector<SP<IHLBuffer>>    m_buffers;
 
   private:
@@ -515,6 +685,89 @@ TEST_F(CBackgroundEffectTest, ShaderBlendedBlurRegionTransitionsDamageWholeSurfa
     EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
 
     setBlurRegion(effectId, region);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+}
+
+TEST_F(CBackgroundEffectTest, ShaderBlendedBlurWithNewOptimizationsDamagesWholeFloatingWindow) {
+    *CConfigValue<Config::BOOL>("render:use_shader_blur_blend").ptr()      = true;
+    *CConfigValue<Config::BOOL>("decoration:blur:new_optimizations").ptr() = true;
+
+    const uint32_t surfId   = createWindowSurface({50, 100, 400, 300}, {400, 300}, {400, 300}, true);
+    const uint32_t effectId = getBackgroundEffect(surfId);
+    const uint32_t region   = createRegion({{0, 0, 80, 40}});
+    setBlurRegion(effectId, region);
+    commit(surfId);
+    takeDamage();
+
+    // Even when decoration:blur:new_optimizations=true, renderTextureWithBlurInternal
+    // skips protocolBlur whenever shader blending is active (including floating windows
+    // using live blur), so clearing or re-enabling the region must damage the whole window.
+    setBlurRegion(effectId, 0);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+
+    setBlurRegion(effectId, region);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+}
+
+TEST_F(CBackgroundEffectTest, UndersizedWindowBlurRegionTransitionsDamageWholeWindow) {
+    *CConfigValue<Config::BOOL>("render:use_shader_blur_blend").ptr() = false;
+
+    const uint32_t surfId = createWindowSurface({50, 100, 400, 300}, {200, 150}, {400, 300});
+    ASSERT_TRUE(m_hlSurface->small());
+    ASSERT_FALSE(m_hlSurface->m_fillIgnoreSmall);
+
+    const uint32_t effectId = getBackgroundEffect(surfId);
+    const uint32_t region   = createRegion({{0, 0, 80, 40}});
+    setBlurRegion(effectId, region);
+    commit(surfId);
+    takeDamage();
+
+    // For an undersized main surface with m_fillIgnoreSmall=false, renderWindow()
+    // draws a whole-window CRectPassElement without protocol-region clipping.
+    // Clearing or enabling a nonempty blur region must damage the full assigned window.
+    setBlurRegion(effectId, 0);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+
+    setBlurRegion(effectId, region);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+
+    // With m_fillIgnoreSmall=true, the surface uses normal protocol-clipped blur,
+    // so clearing damages only the old blur region.
+    m_hlSurface->m_fillIgnoreSmall = true;
+    setBlurRegion(effectId, 0);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 80, 40}.pixman()));
+}
+
+TEST_F(CBackgroundEffectTest, OutOfBoundsBlurRegionClearMatchesRenderedCoverage) {
+    *CConfigValue<Config::BOOL>("render:use_shader_blur_blend").ptr() = false;
+
+    const uint32_t surfId      = createSurface({50, 100, 400, 300});
+    const uint32_t effectId    = getBackgroundEffect(surfId);
+    const uint32_t outOfBounds = createRegion({{500, 500, 50, 50}});
+    setBlurRegion(effectId, outOfBounds);
+    commit(surfId);
+    takeDamage();
+
+    // Under non-shader blur, resolveProtocolBlurClip skips rendering blur when
+    // the protocol region clips to empty, so clearing produces no damage.
+    setBlurRegion(effectId, 0);
+    commit(surfId);
+    EXPECT_TRUE(takeDamage().empty());
+
+    // Under shader blur, an out-of-bounds nonempty region still enables whole-surface
+    // blur via shouldBlur(), so enabling or clearing must damage the full surface.
+    *CConfigValue<Config::BOOL>("render:use_shader_blur_blend").ptr() = true;
+    setBlurRegion(effectId, outOfBounds);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
+
+    setBlurRegion(effectId, 0);
     commit(surfId);
     EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{50, 100, 400, 300}.pixman()));
 }
@@ -663,8 +916,47 @@ TEST_F(CBackgroundEffectTest, DamageRegionDiffHandlesEqualDisjointScaledAndClipp
     g_pHyprRenderer->damageRegionDiff(CRegion{9, 9, 12, 12}, CRegion{}, surfaceBox);
     EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{88, 163, 19, 19}.pixman()));
 
+    // Independent .5 + .5 rounding at 1.5x monitor scale: surface origin x=51
+    // rounds to 77, and local end x=11 rounds to 17 -> rendered edge at 94,
+    // exceeding ceil((51 + 11) * 1.5) = 93 by 1px.
+    m_monitor->m_scale = 1.5F;
+    g_pHyprRenderer->damageRegionDiff(CRegion{1, 0, 10, 10}, CRegion{}, CBox{51, 101, 400, 300});
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{78, 151, 16, 16}.pixman()));
+
     // Monitor scale > 1 (2x) scales the resulting logical damage into monitor pixel space.
     m_monitor->m_scale = 2.F;
     g_pHyprRenderer->damageRegionDiff(CRegion{10, 20, 30, 40}, CRegion{}, surfaceBox);
     EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{120, 240, 60, 80}.pixman()));
+}
+
+TEST_F(CBackgroundEffectTest, TransformedWindowBlurTransitionsDamageTransformedExtents) {
+    const uint32_t surfId = createWindowSurface({50, 100, 200, 150}, {200, 150}, {200, 150});
+    m_window->effects().transformers()->emplace<CBgTestShiftTransformer>();
+    ASSERT_TRUE(m_window->effects().hasActiveTransformers());
+
+    const uint32_t effectId            = getBackgroundEffect(surfId);
+    const uint32_t region1             = createRegion({{0, 0, 60, 40}});
+    const CBox     expectedTransformed = {90, 130, 200, 150};
+    setBlurRegion(effectId, region1);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{expectedTransformed}.pixman()));
+
+    // Nonempty -> nonempty transition does not toggle whole-window transformed blur.
+    const uint32_t region2 = createRegion({{10, 10, 80, 50}});
+    setBlurRegion(effectId, region2);
+    commit(surfId);
+    EXPECT_TRUE(takeDamage().empty());
+
+    // Clearing or destroying must damage the transformed window extents.
+    setBlurRegion(effectId, 0);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{expectedTransformed}.pixman()));
+
+    setBlurRegion(effectId, region1);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{expectedTransformed}.pixman()));
+
+    destroyBackgroundEffect(effectId);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{expectedTransformed}.pixman()));
 }

@@ -15,6 +15,14 @@
 #include <hyprutils/math/Region.hpp>
 
 namespace Render {
+    struct SSurfaceUV {
+        Vector2D topLeft     = {0.0, 0.0};
+        Vector2D bottomRight = {1.0, 1.0};
+    };
+
+    bool       isMisalignedFSV1(PHLWINDOW pWindow, PHLLS pLS, SP<CWLSurfaceResource> pSurface, PHLMONITOR pMonitor, const Vector2D& projSize);
+    SSurfaceUV calculateSurfaceUV(PHLWINDOW pWindow, SP<CWLSurfaceResource> pSurface, PHLMONITOR pMonitor, bool main, const Vector2D& projSize, bool fixMisalignedFSV1 = false);
+
     class IElementRenderer {
       public:
         IElementRenderer()          = default;
@@ -35,7 +43,7 @@ namespace Render {
 
       private:
         void calculateUVForSurface(CRenderContext& ctx, PHLWINDOW, SP<CWLSurfaceResource>, PHLMONITOR pMonitor, bool main = false, const Vector2D& projSize = {},
-                                   const Vector2D& projSizeUnscaled = {}, bool fixMisalignedFSV1 = false);
+                                   bool fixMisalignedFSV1 = false);
 
         void drawRect(CRenderContext& ctx, WP<CRectPassElement> element, const CRegion& damage);
         void drawHints(CRenderContext& ctx, WP<CRendererHintsPassElement> element, const CRegion& damage);

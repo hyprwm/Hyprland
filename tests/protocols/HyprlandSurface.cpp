@@ -1118,10 +1118,10 @@ TEST_F(CHyprlandSurfaceTest, ScaledSubsurfaceDamagesProjectedBox) {
     // Parent window at {50, 100} animating from 100x100 reportedSize to 200x200
     // current size -> subsurface renderScale() is {2.0, 2.0}.
     const uint32_t parentSurfId = createWindowSurface({50, 100, 100, 100}, {100, 100}, {100, 100}, 1);
-    auto           workspace        = makeShared<CHlSurfTestWorkspace>(m_monitor);
-    workspace->m_self               = workspace;
-    workspace->m_forceRendering     = true;
-    m_window->m_workspace           = workspace;
+    auto           workspace    = makeShared<CHlSurfTestWorkspace>(m_monitor);
+    workspace->m_self           = workspace;
+    workspace->m_forceRendering = true;
+    m_window->m_workspace       = workspace;
     auto subHead                = Desktop::View::CSubsurface::create(m_window);
     subHead->m_self             = subHead;
 

@@ -56,8 +56,8 @@ void CBackgroundEffect::setResource(SP<CExtBackgroundEffectSurfaceV1> resource) 
                 hlSurface->m_hasBackgroundEffect = false;
                 hlSurface->m_blurRegion.clear();
                 if (const auto box = hlSurface->getSurfaceBoxGlobal(); box.has_value()) {
-                    const auto pWindow     = Desktop::View::CWindow::fromView(hlSurface->view());
-                    const CBox targetBox   = pWindow && pWindow->effects().hasActiveTransformers() ? pWindow->effects().transformBoxForDamage(*box) : *box;
+                    const auto pWindow   = Desktop::View::CWindow::fromView(hlSurface->view());
+                    const CBox targetBox = pWindow && pWindow->effects().hasActiveTransformers() ? pWindow->effects().transformBoxForDamage(*box) : *box;
                     g_pHyprRenderer->damageBox(targetBox);
                 }
             }

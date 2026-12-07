@@ -9,6 +9,7 @@
 #include "../../config/ConfigValue.hpp"
 #include "../../config/shared/actions/ConfigActions.hpp"
 #include "../../config/ConfigManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../desktop/state/FocusState.hpp"
@@ -246,6 +247,55 @@ void CInputManager::sendMotionEventsToFocused() {
     g_pSeatManager->setPointerFocus(surface, local);
 }
 
+void CInputManager::armDwellTimer(PHLWINDOW window, SP<CWLSurfaceResource> surface, int ms) {
+    if (!window)
+        return;
+
+    m_dwellPendingWindow  = window;
+    m_dwellPendingFocus   = Desktop::focusState()->window();
+    m_dwellPendingSurface = surface;
+
+    const auto TIMEOUT = std::chrono::milliseconds(std::max<int64_t>(ms, 1));
+
+    if (m_dwellTimer) {
+        m_dwellTimer->updateTimeout(TIMEOUT);
+        return;
+    }
+
+    m_dwellTimer = makeShared<CEventLoopTimer>(
+        TIMEOUT,
+        [this](SP<CEventLoopTimer>, void*) {
+            const auto WINDOW = m_dwellPendingWindow.lock();
+            const auto PREV   = m_dwellPendingFocus.lock();
+            m_dwellPendingWindow.reset();
+            m_dwellPendingFocus.reset();
+
+            if (!WINDOW || WINDOW == Desktop::focusState()->window())
+                return;
+
+            // focus moved in the meantime (click, keybind, window gone): leave it alone
+            if (Desktop::focusState()->window() != PREV)
+                return;
+
+            // the pointer left the window while we waited
+            if (m_lastMouseFocus.lock() != WINDOW)
+                return;
+
+            Desktop::focusState()->rawWindowFocus(WINDOW, Desktop::FOCUS_REASON_FFM, m_dwellPendingSurface);
+            m_dwellPendingSurface.reset();
+        },
+        nullptr);
+    g_pEventLoopManager->addTimer(m_dwellTimer);
+}
+
+void CInputManager::cancelDwellTimer() {
+    if (m_dwellTimer)
+        m_dwellTimer->updateTimeout(std::nullopt);
+    m_dwellPendingWindow.reset();
+    m_dwellPendingFocus.reset();
+    m_dwellPendingSurface.reset();
+}
+
 void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, std::optional<Vector2D> overridePos, bool pointerOnly) {
     if (!pointerOnly)
         m_lastInputMouse = mouse;
@@ -261,6 +311,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
     static auto PFOLLOWMOUSE          = CConfigValue<Config::INTEGER>("input:follow_mouse");
     static auto PFOLLOWMOUSETHRESHOLD = CConfigValue<Config::FLOAT>("input:follow_mouse_threshold");
+    static auto PFOLLOWMOUSEDWELL     = CConfigValue<Config::INTEGER>("input:follow_mouse_dwell_ms");
     static auto PMOUSEREFOCUS         = CConfigValue<Config::BOOL>("input:mouse_refocus");
     static auto PFOLLOWONDND          = CConfigValue<Config::BOOL>("misc:always_follow_on_dnd");
     static auto PFLOATBEHAVIOR        = CConfigValue<Config::INTEGER>("input:float_switch_override_focus");
@@ -269,6 +320,11 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     static auto PRESIZECURSORICON     = CConfigValue<Config::BOOL>("general:hover_icon_on_border");
 
     const auto  FOLLOWMOUSE = *PFOLLOWONDND && PROTO::data->dndActive() ? 1 : *PFOLLOWMOUSE;
+
+    // A cursor that is still moving must not focus anything: restart the dwell
+    // timer on every movement, so only a resting pointer ever reaches the end.
+    if (!pointerOnly && *PFOLLOWMOUSEDWELL > 0 && m_dwellTimer && m_dwellTimer->armed())
+        m_dwellTimer->updateTimeout(std::chrono::milliseconds(std::max<int64_t>(*PFOLLOWMOUSEDWELL, 1)));
 
     if (!pointerOnly) {
         if (FOLLOWMOUSE == 1 && m_lastCursorMovement.getSeconds() < 0.5)
@@ -687,8 +743,15 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
                         if (m_mousePosDelta > *PFOLLOWMOUSETHRESHOLD || refocus) {
                             const bool hasNoFollowMouse = pFoundWindow && pFoundWindow->m_ruleApplicator->noFollowMouse().valueOrDefault();
 
-                            if (refocus || !hasNoFollowMouse)
-                                Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
+                            if (refocus || !hasNoFollowMouse) {
+                                if (refocus)
+                                    cancelDwellTimer();
+
+                                if (*PFOLLOWMOUSEDWELL > 0 && !refocus)
+                                    armDwellTimer(pFoundWindow, foundSurface, *PFOLLOWMOUSEDWELL);
+                                else
+                                    Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
+                            }
                         }
                     } else
                         Desktop::focusState()->rawSurfaceFocus(foundSurface, pFoundWindow);

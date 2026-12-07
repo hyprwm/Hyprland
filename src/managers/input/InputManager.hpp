@@ -16,6 +16,7 @@
 #include "../../devices/Tablet.hpp"
 #include "../SessionLockManager.hpp"
 #include "../SeatManager.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
 
 class CPointerConstraint;
 class CIdleInhibitor;
@@ -224,6 +225,15 @@ class CInputManager {
 
     // for tracking mouse refocus
     PHLWINDOWREF m_lastMouseFocus;
+
+    // optional dwell delay before follow_mouse moves focus
+    PHLWINDOWREF           m_dwellPendingWindow;
+    PHLWINDOWREF           m_dwellPendingFocus;
+    SP<CWLSurfaceResource> m_dwellPendingSurface;
+    SP<CEventLoopTimer>    m_dwellTimer;
+
+    void                   armDwellTimer(PHLWINDOW window, SP<CWLSurfaceResource> surface, int ms);
+    void                   cancelDwellTimer();
 
     //
     bool m_emptyFocusCursorSet = false;

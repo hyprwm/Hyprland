@@ -26,6 +26,7 @@ runs:
           gtest \
           hyprcursor \
           hyprland-protocols \
+          hyprtoolkit \
           jq \
           libc++ \
           libcanberra \
@@ -102,6 +103,11 @@ runs:
       shell: bash
       run: |
         git clone https://github.com/hyprwm/aquamarine && cd aquamarine && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target aquamarine && cmake --install build
+
+    - name: Get hyprtoolkit-lua-git
+      shell: bash
+      run: |
+        git clone https://github.com/hyprwm/hyprtoolkit-lua && cd hyprtoolkit-lua && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -DBUILD_TESTING=OFF -B build && cmake --build build && cmake --install build
 
     - name: Get Xorg pacman pkgs
       shell: bash

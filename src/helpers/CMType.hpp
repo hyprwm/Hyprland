@@ -19,4 +19,10 @@ namespace NCMType {
 
     std::optional<eCMType> fromString(const std::string cmType);
     std::string            toString(eCMType cmType);
+
+    // HDR presets commit PQ metadata (SCDC) and drive the output into HDR state.
+    // On an output without an active 10-bit format that combination black-screens
+    // some panels (8-bit link carrying an HDR signal), so the commit is refused
+    // until a 10-bit format is actually active on the output.
+    bool shouldCommitHDR(eCMType cmType, bool enabled10bit);
 }

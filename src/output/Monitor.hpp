@@ -116,6 +116,7 @@ namespace Monitor {
         bool                        m_dpmsStatus       = true;
         bool                        m_vrrActive        = false; // this can be TRUE even if VRR is not active in the case that this display does not support it.
         bool                        m_enabled10bit     = false; // as above, this can be TRUE even if 10 bit failed.
+        bool                        m_hdrDemotionLogged = false; // one-shot WRN latch: HDR preset active without 10-bit
         NCMType::eCMType            m_cmType           = NCMType::CM_SRGB;
         NTransferFunction::eTF      m_sdrEotf          = NTransferFunction::TF_DEFAULT;
         float                       m_sdrSaturation    = 1.0f;

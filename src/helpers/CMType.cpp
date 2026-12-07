@@ -21,3 +21,7 @@ std::string NCMType::toString(eCMType cmType) {
     }
     return "";
 }
+
+bool NCMType::shouldCommitHDR(eCMType cmType, bool enabled10bit) {
+    return enabled10bit && (cmType == CM_HDR || cmType == CM_HDR_EDID);
+}

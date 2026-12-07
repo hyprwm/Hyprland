@@ -2636,9 +2636,17 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
     static auto PNONSHADER = CConfigValue<Config::INTEGER>("render:non_shader_cm");
     static auto PNSINTEROP = CConfigValue<Config::INTEGER>("render:non_shader_cm_interop");
 
-    const bool  configuredHDR = (pMonitor->m_cmType == NCMType::CM_HDR_EDID || pMonitor->m_cmType == NCMType::CM_HDR);
+    const bool  configuredHDR = NCMType::shouldCommitHDR(pMonitor->m_cmType, pMonitor->m_enabled10bit);
     const bool  canAutoHDR    = *PAUTOHDR && pMonitor->m_activeMonitorRule.m_iccFile.empty();
     bool        wantHDR       = configuredHDR;
+
+    const bool HDR_REQUESTED = (pMonitor->m_cmType == NCMType::CM_HDR_EDID || pMonitor->m_cmType == NCMType::CM_HDR);
+    if (HDR_REQUESTED && !configuredHDR && !pMonitor->m_hdrDemotionLogged) {
+        LOG(Log::WARN, "[CM] Monitor {} requested an HDR preset but 10-bit is unavailable, using wide-gamut SDR until 10-bit is active", pMonitor->m_name);
+        pMonitor->m_hdrDemotionLogged = true;
+    } else if (configuredHDR) {
+        pMonitor->m_hdrDemotionLogged = false;
+    }
 
     const auto  FULLSCREEN_WORKSPACE = pMonitor->getCurrentWorkspace();
     const auto  FULLSCREEN_WINDOW    = Fullscreen::controller()->getPresentedFullscreenModes(FULLSCREEN_WORKSPACE).internal == Fullscreen::FSMODE_FULLSCREEN ?
@@ -2660,10 +2668,10 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
             // we have a surface with image description
             if (SURF_HAS_CM) {
                 const bool surfaceIsHDR = SURF->m_colorManagement->isHDR();
-                wantHDR                 = configuredHDR || (canAutoHDR && surfaceIsHDR);
+                wantHDR                 = configuredHDR || (canAutoHDR && surfaceIsHDR && pMonitor->m_enabled10bit);
                 if (FULLSCREEN_WINDOW && FULLSCREEN_WINDOW->m_ruleApplicator->noAutoHDR().valueOrDefault())
                     wantHDR = configuredHDR;
-                if (SURF_HDR_PASSTHROUGH && !pMonitor->m_lastScanout.expired()) {
+                if (SURF_HDR_PASSTHROUGH && pMonitor->m_enabled10bit && !pMonitor->m_lastScanout.expired()) {
                     // DS HDR
                     // switch the monitor description now, otherwise the first composited frame after DS is rendered as sdr
                     applyAutoHDR(pMonitor, wantHDR, configuredHDR);

@@ -3161,7 +3161,8 @@ void IHyprRenderer::damageRegion(const CRegion& rg) {
     rg.forEachRect([this](const auto& RECT) { damageBox(RECT.x1, RECT.y1, RECT.x2 - RECT.x1, RECT.y2 - RECT.y1); });
 }
 
-void IHyprRenderer::damageRegionDiff(const CRegion& oldRegion, const CRegion& newRegion, const CBox& surfaceBox, const Vector2D& scale, const std::optional<CBox>& clipBox) {
+void IHyprRenderer::damageRegionDiff(const CRegion& oldRegion, const CRegion& newRegion, const CBox& surfaceBox, const Vector2D& scale, const std::optional<CBox>& clipBox,
+                                     PHLMONITOR targetMonitor) {
     if (pixman_region32_equal(oldRegion.pixman(), newRegion.pixman()))
         return;
 
@@ -3176,20 +3177,41 @@ void IHyprRenderer::damageRegionDiff(const CRegion& oldRegion, const CRegion& ne
 
     static auto PLOGDAMAGE = CConfigValue<Config::INTEGER>("debug:log_damage");
     const CBox  clip       = clipBox.value_or(CBox{{}, surfaceBox.size()});
-    changedRegion.forEachRect([&surfaceBox, &scale, &clip](const auto& rect) {
+    changedRegion.forEachRect([&surfaceBox, &scale, &clip, &targetMonitor](const auto& rect) {
         const CBox scaled{rect.x1 * scale.x, rect.y1 * scale.y, (rect.x2 - rect.x1) * scale.x, (rect.y2 - rect.y1) * scale.y};
         auto       clipped = scaled.intersection(clip);
         if (clipped.empty())
             return;
 
         clipped.translate(surfaceBox.pos());
-        for (auto const& m : State::monitorState()->monitors()) {
+        const auto damageOnMonitor = [&clipped, &surfaceBox](const PHLMONITOR& m) {
             if (m->isMirror())
-                continue;
+                return;
 
-            const CBox damageBox = pixelBoxForLogical(clipped.copy().translate(-m->m_position), m->m_scale);
+            CBox damageBox = pixelBoxForLogical(clipped.copy().translate(-m->m_position), m->m_scale);
+            if (std::floor(m->m_scale) != m->m_scale) {
+                // Account for independent rounding of surfaceBox origin and local offsets in the renderer:
+                // round(origin * s) + round(relEnd * s) can exceed ceil((origin + relEnd) * s) by 1px.
+                const Vector2D surfOriginPx = ((surfaceBox.pos() - m->m_position) * m->m_scale).round();
+                const Vector2D relStart     = clipped.pos() - surfaceBox.pos();
+                const Vector2D relEnd       = relStart + clipped.size();
+                const double   x1           = std::min(damageBox.x, surfOriginPx.x + std::floor(relStart.x * m->m_scale));
+                const double   y1           = std::min(damageBox.y, surfOriginPx.y + std::floor(relStart.y * m->m_scale));
+                const double   x2           = std::max(damageBox.x + damageBox.w, surfOriginPx.x + std::round(relEnd.x * m->m_scale));
+                const double   y2           = std::max(damageBox.y + damageBox.h, surfOriginPx.y + std::round(relEnd.y * m->m_scale));
+                damageBox                   = {x1, y1, std::max(0.0, x2 - x1), std::max(0.0, y2 - y1)};
+            }
+
             if (!damageBox.empty())
                 m->addDamage(damageBox);
+        };
+
+        if (targetMonitor)
+            damageOnMonitor(targetMonitor);
+        else {
+            for (auto const& m : State::monitorState()->monitors()) {
+                damageOnMonitor(m);
+            }
         }
 
         if (*PLOGDAMAGE)

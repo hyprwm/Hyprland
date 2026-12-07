@@ -2054,7 +2054,7 @@ bool CMonitor::attemptDirectScanout() {
         PROTO::presentation->tagQueued(m_self.lock(), 0, m_tearingState.activelyTearing, m_vrrActive);
 
         if (m_scanoutNeedsCursorUpdate) {
-            if (!m_state.test()) {
+            if (!m_output->test()) {
                 LOG(Log::TRACE, "attemptDirectScanout: failed basic test on cursor update");
                 return false;
             }
@@ -2113,7 +2113,7 @@ bool CMonitor::attemptDirectScanout() {
     m_output->state->setPresentationMode(m_tearingState.activelyTearing ? Aquamarine::eOutputPresentationMode::AQ_OUTPUT_PRESENTATION_IMMEDIATE :
                                                                           Aquamarine::eOutputPresentationMode::AQ_OUTPUT_PRESENTATION_VSYNC);
 
-    if (NEEDS_TEST && !m_state.test()) {
+    if (NEEDS_TEST && !m_output->test()) {
         LOG(Log::TRACE, "attemptDirectScanout: failed basic test");
         return false;
     }

@@ -4,6 +4,7 @@
 #include "../../helpers/signal/Signal.hpp"
 
 #include <cstdint>
+#include <optional>
 
 namespace Hyprtoolkit {
     class IEmbeddedSurface;
@@ -60,6 +61,7 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     CBox                              renderBox(const Render::SWindowRenderPresentation& presentation) const;
     Vector2D                          toLocal(const Vector2D& coords);
     bool                              updateSize();
+    int                               drawnSize();
     void                              startPendingDrag();
     void                              onFrameRequested();
     void                              onDamage(const CRegion& damage);
@@ -83,6 +85,10 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     bool                              m_cursorSet   = false;
     bool                              m_leftPressed = false;
     bool                              m_dragPending = false;
+
+    // while the window makes room for a setSize()
+    std::optional<int> m_resizeFrom;
+    bool               m_resizing = false; // inside setSize(), before the layout reacted
 
     struct {
         CHyprSignalListener frameRequested;

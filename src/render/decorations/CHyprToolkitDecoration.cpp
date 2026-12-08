@@ -10,6 +10,8 @@
 
 #include <linux/input-event-codes.h>
 
+#include <algorithm>
+#include <cmath>
 #include <format>
 
 #include "../../debug/log/Logger.hpp"
@@ -79,24 +81,57 @@ CHyprToolkitDecoration::~CHyprToolkitDecoration() {
     releaseClient();
 }
 
-SDecorationPositioningInfo CHyprToolkitDecoration::getPositioningInfo() {
-    const auto&                SPEC = m_provider->spec();
-    const auto                 SIZE = m_visible ? m_size : 0;
-
-    SDecorationPositioningInfo info;
-    info.policy   = DECORATION_POSITION_STICKY;
-    info.edges    = SPEC.edge;
-    info.priority = SPEC.priority;
-    info.reserved = SPEC.reserved;
-
-    switch (SPEC.edge) {
-        case DECORATION_EDGE_TOP: info.desiredExtents = {{0, SIZE}, {0, 0}}; break;
-        case DECORATION_EDGE_BOTTOM: info.desiredExtents = {{0, 0}, {0, SIZE}}; break;
-        case DECORATION_EDGE_LEFT: info.desiredExtents = {{SIZE, 0}, {0, 0}}; break;
-        case DECORATION_EDGE_RIGHT: info.desiredExtents = {{0, 0}, {SIZE, 0}}; break;
+static SBoxExtents extentsOnEdge(eDecorationEdges edge, double size) {
+    switch (edge) {
+        case DECORATION_EDGE_TOP: return {{0.0, size}, {0.0, 0.0}};
+        case DECORATION_EDGE_BOTTOM: return {{0.0, 0.0}, {0.0, size}};
+        case DECORATION_EDGE_LEFT: return {{size, 0.0}, {0.0, 0.0}};
+        case DECORATION_EDGE_RIGHT: return {{0.0, 0.0}, {size, 0.0}};
     }
 
+    return {};
+}
+
+SDecorationPositioningInfo CHyprToolkitDecoration::getPositioningInfo() {
+    const auto&                SPEC = m_provider->spec();
+
+    SDecorationPositioningInfo info;
+    info.policy         = DECORATION_POSITION_STICKY;
+    info.edges          = SPEC.edge;
+    info.priority       = SPEC.priority;
+    info.reserved       = SPEC.reserved;
+    info.desiredExtents = extentsOnEdge(SPEC.edge, m_visible ? drawnSize() : 0);
+
+    // the layout makes room for the new size right away, the decoration follows the window into it
+    if (m_resizeFrom)
+        info.reservedExtents = extentsOnEdge(SPEC.edge, m_visible ? m_size : 0);
+
     return info;
+}
+
+// Fills what the window frees up while it makes room for m_size, so the two never overlap or leave a gap.
+// Ends the resize once the window has settled.
+int CHyprToolkitDecoration::drawnSize() {
+    const auto WINDOW = window();
+    if (!m_resizeFrom || !WINDOW)
+        return m_size;
+
+    // the layout hasn't reacted yet, or is waiting on the client
+    if (m_resizing || WINDOW->pendingGeometryResizes())
+        return *m_resizeFrom;
+
+    const auto   EDGE     = m_provider->spec().edge;
+    const bool   VERTICAL = EDGE == DECORATION_EDGE_TOP || EDGE == DECORATION_EDGE_BOTTOM;
+    const auto   CURRENT  = WINDOW->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
+    const auto   GOAL     = WINDOW->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+    const double LEFT     = VERTICAL ? CURRENT.y - GOAL.y : CURRENT.x - GOAL.x;
+
+    if (std::abs(LEFT) < 1.0) {
+        m_resizeFrom.reset();
+        return m_size;
+    }
+
+    return std::clamp(sc<int>(std::round(m_size - LEFT)), std::min(*m_resizeFrom, m_size), std::max(*m_resizeFrom, m_size));
 }
 
 void CHyprToolkitDecoration::onPositioningReply(const SDecorationPositioningReply& reply) {
@@ -276,7 +311,14 @@ void CHyprToolkitDecoration::setSize(int size) {
     // the whole window, the border and the other decorations move along with this one
     g_pHyprRenderer->damageWindow(WINDOW);
 
-    m_size = size;
+    // reserve the new size, still drawn at the current one
+    m_resizeFrom = drawnSize();
+    m_size       = size;
+    m_resizing   = true;
+    g_pDecorationPositioner->repositionDeco(this);
+    m_resizing = false;
+
+    // the layout has reacted: draw what the window makes room for. All of it right away, if it doesn't move.
     g_pDecorationPositioner->repositionDeco(this);
 
     g_pHyprRenderer->damageWindow(WINDOW);

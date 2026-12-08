@@ -58,7 +58,8 @@ static bool toolkitAvailable() {
     return Toolkit::host() && Toolkit::host()->backend();
 }
 
-CHyprToolkitDecoration::CHyprToolkitDecoration(PHLWINDOW window, SP<IToolkitDecorationProvider> provider) : IHyprWindowDecoration(window), m_provider(std::move(provider)) {
+CHyprToolkitDecoration::CHyprToolkitDecoration(PHLWINDOW window, SP<IToolkitDecorationProvider> provider) :
+    IHyprWindowDecoration(window), m_provider(std::move(provider)), m_size(m_provider->spec().size) {
     if (toolkitAvailable())
         m_surface = Toolkit::host()->backend()->createSurface();
 
@@ -80,7 +81,7 @@ CHyprToolkitDecoration::~CHyprToolkitDecoration() {
 
 SDecorationPositioningInfo CHyprToolkitDecoration::getPositioningInfo() {
     const auto&                SPEC = m_provider->spec();
-    const auto                 SIZE = m_visible ? SPEC.size : 0;
+    const auto                 SIZE = m_visible ? m_size : 0;
 
     SDecorationPositioningInfo info;
     info.policy   = DECORATION_POSITION_STICKY;
@@ -262,6 +263,19 @@ void CHyprToolkitDecoration::pointerLeave() {
 
 void CHyprToolkitDecoration::beginDrag() {
     m_dragPending = m_leftPressed;
+}
+
+void CHyprToolkitDecoration::setSize(int size) {
+    if (size == m_size)
+        return;
+
+    // the old box, in case it shrinks
+    damageEntire();
+
+    m_size = size;
+    g_pDecorationPositioner->repositionDeco(this);
+
+    damageEntire();
 }
 
 void CHyprToolkitDecoration::startPendingDrag() {

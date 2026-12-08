@@ -27,9 +27,10 @@ using namespace Config::Lua;
 using namespace Config::Lua::Decorations;
 
 static constexpr const char* CLIENT_HANDLE_MT = "hl_decoration_client";
+static constexpr int64_t     MAX_SIZE         = 10000;
 
 namespace Config::Lua::Decorations {
-    // backs deco:on() and deco:drag(), owns what deco:on() subscribed to
+    // backs deco:on(), deco:drag() and deco:set_size(), owns what deco:on() subscribed to
     class CLuaDecorationClient : public IToolkitDecorationClient {
       public:
         CLuaDecorationClient(WP<CLuaEventHandler> handler, WP<CHyprToolkitDecoration> decoration);
@@ -154,8 +155,8 @@ std::expected<SToolkitDecorationSpec, std::string> Decorations::parseSpec(lua_St
         return std::unexpected(SIZE.error());
     if (!*SIZE)
         return std::unexpected("missing field \"size\"");
-    if (**SIZE <= 0 || **SIZE > 10000)
-        return std::unexpected(std::format("field \"size\": must be in [1, 10000], got {}", **SIZE));
+    if (**SIZE <= 0 || **SIZE > MAX_SIZE)
+        return std::unexpected(std::format("field \"size\": must be in [1, {}], got {}", MAX_SIZE, **SIZE));
     spec.size = sc<int>(**SIZE);
 
     const auto PRIORITY = optionalField<int64_t>(L, idx, "priority", Bindings::Check::integer);
@@ -228,7 +229,26 @@ static int decorationDrag(lua_State* L) {
     return 0;
 }
 
-// { window, name, root, on, drag }
+static int decorationSetSize(lua_State* L) {
+    auto*      client = sc<WP<CLuaDecorationClient>*>(lua_touserdata(L, lua_upvalueindex(1)));
+
+    const auto SIZE = Bindings::Check::integer(L, 2);
+    if (!SIZE)
+        return Bindings::Internal::configError(L, std::format("deco:set_size: bad argument 1: {}", SIZE.error()));
+
+    if (*SIZE <= 0 || *SIZE > MAX_SIZE)
+        return Bindings::Internal::configError(L, "deco:set_size: size must be in [1, {}], got {}", MAX_SIZE, *SIZE);
+
+    if (!*client)
+        return Bindings::Internal::configError(L, "deco:set_size: the decoration no longer exists");
+
+    if (const auto DECORATION = (*client)->decoration())
+        DECORATION->setSize(sc<int>(*SIZE));
+
+    return 0;
+}
+
+// { window, name, root, on, drag, set_size }
 static void pushDecoration(lua_State* L, const SP<CHyprToolkitDecoration>& decoration, const std::string& name, const WP<CLuaDecorationClient>& client) {
     lua_newtable(L);
 
@@ -246,7 +266,7 @@ static void pushDecoration(lua_State* L, const SP<CHyprToolkitDecoration>& decor
     }
     lua_setfield(L, -2, "root");
 
-    // shared by both methods
+    // shared by all methods
     new (lua_newuserdata(L, sizeof(WP<CLuaDecorationClient>))) WP<CLuaDecorationClient>(client);
     luaL_setmetatable(L, CLIENT_HANDLE_MT);
 
@@ -254,8 +274,12 @@ static void pushDecoration(lua_State* L, const SP<CHyprToolkitDecoration>& decor
     lua_pushcclosure(L, decorationOn, 1);
     lua_setfield(L, -3, "on");
 
+    lua_pushvalue(L, -1);
     lua_pushcclosure(L, decorationDrag, 1);
-    lua_setfield(L, -2, "drag");
+    lua_setfield(L, -3, "drag");
+
+    lua_pushcclosure(L, decorationSetSize, 1);
+    lua_setfield(L, -2, "set_size");
 }
 
 CLuaDecorationProvider::CLuaDecorationProvider(CConfigManager* manager, std::string name, const SToolkitDecorationSpec& spec, CLuaRef&& create) :

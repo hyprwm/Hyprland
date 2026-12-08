@@ -45,6 +45,9 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     // moves the window once the pointer moves. Only while the left button is held on the decoration.
     void beginDrag();
 
+    // logical px away from the edge. Starts at the provider's spec size.
+    void setSize(int size);
+
     // in global coordinates
     void                              pointerMotion(const Vector2D& coords);
     void                              pointerLeave();
@@ -72,6 +75,7 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     CBox                              m_assignedBox;
     Vector2D                          m_pixelSize;
     float                             m_scale       = 0.F;
+    int                               m_size        = 0;
     bool                              m_visible     = true; // the decorate window rule
     bool                              m_needsRender = true;
     bool                              m_rendered    = false;

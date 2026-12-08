@@ -719,6 +719,7 @@ def generate_stub(root: Path) -> str:
     lines.append("--- Subscribe to events with `deco:on()` instead of `hl.on()`: its subscriptions are removed with the decoration.")
     lines.append("--- `hl.on()` subscriptions would outlive it, and keep its widgets alive until the config is reloaded.")
     lines.append("--- `deco:drag()` moves the window once the pointer moves, call it from a left press on the decoration.")
+    lines.append("--- `deco:set_size()` changes how far this decoration reaches from its edge, starting from the spec's `size`.")
     lines.extend(
         emit_class_block(
             "HL.Decoration",
@@ -728,6 +729,7 @@ def generate_stub(root: Path) -> str:
                 ("root", "any", False),
                 ("on", "fun(self: HL.Decoration, event: HL.EventName, cb: fun(...)): HL.EventSubscription", False),
                 ("drag", "fun(self: HL.Decoration): nil", False),
+                ("set_size", "fun(self: HL.Decoration, size: integer): nil", False),
             ],
         )
     )

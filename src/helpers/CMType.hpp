@@ -25,4 +25,9 @@ namespace NCMType {
     // some panels (8-bit link carrying an HDR signal), so the commit is refused
     // until a 10-bit format is actually active on the output.
     bool shouldCommitHDR(eCMType cmType, bool enabled10bit);
+
+    // Auto-HDR may only take over a surface when the output can actually
+    // commit HDR (active 10-bit format), or the surface's PQ content would be
+    // committed as 8-bit SDR.
+    bool shouldEnterAutoHDR(bool canAutoHDR, bool surfaceIsHDR, bool enabled10bit);
 }

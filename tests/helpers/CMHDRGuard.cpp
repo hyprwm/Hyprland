@@ -26,3 +26,11 @@ TEST(Helpers, shouldCommitHDRNonHdRPresets) {
     EXPECT_FALSE(shouldCommitHDR(CM_DP3, true));
     EXPECT_FALSE(shouldCommitHDR(CM_ADOBE, true));
 }
+
+TEST(Helpers, shouldEnterAutoHDRRequires10Bit) {
+    EXPECT_TRUE(shouldEnterAutoHDR(true, true, true));
+    EXPECT_FALSE(shouldEnterAutoHDR(true, true, false));
+    EXPECT_FALSE(shouldEnterAutoHDR(false, true, true));
+    EXPECT_FALSE(shouldEnterAutoHDR(true, false, true));
+    EXPECT_FALSE(shouldEnterAutoHDR(false, false, false));
+}

@@ -2668,7 +2668,7 @@ void IHyprRenderer::handleFullscreenSettings(PHLMONITOR pMonitor) {
             // we have a surface with image description
             if (SURF_HAS_CM) {
                 const bool surfaceIsHDR = SURF->m_colorManagement->isHDR();
-                wantHDR                 = configuredHDR || (canAutoHDR && surfaceIsHDR && pMonitor->m_enabled10bit);
+                wantHDR                 = configuredHDR || NCMType::shouldEnterAutoHDR(canAutoHDR, surfaceIsHDR, pMonitor->m_enabled10bit);
                 if (FULLSCREEN_WINDOW && FULLSCREEN_WINDOW->m_ruleApplicator->noAutoHDR().valueOrDefault())
                     wantHDR = configuredHDR;
                 if (SURF_HDR_PASSTHROUGH && pMonitor->m_enabled10bit && !pMonitor->m_lastScanout.expired()) {

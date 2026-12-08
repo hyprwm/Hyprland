@@ -25,3 +25,7 @@ std::string NCMType::toString(eCMType cmType) {
 bool NCMType::shouldCommitHDR(eCMType cmType, bool enabled10bit) {
     return enabled10bit && (cmType == CM_HDR || cmType == CM_HDR_EDID);
 }
+
+bool NCMType::shouldEnterAutoHDR(bool canAutoHDR, bool surfaceIsHDR, bool enabled10bit) {
+    return canAutoHDR && surfaceIsHDR && enabled10bit;
+}

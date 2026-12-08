@@ -516,17 +516,22 @@ static NColorManagement::eTransferFunction chooseTF(NTransferFunction::eTF tf) {
 
 void CMonitor::applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdrEotf) {
     // SDR presets must not carry EDID HDR metadata, or clients see headroom an SDR transfer function can't encode
-    const bool                                                        hdrPreset           = cmType == NCMType::CM_HDR || cmType == NCMType::CM_HDR_EDID;
-    auto                                                              oldImageDescription = m_imageDescription;
-    const auto                                                        chosenSdrEotf       = chooseTF(cmSdrEotf);
+    const bool hdrPreset = cmType == NCMType::CM_HDR || cmType == NCMType::CM_HDR_EDID;
+    // An HDR preset without an active 10-bit format commits as wide-gamut SDR
+    // (see NCMType::shouldCommitHDR), so its image description must match what
+    // is committed: BT.2020 primaries with an SDR transfer function, not PQ.
+    const bool hdrActive = hdrPreset && m_enabled10bit;
+    const auto descType  = hdrActive ? cmType : (hdrPreset ? NCMType::CM_WIDE : cmType);
+    auto oldImageDescription = m_imageDescription;
+    const auto chosenSdrEotf = chooseTF(cmSdrEotf);
 
-    const auto                                                        masteringPrimaries  = getMasteringPrimaries();
-    const NColorManagement::SImageDescription::SPCMasteringLuminances masteringLuminances = hdrPreset ? getMasteringLuminances() : SImageDescription::SPCMasteringLuminances{};
+    const auto masteringPrimaries = getMasteringPrimaries();
+    const NColorManagement::SImageDescription::SPCMasteringLuminances masteringLuminances = hdrActive ? getMasteringLuminances() : SImageDescription::SPCMasteringLuminances{};
 
-    const auto                                                        maxFALL = hdrPreset ? this->maxFALL() : 0;
-    const auto                                                        maxCLL  = hdrPreset ? this->maxCLL() : 0;
+    const auto maxFALL = hdrActive ? this->maxFALL() : 0;
+    const auto maxCLL  = hdrActive ? this->maxCLL() : 0;
 
-    switch (cmType) {
+    switch (descType) {
         case NCMType::CM_SRGB:
             m_imageDescription = CImageDescription::from({.transferFunction = chosenSdrEotf,
                                                           .primariesNameSet = true,

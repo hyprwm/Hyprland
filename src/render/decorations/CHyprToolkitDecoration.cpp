@@ -269,13 +269,17 @@ void CHyprToolkitDecoration::setSize(int size) {
     if (size == m_size)
         return;
 
-    // the old box, in case it shrinks
-    damageEntire();
+    const auto WINDOW = window();
+    if (!WINDOW)
+        return;
+
+    // the whole window, the border and the other decorations move along with this one
+    g_pHyprRenderer->damageWindow(WINDOW);
 
     m_size = size;
     g_pDecorationPositioner->repositionDeco(this);
 
-    damageEntire();
+    g_pHyprRenderer->damageWindow(WINDOW);
 }
 
 void CHyprToolkitDecoration::startPendingDrag() {

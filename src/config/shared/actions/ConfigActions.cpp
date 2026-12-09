@@ -477,7 +477,8 @@ ActionResult Actions::moveFocus(Math::eDirection dir) {
         }
     }
 
-    if (PWINDOWTOCHANGETO) {
+    // cycling can hand back the current window when there's nothing else, let the monitor fallback run then
+    if (PWINDOWTOCHANGETO && PWINDOWTOCHANGETO != PLASTWINDOW) {
         switchToWindow(PWINDOWTOCHANGETO,
                        (*PFULLCYCLE && *PNEWTAKESOVERFS == 1) && Fullscreen::controller()->isFullscreen(PLASTWINDOW) && !Fullscreen::controller()->layoutManagedFS(PLASTWINDOW));
         return {};

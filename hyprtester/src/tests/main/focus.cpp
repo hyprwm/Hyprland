@@ -137,6 +137,24 @@ TEST_CASE(fullscreenCycleFallsBackToMonitor) {
     EXPECT_CONTAINS(getFromSocket("/activewindow"), "class: fs_cycle_right");
 }
 
+TEST_CASE(focusWindowOnOtherWorkspaceKeepsHistory) {
+    CScopeGuard guard = {[&]() { Tests::killAllWindows(); }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '3' })"));
+    SPAWN_KITTY("history_firefox");
+    SPAWN_KITTY("history_foot");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+    SPAWN_KITTY("history_nemo");
+
+    // history_foot is the last focused window on workspace 3, focus the other one
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:history_firefox' })"));
+    ASSERT_CONTAINS(getFromSocket("/activewindow"), "class: history_firefox");
+
+    EXPECT(getFromSocket("/repl hl.get_window('class:history_nemo').focus_history_id"), "1");
+    EXPECT(getFromSocket("/repl hl.get_window('class:history_foot').focus_history_id"), "2");
+}
+
 TEST_CASE(silentMoveLastTiledWindowUnfocusesWindow) {
     OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
     ASSERT(Tests::windowCount(), 0);

@@ -550,8 +550,12 @@ ActionResult Actions::focus(PHLWINDOW window) {
     updateRelativeCursorCoords();
 
     if (Desktop::focusState()->monitor() && Desktop::focusState()->monitor()->m_activeWorkspace != window->m_workspace &&
-        Desktop::focusState()->monitor()->m_activeSpecialWorkspace != window->m_workspace) // NOLINTNEXTLINE
+        Desktop::focusState()->monitor()->m_activeSpecialWorkspace != window->m_workspace) {
+        // the workspace change focuses its last window, don't let that pollute the focus history
+        PWORKSPACE->rememberFocusedWindow(window);
+        // NOLINTNEXTLINE
         Actions::changeWorkspace(PWORKSPACE);
+    }
 
     Desktop::focusState()->fullWindowFocus(window, Desktop::FOCUS_REASON_DISPATCH_FOCUSWINDOW, nullptr, false);
     window->warpCursor();

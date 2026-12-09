@@ -99,6 +99,11 @@ TEST_CASE(luaWindowNormalGeometry) {
     ASSERT(getFromSocket("/repl normalGeometryGetter(normalGeometryWindow)"), "nil");
 }
 
+TEST_CASE(luaSpringCurveAcceptsLowerBound) {
+    OK(getFromSocket("/eval hl.curve('hyprtester_spring_min', { type = 'spring', stiffness = 0.5, damping = 0.5, mass = 0.5 })"));
+    EXPECT_NOT(getFromSocket("/eval hl.curve('hyprtester_spring_below', { type = 'spring', stiffness = 0.4, damping = 0.5, mass = 0.5 })"), "ok");
+}
+
 TEST_CASE(luaRequire) {
     constexpr auto EXPECTED = "absolute:relative:a:b";
 

@@ -44,7 +44,8 @@ void CLogger::initIS(const std::string_view& IS) {
 }
 
 void CLogger::initCallbacks() {
-    static auto P = Event::bus()->m_events.config.reloaded.listen([this]() { recheckCfg(); });
+    static auto P  = Event::bus()->m_events.config.reloaded.listen([this]() { recheckCfg(); });
+    static auto P2 = Event::bus()->m_events.config.props_refreshed.listen([this](const bool) { recheckCfg(); });
     recheckCfg();
 }
 

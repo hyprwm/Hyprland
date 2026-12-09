@@ -510,6 +510,9 @@ void CSeatManager::sendPointerAxis(uint32_t timeMs, wl_pointer_axis axis, double
 }
 
 void CSeatManager::sendTouchDown(SP<CWLSurfaceResource> surf, uint32_t timeMs, int32_t id, const Vector2D& local) {
+    if (!surf)
+        return;
+
     m_listeners.touchSurfaceDestroy.reset();
 
     m_state.touchFocusResource.reset();

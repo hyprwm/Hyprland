@@ -33,6 +33,7 @@
 #include "../../managers/input/InputManager.hpp"
 #include "../../keybinds/Manager.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../state/MonitorState.hpp"
 #include "../../layout/space/Space.hpp"
 #include "../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../render/Renderer.hpp"
@@ -799,6 +800,14 @@ void CConfigManager::postConfigReload() {
         Config::monitorRuleMgr()->scheduleReload();
         Config::monitorRuleMgr()->ensureMonitorStatus();
         Config::monitorRuleMgr()->ensureVRR();
+
+        // splash options can change without a monitor rule change, re-render it lazily
+        for (const auto& m : State::monitorState()->allMonitors()) {
+            if (!m)
+                continue;
+
+            m->m_splash.reset();
+        }
     }
 
 #ifndef NO_XWAYLAND

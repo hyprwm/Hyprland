@@ -428,8 +428,8 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
             const float maxSizeIncrease = sizeLeft - nodesLeft * minSize;
             const float maxSizeDecrease = minSize - nodeSize;
 
-            // leaves enough room for the other nodes
-            resizeDiff = std::clamp(resizeDiff, maxSizeDecrease, maxSizeIncrease);
+            // leaves enough room for the other nodes. Nodes can already be below minSize, keep the range valid.
+            resizeDiff = std::clamp(resizeDiff, std::min(maxSizeDecrease, maxSizeIncrease), maxSizeIncrease);
             PNODE->percSize += resizeDiff / SIZE;
 
             // resize the other nodes

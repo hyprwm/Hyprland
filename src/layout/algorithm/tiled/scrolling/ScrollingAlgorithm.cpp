@@ -795,14 +795,6 @@ void CScrollingAlgorithm::removeTarget(SP<ITarget> target) {
     if (m_scrollingFullscreenHandler->isFullscreen(target, std::nullopt, std::nullopt))
         Fullscreen::controller()->setFullscreenMode(target->window(), Fullscreen::FSMODE_NONE);
 
-    if (!m_scrollingData->next(DATA->column.lock()) && DATA->column->targetDatas.size() <= 1) {
-        // move the view if this is the last column
-        const auto   USABLE         = usableArea();
-        const bool   isPrimaryHoriz = m_scrollingData->controller->isPrimaryHorizontal();
-        const double usablePrimary  = isPrimaryHoriz ? USABLE.w : USABLE.h;
-        m_scrollingData->controller->adjustOffset(-(usablePrimary * DATA->column->getColumnWidth()));
-    }
-
     DATA->column->remove(target);
 
     if (!DATA->column) {

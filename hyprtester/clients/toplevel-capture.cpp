@@ -51,6 +51,7 @@ struct SState {
     uint32_t                                          bufferStride = 0;
 
     bool                                              frameReceived = false;
+    bool                                              frameFailed   = false;
     bool                                              shouldExit    = false;
 };
 
@@ -173,6 +174,22 @@ static bool requestCapture(SState& state) {
     return true;
 }
 
+static bool requestInvalidCapture(SState& state) {
+    // no window ever has handle 0
+    state.frame = makeShared<CCHyprlandToplevelExportFrameV1>(state.exportMgr->sendCaptureToplevel(0 /*overlay_cursor*/, 0 /*handle*/));
+
+    if (!state.frame || !state.frame->resource())
+        return false;
+
+    state.frame->setReady([&state](CCHyprlandToplevelExportFrameV1*, uint32_t, uint32_t, uint32_t) { state.shouldExit = true; });
+    state.frame->setFailed([&state](CCHyprlandToplevelExportFrameV1*) {
+        state.frameFailed = true;
+        state.shouldExit  = true;
+    });
+
+    return true;
+}
+
 static bool dispatchUntilDone(SState& state, std::chrono::steady_clock::time_point deadline) {
     while (!state.shouldExit) {
         while (wl_display_prepare_read(state.display) != 0) {
@@ -235,9 +252,34 @@ static void disconnect(SState& state) {
     wl_display_disconnect(DISPLAY);
 }
 
+static int runInvalidCapture(SState& state) {
+    if (!requestInvalidCapture(state)) {
+        std::println(stderr, "failed to request invalid toplevel capture");
+        disconnect(state);
+        return 1;
+    }
+
+    dispatchUntilDone(state, std::chrono::steady_clock::now() + std::chrono::seconds(5));
+
+    if (!state.frameFailed)
+        std::println(stderr, "did not receive 'failed' for an invalid handle");
+
+    // destroying the frame must not be a protocol error
+    state.frame->sendDestroy();
+    state.frame.reset();
+
+    const bool PROTOCOL_OK = wl_display_roundtrip(state.display) >= 0;
+    if (!PROTOCOL_OK)
+        std::println(stderr, "protocol error after destroying the frame");
+
+    const bool RESULT = state.frameFailed && PROTOCOL_OK;
+    disconnect(state);
+    return RESULT ? 0 : 1;
+}
+
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::println(stderr, "usage: toplevel-capture <app-id>");
+        std::println(stderr, "usage: toplevel-capture <app-id | --invalid-handle>");
         return 1;
     }
 
@@ -254,6 +296,9 @@ int main(int argc, char** argv) {
         disconnect(state);
         return 1;
     }
+
+    if (state.targetAppID == "--invalid-handle")
+        return runInvalidCapture(state);
 
     if (!findTarget(state)) {
         std::println(stderr, "no foreign toplevel found for app ID '{}'", state.targetAppID);

@@ -145,7 +145,8 @@ WP<CScreenshareSession> CScreenshareManager::getManagedSession(eScreenshareType 
             case SHARE_MONITOR: return session->m_session->m_monitor == monitor;
             case SHARE_WINDOW: return session->m_session->m_window == window;
             case SHARE_WORKSPACE: return session->m_session->m_workspace == ws;
-            case SHARE_REGION: return session->m_session->m_monitor == monitor && session->m_session->m_captureBox == captureBox;
+            // sessions store the box in pixels, see CScreenshareSession::init
+            case SHARE_REGION: return session->m_session->m_monitor == monitor && session->m_session->m_captureBox == CBox{captureBox}.scale(monitor->m_scale).round();
             case SHARE_NONE:
             default: return false;
         }

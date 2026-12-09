@@ -162,10 +162,11 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
     if (m_focusWindow.lock() == pWindow && g_pSeatManager->m_state.keyboardFocus == surface && g_pSeatManager->m_state.keyboardFocus)
         return;
 
-    if (pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED)
-        pWindow->m_workspace = m_focusMonitor->m_activeWorkspace;
-
     const auto PMONITOR = pWindow->m_monitor.lock();
+
+    // focus can be dispatched before the focused monitor changes, follow the window's own monitor
+    if ((pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED) && PMONITOR && PMONITOR->m_activeWorkspace)
+        pWindow->m_workspace = PMONITOR->m_activeWorkspace;
 
     if (!pWindow->m_workspace || !pWindow->m_workspace->visible()) {
         const auto PWORKSPACE                          = pWindow->m_workspace;

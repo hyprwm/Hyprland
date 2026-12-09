@@ -1659,6 +1659,35 @@ TEST_CASE(pinnedRetainsPositionOnWorkspaceChange) {
     }
 }
 
+TEST_CASE(pinnedStaysOnItsMonitorWhenFocusingMonitor) {
+    getFromSocket("/output remove HYPRTEST-PINMON");
+    OK(getFromSocket("/eval hl.monitor({ output = 'HEADLESS-2', mode = '1920x1080@60', position = '0x0', scale = '1' })"));
+    OK(getFromSocket("/eval hl.monitor({ output = 'HYPRTEST-PINMON', mode = '1920x1080@60', position = '1920x0', scale = '1' })"));
+    OK(getFromSocket("/output create headless HYPRTEST-PINMON"));
+    OK(getFromSocket("/eval hl.config({ cursor = { no_warps = true } })"));
+
+    CScopeGuard guard = {[&]() {
+        Tests::killAllWindows();
+        getFromSocket("/output remove HYPRTEST-PINMON");
+    }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HYPRTEST-PINMON' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '2' })"));
+    SPAWN_KITTY("pinned_on_second");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'enable' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.pin()"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+
+    // focusing the monitor focuses the pinned window while the old monitor is still the focused one
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HYPRTEST-PINMON' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '5' })"));
+
+    EXPECT(getFromSocket("/repl hl.get_window('class:pinned_on_second').workspace.name"), "5");
+    EXPECT(getFromSocket("/repl hl.get_window('class:pinned_on_second').monitor.name"), "HYPRTEST-PINMON");
+}
+
 TEST_CASE(monitorrule) {
     if (getFromSocket("/monitors all").contains("HEADLESS-3"))
         OK(getFromSocket("/output remove HEADLESS-3"));

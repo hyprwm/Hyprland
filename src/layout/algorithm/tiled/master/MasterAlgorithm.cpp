@@ -400,7 +400,7 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
 
             const float totalSize       = isStackVertical ? WORKAREA.h : WORKAREA.w;
             const float minSize         = totalSize / nodesInSameColumn * 0.2;
-            const bool  resizePrevNodes = isStackVertical ? (TOP || DISPLAYBOTTOM) && !DISPLAYTOP : (LEFT || DISPLAYRIGHT) && !DISPLAYLEFT;
+            bool        resizePrevNodes = isStackVertical ? (TOP || DISPLAYBOTTOM) && !DISPLAYTOP : (LEFT || DISPLAYRIGHT) && !DISPLAYLEFT;
 
             int         nodesLeft = 0;
             float       sizeLeft  = 0;
@@ -415,10 +415,21 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
                 sizeLeft += isStackVertical ? it->size.y : it->size.x;
                 nodesLeft++;
             };
+
+            if (NONE) {
+                // a keyboard resize has no edge: take space from the following nodes, or the previous ones on the last node
+                std::for_each(std::next(NODEIT), m_masterNodesData.end(), checkNodesLeft);
+                resizePrevNodes = nodesLeft == 0;
+                nodesLeft       = 0;
+                sizeLeft        = 0;
+                nodeCount       = 0;
+            }
+
             float resizeDiff;
             if (resizePrevNodes) {
                 std::for_each(std::next(REVNODEIT), m_masterNodesData.rend(), checkNodesLeft);
-                resizeDiff = -RESIZEDELTA;
+                // dragging an edge moves it the other way, a keyboard resize is a plain size delta
+                resizeDiff = NONE ? RESIZEDELTA : -RESIZEDELTA;
             } else {
                 std::for_each(std::next(NODEIT), m_masterNodesData.end(), checkNodesLeft);
                 resizeDiff = RESIZEDELTA;

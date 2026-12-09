@@ -42,3 +42,6 @@ TEST_CASE(windowShareCaptureProducesFrame) {
 
     ASSERT(runToplevelCapture(APP_ID), true);
 }
+TEST_CASE(windowShareInvalidHandleSendsFailed) {
+    ASSERT(runToplevelCapture("--invalid-handle"), true);
+}

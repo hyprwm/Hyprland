@@ -28,12 +28,11 @@ CToplevelExportClient::CToplevelExportClient(SP<CHyprlandToplevelExportManagerV1
 }
 
 void CToplevelExportClient::captureToplevel(uint32_t frame, int32_t overlayCursor_, PHLWINDOW handle) {
-    if UNLIKELY (!handle) {
+    if UNLIKELY (!handle)
         LOG(Log::ERR, "Couldn't capture (window doesn't exist)");
-        return;
-    }
 
-    auto session = Screenshare::mgr()->getManagedSession(m_resource->client(), handle);
+    // without a session the frame sends failed, but the new_id still has to be created
+    const auto session = handle ? Screenshare::mgr()->getManagedSession(m_resource->client(), handle) : WP<Screenshare::CScreenshareSession>{};
 
     // create a frame
     const auto FRAME = PROTO::toplevelExport->m_frames.emplace_back(

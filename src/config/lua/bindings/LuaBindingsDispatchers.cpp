@@ -482,7 +482,7 @@ static int dsp_moveToWorkspace(lua_State* L) {
 static int dsp_moveToMonitor(lua_State* L) {
     auto mon = Internal::resolveMonitorStr(lua_tostring(L, lua_upvalueindex(1)));
     if (!mon)
-        return Internal::dispatcherError(L, "Invalid monitor / monitor doesn't exist", ERR, C_INVARG);
+        return Internal::dispatcherError(L, "Invalid monitor / monitor doesn't exist", WARN, C_NOTFOUND);
 
     bool silent = lua_toboolean(L, lua_upvalueindex(2));
     return Internal::checkResult(L, CA::moveToWorkspace(mon->m_activeWorkspace, silent, Internal::windowFromUpval(L, 3)));

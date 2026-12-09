@@ -4070,3 +4070,47 @@ TEST_CASE(scrollTapeOnClickOnLayerOverWindow) {
     ASSERT_CONTAINS(getFromSocket("/activewindow"), "class: A");
     ASSERT(clientAttr("A", "at"), AT_A);
 }
+TEST_CASE(scrollClosingUnfocusedLastColumnKeepsFocusedVisible) {
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling', gaps_in = 0, gaps_out = 0, border_size = 0 }, scrolling = { column_width = 0.5 } })"));
+
+    for (auto const& win : {"a", "b", "c", "d"}) {
+        SPAWN_KITTY(win);
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:d' })"));
+    OK(getFromSocket("/dispatch hl.dsp.layout('colresize 1')"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:c' })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.window.kill({ window = 'class:d' })"));
+    Tests::waitUntilWindowsN(3);
+
+    const auto ACTIVE = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(ACTIVE, "class: c");
+
+    const auto AT   = Tests::getAttribute(ACTIVE, "at");
+    const auto SIZE = Tests::getAttribute(ACTIVE, "size");
+    const int  X    = std::stoi(AT.substr(0, AT.find(',')));
+    const int  W    = std::stoi(SIZE.substr(0, SIZE.find(',')));
+
+    // the focused column must stay in view
+    EXPECT(X >= 0 && X + W <= 1920, true);
+
+    // focused last column: closing it must put the viewport back where focusing C put it
+    SPAWN_KITTY("d");
+
+    OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 0 } })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:c' })"));
+    const auto AT_C = Tests::getAttribute(getFromSocket("/activewindow"), "at");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:d' })"));
+    if (Tests::getAttribute(getClientBlock(getFromSocket("/clients"), "c"), "at") == AT_C)
+        FAIL_TEST("Bad setup: focusing d didn't move the viewport");
+
+    OK(getFromSocket("/dispatch hl.dsp.window.kill({ window = 'class:d' })"));
+    Tests::waitUntilWindowsN(3);
+
+    const auto ACTIVE_AFTER = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(ACTIVE_AFTER, "class: c");
+    ASSERT(Tests::getAttribute(ACTIVE_AFTER, "at"), AT_C);
+}

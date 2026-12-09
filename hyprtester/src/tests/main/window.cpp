@@ -2386,6 +2386,43 @@ TEST_CASE(centerDuringSpecialWorkspaceMapDoesNotCrash) {
     EXPECT_CONTAINS(getFromSocket("/clients"), "class: kitty_center_on_map");
 }
 
+TEST_CASE(swapInDirectionRejectsFullscreenTarget) {
+    getFromSocket("/output remove HYPRTEST-SWAPFS");
+    OK(getFromSocket("/eval hl.monitor({ output = 'HEADLESS-2', mode = '1920x1080@60', position = '0x0', scale = '1' })"));
+    OK(getFromSocket("/eval hl.monitor({ output = 'HYPRTEST-SWAPFS', mode = '1920x1080@60', position = '1920x0', scale = '1' })"));
+    OK(getFromSocket("/output create headless HYPRTEST-SWAPFS"));
+
+    CScopeGuard guard = {[&]() {
+        Tests::killAllWindows();
+        getFromSocket("/output remove HYPRTEST-SWAPFS");
+    }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HYPRTEST-SWAPFS' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '2' })"));
+    SPAWN_KITTY("swap_fs_target");
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'set' })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+    SPAWN_KITTY("swap_fs_source");
+
+    EXPECT_NOT(getFromSocket("/dispatch hl.dsp.window.swap({ direction = 'right' })"), "ok");
+
+    {
+        const auto ACTIVE = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(ACTIVE, "class: swap_fs_source");
+        EXPECT_CONTAINS(ACTIVE, "workspace: 1 (1)");
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:swap_fs_target' })"));
+
+    {
+        const auto ACTIVE = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(ACTIVE, "workspace: 2 (2)");
+        EXPECT_CONTAINS(ACTIVE, "fullscreen: 2");
+    }
+}
+
 TEST_CASE(windowRuleBorderColors) {
     // Setting global border colors to check against
     OK(getFromSocket("/eval hl.config({ general = { col = { active_border = { colors = { 'rgba(00ff00ff)', 'rgba(ffffffff)' }, angle = 45 } } } })"));

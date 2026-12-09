@@ -592,6 +592,9 @@ ActionResult Actions::swapInDirection(Math::eDirection dir, std::optional<PHLWIN
     if (!PWINDOWTOCHANGETO || PWINDOWTOCHANGETO == window)
         return actionError("No window to swap with in that direction", eActionErrorLevel::INFO, eActionErrorCode::NOT_FOUND);
 
+    if (Fullscreen::controller()->isFullscreen(PWINDOWTOCHANGETO))
+        return actionError("Can't swap with a fullscreen window", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
+
     updateRelativeCursorCoords();
     g_layoutManager->switchTargets(window->layoutTarget(), PWINDOWTOCHANGETO->layoutTarget(), true);
     window->warpCursor();

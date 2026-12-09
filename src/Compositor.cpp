@@ -720,6 +720,10 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             // create executor
             Config::Supplementary::executor();
 
+            // focus history has to listen before lua does, so lua handlers see up-to-date history
+            Desktop::History::windowTracker();
+            Desktop::History::workspaceTracker();
+
             Config::mgr()->init();
 
             LOG(Log::DEBUG, "Creating the PointerManager!");
@@ -746,10 +750,6 @@ void CCompositor::initManagers(eManagersInitStage stage) {
 
             LOG(Log::DEBUG, "Creating the SessionLockManager!");
             g_pSessionLockManager = makeUnique<CSessionLockManager>();
-
-            // init focus state els
-            Desktop::History::windowTracker();
-            Desktop::History::workspaceTracker();
 
             // init states
             Desktop::windowState();

@@ -137,6 +137,7 @@ void CShader::getUniformLocations() {
     m_uniformLocations[SHADER_MAX_LUMINANCE]        = getUniform("maxLuminance");
     m_uniformLocations[SHADER_DST_MAX_LUMINANCE]    = getUniform("dstMaxLuminance");
     m_uniformLocations[SHADER_DST_REF_LUMINANCE]    = getUniform("dstRefLuminance");
+    m_uniformLocations[SHADER_MIRROR_SDR_WHITE]     = getUniform("mirrorSdrWhite");
     m_uniformLocations[SHADER_SDR_SATURATION]       = getUniform("sdrSaturation");
     m_uniformLocations[SHADER_SDR_BRIGHTNESS]       = getUniform("sdrBrightnessMultiplier");
     m_uniformLocations[SHADER_CONVERT_MATRIX]       = getUniform("convertMatrix");

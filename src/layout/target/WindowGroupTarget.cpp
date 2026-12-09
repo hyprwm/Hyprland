@@ -79,6 +79,11 @@ void CWindowGroupTarget::warpPositionSize() {
 }
 
 void CWindowGroupTarget::onUpdateSpace() {
+    // swapping can move us to another workspace, placed members have to follow
+    const auto CURRENT_WS = m_group->current()->m_workspace;
+    if (space() && CURRENT_WS && CURRENT_WS != space()->workspace())
+        m_group->updateWorkspace(space()->workspace());
+
     for (const auto& w : m_group->windows()) {
         w->windowTarget()->onUpdateSpace();
     }

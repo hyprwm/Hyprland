@@ -2368,6 +2368,24 @@ TEST_CASE(specialWorkspacePinnedWindowUnmapFallback) {
     Tests::killAllWindows();
 }
 
+TEST_CASE(centerDuringSpecialWorkspaceMapDoesNotCrash) {
+    // Lua handlers may run during mapWindow, before the window's target has a space
+    CScopeGuard guard = {[&]() {
+        if (getFromSocket("/monitors").contains("(special:center_on_map)"))
+            getFromSocket("/dispatch hl.dsp.workspace.toggle_special('center_on_map')");
+
+        Tests::killAllWindows();
+    }};
+
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'kitty_center_on_map' }, float = true, workspace = 'special:center_on_map' })"));
+    OK(getFromSocket("/eval _G.hyprtester_center_on_map_sub = hl.on('workspace.special_active', function(ws) if ws then "
+                     "hl.dispatch(hl.dsp.window.center({ window = 'class:kitty_center_on_map' })) end end)"));
+
+    SPAWN_KITTY("kitty_center_on_map");
+
+    EXPECT_CONTAINS(getFromSocket("/clients"), "class: kitty_center_on_map");
+}
+
 TEST_CASE(windowRuleBorderColors) {
     // Setting global border colors to check against
     OK(getFromSocket("/eval hl.config({ general = { col = { active_border = { colors = { 'rgba(00ff00ff)', 'rgba(ffffffff)' }, angle = 45 } } } })"));

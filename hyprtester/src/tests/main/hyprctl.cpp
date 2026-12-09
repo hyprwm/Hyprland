@@ -189,6 +189,14 @@ TEST_CASE(hyprctlSubmap) {
     EXPECT(getCommandStdOut("hyprctl submap -j | jq -r \".\""), "default");
 }
 
+TEST_CASE(hyprctlFontWeightConfigOutput) {
+    CScopeGuard guard = {[]() { getFromSocket("/reload"); }};
+
+    OK(getFromSocket("/eval hl.config({ group = { groupbar = { font_weight_active = 'bold' } } })"));
+    EXPECT_CONTAINS(getFromSocket("/getoption group:groupbar:font_weight_active"), "font weight data: ");
+    EXPECT(hyprctlJsonMatches("getoption group:groupbar:font_weight_active", "has(\"font_weight\")"), true);
+}
+
 TEST_CASE(hyprctlRoundingConfigOutput) {
     CScopeGuard guard = {[]() { getFromSocket("/reload"); }};
 

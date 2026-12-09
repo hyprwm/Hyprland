@@ -9,7 +9,7 @@ CFontWeightValue::CFontWeightValue(const char* name, const char* description, Co
 }
 
 const std::type_info* CFontWeightValue::underlying() const {
-    return &typeid(Config::IComplexConfigValue*);
+    return &typeid(decltype(m_default));
 }
 
 void CFontWeightValue::commence() {

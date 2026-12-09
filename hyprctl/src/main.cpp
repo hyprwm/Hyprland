@@ -21,6 +21,7 @@
 
 #include <string>
 #include <print>
+#include <system_error>
 #include <fstream>
 #include <vector>
 #include <filesystem>
@@ -52,11 +53,20 @@ struct SInstanceData {
     std::string wlSocket;
 };
 
+static void printLine(const std::string_view str) {
+    try {
+        std::println("{}", str);
+    } catch (const std::system_error&) {
+        // stdout is gone (e.g. EPIPE), nothing more to do
+        std::exit(1);
+    }
+}
+
 void log(const std::string_view str) {
     if (quiet)
         return;
 
-    std::println("{}", str);
+    printLine(str);
 }
 
 static bool writeAll(const int fd, std::string_view data) {
@@ -191,7 +201,7 @@ int rollingRead(const int socket) {
             break;
 
         if (sizeWritten > 0) {
-            std::println("{}", std::string(buffer.data(), sizeWritten));
+            printLine(std::string_view(buffer.data(), sizeWritten));
             buffer.fill('\0');
         }
 

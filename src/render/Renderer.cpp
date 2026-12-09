@@ -203,7 +203,8 @@ IHyprRenderer::IHyprRenderer() {
                     continue;
                 }
 
-                if (!w->wlSurface() || !w->wlSurface()->resource() || shouldRenderWindow(w.lock()))
+                // windows can pass shouldRenderWindow and still be skipped at alpha 0 (e.g. inactive group members)
+                if (!w->wlSurface() || !w->wlSurface()->resource() || (shouldRenderWindow(w.lock()) && w->presentation().renderPresentation().alphaVisible))
                     continue;
 
                 w->wlSurface()->resource()->breadthfirst(

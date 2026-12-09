@@ -1011,3 +1011,50 @@ TEST_CASE(masterDropAtCursor) {
     CALL_SUBTEST(expectTripleDragSwap, 3, 2, 1, 3, 2);
     OK(getFromSocket("/eval hl.config({ master = { new_on_top = false } })"));
 }
+
+TEST_CASE(masterKeyboardResizeBottomSlave) {
+    // {x, y, height} of a window
+    auto geomOf = [&](const std::string& cls) -> std::array<double, 3> {
+        getFromSocket(std::format("/dispatch hl.dsp.focus({{ window = 'class:{}' }})", cls));
+        const auto STR = getFromSocket("/activewindow");
+        const auto AT  = Tests::getAttribute(STR, "at");
+        const auto SZ  = Tests::getAttribute(STR, "size");
+        return {std::stod(AT.substr(0, AT.find(','))), std::stod(AT.substr(AT.find(',') + 1)), std::stod(SZ.substr(SZ.find(',') + 1))};
+    };
+
+    // with gaps the nodes never touch the monitor edges, without them they do. Both have to work.
+    for (const int GAPS : {20, 0}) {
+        NLog::log("{}keyboard resize of the bottom slave with gaps_out = {}", Colors::YELLOW, GAPS);
+
+        if (!Tests::killAllWindows())
+            FAIL_TEST("Could not kill all windows before the gaps_out = {} phase", GAPS);
+
+        OK(getFromSocket(
+            std::format("r/eval hl.config({{ general = {{ layout = 'master', gaps_out = {} }}, master = {{ orientation = 'left', smart_resizing = true }} }})", GAPS)));
+
+        for (auto const& win : {"m1", "m2", "m3"}) {
+            SPAWN_KITTY(win);
+        }
+
+        // the two slaves share the stack column, find which one is at the bottom
+        std::vector<std::pair<std::array<double, 3>, std::string>> wins;
+        for (auto const& cls : {"m1", "m2", "m3"}) {
+            wins.emplace_back(geomOf(cls), cls);
+        }
+
+        std::ranges::sort(wins, [](const auto& a, const auto& b) { return a.first[0] != b.first[0] ? a.first[0] > b.first[0] : a.first[1] < b.first[1]; });
+
+        const auto TOP    = wins[0].second;
+        const auto BOTTOM = wins[1].second;
+        ASSERT_MAX_DELTA(wins[0].first[0], wins[1].first[0], 1);
+
+        const double TOP0 = geomOf(TOP)[2], BOTTOM0 = geomOf(BOTTOM)[2];
+
+        OK(getFromSocket(std::format("/dispatch hl.dsp.window.resize({{ x = 0, y = 80, relative = true, window = 'class:{}' }})", BOTTOM)));
+
+        const double TOP1 = geomOf(TOP)[2], BOTTOM1 = geomOf(BOTTOM)[2];
+        EXPECT(BOTTOM1 > BOTTOM0, true);
+        EXPECT(TOP1 < TOP0, true);
+        EXPECT_MAX_DELTA(TOP1 + BOTTOM1, TOP0 + BOTTOM0, 4);
+    }
+}

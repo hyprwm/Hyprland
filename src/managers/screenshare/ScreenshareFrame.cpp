@@ -548,6 +548,7 @@ bool CScreenshareFrame::copyShm() {
 
     finishing = true;
     g_pHyprRenderer->endRender();
+    g_pHyprRenderer->syncPendingBufferUses();
 
     bool readSucceeded = true;
     m_damage.forEachRect([&](const auto& rect) {
@@ -606,6 +607,7 @@ void CScreenshareFrame::storeTempFB() {
 
     finishing = true;
     g_pHyprRenderer->endRender();
+    g_pHyprRenderer->syncPendingBufferUses();
 }
 
 PHLWINDOW CScreenshareFrame::scanoutSource() const {

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <vector>
 #include <map>
+#include <optional>
 #include "../../helpers/math/Math.hpp"
 #include "../../desktop/DesktopTypes.hpp"
 
@@ -41,6 +42,7 @@ struct SDecorationPositioningInfo {
     uint32_t                     priority = 10; // priority, decos will be evaluated high -> low
     SBoxExtents                  desiredExtents;
     bool                         reserved = false; // if true, geometry will use reserved area
+    std::optional<SBoxExtents>   reservedExtents;  // what geometry reserves, if not desiredExtents. E.g. the goal of a decoration that's still growing into it
 };
 
 /*

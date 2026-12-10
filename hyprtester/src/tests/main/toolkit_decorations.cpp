@@ -35,6 +35,33 @@ TEST_CASE(toolkitDecorationsFollowTheRule) {
     EXPECT_NOT_CONTAINS(getFromSocket("/decorations class:kitty_plain"), "Toolkit: test_bar");
 }
 
+TEST_CASE(toolkitDecorationsResizeFromLua) {
+    OK(getFromSocket("/eval hl.decoration.register('resize_bar', { edge = 'top', size = 30, create = function(deco) resize_bar_deco = deco end })"));
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'kitty_resized' }, decorations = 'resize_bar' })"));
+
+    SPAWN_KITTY("kitty_resized");
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_resized' })"));
+
+    const auto [AT_X, AT_Y] = activeWindowAt();
+
+    // the bar reserves its space, so a taller one pushes the surface down
+    OK(getFromSocket("/eval resize_bar_deco:set_size(90)"));
+
+    {
+        const auto [NEW_X, NEW_Y] = activeWindowAt();
+        EXPECT(nearly(NEW_X, AT_X), true);
+        EXPECT(nearly(NEW_Y, AT_Y + 60), true);
+    }
+
+    OK(getFromSocket("/eval resize_bar_deco:set_size(30)"));
+
+    {
+        const auto [NEW_X, NEW_Y] = activeWindowAt();
+        EXPECT(nearly(NEW_X, AT_X), true);
+        EXPECT(nearly(NEW_Y, AT_Y), true);
+    }
+}
+
 TEST_CASE(toolkitDecorationsDragTheirWindow) {
     OK(getFromSocket("/eval hl.decoration.register('drag_bar', { edge = 'top', size = 30, create = function(deco) "
                      "deco:on('decoration.pointer_button', function(w, name, button, pressed) if pressed and name == deco.name then deco:drag() end end) end })"));

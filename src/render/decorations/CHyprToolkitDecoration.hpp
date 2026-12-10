@@ -4,6 +4,7 @@
 #include "../../helpers/signal/Signal.hpp"
 
 #include <cstdint>
+#include <optional>
 
 namespace Hyprtoolkit {
     class IEmbeddedSurface;
@@ -45,6 +46,9 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     // moves the window once the pointer moves. Only while the left button is held on the decoration.
     void beginDrag();
 
+    // logical px away from the edge. Starts at the provider's spec size.
+    void setSize(int size);
+
     // in global coordinates
     void                              pointerMotion(const Vector2D& coords);
     void                              pointerLeave();
@@ -57,6 +61,7 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     CBox                              renderBox(const Render::SWindowRenderPresentation& presentation) const;
     Vector2D                          toLocal(const Vector2D& coords);
     bool                              updateSize();
+    int                               drawnSize();
     void                              startPendingDrag();
     void                              onFrameRequested();
     void                              onDamage(const CRegion& damage);
@@ -72,6 +77,7 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     CBox                              m_assignedBox;
     Vector2D                          m_pixelSize;
     float                             m_scale       = 0.F;
+    int                               m_size        = 0;
     bool                              m_visible     = true; // the decorate window rule
     bool                              m_needsRender = true;
     bool                              m_rendered    = false;
@@ -79,6 +85,10 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     bool                              m_cursorSet   = false;
     bool                              m_leftPressed = false;
     bool                              m_dragPending = false;
+
+    // while the window makes room for a setSize()
+    std::optional<int> m_resizeFrom;
+    bool               m_resizing = false; // inside setSize(), before the layout reacted
 
     struct {
         CHyprSignalListener frameRequested;

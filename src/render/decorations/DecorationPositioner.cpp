@@ -156,19 +156,20 @@ void CDecorationPositioner::onWindowUpdate(PHLWINDOW pWindow) {
         if (!wd->positioningInfo.reserved)
             continue;
 
-        const bool TOP    = wd->positioningInfo.edges & DECORATION_EDGE_TOP;
-        const bool BOTTOM = wd->positioningInfo.edges & DECORATION_EDGE_BOTTOM;
-        const bool LEFT   = wd->positioningInfo.edges & DECORATION_EDGE_LEFT;
-        const bool RIGHT  = wd->positioningInfo.edges & DECORATION_EDGE_RIGHT;
+        const bool TOP      = wd->positioningInfo.edges & DECORATION_EDGE_TOP;
+        const bool BOTTOM   = wd->positioningInfo.edges & DECORATION_EDGE_BOTTOM;
+        const bool LEFT     = wd->positioningInfo.edges & DECORATION_EDGE_LEFT;
+        const bool RIGHT    = wd->positioningInfo.edges & DECORATION_EDGE_RIGHT;
+        const auto RESERVED = wd->positioningInfo.reservedExtents.value_or(wd->positioningInfo.desiredExtents);
 
         if (LEFT)
-            reservedXL += wd->positioningInfo.desiredExtents.topLeft.x;
+            reservedXL += RESERVED.topLeft.x;
         if (RIGHT)
-            reservedXR += wd->positioningInfo.desiredExtents.bottomRight.x;
+            reservedXR += RESERVED.bottomRight.x;
         if (TOP)
-            reservedYT += wd->positioningInfo.desiredExtents.topLeft.y;
+            reservedYT += RESERVED.topLeft.y;
         if (BOTTOM)
-            reservedYB += wd->positioningInfo.desiredExtents.bottomRight.y;
+            reservedYB += RESERVED.bottomRight.y;
     }
 
     WINDOWDATA->reserved = {{reservedXL, reservedYT}, {reservedXR, reservedYB}};

@@ -271,6 +271,7 @@ namespace Desktop::View {
         bool                isFloating() const;
         void                sendClose();
         void                requestClientFullscreen(const SClientFullscreenRequest& request);
+        bool                pendingGeometryResizes() const;
 
         CBox                getWindowMainSurfaceBox() const {
             return geometricBox(GEOMETRIC_CURRENT);
@@ -289,7 +290,6 @@ namespace Desktop::View {
         };
 
         void                                   stageGeometry(const CBox& box);
-        bool                                   pendingGeometryResizes() const;
         void                                   applyPendingGeometry();
         void                                   discardPendingGeometry();
         void                                   cancelPendingGeometry();

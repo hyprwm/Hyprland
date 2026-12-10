@@ -150,25 +150,39 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
     if (mode == RENDER_MODE_FULL_FAKE)
         return result;
 
+    submitBufferUses(std::move(completedBuffers), mode == RENDER_MODE_NORMAL ? PMONITOR.lock() : PHLMONITOR{}, renderingDoneCallback);
+
+    return result;
+}
+
+void CHyprGLRenderer::syncPendingBufferUses() {
+    if (m_context.active() || m_pendingBufferUses.empty())
+        return;
+
+    initRender();
+    submitBufferUses(std::exchange(m_pendingBufferUses, {}), nullptr, {});
+}
+
+void CHyprGLRenderer::submitBufferUses(std::vector<SSurfaceBufferUse> uses, PHLMONITOR inFenceMonitor, const std::function<void()>& renderingDoneCallback) {
     if (!explicitSyncSupported()) {
         LOG(Log::TRACE, "renderer: Explicit sync unsupported, falling back to implicit in endRender");
 
         submitImplicitSync();
 
-        completedBuffers.clear(); // release all buffer refs and hope implicit sync works
+        uses.clear(); // release all buffer refs and hope implicit sync works
         if (renderingDoneCallback)
             renderingDoneCallback();
 
-        return result;
+        return;
     }
 
     auto eglSync = createSyncFDManager();
     if LIKELY (eglSync && eglSync->isValid()) {
         auto       completionFD      = eglSync->fd().duplicate();
-        const bool asyncReleaseReady = completionFD.isValid() && attachSurfaceBufferReleaseFences(completedBuffers, eglSync->fd());
-        if (mode == RENDER_MODE_NORMAL) {
-            PMONITOR->m_inFence = eglSync->takeFd();
-            PMONITOR->m_output->state->setExplicitInFence(PMONITOR->m_inFence.get());
+        const bool asyncReleaseReady = completionFD.isValid() && attachSurfaceBufferReleaseFences(uses, eglSync->fd());
+        if (inFenceMonitor) {
+            inFenceMonitor->m_inFence = eglSync->takeFd();
+            inFenceMonitor->m_output->state->setExplicitInFence(inFenceMonitor->m_inFence.get());
         }
 
         // This may run inline. Finish all monitor bookkeeping before handing off.
@@ -177,31 +191,29 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
             LOG(Log::ERR, "renderer: Failed to prepare release fences, waiting for GPU completion");
             // A missing completion FD or release fence cannot protect explicit-sync clients.
             glFinish();
-            completedBuffers.clear();
+            uses.clear();
             if (renderingDoneCallback)
                 renderingDoneCallback();
-            return result;
+            return;
         }
 
-        releaseSurfaceBuffersOnReadable(std::move(completionFD), std::move(completedBuffers), renderingDoneCallback);
+        releaseSurfaceBuffersOnReadable(std::move(completionFD), std::move(uses), renderingDoneCallback);
     } else {
         LOG(Log::ERR, "renderer: Explicit sync failed, waiting for GPU completion");
 
         // Without a fence, explicit-sync clients need GPU completion before release.
         glFinish();
 
-        if (mode == RENDER_MODE_NORMAL && PMONITOR) {
-            PMONITOR->m_inFence.reset();
-            PMONITOR->m_output->state->resetExplicitFences();
+        if (inFenceMonitor) {
+            inFenceMonitor->m_inFence.reset();
+            inFenceMonitor->m_output->state->resetExplicitFences();
         }
 
         eglSync.reset();
-        completedBuffers.clear();
+        uses.clear();
         if (renderingDoneCallback)
             renderingDoneCallback();
     }
-
-    return result;
 }
 
 void CHyprGLRenderer::submitImplicitSync() {

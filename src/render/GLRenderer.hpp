@@ -19,6 +19,7 @@ namespace Render::GL {
         SRenderResult           endRender(const std::function<void()>& renderingDoneCallback = {}) override;
         void                    submitImplicitSync() override;
         void                    abortRender() override;
+        void                    syncPendingBufferUses() override;
         UP<ISyncFDManager>      createSyncFDManager() override;
         SP<ITexture>            createStencilTexture(const int width, const int height) override;
         SP<ITexture>            createTexture(bool opaque = false) override;
@@ -56,6 +57,7 @@ namespace Render::GL {
 
       private:
         void                 preRender(PHLMONITOR pMonitor);
+        void                 submitBufferUses(std::vector<SSurfaceBufferUse> uses, PHLMONITOR inFenceMonitor, const std::function<void()>& renderingDoneCallback);
         void                 renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off) override;
         SP<IRenderbuffer>    getOrCreateRenderbufferInternal(SP<Aquamarine::IBuffer> buffer, uint32_t fmt) override;
         bool                 beginRenderInternal(CRenderContext& ctx, PHLMONITOR pMonitor, CRegion& damage, bool simple = false) override;

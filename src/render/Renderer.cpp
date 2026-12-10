@@ -1983,6 +1983,10 @@ void IHyprRenderer::abortRender() {
     finishRender();
 }
 
+void IHyprRenderer::syncPendingBufferUses() {
+    ;
+}
+
 void IHyprRenderer::finishRender() {
     if (m_context.m_currentRenderbuffer)
         m_context.m_currentRenderbuffer->unbind();

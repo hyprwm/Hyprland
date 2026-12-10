@@ -133,6 +133,7 @@ namespace Render {
         virtual SRenderResult               endRender(const std::function<void()>& renderingDoneCallback = {}) = 0;
         virtual void                        submitImplicitSync()                                               = 0;
         virtual void                        abortRender();
+        virtual void                        syncPendingBufferUses();
         CRenderContext&                     context();
 
         NColorManagement::PImageDescription workBufferImageDescription(CRenderContext& ctx);

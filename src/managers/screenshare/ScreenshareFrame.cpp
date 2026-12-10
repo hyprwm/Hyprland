@@ -619,7 +619,11 @@ PHLWINDOW CScreenshareFrame::scanoutSource() const {
     if (!PMONITOR || !PMONITOR->m_directScanoutIsActive)
         return nullptr;
 
-    return PMONITOR->m_lastScanout.lock();
+    const auto PWINDOW = PMONITOR->m_lastScanout.lock();
+    if (!PWINDOW || PWINDOW->m_ruleApplicator->noScreenShare().valueOrDefault())
+        return nullptr;
+
+    return PWINDOW;
 }
 
 Vector2D CScreenshareFrame::bufferSize() const {

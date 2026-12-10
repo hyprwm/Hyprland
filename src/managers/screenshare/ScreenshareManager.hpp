@@ -245,6 +245,7 @@ namespace Screenshare {
         void                    onOutputCommit(PHLMONITOR monitor, bool copyFBPrepared = true);
         bool                    isOutputBeingSSd(PHLMONITOR monitor);
         bool                    isOutputDSBlocked(PHLMONITOR monitor);
+        bool                    isOutputBeingCaptured(PHLMONITOR monitor);
         bool                    outputNeedsCopyFB(PHLMONITOR monitor);
         SOutputCopyFBState      outputCopyFBState(PHLMONITOR monitor);
         bool                    needsWorkspaceCaptureSnapshot(PHLWINDOW window) const;
@@ -253,6 +254,8 @@ namespace Screenshare {
         std::vector<WP<CScreenshareSession>> m_sessions;
         std::vector<WP<CCursorshareSession>> m_cursorSessions;
         std::vector<WP<CScreenshareFrame>>   m_pendingFrames;
+
+        bool                                 isOutputCapturing(PHLMONITOR monitor, const std::function<bool(eScreenshareType)>& matchesType);
 
         struct SManagedSession {
             SManagedSession(UP<CScreenshareSession>&& session);

@@ -211,21 +211,22 @@ namespace Monitor {
         enum eDSBlockReason : uint16_t {
             DS_OK = 0,
 
-            DS_BLOCK_UNKNOWN   = (1 << 0),
-            DS_BLOCK_USER      = (1 << 1),
-            DS_BLOCK_WINDOWED  = (1 << 2),
-            DS_BLOCK_CONTENT   = (1 << 3),
-            DS_BLOCK_MIRROR    = (1 << 4),
-            DS_BLOCK_RECORD    = (1 << 5),
-            DS_BLOCK_SW        = (1 << 6),
-            DS_BLOCK_CANDIDATE = (1 << 7),
-            DS_BLOCK_SURFACE   = (1 << 8),
-            DS_BLOCK_TRANSFORM = (1 << 9),
-            DS_BLOCK_DMA       = (1 << 10),
-            DS_BLOCK_FAILED    = (1 << 11),
-            DS_BLOCK_CM        = (1 << 12),
+            DS_BLOCK_UNKNOWN         = (1 << 0),
+            DS_BLOCK_USER            = (1 << 1),
+            DS_BLOCK_WINDOWED        = (1 << 2),
+            DS_BLOCK_CONTENT         = (1 << 3),
+            DS_BLOCK_MIRROR          = (1 << 4),
+            DS_BLOCK_RECORD          = (1 << 5),
+            DS_BLOCK_SW              = (1 << 6),
+            DS_BLOCK_CANDIDATE       = (1 << 7),
+            DS_BLOCK_SURFACE         = (1 << 8),
+            DS_BLOCK_TRANSFORM       = (1 << 9),
+            DS_BLOCK_DMA             = (1 << 10),
+            DS_BLOCK_FAILED          = (1 << 11),
+            DS_BLOCK_CM              = (1 << 12),
+            DS_BLOCK_NO_SCREEN_SHARE = (1 << 13),
 
-            DS_CHECKS_COUNT = 13,
+            DS_CHECKS_COUNT = 14,
         };
 
         // keep in sync with socket1 output

@@ -74,6 +74,7 @@ extern "C" {
 #include "XWaylandPointer.hpp"
 #include "XWaylandMotifHints.hpp"
 #include "FractionalSubsurface.hpp"
+#include "PrimarySelection.hpp"
 
 // Do NOT change this function.
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
@@ -2248,6 +2249,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     XWaylandPointer::registerFunctions();
     XWaylandMotifHints::registerFunctions();
     FractionalSubsurface::registerFunctions();
+    PrimarySelection::registerFunctions();
 
     // init mouse
     g_mouse = CTestMouse::create(false);

@@ -6,6 +6,7 @@
 #include "../desktop/rule/Engine.hpp"
 #include "../desktop/rule/layerRule/LayerRuleEffectContainer.hpp"
 #include "../desktop/rule/windowRule/WindowRuleEffectContainer.hpp"
+#include "../event/EventBus.hpp"
 #include "../managers/eventLoop/EventLoopManager.hpp"
 #include "../managers/permissions/DynamicPermissionManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
@@ -184,6 +185,12 @@ void CPluginSystem::unloadPlugin(const CPlugin* plugin, bool eject) {
     for (auto const& c : rhc) {
         if (const auto sp = c.lock())
             HyprlandAPI::unregisterHyprCtlCommand(plugin->m_handle, sp);
+    }
+
+    // the events may hold plugin code, drop them before unloading the library
+    for (const auto& e : plugin->m_registeredEvents) {
+        if (const auto ret = Event::bus()->removePluginEvent(e); !ret)
+            LOG(Log::ERR, " [PluginSystem] {}", ret.error());
     }
 
     if (Config::mgr())

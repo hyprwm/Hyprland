@@ -32,6 +32,7 @@ class CPlugin {
     std::vector<WP<Config::Values::IValue>> m_registeredApiValues;
     std::vector<uint16_t>                   m_registeredWindowEffects;
     std::vector<uint16_t>                   m_registeredLayerEffects;
+    std::vector<std::string>                m_registeredEvents;
 };
 
 class CPluginSystem {

@@ -736,7 +736,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Config::mgr()->init();
 
             LOG(Log::DEBUG, "Creating the PointerManager!");
-            Pointer::mgr() = makeUnique<Pointer::CPointerManager>();
+            Pointer::mgr();
 
             LOG(Log::DEBUG, "Creating the AsyncResourceGatherer!");
             g_pAsyncResourceGatherer = makeUnique<Hyprgraphics::CAsyncResourceGatherer>();
@@ -793,7 +793,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             g_pDecorationPositioner = makeUnique<CDecorationPositioner>();
 
             LOG(Log::DEBUG, "Creating the CursorManager!");
-            Pointer::Cursor::mgr() = makeUnique<Pointer::Cursor::CCursorManager>();
+            Pointer::Cursor::mgr();
 
             LOG(Log::DEBUG, "Creating the VersionKeeper!");
             g_pVersionKeeperMgr = makeUnique<CVersionKeeperManager>();

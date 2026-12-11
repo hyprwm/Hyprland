@@ -150,9 +150,16 @@ namespace Layout::Tiled {
             std::vector<float> configuredWidths;
         } m_config;
 
+        // where focus should go after the last removed target
+        struct {
+            WP<ITarget>              removed;
+            WP<SScrollingTargetData> neighbor;
+        } m_lastRemoved;
+
         eScrollDirection         getDynamicDirection();
 
         SP<SScrollingTargetData> findBestNeighbor(SP<SScrollingTargetData> pCurrent, SP<SColumnData> pTargetCol);
+        SP<SScrollingTargetData> neighborOf(SP<SScrollingTargetData> data);
         SP<SScrollingTargetData> closestNode(const Vector2D& posGlobglobgabgalab);
 
         void                     focusTargetUpdate(SP<ITarget> target);

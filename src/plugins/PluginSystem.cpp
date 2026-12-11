@@ -205,8 +205,10 @@ void CPluginSystem::unloadPlugin(const CPlugin* plugin, bool eject) {
 }
 
 void CPluginSystem::unloadAllPlugins() {
-    for (auto const& p : m_loadedPlugins | std::views::reverse)
-        unloadPlugin(p.get(), false); // Unload remaining plugins gracefully
+    // unloadPlugin erases from m_loadedPlugins, iterate a snapshot
+    const auto PLUGINS = getAllPlugins();
+    for (const auto& p : PLUGINS | std::views::reverse)
+        unloadPlugin(p, false); // Unload remaining plugins gracefully
 }
 
 void CPluginSystem::updateConfigPlugins(const std::vector<std::string>& plugins, bool& changed) {
@@ -216,12 +218,14 @@ void CPluginSystem::updateConfigPlugins(const std::vector<std::string>& plugins,
     m_lastConfigPlugins = plugins;
 
     // unload all plugins that are no longer present
-    for (auto const& p : m_loadedPlugins | std::views::reverse) {
+    // unloadPlugin erases from m_loadedPlugins, iterate a snapshot
+    const auto PLUGINS = getAllPlugins();
+    for (const auto& p : PLUGINS | std::views::reverse) {
         if (!p->m_loadedWithConfig || std::ranges::find(plugins, p->m_path) != plugins.end())
             continue;
 
         LOG(Log::DEBUG, "Unloading plugin {} which is no longer present in config", p->m_path);
-        unloadPlugin(p.get(), false);
+        unloadPlugin(p, false);
         changed = true;
     }
 

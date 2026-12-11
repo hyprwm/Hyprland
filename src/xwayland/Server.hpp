@@ -40,5 +40,8 @@ class CXWaylandServer {
     std::array<Hyprutils::OS::CFileDescriptor, 2> m_xwmFDs;
     std::array<Hyprutils::OS::CFileDescriptor, 2> m_waylandFDs;
 
+    // Holds the X server socket name reservation
+    Hyprutils::OS::CFileDescriptor m_socketReservationFd;
+
     friend class CXWM;
 };

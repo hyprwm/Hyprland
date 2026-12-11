@@ -291,7 +291,8 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_ST2084_PQ:
                 case CM_TRANSFER_FUNCTION_HLG: return HDR_MIN_LUMINANCE;
                 case CM_TRANSFER_FUNCTION_BT1886: return luminances.min;
-                case CM_TRANSFER_FUNCTION_GAMMA22:
+                case CM_TRANSFER_FUNCTION_SRGB:
+                case CM_TRANSFER_FUNCTION_GAMMA22: return sdrMinLuminance >= 0 ? sdrMinLuminance : luminances.min;
                 case CM_TRANSFER_FUNCTION_GAMMA28:
                 case CM_TRANSFER_FUNCTION_ST240:
                 case CM_TRANSFER_FUNCTION_LOG_100:
@@ -299,7 +300,6 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_XVYCC:
                 case CM_TRANSFER_FUNCTION_EXT_SRGB:
                 case CM_TRANSFER_FUNCTION_ST428:
-                case CM_TRANSFER_FUNCTION_SRGB:
                 default: return sdrMinLuminance >= 0 ? sdrMinLuminance : SDR_MIN_LUMINANCE;
             }
         };
@@ -312,7 +312,8 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_ST2084_PQ: return HDR_MAX_LUMINANCE;
                 case CM_TRANSFER_FUNCTION_HLG: return HLG_MAX_LUMINANCE;
                 case CM_TRANSFER_FUNCTION_BT1886: return luminances.max;
-                case CM_TRANSFER_FUNCTION_GAMMA22:
+                case CM_TRANSFER_FUNCTION_SRGB:
+                case CM_TRANSFER_FUNCTION_GAMMA22: return sdrMaxLuminance >= 0 ? sdrMaxLuminance : luminances.max;
                 case CM_TRANSFER_FUNCTION_GAMMA28:
                 case CM_TRANSFER_FUNCTION_ST240:
                 case CM_TRANSFER_FUNCTION_LOG_100:
@@ -320,7 +321,6 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_XVYCC:
                 case CM_TRANSFER_FUNCTION_EXT_SRGB:
                 case CM_TRANSFER_FUNCTION_ST428:
-                case CM_TRANSFER_FUNCTION_SRGB:
                 default: return sdrMaxLuminance >= 0 ? sdrMaxLuminance : SDR_MAX_LUMINANCE;
             }
         };
@@ -331,7 +331,8 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_ST2084_PQ:
                 case CM_TRANSFER_FUNCTION_HLG: return HDR_REF_LUMINANCE;
                 case CM_TRANSFER_FUNCTION_BT1886: return luminances.reference;
-                case CM_TRANSFER_FUNCTION_GAMMA22:
+                case CM_TRANSFER_FUNCTION_SRGB:
+                case CM_TRANSFER_FUNCTION_GAMMA22: return sdrRefLuminance >= 0 ? sdrRefLuminance : luminances.reference;
                 case CM_TRANSFER_FUNCTION_GAMMA28:
                 case CM_TRANSFER_FUNCTION_ST240:
                 case CM_TRANSFER_FUNCTION_LOG_100:
@@ -339,7 +340,6 @@ namespace NColorManagement {
                 case CM_TRANSFER_FUNCTION_XVYCC:
                 case CM_TRANSFER_FUNCTION_EXT_SRGB:
                 case CM_TRANSFER_FUNCTION_ST428:
-                case CM_TRANSFER_FUNCTION_SRGB:
                 default: return sdrRefLuminance >= 0 ? sdrRefLuminance : SDR_REF_LUMINANCE;
             }
         };

@@ -2207,13 +2207,23 @@ SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManage
 
     const bool  needsTonemap = scaledMaxLuminance >= dstMaxLuminance * 1.01;
 
-    auto        result = SCMSettings{
+    // map black and reference white to the output. Linear work buffers start at 0, use the black level of the final output there
+    const bool  IS_BT1886  = srcTF == NColorManagement::CM_TRANSFER_FUNCTION_BT1886;
+    const bool  MAP_BLACK  = !needsSDRmod && (IS_BT1886 || srcTF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB || srcTF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22);
+    const auto  BLACK_DESC = MAP_BLACK && targetImageDescription->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR ?
+        ctx.m_data.pMonitor->m_imageDescription :
+        targetImageDescription;
+    const float SRC_MIN    = MAP_BLACK ? BLACK_DESC->value().getTFMinLuminance() : srcTFMin * REF_SCALE;
+    const float SRC_MAX_NITS =
+        MAP_BLACK ? SRC_MIN + (srcTFMax - srcTFMin) * (targetImageDescription->value().luminances.reference - SRC_MIN) / (SRC_REF - srcTFMin) : srcTFMax * REF_SCALE;
+
+    auto result = SCMSettings{
         .sourceTF        = srcTF,
         .targetTF        = targetImageDescription->value().transferFunction,
-        .srcTFRange      = {.min = srcTFMin * REF_SCALE, .max = srcTFMax * REF_SCALE},
+        .srcTFRange      = {.min = SRC_MIN, .max = SRC_MAX_NITS},
         .dstTFRange      = {.min = targetImageDescription->value().getTFMinLuminance(needsSDRmod ? sdrMinLuminance : -1),
                             .max = targetImageDescription->value().getTFMaxLuminance(needsSDRmod ? sdrMaxLuminance : -1)},
-        .bt1886Black     = srcTF == NColorManagement::CM_TRANSFER_FUNCTION_BT1886 ? std::pow(srcTFMin / srcTFMax, 1.F / 2.4F) : 0.F,
+        .bt1886Black     = IS_BT1886 ? std::pow(srcTFMin / srcTFMax, 1.F / 2.4F) : 0.F,
         .dstRefLuminance = targetImageDescription->value().luminances.reference,
         .convertMatrix   = matrix.mat(),
 

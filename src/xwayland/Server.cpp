@@ -33,7 +33,7 @@ constexpr int          SOCKET_BACKLOG         = 1;
 constexpr int          MAX_SOCKET_RETRIES     = 32;
 constexpr int          LOCK_FILE_MODE         = 0444;
 
-static CFileDescriptor createSocket(struct sockaddr_un* addr, size_t pathSize) {
+static CFileDescriptor createSocket(struct sockaddr_un* addr, size_t pathSize, bool listening = true) {
     const bool        isRegularSocket(addr->sun_path[0]);
     const char        dbgSocketPathPrefix = isRegularSocket ? addr->sun_path[0] : '@';
     const char* const dbgSocketPathRem    = addr->sun_path + 1;
@@ -69,7 +69,7 @@ static CFileDescriptor createSocket(struct sockaddr_un* addr, size_t pathSize) {
         LOG(Log::ERR, "Failed to set permission mode for socket {}{}", dbgSocketPathPrefix, dbgSocketPathRem);
     }
 
-    if (listen(fd.get(), SOCKET_BACKLOG) < 0) {
+    if (listening && listen(fd.get(), SOCKET_BACKLOG) < 0) {
         LOG(Log::ERR, "Failed to listen to socket {}{}", dbgSocketPathPrefix, dbgSocketPathRem);
         if (isRegularSocket)
             unlink(addr->sun_path);
@@ -192,6 +192,19 @@ static bool safeRemove(const std::string& path) {
     return false;
 }
 
+#ifdef __linux__
+// Bind the abstract socket name without listening on it, so another local client cannot bind it first and
+// impersonate the X server. Clients that reach it get ECONNREFUSED and fall back to the on-disk socket. The
+// returned fd must be kept alive for the display's lifetime. An invalid fd means this display number is unsafe and
+// should be skipped.
+static CFileDescriptor reserveAbstractSocket(int display) {
+    sockaddr_un       addr = {.sun_family = AF_UNIX};
+    const std::string path = getSocketPath(display, true);
+    strncpy(addr.sun_path + 1, path.c_str(), sizeof(addr.sun_path) - 2);
+    return createSocket(&addr, path.length(), false);
+}
+#endif
+
 bool CXWaylandServer::tryOpenSockets() {
     for (size_t i = 0; i <= MAX_SOCKET_RETRIES; ++i) {
         std::string     lockPath = std::format("/tmp/.X{}-lock", i);
@@ -199,7 +212,22 @@ bool CXWaylandServer::tryOpenSockets() {
         CFileDescriptor fd{open(lockPath.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, LOCK_FILE_MODE)};
         if (fd.isValid()) {
             // we managed to open the lock
+#ifdef __linux__
+            // When not creating a real abstract socket, still reserve its name so another client cannot bind it
+            // and impersonate the X server. If the name can't be reserved, move on to the next display.
+            static auto PCREATEABSTRACT = CConfigValue<Config::BOOL>("xwayland:create_abstract_socket");
+            if (!*PCREATEABSTRACT) {
+                m_socketReservationFd = reserveAbstractSocket(i);
+                if (!m_socketReservationFd.isValid()) {
+                    LOG(Log::WARN, "XWayland: couldn't reserve abstract name for display :{}, trying the next one", i);
+                    safeRemove(lockPath);
+                    continue;
+                }
+            }
+#endif
+
             if (!openSockets(m_xFDs, i)) {
+                m_socketReservationFd.reset();
                 safeRemove(lockPath);
                 continue;
             }

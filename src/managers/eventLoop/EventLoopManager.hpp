@@ -71,6 +71,7 @@ class CEventLoopManager {
         wl_event_source*                                        eventSource = nullptr;
         std::vector<std::pair<uint64_t, std::function<void()>>> fns;
         decltype(fns)                                           spareFns;
+        decltype(fns)*                                          running = nullptr;
     };
 
     WP<SReadableWaiter> doOnReadable(Hyprutils::OS::CFileDescriptor fd, std::function<void()>&& fn);

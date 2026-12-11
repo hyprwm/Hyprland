@@ -298,7 +298,6 @@ void CPrimarySelectionProtocol::setSelection(SP<IDataSource> source) {
 
     if (!DESTDEVICE) {
         LOG(Log::DEBUG, "CWLDataDeviceProtocol::setSelection: cannot send selection to a client without a data_device");
-        g_pSeatManager->m_selection.currentPrimarySelection.reset();
         return;
     }
 

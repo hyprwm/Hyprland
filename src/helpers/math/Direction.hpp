@@ -1,6 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
+
+namespace Hyprutils::Math {
+    class CBox;
+}
 
 namespace Math {
     enum eDirection : int8_t {
@@ -32,4 +37,13 @@ namespace Math {
             default: return "default";
         }
     }
+
+    constexpr double EDGE_STICK_THRESHOLD = 2.0;
+
+    // whether two edges are close enough to be considered touching
+    bool edgesStick(double a, double b);
+
+    // if `to` borders `from` on side `dir`, returns the length of their shared edge (>= 0), nullopt otherwise.
+    // allowOverlap tolerates `to` overlapping `from` by up to half of the smaller size, as long as neither contains the other.
+    std::optional<double> adjacentEdgeLength(const Hyprutils::Math::CBox& from, const Hyprutils::Math::CBox& to, eDirection dir, bool allowOverlap);
 };

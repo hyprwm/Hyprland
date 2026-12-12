@@ -206,12 +206,13 @@ bool CFifoManagerResource::good() {
 }
 
 CFifoProtocol::CFifoProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([this](PHLMONITOR M) {
-        M->m_events.presented.listenStatic([this, m = PHLMONITORREF{M}](const Time::steady_tp&) {
+    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([](PHLMONITOR M) {
+        M->m_events.presented.listenStatic([m = PHLMONITORREF{M}](const Time::steady_tp&) {
             if (!m || !PROTO::fifo)
                 return;
 
-            onMonitorPresent(m.lock());
+            // the listener outlives us, go through PROTO
+            PROTO::fifo->onMonitorPresent(m.lock());
         });
     });
 }

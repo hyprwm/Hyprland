@@ -135,12 +135,13 @@ bool CCommitTimingManagerResource::good() {
 }
 
 CCommitTimingProtocol::CCommitTimingProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([this](PHLMONITOR M) {
-        M->m_events.presented.listenStatic([this, m = PHLMONITORREF{M}](const Time::steady_tp& presentTime) {
+    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([](PHLMONITOR M) {
+        M->m_events.presented.listenStatic([m = PHLMONITORREF{M}](const Time::steady_tp& presentTime) {
             if (!m || !PROTO::commitTiming)
                 return;
 
-            onMonitorPresent(m.lock(), presentTime);
+            // the listener outlives us, go through PROTO
+            PROTO::commitTiming->onMonitorPresent(m.lock(), presentTime);
         });
     });
 }

@@ -1320,9 +1320,10 @@ TEST_CASE(luaSetWorkspace) {
     OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
     SPAWN_KITTY("ws1");
     {
-        auto str = getFromSocket("/activewindow");
-        ASSERT_CONTAINS(str, "monitor: 1");
-        ASSERT_CONTAINS(str, "workspace: 1 (1)");
+        const auto window = getFromSocket("/activewindow");
+        ASSERT_CONTAINS(window, "workspace: 1 (1)");
+        const auto workspace = getFromSocket("/activeworkspace");
+        ASSERT_CONTAINS(workspace, "workspace 1 (1) on monitor HEADLESS-2:");
     }
 
     // for use in subtests

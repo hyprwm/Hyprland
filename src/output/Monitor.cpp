@@ -1993,6 +1993,12 @@ uint16_t CMonitor::isDSBlocked(bool full) {
             return reasons;
     }
 
+    if (PCANDIDATE->m_ruleApplicator->noScreenShare().valueOrDefault() && Screenshare::mgr()->isOutputBeingSSd(m_self.lock())) {
+        reasons |= DS_BLOCK_NO_SCREEN_SHARE;
+        if (!full)
+            return reasons;
+    }
+
     const auto PSURFACE = PCANDIDATE->getSolitaryResource();
     if (!PSURFACE || !PSURFACE->m_current.texture || !PSURFACE->m_current.buffer) {
         reasons |= DS_BLOCK_SURFACE;
@@ -2065,6 +2071,10 @@ bool CMonitor::attemptDirectScanout() {
         //#TODO this entire bit is bootleg deluxe, above bit is to not make vrr go down the drain, returning early here means fifo gets forever locked.
         if (PSURFACE->m_fifo && !m_tearingState.activelyTearing && *PSAMEFIFO)
             PSURFACE->m_stateQueue.unlockFirst(LOCK_REASON_FIFO);
+
+        // nothing gets committed here, so pending captures would otherwise wait for the next client buffer
+        if (Screenshare::mgr())
+            Screenshare::mgr()->onOutputCommit(m_self.lock(), false);
 
         return true;
     }

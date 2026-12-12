@@ -35,7 +35,7 @@ void CScreenshareManager::onOutputCommit(PHLMONITOR monitor, bool copyFBPrepared
         if (frame->m_session->monitor() != monitor)
             return;
 
-        if (!copyFBPrepared && (frame->m_session->m_type == SHARE_MONITOR || frame->m_session->m_type == SHARE_REGION))
+        if (!copyFBPrepared && (frame->m_session->m_type == SHARE_MONITOR || frame->m_session->m_type == SHARE_REGION) && !frame->scanoutSource())
             return;
 
         if (frame->m_session->m_type == SHARE_WINDOW) {
@@ -193,12 +193,18 @@ bool CScreenshareManager::isOutputBeingSSd(PHLMONITOR monitor) {
     });
 }
 
+static bool capturesDuringDirectScanout(eScreenshareType type) {
+    return type == SHARE_MONITOR || type == SHARE_WINDOW;
+}
+
 bool CScreenshareManager::isOutputDSBlocked(PHLMONITOR monitor) {
-    if (std::ranges::any_of(m_pendingFrames, [monitor](const auto& frame) { return frame && !frame->done() && frame->m_shared && frame->m_session->monitor() == monitor; }))
+    if (std::ranges::any_of(m_pendingFrames, [monitor](const auto& frame) {
+            return frame && !frame->done() && frame->m_shared && frame->m_session->monitor() == monitor && !capturesDuringDirectScanout(frame->m_session->m_type);
+        }))
         return true;
 
     return std::ranges::any_of(m_sessions, [monitor](const auto& s) {
-        if (!s)
+        if (!s || capturesDuringDirectScanout(s->m_type))
             return false;
         return s->isActive() && !s->isStale() && s->monitor() == monitor;
     });

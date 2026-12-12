@@ -1,6 +1,7 @@
 #pragma once
 
 #include <hyprutils/cli/Logger.hpp>
+#include <hyprutils/signal/Listener.hpp>
 #include <source_location>
 #include <utility>
 
@@ -64,6 +65,11 @@ namespace Log {
         Hyprutils::CLI::CLogger m_logger;
         bool                    m_logsEnabled = true;
         bool                    m_isTrace     = false;
+
+        struct {
+            Hyprutils::Signal::CHyprSignalListener configReloaded;
+            Hyprutils::Signal::CHyprSignalListener propsRefreshed;
+        } m_listeners;
     };
 
     inline UP<CLogger> logger = makeUnique<CLogger>();

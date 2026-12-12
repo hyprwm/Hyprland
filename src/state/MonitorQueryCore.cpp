@@ -2,6 +2,7 @@
 
 #include "../debug/log/Logger.hpp"
 #include "../helpers/MiscFunctions.hpp"
+#include "../helpers/math/Direction.hpp"
 #include "../macros.hpp"
 
 #include <algorithm>
@@ -134,8 +135,7 @@ SP<Monitor::IMonitorQueryable> CMonitorQueryCore::directionLookup(SP<Monitor::IM
     if (!ref)
         return nullptr;
 
-    const auto                     POSA  = ref->position();
-    const auto                     SIZEA = ref->size();
+    const CBox                     BOXA = {ref->position(), ref->size()};
 
     auto                           longestIntersect        = -1;
     SP<Monitor::IMonitorQueryable> longestIntersectMonitor = nullptr;
@@ -144,47 +144,12 @@ SP<Monitor::IMonitorQueryable> CMonitorQueryCore::directionLookup(SP<Monitor::IM
         if (m == ref)
             continue;
 
-        const auto POSB  = m->position();
-        const auto SIZEB = m->size();
-        switch (dir) {
-            case Math::DIRECTION_LEFT:
-                if (STICKS(POSA.x, POSB.x + SIZEB.x)) {
-                    const auto INTERSECTLEN = std::max(0.0, std::min(POSA.y + SIZEA.y, POSB.y + SIZEB.y) - std::max(POSA.y, POSB.y));
-                    if (INTERSECTLEN > longestIntersect) {
-                        longestIntersect        = INTERSECTLEN;
-                        longestIntersectMonitor = m;
-                    }
-                }
-                break;
-            case Math::DIRECTION_RIGHT:
-                if (STICKS(POSA.x + SIZEA.x, POSB.x)) {
-                    const auto INTERSECTLEN = std::max(0.0, std::min(POSA.y + SIZEA.y, POSB.y + SIZEB.y) - std::max(POSA.y, POSB.y));
-                    if (INTERSECTLEN > longestIntersect) {
-                        longestIntersect        = INTERSECTLEN;
-                        longestIntersectMonitor = m;
-                    }
-                }
-                break;
-            case Math::DIRECTION_UP:
-                if (STICKS(POSA.y, POSB.y + SIZEB.y)) {
-                    const auto INTERSECTLEN = std::max(0.0, std::min(POSA.x + SIZEA.x, POSB.x + SIZEB.x) - std::max(POSA.x, POSB.x));
-                    if (INTERSECTLEN > longestIntersect) {
-                        longestIntersect        = INTERSECTLEN;
-                        longestIntersectMonitor = m;
-                    }
-                }
-                break;
-            case Math::DIRECTION_DOWN:
-                if (STICKS(POSA.y + SIZEA.y, POSB.y)) {
-                    const auto INTERSECTLEN = std::max(0.0, std::min(POSA.x + SIZEA.x, POSB.x + SIZEB.x) - std::max(POSA.x, POSB.x));
-                    if (INTERSECTLEN > longestIntersect) {
-                        longestIntersect        = INTERSECTLEN;
-                        longestIntersectMonitor = m;
-                    }
-                }
-                break;
-            default: break;
-        }
+        const auto INTERSECTLEN = Math::adjacentEdgeLength(BOXA, {m->position(), m->size()}, dir, false);
+        if (!INTERSECTLEN || *INTERSECTLEN <= longestIntersect)
+            continue;
+
+        longestIntersect        = *INTERSECTLEN;
+        longestIntersectMonitor = m;
     }
 
     if (longestIntersect != -1)

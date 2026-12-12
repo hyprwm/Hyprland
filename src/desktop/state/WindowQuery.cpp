@@ -6,6 +6,7 @@
 #include "../../config/ConfigValue.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../helpers/math/Direction.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -57,43 +58,11 @@ PHLWINDOW CWindowQuery::inDirection(const SWindowDirectionQuery& query) const {
     static auto PMETHOD          = CConfigValue<Config::INTEGER>("binds:focus_preferred_method");
     static auto PMONITORFALLBACK = CConfigValue<Config::BOOL>("binds:window_direction_monitor_fallback");
 
-    const auto  POSA  = query.origin.pos();
-    const auto  SIZEA = query.origin.size();
-
     auto        leaderValue        = -1;
     auto        floatingPreference = query.floatingPreference;
     PHLWINDOW   leaderWindow       = nullptr;
 
     if (!query.useVectorAngles) {
-        // helper to check if two rectangles are adjacent along an axis, considering slight overlaps.
-        // returns true if: STICKS (delta <= 2) OR rectangles overlap but no more than 50% of the smaller dimension.
-        static auto isAdjacent = [](const double aMin, const double aMax, const double bMin, const double bMax) -> bool {
-            constexpr double STICK_THRESHOLD   = 2.0;
-            constexpr double MAX_OVERLAP_RATIO = 0.5;
-
-            const double     aEdge = aMin;
-            const double     bEdge = bMax;
-            const double     delta = aEdge - bEdge;
-
-            // old STICKS check for 2px
-            if (std::abs(delta) < STICK_THRESHOLD)
-                return true;
-
-            if (delta >= 0)
-                return false;
-
-            const double overlap = -delta;
-            const double sizeA   = aMax - aMin;
-            const double sizeB   = bMax - bMin;
-
-            // reject if one rectangle fully contains the other
-            if ((bMin <= aMin && bMax >= aMax) || (aMin <= bMin && aMax >= bMax))
-                return false;
-
-            // accept if overlap is at most 50% of the smaller dimension
-            return overlap <= std::min(sizeA, sizeB) * MAX_OVERLAP_RATIO;
-        };
-
         auto find = [&]() {
             for (auto const& w : m_state.windows()) {
                 if (w == query.ignoreWindow || !w->m_workspace || !w->mapped() || (!Fullscreen::controller()->isFullscreen(w) && w->isFloating()) || !w->m_workspace->visible())
@@ -140,30 +109,8 @@ PHLWINDOW CWindowQuery::inDirection(const SWindowDirectionQuery& query) const {
 
                 const auto BWINDOWIDEALBB = w->getWindowIdealBoundingBoxIgnoreReserved();
 
-                const auto POSB  = Vector2D(BWINDOWIDEALBB.x, BWINDOWIDEALBB.y);
-                const auto SIZEB = Vector2D(BWINDOWIDEALBB.width, BWINDOWIDEALBB.height);
-
-                double     intersectLength = -1;
-
-                switch (query.direction) {
-                    case Math::DIRECTION_LEFT:
-                        if (isAdjacent(POSA.x, POSA.x + SIZEA.x, POSB.x, POSB.x + SIZEB.x))
-                            intersectLength = std::max(0.0, std::min(POSA.y + SIZEA.y, POSB.y + SIZEB.y) - std::max(POSA.y, POSB.y));
-                        break;
-                    case Math::DIRECTION_RIGHT:
-                        if (isAdjacent(POSB.x, POSB.x + SIZEB.x, POSA.x, POSA.x + SIZEA.x))
-                            intersectLength = std::max(0.0, std::min(POSA.y + SIZEA.y, POSB.y + SIZEB.y) - std::max(POSA.y, POSB.y));
-                        break;
-                    case Math::DIRECTION_UP:
-                        if (isAdjacent(POSA.y, POSA.y + SIZEA.y, POSB.y, POSB.y + SIZEB.y))
-                            intersectLength = std::max(0.0, std::min(POSA.x + SIZEA.x, POSB.x + SIZEB.x) - std::max(POSA.x, POSB.x));
-                        break;
-                    case Math::DIRECTION_DOWN:
-                        if (isAdjacent(POSB.y, POSB.y + SIZEB.y, POSA.y, POSA.y + SIZEA.y))
-                            intersectLength = std::max(0.0, std::min(POSA.x + SIZEA.x, POSB.x + SIZEB.x) - std::max(POSA.x, POSB.x));
-                        break;
-                    default: break;
-                }
+                // allow slight overlaps
+                const double intersectLength = Math::adjacentEdgeLength(query.origin, BWINDOWIDEALBB, query.direction, true).value_or(-1);
 
                 // if we have a leader on another workspace, and this window is on the same workspace,
                 // override minimum requirements and always select this as the new leader

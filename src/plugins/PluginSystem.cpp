@@ -6,6 +6,7 @@
 #include "../desktop/rule/Engine.hpp"
 #include "../desktop/rule/layerRule/LayerRuleEffectContainer.hpp"
 #include "../desktop/rule/windowRule/WindowRuleEffectContainer.hpp"
+#include "../event/EventBus.hpp"
 #include "../managers/eventLoop/EventLoopManager.hpp"
 #include "../managers/permissions/DynamicPermissionManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
@@ -186,6 +187,12 @@ void CPluginSystem::unloadPlugin(const CPlugin* plugin, bool eject) {
             HyprlandAPI::unregisterHyprCtlCommand(plugin->m_handle, sp);
     }
 
+    // the events may hold plugin code, drop them before unloading the library
+    for (const auto& e : plugin->m_registeredEvents) {
+        if (const auto ret = Event::bus()->removePluginEvent(e); !ret)
+            LOG(Log::ERR, " [PluginSystem] {}", ret.error());
+    }
+
     if (Config::mgr())
         Config::mgr()->onPluginUnload(plugin->m_handle);
 
@@ -205,8 +212,10 @@ void CPluginSystem::unloadPlugin(const CPlugin* plugin, bool eject) {
 }
 
 void CPluginSystem::unloadAllPlugins() {
-    for (auto const& p : m_loadedPlugins | std::views::reverse)
-        unloadPlugin(p.get(), false); // Unload remaining plugins gracefully
+    // unloadPlugin erases from m_loadedPlugins, iterate a snapshot
+    const auto PLUGINS = getAllPlugins();
+    for (const auto& p : PLUGINS | std::views::reverse)
+        unloadPlugin(p, false); // Unload remaining plugins gracefully
 }
 
 void CPluginSystem::updateConfigPlugins(const std::vector<std::string>& plugins, bool& changed) {
@@ -216,12 +225,14 @@ void CPluginSystem::updateConfigPlugins(const std::vector<std::string>& plugins,
     m_lastConfigPlugins = plugins;
 
     // unload all plugins that are no longer present
-    for (auto const& p : m_loadedPlugins | std::views::reverse) {
+    // unloadPlugin erases from m_loadedPlugins, iterate a snapshot
+    const auto PLUGINS = getAllPlugins();
+    for (const auto& p : PLUGINS | std::views::reverse) {
         if (!p->m_loadedWithConfig || std::ranges::find(plugins, p->m_path) != plugins.end())
             continue;
 
         LOG(Log::DEBUG, "Unloading plugin {} which is no longer present in config", p->m_path);
-        unloadPlugin(p.get(), false);
+        unloadPlugin(p, false);
         changed = true;
     }
 

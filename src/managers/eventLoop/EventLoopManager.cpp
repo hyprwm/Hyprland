@@ -227,10 +227,18 @@ uint64_t CEventLoopManager::doLater(const std::function<void()>& fn) {
             auto fns  = std::move(IDLE->spareFns);
             fns.swap(IDLE->fns);
             IDLE->eventSource = nullptr;
+
+            // expose the running batch, so removeDoLater can cancel its entries
+            const auto PREVRUNNING = std::exchange(IDLE->running, &fns);
+
             for (auto& f : fns) {
-                if (f.second)
-                    f.second();
+                // take the fn out, so removeDoLater can't destroy it mid-call
+                const auto FN = std::exchange(f.second, nullptr);
+                if (FN)
+                    FN();
             }
+
+            IDLE->running = PREVRUNNING;
 
             // keep the buffer so the next batch doesn't have to allocate it again
             fns.clear();
@@ -243,6 +251,13 @@ uint64_t CEventLoopManager::doLater(const std::function<void()>& fn) {
 
 void CEventLoopManager::removeDoLater(uint64_t seq) {
     std::erase_if(m_idle.fns, [&seq](const auto& e) { return e.first == seq; });
+
+    if (m_idle.running) {
+        for (auto& [s, fn] : *m_idle.running) {
+            if (s == seq)
+                fn = nullptr;
+        }
+    }
 
     if (m_idle.fns.empty() && m_idle.eventSource) {
         wl_event_source_remove(m_idle.eventSource);

@@ -85,9 +85,10 @@ cairo_matrix_t CPointerManager::SCursorImageData::cairoMatrix(const Vector2D& te
 }
 
 CPointerManager::CPointerManager() {
-    m_hooks.monitorAdded = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR monitor) {
-        onMonitorLayoutChange();
+    m_hooks.monitorAdded = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR monitor) { onMonitorLayoutChange(); });
 
+    // added fires on every (re)enable, these must only be registered once per monitor
+    m_hooks.monitorNew = Event::bus()->m_events.monitor.newMon.listen([this](PHLMONITOR monitor) {
         monitor->m_events.modeChanged.listenStatic([this] { g_pEventLoopManager->doLater([this]() { onMonitorLayoutChange(); }); });
         // the hw cursor buffer is encoded for the old description
         monitor->m_events.imageDescriptionChanged.listenStatic([this] { g_pEventLoopManager->doLater([this]() { updateCursorBackend(); }); });

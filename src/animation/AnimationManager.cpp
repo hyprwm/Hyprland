@@ -43,21 +43,24 @@ CHyprAnimationManager::CHyprAnimationManager() {
     addBezierWithName("linear", Vector2D(0.0, 0.0), Vector2D(1.0, 1.0));
 }
 
+// returns false if the var was warped. Warping runs the end callback, which may destroy the var.
 template <Animable VarType>
-static void updateVariable(CAnimatedVariable<VarType>& av, const float POINTY, bool warp = false) {
+static bool updateVariable(CAnimatedVariable<VarType>& av, const float POINTY, bool warp = false) {
     if (warp || av.value() == av.goal()) {
         av.warp(true, false);
-        return;
+        return false;
     }
 
     const auto DELTA = av.goal() - av.begun();
     av.value()       = av.begun() + DELTA * POINTY;
+    return true;
 }
 
-static void updateColorVariable(CAnimatedVariable<CHyprColor>& av, const float POINTY, bool warp = false) {
+// see updateVariable
+static bool updateColorVariable(CAnimatedVariable<CHyprColor>& av, const float POINTY, bool warp = false) {
     if (warp || av.value() == av.goal()) {
         av.warp(true, false);
-        return;
+        return false;
     }
 
     // convert both to OkLab, then lerp that, and convert back.
@@ -74,6 +77,7 @@ static void updateColorVariable(CAnimatedVariable<CHyprColor>& av, const float P
     };
 
     av.value() = {lerped, std::lerp(av.begun().a, av.goal().a, POINTY)};
+    return true;
 }
 
 static SAnimationContext& getContext(Hyprutils::Animation::CBaseAnimatedVariable* pAV) {
@@ -142,12 +146,17 @@ static void handleUpdate(CAnimatedVariable<VarType>& av, bool warp) {
         animationsDisabled = animationsDisabled || ls->m_ruleApplicator->noanim().valueOrDefault();
     }
 
-    const auto STEP = av.getCurveStep();
+    const auto STEP           = av.getCurveStep();
+    bool       stillAnimating = false;
 
     if constexpr (std::same_as<VarType, CHyprColor>)
-        updateColorVariable(av, STEP.value, STEP.finished || animationsDisabled);
+        stillAnimating = updateColorVariable(av, STEP.value, STEP.finished || animationsDisabled);
     else
-        updateVariable<VarType>(av, STEP.value, STEP.finished || animationsDisabled);
+        stillAnimating = updateVariable<VarType>(av, STEP.value, STEP.finished || animationsDisabled);
+
+    // warp() already ran the update callback, and av may be gone by now
+    if (!stillAnimating)
+        return;
 
     av.onUpdate();
 }

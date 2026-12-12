@@ -16,6 +16,11 @@ class CProtocolManager {
     std::unordered_map<std::string, CHyprSignalListener> m_modeChangeListeners;
 
     void                                                 onMonitorModeChange(PHLMONITOR pMonitor);
+
+    struct {
+        CHyprSignalListener monitorAdded;
+        CHyprSignalListener monitorRemoved;
+    } m_listeners;
 };
 
 inline UP<CProtocolManager> g_pProtocolManager;

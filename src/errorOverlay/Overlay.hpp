@@ -10,6 +10,7 @@ namespace Render {
 #include "../render/Texture.hpp"
 #include "../helpers/AnimatedVariable.hpp"
 #include "../config/shared/complex/ComplexDataTypes.hpp"
+#include "../helpers/signal/Signal.hpp"
 
 namespace ErrorOverlay {
 
@@ -53,6 +54,11 @@ namespace ErrorOverlay {
         float                      m_lastHeight = 0.F;
 
         bool                       m_monitorChanged = false;
+
+        struct {
+            CHyprSignalListener monitorFocused;
+            CHyprSignalListener renderPre;
+        } m_listeners;
     };
 
     UP<COverlay>& overlay();

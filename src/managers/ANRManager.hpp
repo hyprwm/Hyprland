@@ -55,6 +55,11 @@ class CANRManager {
     SP<SANRData>              dataFor(Desktop::View::SBackendClientID clientID);
 
     std::vector<SP<SANRData>> m_data;
+
+    struct {
+        CHyprSignalListener windowOpen;
+        CHyprSignalListener windowClose;
+    } m_listeners;
 };
 
 inline UP<CANRManager> g_pANRManager;

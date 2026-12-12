@@ -6,6 +6,7 @@
 #include "../../includes.hpp"
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../helpers/math/Math.hpp"
+#include "../../helpers/signal/Signal.hpp"
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/time/Time.hpp"
 #include "../../macros.hpp"
@@ -92,6 +93,10 @@ namespace Pointer::Cursor {
 
         SP<CEventLoopTimer>                       m_animationTimer;
         int                                       m_currentAnimationFrame = 0;
+
+        struct {
+            CHyprSignalListener monitorLayoutChanged;
+        } m_listeners;
     };
 
     UP<CCursorManager>& mgr();

@@ -59,7 +59,7 @@ UP<COverlay>& ErrorOverlay::overlay() {
 COverlay::COverlay() {
     Animation::mgr()->createAnimation(0.f, m_fadeOpacity, Config::animationTree()->getAnimationPropertyConfig("fadeIn"), AVARDAMAGE_NONE);
 
-    static auto P = Event::bus()->m_events.monitor.focused.listen([&](PHLMONITOR mon) {
+    m_listeners.monitorFocused = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
         if (!m_isCreated)
             return;
 
@@ -68,7 +68,7 @@ COverlay::COverlay() {
         m_monitorChanged = true;
     });
 
-    static auto P2 = Event::bus()->m_events.render.pre.listen([&](PHLMONITOR mon) {
+    m_listeners.renderPre = Event::bus()->m_events.render.pre.listen([this](PHLMONITOR mon) {
         if (!m_isCreated)
             return;
 

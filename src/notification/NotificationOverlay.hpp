@@ -4,6 +4,7 @@
 #include "Notification.hpp"
 
 #include "../desktop/DesktopTypes.hpp"
+#include "../helpers/signal/Signal.hpp"
 
 namespace Render {
     class CRenderContext;
@@ -38,6 +39,10 @@ namespace Notification {
         std::string                    m_cachedIconBackendFontFamily;
         eIconBackend                   m_cachedIconBackend = ICONS_BACKEND_NONE;
         bool                           m_iconBackendValid  = false;
+
+        struct {
+            CHyprSignalListener monitorFocused;
+        } m_listeners;
     };
 
     UP<CNotificationOverlay>& overlay();

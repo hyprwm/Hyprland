@@ -7,7 +7,7 @@
 #include "../../protocols/core/Compositor.hpp"
 
 CInputMethodRelay::CInputMethodRelay() {
-    static auto P = Event::bus()->m_events.input.keyboard.focus.listen([&](SP<CWLSurfaceResource> surf) { onKeyboardFocus(surf); });
+    m_listeners.keyboardFocus = Event::bus()->m_events.input.keyboard.focus.listen([this](SP<CWLSurfaceResource> surf) { onKeyboardFocus(surf); });
 
     m_listeners.newTIV3 = PROTO::textInputV3->m_events.newTextInput.listen([this](const auto& input) { onNewTextInput(input); });
     m_listeners.newTIV1 = PROTO::textInputV1->m_events.newTextInput.listen([this](const auto& input) { onNewTextInput(input); });

@@ -48,7 +48,7 @@ UP<CNotificationOverlay>& Notification::overlay() {
 }
 
 CNotificationOverlay::CNotificationOverlay() {
-    static auto P = Event::bus()->m_events.monitor.focused.listen([&](PHLMONITOR mon) {
+    m_listeners.monitorFocused = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
         if (m_notifications.empty())
             return;
 

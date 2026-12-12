@@ -27,7 +27,7 @@ CANRManager::CANRManager() {
 
     m_active = true;
 
-    static auto P = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
+    m_listeners.windowOpen = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
         for (const auto& d : m_data) {
             // Window is ANR dialog
             if (d->isRunning() && d->dialogBox->getPID() == window->backend().pid())
@@ -53,7 +53,7 @@ CANRManager::CANRManager() {
         });
     });
 
-    static auto P1 = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
+    m_listeners.windowClose = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
         const auto DATA = dataFor(window);
         if (!DATA)
             return;

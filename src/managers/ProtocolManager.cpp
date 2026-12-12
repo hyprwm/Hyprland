@@ -139,7 +139,7 @@ CProtocolManager::CProtocolManager() {
     static const auto PENABLECT = CConfigValue<Config::BOOL>("render:commit_timing_enabled");
 
     // Outputs are a bit dumb, we have to agree.
-    static auto P = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR M) {
+    m_listeners.monitorAdded = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR M) {
         // ignore mirrored outputs. I don't think this will ever be hit as mirrors are applied after
         // this event is emitted iirc.
         if (M->isMirror())
@@ -157,7 +157,7 @@ CProtocolManager::CProtocolManager() {
         });
     });
 
-    static auto P2 = Event::bus()->m_events.monitor.removed.listen([this](PHLMONITOR M) {
+    m_listeners.monitorRemoved = Event::bus()->m_events.monitor.removed.listen([this](PHLMONITOR M) {
         if (!PROTO::outputs.contains(M->m_name))
             return;
         PROTO::outputs.at(M->m_name)->remove();

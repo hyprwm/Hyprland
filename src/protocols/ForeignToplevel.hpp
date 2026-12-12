@@ -3,6 +3,7 @@
 #include <vector>
 #include <unordered_map>
 #include "WaylandProtocol.hpp"
+#include "../helpers/signal/Signal.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "ext-foreign-toplevel-list-v1.hpp"
 
@@ -57,6 +58,13 @@ class CForeignToplevelProtocol : public IWaylandProtocol {
     //
     std::vector<UP<CForeignToplevelList>>   m_managers;
     std::vector<SP<CForeignToplevelHandle>> m_handles;
+
+    struct {
+        CHyprSignalListener windowOpen;
+        CHyprSignalListener windowClose;
+        CHyprSignalListener windowTitle;
+        CHyprSignalListener windowClass;
+    } m_listeners;
 
     friend class CForeignToplevelList;
     friend class CForeignToplevelHandle;

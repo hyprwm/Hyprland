@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WaylandProtocol.hpp"
+#include "../helpers/signal/Signal.hpp"
 #include "tearing-control-v1.hpp"
 
 class CTearingControlProtocol;
@@ -47,6 +48,10 @@ class CTearingControlProtocol : public IWaylandProtocol {
     //
     std::vector<UP<CWpTearingControlManagerV1>> m_managers;
     std::vector<UP<CTearingControl>>            m_tearingControllers;
+
+    struct {
+        CHyprSignalListener windowDestroy;
+    } m_listeners;
 
     friend class CTearingControl;
 };

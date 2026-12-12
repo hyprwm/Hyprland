@@ -178,6 +178,10 @@ class COutputManagementProtocol : public IWaylandProtocol {
     SP<COutputHead>                           headFromResource(wl_resource* r);
     SP<COutputMode>                           modeFromResource(wl_resource* r);
 
+    struct {
+        CHyprSignalListener monitorRulesReloaded;
+    } m_listeners;
+
     friend class COutputManager;
     friend class COutputHead;
     friend class COutputMode;

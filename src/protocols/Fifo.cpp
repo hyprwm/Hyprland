@@ -206,7 +206,7 @@ bool CFifoManagerResource::good() {
 }
 
 CFifoProtocol::CFifoProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P = Event::bus()->m_events.monitor.newMon.listen([this](PHLMONITOR M) {
+    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([this](PHLMONITOR M) {
         M->m_events.presented.listenStatic([this, m = PHLMONITORREF{M}](const Time::steady_tp&) {
             if (!m || !PROTO::fifo)
                 return;

@@ -139,6 +139,12 @@ class CLinuxDMABufV1Protocol : public IWaylandProtocol {
     Hyprutils::OS::CFileDescriptor                m_mainDeviceFD;
     CHyprSignalListener                           m_configRefreshed;
 
+    struct {
+        CHyprSignalListener ready;
+        CHyprSignalListener monitorAdded;
+        CHyprSignalListener monitorRemoved;
+    } m_listeners;
+
     friend class CLinuxDMABUFResource;
     friend class CLinuxDMABUFFeedbackResource;
     friend class CLinuxDMABUFParamsResource;

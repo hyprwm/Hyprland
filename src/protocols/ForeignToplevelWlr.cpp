@@ -326,7 +326,7 @@ bool CForeignToplevelWlrManager::good() {
 }
 
 CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
+    m_listeners.windowOpen = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -335,7 +335,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P1 = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
+    m_listeners.windowClose = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -344,7 +344,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P2 = Event::bus()->m_events.window.title.listen([this](PHLWINDOW window) {
+    m_listeners.windowTitle = Event::bus()->m_events.window.title.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -353,7 +353,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P3 = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, Desktop::eFocusReason reason) {
+    m_listeners.windowActive = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, Desktop::eFocusReason reason) {
         if (window && !windowValidForForeign(window))
             return;
 
@@ -362,7 +362,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P4 = Event::bus()->m_events.window.moveToWorkspace.listen([this](PHLWINDOW window, PHLWORKSPACE ws) {
+    m_listeners.windowMoveToWorkspace = Event::bus()->m_events.window.moveToWorkspace.listen([this](PHLWINDOW window, PHLWORKSPACE ws) {
         if (!ws)
             return;
 
@@ -371,7 +371,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P5 = Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) {
+    m_listeners.windowFullscreen = Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 

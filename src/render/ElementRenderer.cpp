@@ -40,8 +40,9 @@ void IElementRenderer::drawElement(CRenderContext& ctx, WP<IPassElement> element
 }
 
 static std::optional<Vector2D> getSurfaceExpectedSize(PHLWINDOW pWindow, SP<CWLSurfaceResource> pSurface, PHLMONITOR pMonitor, bool main) {
-    const auto CAN_USE_WINDOW       = pWindow && main;
-    const auto WINDOW_SIZE_MISALIGN = CAN_USE_WINDOW && pWindow->backend().reportedSize() != pWindow->wlSurface()->resource()->m_current.size;
+    const auto CAN_USE_WINDOW = pWindow && main;
+    const auto WINDOW_SIZE_MISALIGN =
+        CAN_USE_WINDOW && pWindow->wlSurface() && pWindow->wlSurface()->resource() && pWindow->backend().reportedSize() != pWindow->wlSurface()->resource()->m_current.size;
 
     if (pSurface->m_current.viewport.hasDestination)
         return (pSurface->m_current.viewport.destination * pMonitor->m_scale).round();
@@ -58,111 +59,99 @@ static std::optional<Vector2D> getSurfaceExpectedSize(PHLWINDOW pWindow, SP<CWLS
     return std::nullopt;
 }
 
-void IElementRenderer::calculateUVForSurface(CRenderContext& ctx, PHLWINDOW pWindow, SP<CWLSurfaceResource> pSurface, PHLMONITOR pMonitor, bool main, const Vector2D& projSize,
-                                             const Vector2D& projSizeUnscaled, bool fixMisalignedFSV1) {
-    auto& m_renderData = ctx.m_data;
+bool Render::isMisalignedFSV1(PHLWINDOW pWindow, PHLLS pLS, SP<CWLSurfaceResource> pSurface, PHLMONITOR pMonitor, const Vector2D& projSize) {
+    if (!pMonitor || !pSurface)
+        return false;
 
-    if (!pWindow || !pWindow->backend().isX11()) {
-        static auto PEXPANDEDGES = CConfigValue<Config::INTEGER>("render:expand_undersized_textures");
+    const bool INTERACTIVERESIZEINPROGRESS =
+        pWindow && g_layoutManager && g_layoutManager->dragController() && g_layoutManager->dragController()->target() && g_layoutManager->dragController()->mode() == MBIND_RESIZE;
+    const bool WINDOW_ANIMATING = pWindow && pWindow->sizeAnimation() && pWindow->sizeAnimation()->isBeingAnimated();
+    const bool LS_ANIMATING     = pLS && pLS->sizeAnimation() && pLS->sizeAnimation()->isBeingAnimated();
 
-        Vector2D    uvTL;
-        Vector2D    uvBR = Vector2D(1, 1);
+    return std::floor(pMonitor->m_scale) != pMonitor->m_scale /* Fractional */ && pSurface->m_current.scale == 1 /* fs protocol */ &&
+        projSize != pSurface->m_current.bufferSize /* misaligned */ && DELTALESSTHAN(projSize.x, pSurface->m_current.bufferSize.x, 3) &&
+        DELTALESSTHAN(projSize.y, pSurface->m_current.bufferSize.y, 3) /* off by one-or-two */ && !WINDOW_ANIMATING && !INTERACTIVERESIZEINPROGRESS && !LS_ANIMATING;
+}
 
-        if (pSurface->m_current.viewport.hasSource) {
-            // we stretch it to dest. if no dest, to 1,1
-            Vector2D const& bufferSize   = pSurface->m_current.bufferSize;
-            auto            bufferSource = pSurface->m_current.viewport.source;
+SSurfaceUV Render::calculateSurfaceUV(PHLWINDOW pWindow, SP<CWLSurfaceResource> pSurface, PHLMONITOR pMonitor, bool main, const Vector2D& projSize, bool fixMisalignedFSV1) {
+    if (!pSurface || !pMonitor || (pWindow && pWindow->backend().isX11()))
+        return {};
 
-            // Viewporter spec order: 1. transform, 2. scale, 3. viewport
-            Vector2D const trc = pSurface->m_current.transform % 2 == 1 ? Vector2D{bufferSize.y, bufferSize.x} : bufferSize;
-            bufferSource.scale(pSurface->m_current.scale);
-            bufferSource.transform(Math::wlTransformToHyprutils(Math::invertTransform(pSurface->m_current.transform)), trc.x, trc.y);
+    static auto PEXPANDEDGES = CConfigValue<Config::INTEGER>("render:expand_undersized_textures");
 
-            // calculate UV for the basic src_box. Assume dest == size. Scale to dest later
-            uvTL = Vector2D(bufferSource.x / bufferSize.x, bufferSource.y / bufferSize.y);
-            uvBR = Vector2D((bufferSource.x + bufferSource.width) / bufferSize.x, (bufferSource.y + bufferSource.height) / bufferSize.y);
+    Vector2D    uvTL;
+    Vector2D    uvBR        = Vector2D(1, 1);
+    const auto& BUFFER_SIZE = pSurface->m_current.bufferSize;
 
-            if (uvBR.x < 0.00001f || uvBR.y < 0.00001f) {
-                uvTL = Vector2D();
-                uvBR = Vector2D(1, 1);
-            }
+    if (pSurface->m_current.viewport.hasSource && BUFFER_SIZE.x > 0 && BUFFER_SIZE.y > 0) {
+        // we stretch it to dest. if no dest, to 1,1
+        auto bufferSource = pSurface->m_current.viewport.source;
+
+        // Viewporter spec order: 1. transform, 2. scale, 3. viewport
+        Vector2D const trc = pSurface->m_current.transform % 2 == 1 ? Vector2D{BUFFER_SIZE.y, BUFFER_SIZE.x} : BUFFER_SIZE;
+        bufferSource.scale(pSurface->m_current.scale);
+        bufferSource.transform(Math::wlTransformToHyprutils(Math::invertTransform(pSurface->m_current.transform)), trc.x, trc.y);
+
+        // calculate UV for the basic src_box. Assume dest == size. Scale to dest later
+        uvTL = Vector2D(bufferSource.x / BUFFER_SIZE.x, bufferSource.y / BUFFER_SIZE.y);
+        uvBR = Vector2D((bufferSource.x + bufferSource.width) / BUFFER_SIZE.x, (bufferSource.y + bufferSource.height) / BUFFER_SIZE.y);
+
+        if (uvBR.x < 0.00001f || uvBR.y < 0.00001f) {
+            uvTL = Vector2D();
+            uvBR = Vector2D(1, 1);
         }
+    }
 
-        if (projSize != Vector2D{} && fixMisalignedFSV1) {
-            // instead of nearest_neighbor (we will repeat / skip)
-            // just cut off / expand surface
-            const Vector2D PIXELASUV   = Vector2D{1, 1} / pSurface->m_current.bufferSize;
-            const auto&    BUFFER_SIZE = pSurface->m_current.bufferSize;
+    if (projSize != Vector2D{} && fixMisalignedFSV1 && BUFFER_SIZE.x > 0 && BUFFER_SIZE.y > 0) {
+        // instead of nearest_neighbor (we will repeat / skip)
+        // just cut off / expand surface
+        const Vector2D PIXELASUV = Vector2D{1, 1} / BUFFER_SIZE;
 
-            // compute MISALIGN from the adjusted UV coordinates.
-            const Vector2D MISALIGNMENT = (uvBR - uvTL) * BUFFER_SIZE - projSize;
+        // compute MISALIGN from the adjusted UV coordinates.
+        const Vector2D MISALIGNMENT = (uvBR - uvTL) * BUFFER_SIZE - projSize;
 
-            if (MISALIGNMENT != Vector2D{})
-                uvBR -= MISALIGNMENT * PIXELASUV;
-        } else {
-            // if the surface is smaller than our viewport, extend its edges.
-            // this will break if later on xdg geometry is hit, but we really try
-            // to let the apps know to NOT add CSD. Also if source is there.
-            // there is no way to fix this if that's the case
-            const auto MONITOR_WL_SCALE = std::ceil(pMonitor->m_scale);
-            const bool SCALE_UNAWARE    = pMonitor->m_scale != 1.f && (MONITOR_WL_SCALE == pSurface->m_current.scale || !pSurface->m_current.viewport.hasDestination);
-            const auto EXPECTED_SIZE    = getSurfaceExpectedSize(pWindow, pSurface, pMonitor, main).value_or((projSize * pMonitor->m_scale).round());
-
-            const auto RATIO = projSize / EXPECTED_SIZE;
-            if (!SCALE_UNAWARE || MONITOR_WL_SCALE == 1) {
-                if (*PEXPANDEDGES && !SCALE_UNAWARE && (RATIO.x > 1 || RATIO.y > 1)) {
-                    const auto FIX = RATIO.clamp(Vector2D{1, 1}, Vector2D{1000000, 1000000});
-                    uvBR           = uvBR * FIX;
-                }
-
-                // FIXME: probably do this for in anims on all views...
-                const auto SHOULD_SKIP = !pWindow || pWindow->presentation().animatingIn();
-                if (!SHOULD_SKIP && (RATIO.x < 1 || RATIO.y < 1)) {
-                    const auto FIX = RATIO.clamp(Vector2D{0.0001, 0.0001}, Vector2D{1, 1});
-                    uvBR           = uvBR * FIX;
-                }
-            }
-        }
-
-        m_renderData.primarySurfaceUVTopLeft     = uvTL;
-        m_renderData.primarySurfaceUVBottomRight = uvBR;
-
-        if (m_renderData.primarySurfaceUVTopLeft == Vector2D() && m_renderData.primarySurfaceUVBottomRight == Vector2D(1, 1)) {
-            // No special UV mods needed
-            m_renderData.primarySurfaceUVTopLeft     = Vector2D(-1, -1);
-            m_renderData.primarySurfaceUVBottomRight = Vector2D(-1, -1);
-        }
-
-        if (!main || !pWindow)
-            return;
-
-        // FIXME: this doesn't work. We always set MAXIMIZED anyways, so this doesn't need to work, but it's problematic.
-
-        // CBox geom = pWindow->backend().geometry().box;
-
-        // // Adjust UV based on the xdg_surface geometry
-        // if (geom.x != 0 || geom.y != 0 || geom.w != 0 || geom.h != 0) {
-        //     const auto XPERC = geom.x / pSurface->m_current.size.x;
-        //     const auto YPERC = geom.y / pSurface->m_current.size.y;
-        //     const auto WPERC = (geom.x + geom.w ? geom.w : pSurface->m_current.size.x) / pSurface->m_current.size.x;
-        //     const auto HPERC = (geom.y + geom.h ? geom.h : pSurface->m_current.size.y) / pSurface->m_current.size.y;
-
-        //     const auto TOADDTL = Vector2D(XPERC * (uvBR.x - uvTL.x), YPERC * (uvBR.y - uvTL.y));
-        //     uvBR               = uvBR - Vector2D((1.0 - WPERC) * (uvBR.x - uvTL.x), (1.0 - HPERC) * (uvBR.y - uvTL.y));
-        //     uvTL               = uvTL + TOADDTL;
-        // }
-
-        m_renderData.primarySurfaceUVTopLeft     = uvTL;
-        m_renderData.primarySurfaceUVBottomRight = uvBR;
-
-        if (m_renderData.primarySurfaceUVTopLeft == Vector2D() && m_renderData.primarySurfaceUVBottomRight == Vector2D(1, 1)) {
-            // No special UV mods needed
-            m_renderData.primarySurfaceUVTopLeft     = Vector2D(-1, -1);
-            m_renderData.primarySurfaceUVBottomRight = Vector2D(-1, -1);
-        }
+        if (MISALIGNMENT != Vector2D{})
+            uvBR -= MISALIGNMENT * PIXELASUV;
     } else {
+        // if the surface is smaller than our viewport, extend its edges.
+        // this will break if later on xdg geometry is hit, but we really try
+        // to let the apps know to NOT add CSD. Also if source is there.
+        // there is no way to fix this if that's the case
+        const auto MONITOR_WL_SCALE = std::ceil(pMonitor->m_scale);
+        const bool SCALE_UNAWARE    = pMonitor->m_scale != 1.f && (MONITOR_WL_SCALE == pSurface->m_current.scale || !pSurface->m_current.viewport.hasDestination);
+        const auto EXPECTED_SIZE    = getSurfaceExpectedSize(pWindow, pSurface, pMonitor, main).value_or((projSize * pMonitor->m_scale).round());
+
+        const auto RATIO = projSize / EXPECTED_SIZE;
+        if (!SCALE_UNAWARE || MONITOR_WL_SCALE == 1) {
+            if (*PEXPANDEDGES && !SCALE_UNAWARE && (RATIO.x > 1 || RATIO.y > 1)) {
+                const auto FIX = RATIO.clamp(Vector2D{1, 1}, Vector2D{1000000, 1000000});
+                uvBR           = uvBR * FIX;
+            }
+
+            // FIXME: probably do this for in anims on all views...
+            const auto SHOULD_SKIP = !pWindow || pWindow->presentation().animatingIn();
+            if (!SHOULD_SKIP && (RATIO.x < 1 || RATIO.y < 1)) {
+                const auto FIX = RATIO.clamp(Vector2D{0.0001, 0.0001}, Vector2D{1, 1});
+                uvBR           = uvBR * FIX;
+            }
+        }
+    }
+
+    return {.topLeft = uvTL, .bottomRight = uvBR};
+}
+
+void IElementRenderer::calculateUVForSurface(CRenderContext& ctx, PHLWINDOW pWindow, SP<CWLSurfaceResource> pSurface, PHLMONITOR pMonitor, bool main, const Vector2D& projSize,
+                                             bool fixMisalignedFSV1) {
+    auto&      m_renderData = ctx.m_data;
+    const auto uv           = calculateSurfaceUV(pWindow, pSurface, pMonitor, main, projSize, fixMisalignedFSV1);
+
+    if (uv.topLeft == Vector2D() && uv.bottomRight == Vector2D(1, 1)) {
+        // No special UV mods needed
         m_renderData.primarySurfaceUVTopLeft     = Vector2D(-1, -1);
         m_renderData.primarySurfaceUVBottomRight = Vector2D(-1, -1);
+    } else {
+        m_renderData.primarySurfaceUVTopLeft     = uv.topLeft;
+        m_renderData.primarySurfaceUVBottomRight = uv.bottomRight;
     }
 }
 
@@ -252,7 +241,6 @@ void IElementRenderer::drawSurface(CRenderContext& ctx, WP<CSurfacePassElement> 
         return;
     }
 
-    const auto INTERACTIVERESIZEINPROGRESS = m_data.pWindow && g_layoutManager->dragController()->target() && g_layoutManager->dragController()->mode() == MBIND_RESIZE;
     TRACY_GPU_ZONE("RenderSurface");
 
     auto        PSURFACE = Desktop::View::CWLSurface::fromResource(m_data.surface);
@@ -263,8 +251,6 @@ void IElementRenderer::drawSurface(CRenderContext& ctx, WP<CSurfacePassElement> 
 
     auto        windowBox = element->getTexBox();
 
-    const auto  PROJSIZEUNSCALED = windowBox.size();
-
     windowBox.scale(m_data.pMonitor->m_scale);
     windowBox.round();
 
@@ -273,13 +259,9 @@ void IElementRenderer::drawSurface(CRenderContext& ctx, WP<CSurfacePassElement> 
         return;
     }
 
-    const bool MISALIGNEDFSV1 = std::floor(m_data.pMonitor->m_scale) != m_data.pMonitor->m_scale /* Fractional */ && m_data.surface->m_current.scale == 1 /* fs protocol */ &&
-        windowBox.size() != m_data.surface->m_current.bufferSize /* misaligned */ && DELTALESSTHAN(windowBox.width, m_data.surface->m_current.bufferSize.x, 3) &&
-        DELTALESSTHAN(windowBox.height, m_data.surface->m_current.bufferSize.y, 3) /* off by one-or-two */ &&
-        (!m_data.pWindow || (!m_data.pWindow->sizeAnimation()->isBeingAnimated() && !INTERACTIVERESIZEINPROGRESS)) /* not window or not animated/resizing */ &&
-        (!m_data.pLS || (!m_data.pLS->sizeAnimation()->isBeingAnimated())); /* not LS or not animated */
+    const bool MISALIGNEDFSV1 = isMisalignedFSV1(m_data.pWindow, m_data.pLS, m_data.surface, m_data.pMonitor->m_self.lock(), windowBox.size());
 
-    calculateUVForSurface(ctx, m_data.pWindow, m_data.surface, m_data.pMonitor->m_self.lock(), m_data.mainSurface, windowBox.size(), PROJSIZEUNSCALED, MISALIGNEDFSV1);
+    calculateUVForSurface(ctx, m_data.pWindow, m_data.surface, m_data.pMonitor->m_self.lock(), m_data.mainSurface, windowBox.size(), MISALIGNEDFSV1);
 
     auto    cancelRender = false;
     CRegion clipRegion;

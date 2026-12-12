@@ -1,9 +1,11 @@
 #include "BackgroundEffect.hpp"
+#include "../config/ConfigValue.hpp"
 #include "../desktop/view/WLSurface.hpp"
+#include "../desktop/view/window/Window.hpp"
+#include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../render/Renderer.hpp"
 #include "core/Compositor.hpp"
 #include "ext-background-effect-v1.hpp"
-#include <hyprutils/math/Region.hpp>
 #include <wayland-server.h>
 
 CBackgroundEffect::CBackgroundEffect(SP<CExtBackgroundEffectSurfaceV1> resource, SP<CWLSurfaceResource> surface) : m_surface(surface) {
@@ -42,26 +44,49 @@ void CBackgroundEffect::setResource(SP<CExtBackgroundEffectSurfaceV1> resource) 
     m_listeners.surfaceCommitted = m_surface->m_events.commit.listen([this] {
         auto hlSurface = Desktop::View::CWLSurface::fromResource(m_surface.lock());
 
-        if (!hlSurface)
+        if (!hlSurface) {
+            if (!m_resource)
+                PROTO::backgroundEffect->destroyEffect(this);
             return;
+        }
 
         if (!m_resource) {
             // effect was destroyed, clear state on commit per spec
-            hlSurface->m_hasBackgroundEffect = false;
-            hlSurface->m_blurRegion.clear();
-            auto box = hlSurface->getSurfaceBoxGlobal();
-            if (box.has_value())
-                g_pHyprRenderer->damageBox(*box);
+            if (hlSurface->m_hasBackgroundEffect) {
+                hlSurface->m_hasBackgroundEffect = false;
+                hlSurface->m_blurRegion.clear();
+                if (const auto box = hlSurface->getSurfaceBoxGlobal(); box.has_value()) {
+                    const auto pWindow   = Desktop::View::CWindow::fromView(hlSurface->view());
+                    const CBox targetBox = pWindow && pWindow->effects().hasActiveTransformers() ? pWindow->effects().transformBoxForDamage(*box) : *box;
+                    g_pHyprRenderer->damageBox(targetBox);
+                }
+            }
             PROTO::backgroundEffect->destroyEffect(this);
             return;
         }
 
+        static auto PSHADERBLURBLEND = CConfigValue<Config::BOOL>("render:use_shader_blur_blend");
+
+        if (const auto box = hlSurface->getSurfaceBoxGlobal(); box.has_value()) {
+            const auto pWindow      = Desktop::View::CWindow::fromView(hlSurface->view());
+            const bool transformed  = pWindow && pWindow->effects().hasActiveTransformers();
+            const bool emptyToggled = hlSurface->m_blurRegion.empty() != m_blurRegion.empty();
+            if (transformed) {
+                if (!hlSurface->m_hasBackgroundEffect || emptyToggled)
+                    g_pHyprRenderer->damageBox(pWindow->effects().transformBoxForDamage(*box));
+            } else {
+                const bool wholeSurfaceBlur    = *PSHADERBLURBLEND || (hlSurface->small() && !hlSurface->m_fillIgnoreSmall);
+                const bool blurChangesWholeBox = wholeSurfaceBlur && emptyToggled;
+
+                if (!hlSurface->m_hasBackgroundEffect || blurChangesWholeBox)
+                    g_pHyprRenderer->damageBox(*box);
+                else
+                    g_pHyprRenderer->damageRegionDiff(hlSurface->m_blurRegion, m_blurRegion, *box);
+            }
+        }
+
         hlSurface->m_hasBackgroundEffect = true;
         hlSurface->m_blurRegion          = m_blurRegion;
-        auto box                         = hlSurface->getSurfaceBoxGlobal();
-
-        if (box.has_value())
-            g_pHyprRenderer->damageBox(*box);
     });
 
     m_listeners.surfaceDestroyed = m_surface->m_events.destroy.listen([this] {
@@ -132,7 +157,5 @@ void CBackgroundEffectProtocol::getBackgroundEffect(CExtBackgroundEffectManagerV
         return;
     }
 
-    auto hlSurface = Desktop::View::CWLSurface::fromResource(surface);
-    if (hlSurface)
-        hlSurface->m_hasBackgroundEffect = true;
+    effect->markPending();
 }

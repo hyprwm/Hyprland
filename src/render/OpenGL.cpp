@@ -83,6 +83,26 @@ CBox Render::GL::resolveBorderGradientUV(const CBox& borderBox, const Vector2D& 
     return {(borderBox.x + monitorOffset.x) / monitorSize.x, (borderBox.y + monitorOffset.y) / monitorSize.y, borderBox.w / monitorSize.x, borderBox.h / monitorSize.y};
 }
 
+std::optional<CRegion> Render::GL::resolveProtocolBlurClip(const CRegion& baseClipRegion, const CRegion& protocolBlurRegion, const CBox& box, float monitorScale,
+                                                           SRenderModifData& renderModif) {
+    CRegion protocolBlur = protocolBlurRegion.copy();
+    protocolBlur.scale(monitorScale);
+    protocolBlur.intersect(CBox{0, 0, box.width, box.height});
+    protocolBlur.translate(box.pos());
+    renderModif.applyToRegion(protocolBlur);
+
+    CRegion blurClipRegion = baseClipRegion;
+    if (blurClipRegion.empty())
+        blurClipRegion = protocolBlur;
+    else
+        blurClipRegion.intersect(protocolBlur);
+
+    if (blurClipRegion.empty())
+        return std::nullopt;
+
+    return blurClipRegion;
+}
+
 static inline void loadGLProc(void* pProc, const char* name) {
     void* proc = rc<void*>(eglGetProcAddress(name));
     if (proc == nullptr) {
@@ -1954,104 +1974,103 @@ void CHyprOpenGLImpl::renderTextureWithBlurInternal(CRenderContext& ctx, SP<ITex
 
     TRACY_GPU_ZONE("RenderTextureWithBlur");
 
-    static auto PPROPORTIONAL = CConfigValue<Config::BOOL>("decoration:blur:proportional");
-    static auto PBLEND        = CConfigValue<Config::BOOL>("render:use_shader_blur_blend");
-    const auto  NEEDS_STENCIL = data.discardMode != 0 && (!data.blockBlurOptimization || (data.discardMode & DISCARD_ALPHA));
-    const bool  SHADERBLEND   = *PBLEND || data.forceBlurBlend;
+    static auto PPROPORTIONAL          = CConfigValue<Config::BOOL>("decoration:blur:proportional");
+    static auto PBLEND                 = CConfigValue<Config::BOOL>("render:use_shader_blur_blend");
+    const auto  NEEDS_STENCIL          = data.discardMode != 0 && (!data.blockBlurOptimization || (data.discardMode & DISCARD_ALPHA));
+    const bool  SHADERBLEND            = *PBLEND || data.forceBlurBlend;
+    auto        PSURFACE               = Desktop::View::CWLSurface::fromResource(data.surface);
+    const bool  PROTOCOL_DISABLES_BLUR = PSURFACE && PSURFACE->m_hasBackgroundEffect && PSURFACE->m_blurRegion.empty();
     if (!SHADERBLEND && data.blurredBG) {
-
-        if (NEEDS_STENCIL) {
-            disableScissor(); // allow the entire window and stencil to render
-            glStencilMask(0xFF);
-            glClearStencil(0);
-            glClear(GL_STENCIL_BUFFER_BIT);
-
-            setCapStatus(GL_STENCIL_TEST, true);
-
-            glStencilFunc(GL_ALWAYS, 1, 0xFF);
-            glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-
-            glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-
-            renderTexture(ctx, tex, box,
-                          STextureRenderData{
-                              .damage                      = &ctx.m_data.damage,
-                              .a                           = data.a,
-                              .round                       = data.round,
-                              .roundingPower               = data.roundingPower,
-                              .discardActive               = true,
-                              .allowCustomUV               = true,
-                              .wrapX                       = data.wrapX,
-                              .wrapY                       = data.wrapY,
-                              .discardMode                 = data.discardMode,
-                              .discardOpacity              = data.discardOpacity,
-                              .clipRegion                  = data.clipRegion,
-                              .currentLS                   = data.currentLS,
-                              .primarySurfaceUVTopLeft     = ctx.m_data.primarySurfaceUVTopLeft,
-                              .primarySurfaceUVBottomRight = ctx.m_data.primarySurfaceUVBottomRight,
-                          }); // discard opaque and alpha < discardOpacity
-
-            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-
-            glStencilFunc(GL_EQUAL, 1, 0xFF);
-            glStencilMask(0x00);
-            glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-        }
-
-        // stencil done. Render everything.
-        const CBox  monitorSpaceBox = box;
-
-        static auto PBLURIGNOREOPACITY = CConfigValue<Config::BOOL>("decoration:blur:ignore_opacity");
-
         // handle ext-background-effect-v1 blur region if specified
         CRegion blurClipRegion = data.clipRegion;
-        auto    PSURFACE       = Desktop::View::CWLSurface::fromResource(data.surface);
-        if (PSURFACE && PSURFACE->m_hasBackgroundEffect && !PSURFACE->m_blurRegion.empty()) {
-            CRegion protocolBlur = PSURFACE->m_blurRegion.copy();
-            protocolBlur.intersect(CBox{0, 0, box.width, box.height});
-            protocolBlur.scale(m_renderData.pMonitor->m_scale);
-            protocolBlur.translate(box.pos());
-            m_renderData.renderModif.applyToRegion(protocolBlur);
-            if (blurClipRegion.empty())
-                blurClipRegion = protocolBlur;
+        bool    skipBlur       = PROTOCOL_DISABLES_BLUR;
+        if (PSURFACE && PSURFACE->m_hasBackgroundEffect && !skipBlur) {
+            const auto resolved = Render::GL::resolveProtocolBlurClip(blurClipRegion, PSURFACE->m_blurRegion, box, m_renderData.pMonitor->m_scale, m_renderData.renderModif);
+            if (!resolved.has_value())
+                skipBlur = true;
             else
-                blurClipRegion.intersect(protocolBlur);
+                blurClipRegion = *resolved;
         }
 
-        bool renderModif = ctx.m_data.renderModif.enabled;
-        if (!data.blockBlurOptimization)
-            ctx.m_data.renderModif.enabled = false;
+        if (!skipBlur) {
+            if (NEEDS_STENCIL) {
+                disableScissor(); // allow the entire window and stencil to render
+                glStencilMask(0xFF);
+                glClearStencil(0);
+                glClear(GL_STENCIL_BUFFER_BIT);
 
-        renderTextureInternal(ctx, data.blurredBG, box,
+                setCapStatus(GL_STENCIL_TEST, true);
+
+                glStencilFunc(GL_ALWAYS, 1, 0xFF);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+
+                glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+
+                renderTexture(ctx, tex, box,
                               STextureRenderData{
-                                  .damage         = data.damage,
-                                  .a              = (*PBLURIGNOREOPACITY ? data.blurA : data.a * data.blurA) * data.overallA,
-                                  .round          = data.round,
-                                  .roundingPower  = data.roundingPower,
-                                  .discardActive  = false,
-                                  .allowCustomUV  = true,
-                                  .noAA           = false,
-                                  .wrapX          = data.wrapX,
-                                  .wrapY          = data.wrapY,
-                                  .discardMode    = data.discardMode,
-                                  .discardOpacity = data.discardOpacity,
-                                  .clipRegion     = blurClipRegion,
-                                  .currentLS      = data.currentLS,
+                                  .damage                      = &ctx.m_data.damage,
+                                  .a                           = data.a,
+                                  .round                       = data.round,
+                                  .roundingPower               = data.roundingPower,
+                                  .discardActive               = true,
+                                  .allowCustomUV               = true,
+                                  .wrapX                       = data.wrapX,
+                                  .wrapY                       = data.wrapY,
+                                  .discardMode                 = data.discardMode,
+                                  .discardOpacity              = data.discardOpacity,
+                                  .clipRegion                  = data.clipRegion,
+                                  .currentLS                   = data.currentLS,
+                                  .primarySurfaceUVTopLeft     = ctx.m_data.primarySurfaceUVTopLeft,
+                                  .primarySurfaceUVBottomRight = ctx.m_data.primarySurfaceUVBottomRight,
+                              }); // discard opaque and alpha < discardOpacity
 
-                                  .primarySurfaceUVTopLeft     = monitorSpaceBox.pos() / m_renderData.pMonitor->m_transformedSize,
-                                  .primarySurfaceUVBottomRight = (monitorSpaceBox.pos() + monitorSpaceBox.size()) / m_renderData.pMonitor->m_transformedSize,
-                              });
+                glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
-        ctx.m_data.renderModif.enabled = renderModif;
+                glStencilFunc(GL_EQUAL, 1, 0xFF);
+                glStencilMask(0x00);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+            }
 
-        if (NEEDS_STENCIL)
-            setCapStatus(GL_STENCIL_TEST, false);
+            // stencil done. Render everything.
+            const CBox  monitorSpaceBox = box;
+
+            static auto PBLURIGNOREOPACITY = CConfigValue<Config::BOOL>("decoration:blur:ignore_opacity");
+
+            bool        renderModif = ctx.m_data.renderModif.enabled;
+            if (!data.blockBlurOptimization)
+                ctx.m_data.renderModif.enabled = false;
+
+            renderTextureInternal(ctx, data.blurredBG, box,
+                                  STextureRenderData{
+                                      .damage         = data.damage,
+                                      .a              = (*PBLURIGNOREOPACITY ? data.blurA : data.a * data.blurA) * data.overallA,
+                                      .round          = data.round,
+                                      .roundingPower  = data.roundingPower,
+                                      .discardActive  = false,
+                                      .allowCustomUV  = true,
+                                      .noAA           = false,
+                                      .wrapX          = data.wrapX,
+                                      .wrapY          = data.wrapY,
+                                      .discardMode    = data.discardMode,
+                                      .discardOpacity = data.discardOpacity,
+                                      .clipRegion     = blurClipRegion,
+                                      .currentLS      = data.currentLS,
+
+                                      .primarySurfaceUVTopLeft     = monitorSpaceBox.pos() / m_renderData.pMonitor->m_transformedSize,
+                                      .primarySurfaceUVBottomRight = (monitorSpaceBox.pos() + monitorSpaceBox.size()) / m_renderData.pMonitor->m_transformedSize,
+                                  });
+
+            ctx.m_data.renderModif.enabled = renderModif;
+
+            if (NEEDS_STENCIL)
+                setCapStatus(GL_STENCIL_TEST, false);
+        }
     }
 
     // draw window
     renderTextureInternal(ctx, tex, box,
                           STextureRenderData{
-                              .blur             = SHADERBLEND,
+                              .blur             = SHADERBLEND && !PROTOCOL_DISABLES_BLUR,
                               .blurredBG        = data.blurredBG,
                               .blurAlphaMatte   = data.blurAlphaMatte,
                               .damage           = data.damage,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../DesktopTypes.hpp"
+#include "../../helpers/signal/Signal.hpp"
 
 #include <vector>
 
@@ -24,6 +25,12 @@ namespace Desktop::History {
 
         void                      track(PHLWINDOW w);
         void                      gc();
+
+        struct {
+            CHyprSignalListener windowOpenEarly;
+            CHyprSignalListener windowActive;
+            CHyprSignalListener windowClose;
+        } m_listeners;
     };
 
     SP<CWindowHistoryTracker> windowTracker();

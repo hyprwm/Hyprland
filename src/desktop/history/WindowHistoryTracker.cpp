@@ -12,14 +12,14 @@ SP<CWindowHistoryTracker> History::windowTracker() {
 }
 
 CWindowHistoryTracker::CWindowHistoryTracker() {
-    static auto P = Event::bus()->m_events.window.openEarly.listen([this](PHLWINDOW pWindow) {
+    m_listeners.windowOpenEarly = Event::bus()->m_events.window.openEarly.listen([this](PHLWINDOW pWindow) {
         // add a last track
         m_history.insert(m_history.begin(), pWindow);
     });
 
-    static auto P1 = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, uint8_t reason) { track(window); });
+    m_listeners.windowActive = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, uint8_t reason) { track(window); });
 
-    static auto P2 = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) { std::erase(m_history, window); });
+    m_listeners.windowClose = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) { std::erase(m_history, window); });
 }
 
 void CWindowHistoryTracker::track(PHLWINDOW w) {

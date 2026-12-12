@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../DesktopTypes.hpp"
+#include "../../helpers/signal/Signal.hpp"
 #include "../../SharedDefs.hpp"
 #include "../../macros.hpp"
 #include "../../helpers/MiscFunctions.hpp"
@@ -34,6 +35,11 @@ namespace Desktop::History {
 
         void                      track(PHLWORKSPACE w);
         void                      gc();
+
+        struct {
+            CHyprSignalListener workspaceActive;
+            CHyprSignalListener monitorFocused;
+        } m_listeners;
     };
 
     SP<CWorkspaceHistoryTracker> workspaceTracker();

@@ -58,7 +58,7 @@ PHLWINDOW CWindowQuery::inDirection(const SWindowDirectionQuery& query) const {
     static auto PMETHOD          = CConfigValue<Config::INTEGER>("binds:focus_preferred_method");
     static auto PMONITORFALLBACK = CConfigValue<Config::BOOL>("binds:window_direction_monitor_fallback");
 
-    auto        leaderValue        = -1;
+    double      leaderValue        = -1;
     auto        floatingPreference = query.floatingPreference;
     PHLWINDOW   leaderWindow       = nullptr;
 

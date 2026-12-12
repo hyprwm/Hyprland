@@ -137,7 +137,7 @@ SP<Monitor::IMonitorQueryable> CMonitorQueryCore::directionLookup(SP<Monitor::IM
 
     const CBox                     BOXA = {ref->position(), ref->size()};
 
-    auto                           longestIntersect        = -1;
+    double                         longestIntersect        = -1;
     SP<Monitor::IMonitorQueryable> longestIntersectMonitor = nullptr;
 
     for (auto const& m : m_monitors) {

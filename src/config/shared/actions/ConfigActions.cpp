@@ -524,13 +524,12 @@ ActionResult Actions::moveFocus(Math::eDirection dir) {
         default: break;
     }
 
-    const auto PWINDOWCANDIDATE =
-        Desktop::windowState()->query().inDirection({.origin             = box,
-                                                     .workspace          = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace,
-                                                     .direction          = dir,
-                                                     .floatingPreference = PLASTWINDOW->isFloating(),
-                                                     .ignoreWindow       = PLASTWINDOW,
-                                                     .useVectorAngles    = PLASTWINDOW->isFloating()});
+    const auto PWINDOWCANDIDATE = Desktop::windowState()->query().inDirection({.origin             = box,
+                                                                               .workspace          = PMONITOR->getCurrentWorkspace(),
+                                                                               .direction          = dir,
+                                                                               .floatingPreference = PLASTWINDOW->isFloating(),
+                                                                               .ignoreWindow       = PLASTWINDOW,
+                                                                               .useVectorAngles    = PLASTWINDOW->isFloating()});
     if (PWINDOWCANDIDATE)
         switchToWindow(PWINDOWCANDIDATE);
 
@@ -1260,7 +1259,7 @@ ActionResult Actions::layoutMessage(const std::string& msg) {
 
 ActionResult Actions::moveCursor(const Vector2D& pos) {
     Pointer::pointerController()->warpTo(pos, true);
-    g_pInputManager->simulateMouseMovement();
+    g_pInputManager->refocus();
     return {};
 }
 

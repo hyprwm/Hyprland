@@ -150,7 +150,7 @@ IHyprRenderer::IHyprRenderer() {
 
     // cursor hiding stuff
 
-    static auto P = Event::bus()->m_events.input.keyboard.key.listen([&](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) {
+    m_listeners.keyboardKey = Event::bus()->m_events.input.keyboard.key.listen([this](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) {
         if (m_cursorHiddenConditions.hiddenOnKeyboard)
             return;
 
@@ -158,7 +158,7 @@ IHyprRenderer::IHyprRenderer() {
         ensureCursorRenderingMode();
     });
 
-    static auto P2 = Event::bus()->m_events.input.mouse.move.listen([&](Vector2D pos, Event::SCallbackInfo&) {
+    m_listeners.mouseMove = Event::bus()->m_events.input.mouse.move.listen([this](Vector2D pos, Event::SCallbackInfo&) {
         if (!m_cursorHiddenConditions.hiddenOnKeyboard && m_cursorHiddenConditions.hiddenOnTouch == g_pInputManager->m_lastInputTouch &&
             m_cursorHiddenConditions.hiddenOnTablet == g_pInputManager->m_lastInputTablet && !m_cursorHiddenConditions.hiddenOnTimeout)
             return;
@@ -170,7 +170,7 @@ IHyprRenderer::IHyprRenderer() {
         ensureCursorRenderingMode();
     });
 
-    static auto P3 = Event::bus()->m_events.monitor.focused.listen([&](PHLMONITOR mon) {
+    m_listeners.monitorFocused = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
         g_pEventLoopManager->doLater([this]() {
             if (!ErrorOverlay::overlay()->active())
                 return;
@@ -180,7 +180,7 @@ IHyprRenderer::IHyprRenderer() {
         });
     });
 
-    static auto P4 = Event::bus()->m_events.window.updateRules.listen([&](PHLWINDOW window) {
+    m_listeners.windowUpdateRules = Event::bus()->m_events.window.updateRules.listen([this](PHLWINDOW window) {
         if (window->m_ruleApplicator->renderUnfocused().valueOrDefault())
             addWindowToRenderUnfocused(window);
     });

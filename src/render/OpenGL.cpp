@@ -302,6 +302,29 @@ EGLDeviceEXT CHyprOpenGLImpl::eglDeviceFromDRMFD(int drmFD) {
     return EGL_NO_DEVICE_EXT;
 }
 
+void CHyprOpenGLImpl::addLastPressToHistory(const Vector2D& pos, bool killing, bool touch) {
+    // shift the new pos and time in
+    std::ranges::rotate(m_pressedHistoryPositions, m_pressedHistoryPositions.end() - 1);
+    m_pressedHistoryPositions[0] = pos;
+
+    std::ranges::rotate(m_pressedHistoryTimers, m_pressedHistoryTimers.end() - 1);
+    m_pressedHistoryTimers[0].reset();
+
+    // shift killed flag in
+    m_pressedHistoryKilled <<= 1;
+    m_pressedHistoryKilled |= killing ? 1 : 0;
+#if POINTER_PRESSED_HISTORY_LENGTH < 32
+    m_pressedHistoryKilled &= (1U << POINTER_PRESSED_HISTORY_LENGTH) - 1;
+#endif
+
+    // shift touch flag in
+    m_pressedHistoryTouched <<= 1;
+    m_pressedHistoryTouched |= touch ? 1 : 0;
+#if POINTER_PRESSED_HISTORY_LENGTH < 32
+    m_pressedHistoryTouched &= (1U << POINTER_PRESSED_HISTORY_LENGTH) - 1;
+#endif
+}
+
 CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(g_pCompositor->m_drmRenderNode.fd >= 0 ? g_pCompositor->m_drmRenderNode.fd : g_pCompositor->m_drm.fd) {
     const std::string EGLEXTENSIONS = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
 
@@ -423,37 +446,14 @@ CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(g_pCompositor->m_drmRenderNode.fd >
 
     RASSERT(eglMakeCurrent(m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT), "Couldn't unset current EGL!");
 
-    static auto addLastPressToHistory = [this](const Vector2D& pos, bool killing, bool touch) {
-        // shift the new pos and time in
-        std::ranges::rotate(m_pressedHistoryPositions, m_pressedHistoryPositions.end() - 1);
-        m_pressedHistoryPositions[0] = pos;
-
-        std::ranges::rotate(m_pressedHistoryTimers, m_pressedHistoryTimers.end() - 1);
-        m_pressedHistoryTimers[0].reset();
-
-        // shift killed flag in
-        m_pressedHistoryKilled <<= 1;
-        m_pressedHistoryKilled |= killing ? 1 : 0;
-#if POINTER_PRESSED_HISTORY_LENGTH < 32
-        m_pressedHistoryKilled &= (1U << POINTER_PRESSED_HISTORY_LENGTH) - 1;
-#endif
-
-        // shift touch flag in
-        m_pressedHistoryTouched <<= 1;
-        m_pressedHistoryTouched |= touch ? 1 : 0;
-#if POINTER_PRESSED_HISTORY_LENGTH < 32
-        m_pressedHistoryTouched &= (1U << POINTER_PRESSED_HISTORY_LENGTH) - 1;
-#endif
-    };
-
-    static auto P2 = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo&) {
+    m_listeners.mouseButton = Event::bus()->m_events.input.mouse.button.listen([this](IPointer::SButtonEvent e, Event::SCallbackInfo&) {
         if (e.state != WL_POINTER_BUTTON_STATE_PRESSED)
             return;
 
         addLastPressToHistory(Pointer::mgr()->untransformedPosition(), g_pInputManager->getClickMode() == CLICKMODE_KILL, false);
     });
 
-    static auto P3 = Event::bus()->m_events.input.touch.down.listen([](ITouch::SDownEvent e, Event::SCallbackInfo&) {
+    m_listeners.touchDown = Event::bus()->m_events.input.touch.down.listen([this](ITouch::SDownEvent e, Event::SCallbackInfo&) {
         auto PMONITOR = State::monitorState()->query().name(!e.device->m_boundOutput.empty() ? e.device->m_boundOutput : "").run();
 
         PMONITOR = PMONITOR ? PMONITOR : Desktop::focusState()->monitor();

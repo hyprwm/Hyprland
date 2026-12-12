@@ -348,12 +348,18 @@ namespace Render::GL {
         void                    initDRMFormats();
         void                    initEGL(bool gbm);
         EGLDeviceEXT            eglDeviceFromDRMFD(int drmFD);
+        void                    addLastPressToHistory(const Vector2D& pos, bool killing, bool touch);
 
         // for the final shader
         std::array<CTimer, POINTER_PRESSED_HISTORY_LENGTH>   m_pressedHistoryTimers    = {};
         std::array<Vector2D, POINTER_PRESSED_HISTORY_LENGTH> m_pressedHistoryPositions = {};
         GLint                                                m_pressedHistoryKilled    = 0;
         GLint                                                m_pressedHistoryTouched   = 0;
+
+        struct {
+            CHyprSignalListener mouseButton;
+            CHyprSignalListener touchDown;
+        } m_listeners;
 
         //
         std::optional<std::vector<uint64_t>> getModsForFormat(EGLint format);

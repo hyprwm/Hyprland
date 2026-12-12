@@ -344,6 +344,13 @@ namespace Render {
       private:
         bool m_renderingMonitor = false;
 
+        struct {
+            CHyprSignalListener keyboardKey;
+            CHyprSignalListener mouseMove;
+            CHyprSignalListener monitorFocused;
+            CHyprSignalListener windowUpdateRules;
+        } m_listeners;
+
         bool shouldRenderWindowInScene(PHLWINDOW window, PHLMONITOR monitor, PHLWORKSPACE workspace, eSceneMode mode);
         void renderMonitorBackground(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time, PHLWORKSPACE workspace, eSceneMode mode);
         void renderFadeouts(CRenderContext& ctx, PHLMONITOR monitor, Desktop::eFadeoutPlane plane, PHLWORKSPACE workspace, eSceneMode mode);

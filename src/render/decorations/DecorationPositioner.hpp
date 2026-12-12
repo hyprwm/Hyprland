@@ -5,6 +5,7 @@
 #include <map>
 #include "../../helpers/math/Math.hpp"
 #include "../../desktop/DesktopTypes.hpp"
+#include "../../helpers/signal/Signal.hpp"
 
 class IHyprWindowDecoration;
 
@@ -104,6 +105,11 @@ class CDecorationPositioner {
     void                                onWindowUnmap(PHLWINDOW pWindow);
     void                                onWindowMap(PHLWINDOW pWindow);
     void                                sanitizeDatas();
+
+    struct {
+        CHyprSignalListener windowClose;
+        CHyprSignalListener windowOpen;
+    } m_listeners;
 };
 
 inline UP<CDecorationPositioner> g_pDecorationPositioner;

@@ -91,6 +91,14 @@ in
       _, out = machine.execute("cat /tmp/hyprpmgtestslog")
       print(f"hyprpm gtests log:\n{out}")
 
+      # Make sure the shipped example config parses
+      print("Verifying example config")
+      exit_status, _out = machine.execute("su - alice -c '${hyprland}/bin/Hyprland --verify-config -c ${hyprland}/share/hypr/hyprland.lua 2>&1 | tee /tmp/verifylog; exit ''${PIPESTATUS[0]}'")
+      machine.execute(f'echo {exit_status} > /tmp/exit_status_verify')
+
+      _, out = machine.execute("cat /tmp/verifylog")
+      print(f"Example config verify log:\n{out}")
+
       # Run hyprtester testing framework/suite
       print("Running hyprtester")
       exit_status, _out = machine.execute("su - alice -c 'hyprtester -b ${hyprland}/bin/Hyprland -c /etc/test.lua -p ${hyprland}/lib/hyprtestplugin.so 2>&1 | tee /tmp/testerlog; exit ''${PIPESTATUS[0]}'")
@@ -110,6 +118,8 @@ in
       machine.copy_from_machine("/tmp/exit_status_gtests")
       machine.copy_from_machine("/tmp/hyprpmgtestslog")
       machine.copy_from_machine("/tmp/exit_status_hyprpm_gtests")
+      machine.copy_from_machine("/tmp/verifylog")
+      machine.copy_from_machine("/tmp/exit_status_verify")
 
       # Finally - shutdown
       machine.shutdown()

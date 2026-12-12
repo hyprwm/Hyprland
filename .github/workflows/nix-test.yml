@@ -22,7 +22,8 @@ jobs:
           grep 0 result/exit_status || echo "hyprtester failed"
           grep 0 result/exit_status_gtests || echo "gtests failed"
           grep 0 result/exit_status_hyprpm_gtests || echo "hyprpm gtests failed"
-          [ 0 = $(cat result/exit_status) ] && [ 0 = $(cat result/exit_status_gtests) ] && [ 0 = $(cat result/exit_status_hyprpm_gtests) ]
+          grep 0 result/exit_status_verify || echo "example config verify failed"
+          [ 0 = $(cat result/exit_status) ] && [ 0 = $(cat result/exit_status_gtests) ] && [ 0 = $(cat result/exit_status_hyprpm_gtests) ] && [ 0 = $(cat result/exit_status_verify) ]
 
       - name: Upload artifacts
         if: always()

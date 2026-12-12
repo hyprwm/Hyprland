@@ -78,6 +78,7 @@ namespace Layout::Tiled {
         SP<SColumnData>              atCenter();
 
         bool                         visible(SP<SColumnData> c, bool full = false);
+        bool                         hiddenTowards(SP<SColumnData> c, bool forward);
         void                         centerCol(SP<SColumnData> c);
         void                         fitCol(SP<SColumnData> c);
         void                         clampedCenterCol(SP<SColumnData> c);

@@ -593,6 +593,30 @@ bool SScrollingData::visible(SP<SColumnData> c, bool full) {
     return false;
 }
 
+// whether a column is cut off by the viewport in the given direction, and shows less than follow_min_visible
+bool SScrollingData::hiddenTowards(SP<SColumnData> c, bool forward) {
+    static const auto PFSONONE    = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
+    static const auto PMINVISIBLE = CConfigValue<Config::FLOAT>("scrolling:follow_min_visible");
+    const auto        USABLE      = algorithm->usableArea();
+    const int64_t     colIdx      = idx(c);
+
+    if (colIdx < 0)
+        return false;
+
+    const double primary    = controller->isPrimaryHorizontal() ? USABLE.w : USABLE.h;
+    const double viewStart  = controller->getOffset();
+    const double viewEnd    = viewStart + primary;
+    const double stripStart = controller->calculateStripStart(colIdx, USABLE, *PFSONONE);
+    const double stripEnd   = stripStart + controller->calculateStripSize(colIdx, USABLE, *PFSONONE);
+
+    if (forward ? stripEnd <= viewEnd : stripStart >= viewStart)
+        return false;
+
+    const double visibleLen = std::max(0.0, std::min(stripEnd, viewEnd) - std::max(stripStart, viewStart));
+
+    return visibleLen < primary * std::clamp(*PMINVISIBLE, 0.F, 1.F);
+}
+
 CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUnique<Fullscreen::ScrollingFullscreenHandler::CScrollingFullscreenHandler>(this)) {
     static const auto PCONFWIDTHS    = CConfigValue<Config::STRING>("scrolling:explicit_column_widths");
     static const auto PCONFDIRECTION = CConfigValue<Config::STRING>("scrolling:direction");
@@ -1466,10 +1490,24 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
         char dirChar = ARGS[1][0];
 
         // Convert to semantic directions
-        bool isPrevInStrip = (!isVerticalScroll && (dirChar == 'u' || dirChar == 't')) || (isVerticalScroll && dirChar == 'l');
-        bool isNextInStrip = (!isVerticalScroll && (dirChar == 'b' || dirChar == 'd')) || (isVerticalScroll && dirChar == 'r');
-        bool isPrevStrip   = (!isVerticalScroll && dirChar == 'l') || (isVerticalScroll && (dirChar == 'u' || dirChar == 't'));
-        bool isNextStrip   = (!isVerticalScroll && dirChar == 'r') || (isVerticalScroll && (dirChar == 'b' || dirChar == 'd'));
+        bool       isPrevInStrip = (!isVerticalScroll && (dirChar == 'u' || dirChar == 't')) || (isVerticalScroll && dirChar == 'l');
+        bool       isNextInStrip = (!isVerticalScroll && (dirChar == 'b' || dirChar == 'd')) || (isVerticalScroll && dirChar == 'r');
+        bool       isPrevStrip   = (!isVerticalScroll && dirChar == 'l') || (isVerticalScroll && (dirChar == 'u' || dirChar == 't'));
+        bool       isNextStrip   = (!isVerticalScroll && dirChar == 'r') || (isVerticalScroll && (dirChar == 'b' || dirChar == 'd'));
+
+        const auto revealCurrent = [&] {
+            m_scrollingData->centerOrFitCol(TDATA->column.lock());
+            m_scrollingData->recalculate();
+            if (TDATA->target->window())
+                Pointer::pointerController()->warpTo(TDATA->target->window()->middle());
+        };
+
+        // the focused column might've been focused without being followed into view (e.g. by follow_mouse on a barely visible column).
+        // If it's mostly hidden in the direction we're going, bring it in first instead of jumping past it.
+        if ((isPrevStrip || isNextStrip) && m_scrollingData->hiddenTowards(TDATA->column.lock(), isNextStrip)) {
+            revealCurrent();
+            return {};
+        }
 
         if (isPrevInStrip) {
             // Move to previous target within current strip
@@ -1502,10 +1540,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             auto PREV = m_scrollingData->prev(TDATA->column.lock());
             if (!PREV) {
                 if (*PNOFALLBACK) {
-                    m_scrollingData->centerOrFitCol(TDATA->column.lock());
-                    m_scrollingData->recalculate();
-                    if (TDATA->target->window())
-                        Pointer::pointerController()->warpTo(TDATA->target->window()->middle());
+                    revealCurrent();
                     return {};
                 } else
                     PREV = (*PCONFWRAPFOCUS == 1) ? m_scrollingData->columns.back() : m_scrollingData->columns.front();
@@ -1524,10 +1559,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             auto NEXT = m_scrollingData->next(TDATA->column.lock());
             if (!NEXT) {
                 if (*PNOFALLBACK) {
-                    m_scrollingData->centerOrFitCol(TDATA->column.lock());
-                    m_scrollingData->recalculate();
-                    if (TDATA->target->window())
-                        Pointer::pointerController()->warpTo(TDATA->target->window()->middle());
+                    revealCurrent();
                     return {};
                 } else
                     NEXT = (*PCONFWRAPFOCUS == 1) ? m_scrollingData->columns.front() : m_scrollingData->columns.back();

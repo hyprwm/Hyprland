@@ -371,6 +371,42 @@ ActionResult Actions::fullscreenWindow(Fullscreen::eFullscreenMode internalMode,
     return {};
 }
 
+ActionResult Actions::fullscreenWindow(eTogglableAction action, Fullscreen::eFullscreenMode mode, bool layoutAware, std::optional<PHLWINDOW> w) {
+    if (action == TOGGLE_ACTION_TOGGLE)
+        return fullscreenWindow(mode, layoutAware, w);
+
+    auto window = xtract(w);
+    if (!window)
+        return actionError("hl.window.fullscreen: no target", eActionErrorLevel::WARNING, eActionErrorCode::NO_TARGET);
+
+    // already in the requested state
+    if (Fullscreen::controller()->isFullscreen(window, mode) == (action == TOGGLE_ACTION_ENABLE))
+        return {};
+
+    return fullscreenWindow(mode, layoutAware, window);
+}
+
+ActionResult Actions::fullscreenWindow(eTogglableAction action, Fullscreen::eFullscreenMode internalMode, Fullscreen::eFullscreenMode clientMode, bool layoutAware,
+                                       std::optional<PHLWINDOW> w) {
+    auto window = xtract(w);
+    if (!window)
+        return {};
+
+    const auto CURRENT    = Fullscreen::controller()->getFullscreenModes(window);
+    const bool AT_DESIRED = CURRENT.internal == internalMode && CURRENT.client == clientMode;
+
+    // the non-togglable variant resets to none when the window is already in the requested state
+    switch (action) {
+        case TOGGLE_ACTION_TOGGLE:
+            return fullscreenWindow(CURRENT.internal == internalMode ? Fullscreen::FSMODE_NONE : internalMode, CURRENT.client == clientMode ? Fullscreen::FSMODE_NONE : clientMode,
+                                    layoutAware, window);
+        case TOGGLE_ACTION_ENABLE: return AT_DESIRED ? ActionResult{} : fullscreenWindow(internalMode, clientMode, layoutAware, window);
+        case TOGGLE_ACTION_DISABLE: return AT_DESIRED ? fullscreenWindow(internalMode, clientMode, layoutAware, window) : ActionResult{};
+    }
+
+    return {};
+}
+
 ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optional<PHLWINDOW> w) {
     auto window = xtract(w);
     if (!window)

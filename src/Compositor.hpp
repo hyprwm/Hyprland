@@ -78,7 +78,6 @@ class CCompositor {
 
     // ------------------------------------------------- //
 
-    Vector2D                            parseWindowVectorArgsRelative(const std::string&, const Vector2D&);
     void                                performUserChecks();
     std::optional<unsigned int>         getVTNr();
 

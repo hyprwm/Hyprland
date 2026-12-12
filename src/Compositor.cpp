@@ -880,56 +880,6 @@ void CCompositor::startCompositor() {
     g_pEventLoopManager->enterLoop();
 }
 
-// returns a delta
-Vector2D CCompositor::parseWindowVectorArgsRelative(const std::string& args, const Vector2D& relativeTo) {
-    if (!args.contains(' ') && !args.contains('\t'))
-        return relativeTo;
-
-    const auto PMONITOR = Desktop::focusState()->monitor();
-
-    bool       xIsPercent = false;
-    bool       yIsPercent = false;
-    bool       isExact    = false;
-
-    CVarList2  varList(std::string{args}, 0, 's', true);
-    auto       x = varList[0];
-    auto       y = varList[1];
-
-    if (x == "exact") {
-        x       = varList[1];
-        y       = varList[2];
-        isExact = true;
-    }
-
-    if (x.contains('%')) {
-        xIsPercent = true;
-        x          = x.substr(0, x.length() - 1);
-    }
-
-    if (y.contains('%')) {
-        yIsPercent = true;
-        y          = y.substr(0, y.length() - 1);
-    }
-
-    if (!isNumber2(x) || !isNumber2(y)) {
-        LOG(Log::ERR, "parseWindowVectorArgsRelative: args not numbers");
-        return relativeTo;
-    }
-
-    int X = 0;
-    int Y = 0;
-
-    if (isExact) {
-        X = xIsPercent ? *strToNumber<float>(x) * 0.01 * PMONITOR->m_size.x : *strToNumber<int64_t>(x);
-        Y = yIsPercent ? *strToNumber<float>(y) * 0.01 * PMONITOR->m_size.y : *strToNumber<int64_t>(y);
-    } else {
-        X = xIsPercent ? (*strToNumber<float>(x) * 0.01 * relativeTo.x) + relativeTo.x : *strToNumber<int64_t>(x) + relativeTo.x;
-        Y = yIsPercent ? (*strToNumber<float>(y) * 0.01 * relativeTo.y) + relativeTo.y : *strToNumber<int64_t>(y) + relativeTo.y;
-    }
-
-    return Vector2D(X, Y);
-}
-
 void CCompositor::performUserChecks() {
     static auto PNOCHECKXDG      = CConfigValue<Config::BOOL>("misc:disable_xdg_env_checks");
     static auto PNOCHECKGUIUTILS = CConfigValue<Config::BOOL>("misc:disable_hyprland_guiutils_check");

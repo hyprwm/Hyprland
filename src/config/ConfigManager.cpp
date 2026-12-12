@@ -53,8 +53,9 @@ bool Config::initConfigManager() {
             return false;
         }
 
-        // generate default
-        if (const auto v = g_mgr->generateDefaultConfig(filePath); !v) {
+        // generate default. A special config is the safe mode recovery one.
+        const bool SAFE_MODE = CFG_PATH->type == Supplementary::Jeremy::CONFIG_TYPE_SPECIAL;
+        if (const auto v = g_mgr->generateDefaultConfig(filePath, SAFE_MODE); !v) {
             LOG(Log::CRIT, "[cfg] Couldn't generate default config: {}", v.error());
             return false;
         }

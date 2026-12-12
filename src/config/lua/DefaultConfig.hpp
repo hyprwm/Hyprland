@@ -16,3 +16,7 @@ inline constexpr char             EXAMPLE_CONFIG_BYTES_LUA[] = {
 };
 
 inline constexpr std::string_view EXAMPLE_CONFIG_LUA = {EXAMPLE_CONFIG_BYTES_LUA, sizeof(EXAMPLE_CONFIG_BYTES_LUA)};
+
+// the safe mode config swaps the launcher for one that is always present
+inline constexpr std::string_view SAFE_MODE_MENU_FROM = "\nlocal menu        = \"hyprlauncher\"\n";
+inline constexpr std::string_view SAFE_MODE_MENU_TO   = "\nlocal menu        = \"hyprland-run\"\n";

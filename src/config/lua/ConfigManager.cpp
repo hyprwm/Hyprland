@@ -1110,7 +1110,7 @@ std::expected<void, std::string> CConfigManager::generateDefaultConfig(const std
         ofs << EXAMPLE_CONFIG_LUA;
     } else {
         std::string n = std::string{EXAMPLE_CONFIG_LUA};
-        replaceInString(n, "\nlocal menu        = \"hyprlauncher\"\n", "\nlocal menu        = \"hyprland-run\"\n");
+        replaceInString(n, std::string{SAFE_MODE_MENU_FROM}, std::string{SAFE_MODE_MENU_TO});
         ofs << n;
     }
 

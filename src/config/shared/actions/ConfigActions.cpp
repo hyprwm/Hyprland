@@ -175,13 +175,13 @@ static PHLWORKSPACE resolveWorkspaceForChange(const std::string& args) {
     if (!PMONITOR)
         return nullptr;
 
+    // check before creating anything, a created workspace would be thrown away
     const auto PCURRENTWORKSPACE = PMONITOR->m_activeWorkspace;
-
-    auto       ws = findOrCreateWorkspace(args, true);
-    if (!ws)
+    if (!PCURRENTWORKSPACE)
         return nullptr;
 
-    if (!PCURRENTWORKSPACE)
+    auto ws = findOrCreateWorkspace(args, true);
+    if (!ws)
         return nullptr;
 
     // back_and_forth: if switching to current workspace, go to previous
@@ -440,8 +440,13 @@ ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optiona
 }
 
 ActionResult Actions::moveToWorkspace(const std::string& ws, bool silent, std::optional<PHLWINDOW> w) {
+    // nothing to move, don't create a workspace just to throw it away
+    const auto WINDOW = xtract(w);
+    if (!WINDOW)
+        return {};
+
     const auto WORKSPACE = findOrCreateWorkspace(ws, false);
-    const auto res       = Actions::moveToWorkspace(WORKSPACE, silent, w);
+    const auto res       = Actions::moveToWorkspace(WORKSPACE, silent, WINDOW);
     if (WORKSPACE)
         WORKSPACE->ready();
     return res;

@@ -1113,6 +1113,83 @@ TEST_CASE(windowAtExplicitWorkspace) {
     OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
 }
 
+TEST_CASE(borderGrabBandDoesNotStealOverlappingWindowHit) {
+    // resize_on_border is off in the test config. Enable a deterministic band:
+    // border_size 2 + extend 50 = 52px around each floating window.
+    OK(getFromSocket("/eval hl.config({ general = { resize_on_border = true, border_size = 2, extend_border_grab_area = 50 } })"));
+
+    CScopeGuard guard = {[&]() {
+        OK(getFromSocket("/eval hl.config({ general = { resize_on_border = false, extend_border_grab_area = 15 } })"));
+        Tests::killAllWindows();
+        OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+    }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '5307' })"));
+    SPAWN_KITTY("band_lower");
+    SPAWN_KITTY("band_upper");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set', window = 'class:band_lower' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set', window = 'class:band_upper' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 400, y = 400, window = 'class:band_lower' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 100, y = 100, window = 'class:band_lower' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 400, y = 400, window = 'class:band_upper' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 520, y = 100, window = 'class:band_upper' })"));
+
+    // band_upper's grab band starts at x=468, band_lower's real box ends at x=500.
+    // (480, 300) is inside the band but outside band_upper's real box, and inside
+    // band_lower's real box: the lower window must win the hit.
+    OK(getFromSocket("/eval hl.plugin.test.expect_window_at_workspace('5307', 480, 300, 'band_lower')"));
+
+    // A pure band hit over empty space must still hit the window so that
+    // resize-on-border keeps working.
+    OK(getFromSocket("/eval hl.plugin.test.expect_window_at_workspace('5307', 510, 60, 'band_upper')"));
+}
+
+TEST_CASE(specialBandGrabNotSuppressedByRegularWorkspaceWindow) {
+    // resize_on_border is off in the test config. Enable a deterministic band:
+    // border_size 2 + extend 50 = 52px around each floating window. special_fallthrough
+    // is off by default, so a special workspace is hit-tested on its own.
+    OK(getFromSocket("/eval hl.config({ general = { resize_on_border = true, border_size = 2, extend_border_grab_area = 50 } })"));
+
+    CScopeGuard guard = {[&]() {
+        OK(getFromSocket("/eval hl.config({ general = { resize_on_border = false, extend_border_grab_area = 15 } })"));
+        Tests::killAllWindows();
+        if (getFromSocket("/monitors").contains("(special:band)"))
+            OK(getFromSocket("/dispatch hl.dsp.workspace.toggle_special('band')"));
+        OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+    }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '5308' })"));
+    // stays tiled and fills the work area: its real box underlies the probes below
+    SPAWN_KITTY("special_band_tiled");
+
+    SPAWN_KITTY("special_band_low");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set', window = 'class:special_band_low' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 400, y = 400, window = 'class:special_band_low' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ workspace = 'special:band', follow = false, window = 'class:special_band_low' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 100, y = 300, window = 'class:special_band_low' })"));
+
+    SPAWN_KITTY("special_band_up");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set', window = 'class:special_band_up' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 400, y = 400, window = 'class:special_band_up' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ workspace = 'special:band', follow = false, window = 'class:special_band_up' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 520, y = 100, window = 'class:special_band_up' })"));
+    OK(getFromSocket("/dispatch hl.dsp.workspace.toggle_special('band')"));
+
+    // moving a window onto a workspace animates it into place and the probes hit-test the
+    // current box: give the moves above time to land before probing
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+    // special_band_up's grab band starts at x=468. (480, 220) is inside the band but
+    // outside both floating real boxes; only the tiled window's real box lies underneath,
+    // and it lives on the regular workspace where this special-only hit test can never
+    // return it, so it must not suppress the band hit.
+    OK(getFromSocket("/eval hl.plugin.test.expect_window_at_workspace('special:band', 480, 220, 'special_band_up')"));
+
+    // (480, 350) is inside the band and inside special_band_low's real box: an in-scope
+    // real box still wins over the band.
+    OK(getFromSocket("/eval hl.plugin.test.expect_window_at_workspace('special:band', 480, 350, 'special_band_low')"));
+}
+
 TEST_CASE(workspaceChangeIDUpdatesRules) {
     OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = \"200\" })"));
 

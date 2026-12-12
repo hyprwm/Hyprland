@@ -42,6 +42,9 @@ CUniquePointer<CProcess> Tests::spawnKitty(const std::string& class_, const std:
     if (!processAlive(kitty->pid()))
         return nullptr;
 
+    // let the map-time xdg state round-trip settle before a test mutates the window
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
     return kitty;
 }
 

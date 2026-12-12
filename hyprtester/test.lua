@@ -1,4 +1,7 @@
 -- Hyprtester Lua config
+--
+-- This mirrors example/hyprland.lua. Differences from it are intentional and commented,
+-- keep the rest in sync with the example.
 
 local function config_dir()
     local source = debug.getinfo(1, "S").source
@@ -18,6 +21,7 @@ local requireWildcard = require("./lua-require/wildcard/*")
 _G.hyprtester_lua_require_result = table.concat({ requireAbsolute, requireRelative, requireWildcard[1], requireWildcard[2] }, ":")
 assert(_G.hyprtester_lua_require_result == "absolute:relative:a:b")
 
+-- tests run on fixed headless outputs
 hl.monitor({ output = "HEADLESS-1", mode = "1920x1080@60", position = "auto-right", scale = "1" })
 hl.monitor({ output = "HEADLESS-2", mode = "1920x1080@60", position = "auto-right", scale = "1" })
 hl.monitor({ output = "HEADLESS-3", mode = "1920x1080@60", position = "auto-right", scale = "1" })
@@ -27,10 +31,12 @@ hl.monitor({ output = "HEADLESS-6", mode = "1920x1080@60", position = "auto-righ
 hl.monitor({ output = "HEADLESS-PERSISTENT-TEST", mode = "1920x1080@60", position = "auto-right", scale = "1" })
 hl.monitor({ output = "", disabled = true })
 
+-- tests wait for kitty windows
 local terminal = "kitty"
 local fileManager = "dolphin"
-local menu = "wofi --show drun"
+local menu = "hyprlauncher"
 
+-- exercises the start event and exec path
 hl.on("hyprland.start", function()
     hl.dispatch(hl.dsp.exec_cmd("sleep 0"))
 end)
@@ -43,6 +49,7 @@ hl.config({
         gaps_in = 5,
         gaps_out = 20,
         border_size = 2,
+        -- snap and drag tests toggle single sub-options on top of this
         snap = {
             enabled = true,
             window_gap = 8,
@@ -70,7 +77,7 @@ hl.config({
             enabled = true,
             range = 4,
             render_power = 3,
-            color = "rgba(1a1a1aee)",
+            color = 0xee1a1a1a,
         },
         blur = {
             enabled = true,
@@ -81,6 +88,7 @@ hl.config({
     },
 })
 
+-- tests check geometry right after dispatching, and the swipe fixtures require animations off
 hl.config({
     animations = {
         enabled = false,
@@ -90,13 +98,15 @@ hl.config({
 hl.curve("easeOutQuint", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
 hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1} } })
 hl.curve("linear", { type = "bezier", points = { {0, 0}, {1, 1} } })
-hl.curve("almostLinear", { type = "bezier", points = { {0.5, 0.5}, {0.75, 1.0} } })
+hl.curve("almostLinear", { type = "bezier", points = { {0.5, 0.5}, {0.75, 1} } })
 hl.curve("quick", { type = "bezier", points = { {0.15, 0}, {0.1, 1} } })
+
+hl.curve("easy", { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
 
 hl.animation({ leaf = "global", enabled = true, speed = 10, bezier = "default" })
 hl.animation({ leaf = "border", enabled = true, speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows", enabled = true, speed = 4.79, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.1, bezier = "easeOutQuint", style = "popin 87%" })
+hl.animation({ leaf = "windows", enabled = true, speed = 4.79, spring = "easy" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.1, spring = "easy", style = "popin 87%" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.49, bezier = "linear", style = "popin 87%" })
 hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.73, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.46, bezier = "almostLinear" })
@@ -109,13 +119,16 @@ hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "a
 hl.animation({ leaf = "workspaces", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
 hl.animation({ leaf = "workspacesIn", enabled = true, speed = 1.21, bezier = "almostLinear", style = "fade" })
 hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "zoomFactor", enabled = true, speed = 7, bezier = "quick" })
 
+-- devices used by the keybind and pointer tests
 hl.device({ name = "test-mouse-1", enabled = true })
 hl.device({ name = "test-keyboard-1", enabled = true, tags = "test-tag"})
 
 hl.config({
     dwindle = {
         preserve_split = true,
+        -- base state for the dwindle tests
         split_bias = 1,
     },
 })
@@ -129,6 +142,7 @@ hl.config({
 hl.config({
     scrolling = {
         fullscreen_on_one_column = true,
+        -- base state for the scrolling tests
         column_width = 0.5,
         focus_fit_method = 1,
         follow_focus = 1,
@@ -143,7 +157,14 @@ hl.config({
     misc = {
         force_default_wallpaper = -1,
         disable_hyprland_logo = false,
+        -- deterministic geometry, no waiting on transactions
         transaction_timeout = 0,
+    },
+})
+
+hl.config({
+    layers = {
+        allow_new_top_layers_over_existing_fullscreen = true,
     },
 })
 
@@ -167,6 +188,7 @@ hl.device({
     sensitivity = -0.5,
 })
 
+-- the VM test copies the log out
 hl.config({
     debug = {
         disable_logs = false,
@@ -176,7 +198,8 @@ hl.config({
 local mainMod = "SUPER"
 
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + C", hl.dsp.window.close())
+local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
+-- don't spawn anything on exit
 hl.bind(mainMod .. " + M", hl.dsp.exit())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
@@ -191,8 +214,8 @@ hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
 
 for i = 1, 10 do
     local key = i % 10
-    hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = tostring(i) }))
-    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = tostring(i) }))
+    hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
 hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"))
@@ -208,14 +231,15 @@ hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, repeating = true })
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl s 10%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl s 10%-"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
+-- submaps for the keybind tests
 hl.bind(mainMod .. " + u", hl.dsp.submap("submap1"))
 
 hl.define_submap("submap1", function()
@@ -249,6 +273,16 @@ hl.window_rule({
     no_focus = true,
 })
 
+hl.window_rule({
+    name = "move-hyprland-run",
+    match = { class = "hyprland-run" },
+    move = "20 monitor_h-120",
+    float = true,
+})
+
+-- The example's suppress-maximize-events rule is left out on purpose, the initial maximize tests would pass without testing anything.
+
+-- smart gaps, scoped to n[s:window] so only the tests that name a workspace like that get them
 hl.workspace_rule({ workspace = "n[s:window] w[tv1]", gaps_out = { top = 0, right = 0, bottom = 0, left = 0 }, gaps_in = { top = 0, right = 0, bottom = 0, left = 0 } })
 hl.workspace_rule({ workspace = "n[s:window] f[1]", gaps_out = { top = 0, right = 0, bottom = 0, left = 0 }, gaps_in = { top = 0, right = 0, bottom = 0, left = 0 } })
 
@@ -266,6 +300,7 @@ hl.window_rule({
     rounding = 0,
 })
 
+-- rules for the window and tag tests
 hl.window_rule({
     name = "wr-kitty-stuff",
     match = { class = "wr_kitty" },
@@ -286,6 +321,7 @@ hl.window_rule({
     tag = "+tag_kitty",
 })
 
+-- gesture tests. The example's modless 3 finger workspace swipe would clash with left / right here, so it's on ALT.
 hl.gesture({
     fingers = 3,
     direction = "left",
@@ -311,6 +347,7 @@ hl.gesture({ fingers = 2, direction = "pinch", action = "cursorZoom", zoom_level
 
 hl.gesture({ fingers = 2, direction = "right", action = "float", disable_inhibit = true })
 
+-- lua layouts for the custom layout tests
 hl.layout.register("columns", {
     recalculate = function(ctx)
         local n = #ctx.targets

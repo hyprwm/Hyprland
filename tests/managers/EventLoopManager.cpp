@@ -1,4 +1,5 @@
 #include <managers/eventLoop/EventLoopManager.hpp>
+#include <managers/eventLoop/EventLoopTimer.hpp>
 
 #include <wayland-server-core.h>
 
@@ -61,4 +62,82 @@ TEST_F(CEventLoopManagerTest, doLaterLockCanBeDroppedByItsOwnCallback) {
     dispatchIdle();
 
     EXPECT_TRUE(ran);
+}
+
+static constexpr auto EXPIRED = std::chrono::milliseconds(-1);
+
+TEST_F(CEventLoopManagerTest, timerFiresOnlyWhileOwned) {
+    int  ranOwned   = 0;
+    int  ranDropped = 0;
+
+    auto owned   = makeShared<CEventLoopTimer>(EXPIRED, [&ranOwned](SP<CEventLoopTimer>, void*) { ++ranOwned; }, nullptr);
+    auto dropped = makeShared<CEventLoopTimer>(EXPIRED, [&ranDropped](SP<CEventLoopTimer>, void*) { ++ranDropped; }, nullptr);
+
+    g_pEventLoopManager->addTimer(owned);
+    g_pEventLoopManager->addTimer(dropped);
+
+    WP<CEventLoopTimer> weakDropped = dropped;
+    dropped.reset();
+
+    // the manager doesn't keep timers alive
+    EXPECT_TRUE(weakDropped.expired());
+
+    g_pEventLoopManager->onTimerFire();
+
+    EXPECT_EQ(ranOwned, 1);
+    EXPECT_EQ(ranDropped, 0);
+}
+
+TEST_F(CEventLoopManagerTest, removedTimerDoesNotFireInSamePass) {
+    bool                ranSecond = false;
+    SP<CEventLoopTimer> second;
+
+    auto                first = makeShared<CEventLoopTimer>(EXPIRED, [&second](SP<CEventLoopTimer>, void*) { g_pEventLoopManager->removeTimer(second); }, nullptr);
+    second                    = makeShared<CEventLoopTimer>(EXPIRED, [&ranSecond](SP<CEventLoopTimer>, void*) { ranSecond = true; }, nullptr);
+
+    g_pEventLoopManager->addTimer(first);
+    g_pEventLoopManager->addTimer(second);
+    g_pEventLoopManager->onTimerFire();
+
+    EXPECT_FALSE(ranSecond);
+}
+
+TEST_F(CEventLoopManagerTest, timerCallbackMayDropItsOwner) {
+    bool                armedInCallback = true;
+    SP<CEventLoopTimer> timer;
+
+    timer = makeShared<CEventLoopTimer>(
+        EXPIRED,
+        [&](SP<CEventLoopTimer> self, void*) {
+            timer.reset();
+            armedInCallback = self->armed();
+        },
+        nullptr);
+
+    g_pEventLoopManager->addTimer(timer);
+    g_pEventLoopManager->onTimerFire();
+
+    EXPECT_FALSE(timer);
+    EXPECT_FALSE(armedInCallback);
+}
+
+TEST_F(CEventLoopManagerTest, timerAddedDuringFireRunsNextPass) {
+    int                 ranAdded = 0;
+    SP<CEventLoopTimer> added;
+
+    auto                adder = makeShared<CEventLoopTimer>(
+        EXPIRED,
+        [&](SP<CEventLoopTimer>, void*) {
+            added = makeShared<CEventLoopTimer>(EXPIRED, [&ranAdded](SP<CEventLoopTimer>, void*) { ++ranAdded; }, nullptr);
+            g_pEventLoopManager->addTimer(added);
+        },
+        nullptr);
+
+    g_pEventLoopManager->addTimer(adder);
+
+    g_pEventLoopManager->onTimerFire();
+    EXPECT_EQ(ranAdded, 0);
+
+    g_pEventLoopManager->onTimerFire();
+    EXPECT_EQ(ranAdded, 1);
 }

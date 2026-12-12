@@ -51,7 +51,7 @@ class CEventLoopManager {
 
     void enterLoop();
 
-    // Note: will remove the timer if the ptr is lost.
+    // Note: timers are held weakly. Keep the SP alive for as long as the timer should fire.
     void addTimer(SP<CEventLoopTimer> timer);
     void removeTimer(SP<CEventLoopTimer> timer);
 
@@ -96,7 +96,7 @@ class CEventLoopManager {
     } m_wayland;
 
     struct {
-        std::vector<SP<CEventLoopTimer>> timers;
+        std::vector<WP<CEventLoopTimer>> timers;
         Hyprutils::OS::CFileDescriptor   timerfd;
         bool                             recalcScheduled = false;
     } m_timers;

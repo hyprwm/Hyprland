@@ -141,9 +141,16 @@ void CEventLoopManager::enterLoop() {
 
 void CEventLoopManager::onTimerFire() {
     const auto CPY = m_timers.timers;
-    for (auto const& t : CPY) {
-        if (t.strongRef() > 2 /* if it's 2, it was lost. Don't call it. */ && t->passed() && !t->cancelled())
-            t->call(t);
+    for (auto const& wt : CPY) {
+        const auto t = wt.lock();
+        if (!t || !t->passed() || t->cancelled())
+            continue;
+
+        // removed by an earlier callback in this pass
+        if (!std::ranges::contains(m_timers.timers, t))
+            continue;
+
+        t->call(t);
     }
 
     scheduleRecalc();
@@ -159,7 +166,7 @@ void CEventLoopManager::addTimer(SP<CEventLoopTimer> timer) {
 void CEventLoopManager::removeTimer(SP<CEventLoopTimer> timer) {
     if (!std::ranges::contains(m_timers.timers, timer))
         return;
-    std::erase_if(m_timers.timers, [timer](const auto& t) { return timer == t; });
+    std::erase_if(m_timers.timers, [&timer](const auto& t) { return t == timer; });
     scheduleRecalc();
 }
 
@@ -192,11 +199,15 @@ void CEventLoopManager::nudgeTimers() {
     m_timers.recalcScheduled = false;
 
     // remove timers that have gone missing
-    std::erase_if(m_timers.timers, [](const auto& t) { return t.strongRef() <= 1; });
+    std::erase_if(m_timers.timers, [](const auto& t) { return t.expired(); });
 
     long nextTimerUs = 10L * 1000 * 1000; // 10s
 
-    for (auto const& t : m_timers.timers) {
+    for (auto const& wt : m_timers.timers) {
+        const auto t = wt.lock();
+        if (!t)
+            continue;
+
         if (auto const& µs = t->leftUs(); µs < nextTimerUs)
             nextTimerUs = µs;
     }

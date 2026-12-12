@@ -1194,12 +1194,7 @@ static int dsp_toggleSpecial(lua_State* L) {
     if (!TARGET.valid() || TARGET.type != Workspace::eWorkspaceType::SPECIAL)
         return Internal::dispatcherError(L, "Invalid special workspace", ERR, C_INVARG);
 
-    auto ws = State::Workspace::state()->find(TARGET);
-    if (!ws) {
-        const auto PMONITOR = Desktop::focusState()->monitor();
-        if (PMONITOR)
-            ws = State::Workspace::state()->create(TARGET, PMONITOR);
-    }
+    auto ws = State::Workspace::state()->findOrCreate(TARGET, Desktop::focusState()->monitor());
     if (!ws)
         return Internal::dispatcherError(L, "Could not resolve special workspace", ERR, C_UNAVAIL);
 

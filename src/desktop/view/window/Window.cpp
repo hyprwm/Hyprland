@@ -1380,10 +1380,7 @@ void CWindow::mapWindow() {
             target = State::Workspace::resolver()->getWorkspaceTargetFromString(joined);
 
         if (target.valid()) {
-            auto pWorkspace = State::Workspace::state()->find(target);
-
-            if (!pWorkspace)
-                pWorkspace = State::Workspace::state()->create(target, m_monitor.lock(), false);
+            auto pWorkspace = State::Workspace::state()->findOrCreate(target, m_monitor.lock(), false);
 
             if (!pWorkspace) {
                 LOG(Log::ERR, "Failed to create requested workspace {}", joined);

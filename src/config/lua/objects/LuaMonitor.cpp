@@ -55,10 +55,7 @@ static int monitorSetWorkspace(lua_State* L) {
     if (!TARGET.valid() || TARGET.type == Workspace::eWorkspaceType::SPECIAL)
         return 0;
 
-    auto ws = State::Workspace::state()->find(TARGET);
-    if (!ws)
-        ws = State::Workspace::state()->create(TARGET, MON);
-
+    auto ws = State::Workspace::state()->findOrCreate(TARGET, MON);
     if (!ws)
         return 0;
 
@@ -95,10 +92,7 @@ static int monitorSetSpecialWorkspace(lua_State* L) {
     if (!TARGET.valid() || TARGET.type != Workspace::eWorkspaceType::SPECIAL)
         return 0;
 
-    auto ws = State::Workspace::state()->find(TARGET);
-    if (!ws)
-        ws = State::Workspace::state()->create(TARGET, MON);
-
+    auto ws = State::Workspace::state()->findOrCreate(TARGET, MON);
     if (!ws)
         return 0;
 

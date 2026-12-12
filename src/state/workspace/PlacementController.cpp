@@ -74,12 +74,10 @@ void CPlacementController::ensurePersistentWorkspacesPresent(const std::vector<S
             }
             if (TARGET.type == ::Workspace::eWorkspaceType::SPECIAL)
                 continue;
-            PWORKSPACE = State::Workspace::state()->find(TARGET);
             if (!PMONITOR)
                 PMONITOR = Desktop::focusState()->monitor();
 
-            if (!PWORKSPACE)
-                PWORKSPACE = State::Workspace::state()->create(TARGET, PMONITOR, false);
+            PWORKSPACE = State::Workspace::state()->findOrCreate(TARGET, PMONITOR, false);
         }
 
         const auto REGULAR = dynamicPointerCast<::Workspace::CRegularWorkspace>(PWORKSPACE);

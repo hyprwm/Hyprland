@@ -81,6 +81,13 @@ PHLWORKSPACE CState::find(const STarget& target) const {
     return query().identity(*target.id, target.address, target.type).run();
 }
 
+PHLWORKSPACE CState::findOrCreate(const STarget& target, PHLMONITOR monitor, bool isEmpty) {
+    if (auto ws = find(target))
+        return ws;
+
+    return create(target, std::move(monitor), isEmpty);
+}
+
 PHLWORKSPACE CState::create(const STarget& target, PHLMONITOR monitor, bool isEmpty) {
     if (!target.valid() || !monitor)
         return nullptr;

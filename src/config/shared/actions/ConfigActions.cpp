@@ -150,17 +150,7 @@ static std::string dirToString(Math::eDirection dir) {
 }
 
 static PHLWORKSPACE findOrCreateWorkspace(const State::Workspace::STarget target, bool isEmpty) {
-    if (!target.valid())
-        return nullptr;
-
-    auto ws = State::Workspace::state()->find(target);
-    if (!ws) {
-        const auto PMONITOR = Desktop::focusState()->monitor();
-        if (PMONITOR)
-            ws = State::Workspace::state()->create(target, PMONITOR, isEmpty);
-    }
-
-    return ws;
+    return State::Workspace::state()->findOrCreate(target, Desktop::focusState()->monitor(), isEmpty);
 }
 
 static PHLWORKSPACE findOrCreateWorkspace(const std::string& args, bool isEmpty) {

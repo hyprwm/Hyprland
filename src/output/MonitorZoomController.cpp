@@ -107,6 +107,9 @@ void CMonitorZoomController::applyZoomTransform(Render::CRenderContext& ctx, CBo
     static auto PZOOMDETACHEDCAMERA = CConfigValue<Config::BOOL>("cursor:zoom_detached_camera");
     const auto  ZOOM                = ctx.m_data.mouseZoomFactor;
 
+    m_lastOriginalBox = monbox;
+    m_lastZoomedBox   = monbox;
+
     if (ZOOM == 1.F)
         return;
 
@@ -128,4 +131,14 @@ void CMonitorZoomController::applyZoomTransform(Render::CRenderContext& ctx, CBo
         monbox.x = ORIGINAL.w - monbox.width;
     if (monbox.y + monbox.height < ORIGINAL.h)
         monbox.y = ORIGINAL.h - monbox.height;
+
+    m_lastZoomedBox = monbox;
+}
+
+CBox CMonitorZoomController::applyLastZoom(const CBox& box) const {
+    if (m_lastOriginalBox.empty() || m_lastOriginalBox == m_lastZoomedBox)
+        return box;
+
+    const Vector2D SCALE = m_lastZoomedBox.size() / m_lastOriginalBox.size();
+    return box.copy().scale(SCALE).translate(m_lastZoomedBox.pos());
 }

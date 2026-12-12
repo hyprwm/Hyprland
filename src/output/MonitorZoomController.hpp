@@ -16,6 +16,7 @@ namespace Monitor {
         void         clearAnchor();
 
         void         applyZoomTransform(Render::CRenderContext& ctx, CBox& monbox);
+        CBox         applyLastZoom(const CBox& box) const;
         bool         shouldDamageEntire(float zoomLevel);
         static float zoomFactor(float cursorZoom, float startupProgress, bool pointerOnMonitor);
 
@@ -24,6 +25,8 @@ namespace Monitor {
         Vector2D getAnchor(const PHLMONITORREF& monitor);
 
         CBox     m_camera;
+        CBox     m_lastOriginalBox;
+        CBox     m_lastZoomedBox;
         Vector2D m_pinnedAnchor          = {};
         float    m_lastZoomLevel         = 1.0f;
         float    m_lastRenderedZoomLevel = 1.0f;

@@ -36,6 +36,8 @@ class CHyprBorderDecoration : public IHyprWindowDecoration {
     double                             borderExtent() const;
     void                               invalidateBorderSize();
 
+    static Config::CGradientValueData  colorFor(PHLWINDOW window, bool active);
+
   private:
     SBoxExtents                 m_extents;
     SBoxExtents                 m_reportedExtents;

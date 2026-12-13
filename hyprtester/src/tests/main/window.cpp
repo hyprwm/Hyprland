@@ -126,6 +126,24 @@ TEST_CASE(swapWindow) {
     }
 }
 
+TEST_CASE(swapWithHiddenWindowUpdatesSuspended) {
+    CScopeGuard guard = {[&]() { Tests::killAllWindows(); }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:swap-suspend' })"));
+    SPAWN_KITTY("kitty_swap_visible");
+    SPAWN_KITTY("kitty_swap_hidden");
+
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ workspace = 'special:swap-suspend', follow = false, window = 'class:kitty_swap_hidden' })"));
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_visible"), "suspended: 0");
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_hidden"), "suspended: 1");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_swap_visible' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.swap({ target = 'class:kitty_swap_hidden' })"));
+
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_visible"), "suspended: 1");
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_hidden"), "suspended: 0");
+}
+
 TEST_CASE(swapFloatingTiledPreservesRestoreGeometry) {
     OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:swap-restore' })"));
     SPAWN_KITTY("kitty_A");

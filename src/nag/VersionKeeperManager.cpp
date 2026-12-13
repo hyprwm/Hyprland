@@ -12,6 +12,13 @@
 using namespace Hyprutils::String;
 using namespace Hyprutils::OS;
 
+using namespace Nag;
+
+UP<CVersionKeeperManager>& Nag::versionKeeper() {
+    static UP<CVersionKeeperManager> p;
+    return p;
+}
+
 constexpr const char* VERSION_FILE_NAME = "lastVersion";
 
 CVersionKeeperManager::CVersionKeeperManager() {

@@ -14,6 +14,13 @@
 using namespace Hyprutils::OS;
 using namespace Hyprutils::String;
 
+using namespace Nag;
+
+UP<CDonationNagManager>& Nag::donation() {
+    static UP<CDonationNagManager> p;
+    return p;
+}
+
 constexpr const char* LAST_NAG_FILE_NAME = "lastNag";
 constexpr uint64_t    DAY_IN_SECONDS     = 3600ULL * 24;
 constexpr uint64_t    MONTH_IN_SECONDS   = DAY_IN_SECONDS * 30;
@@ -40,7 +47,7 @@ const std::vector<SNagDatePoint> NAG_DATE_POINTS = {
 CDonationNagManager::CDonationNagManager() {
     static auto PNONAG = CConfigValue<Config::BOOL>("ecosystem:no_donation_nag");
 
-    if (g_pVersionKeeperMgr->fired() || *PNONAG)
+    if (Nag::versionKeeper()->fired() || *PNONAG)
         return;
 
     const auto DATAROOT = NFsUtils::getDataHome();

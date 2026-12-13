@@ -80,11 +80,11 @@ void CMonitorLayoutController::arrange() const {
 
 #ifndef NO_XWAYLAND
     const auto box = calculateUnifiedX11WorkArea();
-    if (g_pXWayland && g_pXWayland->m_wm) {
+    if (XWayland::xwayland() && XWayland::xwayland()->m_wm) {
         if (box)
-            g_pXWayland->m_wm->updateWorkArea(box->x, box->y, box->w, box->h);
+            XWayland::xwayland()->m_wm->updateWorkArea(box->x, box->y, box->w, box->h);
         else
-            g_pXWayland->m_wm->updateWorkArea(0, 0, 0, 0);
+            XWayland::xwayland()->m_wm->updateWorkArea(0, 0, 0, 0);
     }
 
 #endif

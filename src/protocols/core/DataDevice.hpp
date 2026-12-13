@@ -36,19 +36,19 @@ class CWLDataOfferResource : public IDataOffer {
     CWLDataOfferResource(SP<CWlDataOffer> resource_, SP<IDataSource> source_);
     ~CWLDataOfferResource() = default;
 
-    bool                             good();
-    void                             sendData();
+    bool                                good();
+    void                                sendData();
 
-    virtual eDataSourceType          type();
-    virtual SP<CWLDataOfferResource> getWayland();
-    virtual SP<CX11DataOffer>        getX11();
-    virtual SP<IDataSource>          getSource();
+    virtual eDataSourceType             type();
+    virtual SP<CWLDataOfferResource>    getWayland();
+    virtual SP<XWayland::CX11DataOffer> getX11();
+    virtual SP<IDataSource>             getSource();
 
-    WP<IDataSource>                  m_source;
-    WP<CWLDataOfferResource>         m_self;
+    WP<IDataSource>                     m_source;
+    WP<CWLDataOfferResource>            m_self;
 
-    bool                             m_dead     = false;
-    bool                             m_accepted = false;
+    bool                                m_dead     = false;
+    bool                                m_accepted = false;
 
   private:
     void                              updateAction();
@@ -110,20 +110,20 @@ class CWLDataDeviceResource : public IDataDevice {
   public:
     CWLDataDeviceResource(SP<CWlDataDevice> resource_);
 
-    bool                              good();
-    wl_client*                        client();
+    bool                                 good();
+    wl_client*                           client();
 
-    virtual SP<CWLDataDeviceResource> getWayland();
-    virtual SP<CX11DataDevice>        getX11();
-    virtual void                      sendDataOffer(SP<IDataOffer> offer);
-    virtual void                      sendEnter(uint32_t serial, SP<CWLSurfaceResource> surf, const Vector2D& local, SP<IDataOffer> offer);
-    virtual void                      sendLeave();
-    virtual void                      sendMotion(uint32_t timeMs, const Vector2D& local);
-    virtual void                      sendDrop();
-    virtual void                      sendSelection(SP<IDataOffer> offer);
-    virtual eDataSourceType           type();
+    virtual SP<CWLDataDeviceResource>    getWayland();
+    virtual SP<XWayland::CX11DataDevice> getX11();
+    virtual void                         sendDataOffer(SP<IDataOffer> offer);
+    virtual void                         sendEnter(uint32_t serial, SP<CWLSurfaceResource> surf, const Vector2D& local, SP<IDataOffer> offer);
+    virtual void                         sendLeave();
+    virtual void                         sendMotion(uint32_t timeMs, const Vector2D& local);
+    virtual void                         sendDrop();
+    virtual void                         sendSelection(SP<IDataOffer> offer);
+    virtual eDataSourceType              type();
 
-    WP<CWLDataDeviceResource>         m_self;
+    WP<CWLDataDeviceResource>            m_self;
 
   private:
     SP<CWlDataDevice>      m_resource;

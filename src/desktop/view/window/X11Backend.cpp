@@ -26,7 +26,7 @@ static std::string normalizedX11String(std::string value) {
     return value;
 }
 
-static SBackendMetadata metadataFrom(const SP<CXWaylandSurface>& surface) {
+static SBackendMetadata metadataFrom(const SP<XWayland::CXWaylandSurface>& surface) {
     if (!surface)
         return {};
 
@@ -37,16 +37,16 @@ static SBackendMetadata metadataFrom(const SP<CXWaylandSurface>& surface) {
 }
 
 #ifndef NO_XWAYLAND
-static bool hasAtom(const SP<CXWaylandSurface>& surface, uint32_t atom) {
+static bool hasAtom(const SP<XWayland::CXWaylandSurface>& surface, uint32_t atom) {
     return std::ranges::find(surface->m_atoms, atom) != surface->m_atoms.end();
 }
 
-static bool hasAnyAtom(const SP<CXWaylandSurface>& surface, const std::span<const uint32_t> atoms) {
+static bool hasAnyAtom(const SP<XWayland::CXWaylandSurface>& surface, const std::span<const uint32_t> atoms) {
     return std::ranges::any_of(atoms, [&surface](const auto atom) { return hasAtom(surface, atom); });
 }
 #endif
 
-static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
+static SBackendTraits traitsFrom(const SP<XWayland::CXWaylandSurface>& surface) {
     if (!surface)
         return {};
 
@@ -57,15 +57,15 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
 
 #ifndef NO_XWAYLAND
     static const std::array FLOATING_ATOMS = {
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"],       HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],        HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLBAR"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_UTILITY"],      HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],       HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_DOCK"],         HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"], HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],
-        HYPRATOMS["_KDE_NET_WM_WINDOW_TYPE_OVERRIDE"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"],       XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLBAR"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_UTILITY"],      XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],       XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DOCK"],         XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"], XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],
+        XWayland::HYPRATOMS["_KDE_NET_WM_WINDOW_TYPE_OVERRIDE"],
     };
     static const std::array NO_BORDER_ATOMS = {
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"], HYPRATOMS["_NET_WM_WINDOW_TYPE_NOTIFICATION"], HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_COMBO"],      HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],         HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"], XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_NOTIFICATION"], XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_COMBO"],      XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],         XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],
     };
 
     for (const auto atom : surface->m_atoms) {
@@ -73,8 +73,8 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
             continue;
 
         FLOATING_ATOM         = true;
-        NO_INITIAL_FOCUS_ATOM = atom != HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"];
-        PREVENTS_FOCUS_ATOM   = atom == HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"] || atom == HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"];
+        NO_INITIAL_FOCUS_ATOM = atom != XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"];
+        PREVENTS_FOCUS_ATOM   = atom == XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"] || atom == XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"];
         break;
     }
     NO_BORDER_ATOM = hasAnyAtom(surface, NO_BORDER_ATOMS);
@@ -102,7 +102,7 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
     };
 }
 
-static SGeometryHints geometryHintsFrom(const SP<CXWaylandSurface>& surface, double scale) {
+static SGeometryHints geometryHintsFrom(const SP<XWayland::CXWaylandSurface>& surface, double scale) {
     if (!surface || !surface->m_sizeHints)
         return {};
 
@@ -135,7 +135,7 @@ static bool traitsEqual(const SBackendTraits& lhs, const SBackendTraits& rhs) {
         lhs.preventsFocus == rhs.preventsFocus && lhs.suggestsNoBorder == rhs.suggestsNoBorder && lhs.fullscreen == rhs.fullscreen && lhs.csd == rhs.csd;
 }
 
-CX11Backend::CX11Backend(SP<CXWaylandSurface> surface) : m_xwaylandSurface(surface) {
+CX11Backend::CX11Backend(SP<XWayland::CXWaylandSurface> surface) : m_xwaylandSurface(surface) {
     if (!surface)
         return;
 

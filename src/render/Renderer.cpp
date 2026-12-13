@@ -1588,7 +1588,7 @@ void IHyprRenderer::requestBackgroundResource() {
         executor->signal();
     });
 
-    g_pAsyncResourceGatherer->enqueue(m_backgroundResource);
+    Render::asyncResourceGatherer()->enqueue(m_backgroundResource);
 }
 
 std::string IHyprRenderer::resolveAssetPath(const std::string& filename) {
@@ -1764,8 +1764,8 @@ SP<ITexture> IHyprRenderer::renderText(const std::string& text, CHyprColor col, 
 
 SP<ITexture> IHyprRenderer::renderText(Hyprgraphics::CTextResource::STextResourceData&& data) {
     auto res = makeAtomicShared<Hyprgraphics::CTextResource>(std::move(data));
-    g_pAsyncResourceGatherer->enqueue(res);
-    g_pAsyncResourceGatherer->await(res);
+    Render::asyncResourceGatherer()->enqueue(res);
+    Render::asyncResourceGatherer()->await(res);
 
     if (!res->m_asset.cairoSurface)
         return nullptr;

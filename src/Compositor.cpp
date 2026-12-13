@@ -679,7 +679,7 @@ void CCompositor::cleanup() {
     Nag::welcome().reset();
     ANR::mgr().reset();
     Config::watcher().reset();
-    g_pAsyncResourceGatherer.reset();
+    Render::asyncResourceGatherer().reset();
 
     if (m_aqBackend)
         m_aqBackend.reset();
@@ -740,7 +740,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Pointer::mgr();
 
             LOG(Log::DEBUG, "Creating the AsyncResourceGatherer!");
-            g_pAsyncResourceGatherer = makeUnique<Hyprgraphics::CAsyncResourceGatherer>();
+            Render::asyncResourceGatherer() = makeUnique<Hyprgraphics::CAsyncResourceGatherer>();
         } break;
         case STAGE_BASICINIT: {
             LOG(Log::DEBUG, "Creating the CHyprOpenGLImpl!");

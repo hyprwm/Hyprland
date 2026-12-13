@@ -195,7 +195,7 @@ void CLayerShellResource::sendClosed() {
 void CLayerShellResource::configure(const Vector2D& size_) {
     m_size = size_;
 
-    auto serial = wl_display_next_serial(g_pCompositor->m_wlDisplay);
+    auto serial = wl_display_next_serial(Core::compositor()->m_wlDisplay);
 
     m_serials.push_back({serial, size_});
 

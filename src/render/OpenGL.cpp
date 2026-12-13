@@ -330,7 +330,7 @@ void CHyprOpenGLImpl::addLastPressToHistory(const Vector2D& pos, bool killing, b
 #endif
 }
 
-CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(g_pCompositor->m_drmRenderNode.fd >= 0 ? g_pCompositor->m_drmRenderNode.fd : g_pCompositor->m_drm.fd) {
+CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(Core::compositor()->m_drmRenderNode.fd >= 0 ? Core::compositor()->m_drmRenderNode.fd : Core::compositor()->m_drm.fd) {
     const std::string EGLEXTENSIONS = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
 
     LOG(Log::DEBUG, "Supported EGL global extensions: ({}) {}", std::ranges::count(EGLEXTENSIONS, ' '), EGLEXTENSIONS);
@@ -790,7 +790,7 @@ void CHyprOpenGLImpl::beginSimple(CRenderContext& ctx, PHLMONITOR pMonitor, cons
 }
 
 void CHyprOpenGLImpl::makeEGLCurrent() {
-    if (!g_pCompositor || !Render::GL::gl())
+    if (!Core::compositor() || !Render::GL::gl())
         return;
 
     if (eglGetCurrentContext() != Render::GL::gl()->m_eglContext)

@@ -50,7 +50,7 @@ CEis::CEis(std::string socketName) {
     LOG(Log::INFO, "[EIS] Listening on {}", m_socketPath);
 
     m_eventSource = wl_event_loop_add_fd(
-        g_pCompositor->m_wlEventLoop, eis_get_fd(m_eisCtx), WL_EVENT_READABLE, [](int fd, uint32_t mask, void* data) { return ((CEis*)data)->pollEvents(); }, this);
+        Core::compositor()->m_wlEventLoop, eis_get_fd(m_eisCtx), WL_EVENT_READABLE, [](int fd, uint32_t mask, void* data) { return ((CEis*)data)->pollEvents(); }, this);
 }
 
 CEis::~CEis() {

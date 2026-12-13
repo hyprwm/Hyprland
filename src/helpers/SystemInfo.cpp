@@ -31,7 +31,7 @@ static void trimTrailingComma(std::string& str) {
 std::string SystemInfo::getStatus(eOutputFormat fmt) {
     Aquamarine::eBackendType backendType = Aquamarine::eBackendType::AQ_BACKEND_NULL;
 
-    for (const auto& i : g_pCompositor->m_aqBackend->getImplementations()) {
+    for (const auto& i : Core::compositor()->m_aqBackend->getImplementations()) {
         if (i->type() == Aquamarine::eBackendType::AQ_BACKEND_NULL || i->type() == Aquamarine::eBackendType::AQ_BACKEND_HEADLESS)
             continue;
 
@@ -234,8 +234,8 @@ std::string SystemInfo::getSystemInfo() {
         result += std::format("\nFP16: {}", Render::GL::gl()->fp16Supported() ? "supported" : "missing");
     }
 
-    if (g_pCompositor) {
-        result += std::format("\nBackend: {}", g_pCompositor->m_aqBackend->hasSession() ? "drm" : "sessionless");
+    if (Core::compositor()) {
+        result += std::format("\nBackend: {}", Core::compositor()->m_aqBackend->hasSession() ? "drm" : "sessionless");
 
         result += "\n\nMonitor info:";
 

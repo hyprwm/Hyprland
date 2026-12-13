@@ -138,7 +138,7 @@ class CFadingOutStateTest : public ::testing::Test {
     PHLMONITOR m_monitor;
 
   private:
-    UP<CCompositor>                      m_previousCompositor;
+    UP<Core::CCompositor>                m_previousCompositor;
     UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<IHyprRenderer>                    m_previousRenderer;
     UP<State::CMonitorStateTracker>      m_previousMonitors;
@@ -150,7 +150,7 @@ class CFadingOutStateTest : public ::testing::Test {
 };
 
 void CFadingOutStateTest::SetUp() {
-    m_previousCompositor = std::move(g_pCompositor);
+    m_previousCompositor = std::move(Core::compositor());
     m_previousEventLoop  = std::move(EventLoop::mgr());
     m_previousRenderer   = std::move(Render::renderer());
     m_previousMonitors   = std::move(State::monitorState());
@@ -162,9 +162,9 @@ void CFadingOutStateTest::SetUp() {
 
     Event::bus()          = makeUnique<Event::CEventBus>();
     State::monitorState() = makeUnique<State::CMonitorStateTracker>();
-    g_pCompositor         = makeUnique<CCompositor>(true);
+    Core::compositor()    = makeUnique<Core::CCompositor>(true);
     // Construct only config defaults. This dummy path is never loaded or written.
-    g_pCompositor->m_explicitConfigPath = "fading-out-state-test.lua";
+    Core::compositor()->m_explicitConfigPath = "fading-out-state-test.lua";
     Config::Supplementary::Jeremy::flushCachedCfgPath();
     Config::watcher() = makeUnique<Config::CConfigWatcher>();
     Config::mgr()     = makeUnique<Config::Lua::CConfigManager>();
@@ -182,7 +182,7 @@ void CFadingOutStateTest::TearDown() {
     Config::animationTree().reset();
     Config::mgr().reset();
     Config::watcher().reset();
-    g_pCompositor.reset();
+    Core::compositor().reset();
     Event::bus().reset();
 
     Animation::mgr()        = std::move(m_previousAnimations);
@@ -191,7 +191,7 @@ void CFadingOutStateTest::TearDown() {
     Config::watcher()       = std::move(m_previousWatcher);
     if (Config::mgr())
         CConfigValueBase::flushCaches();
-    g_pCompositor         = std::move(m_previousCompositor);
+    Core::compositor()    = std::move(m_previousCompositor);
     EventLoop::mgr()      = std::move(m_previousEventLoop);
     Render::renderer()    = std::move(m_previousRenderer);
     Event::bus()          = std::move(m_previousEventBus);
@@ -513,7 +513,7 @@ TEST_F(CFadingOutStateTest, FrameTickReleasesSnapshotsAfterFinalAnimationUpdateO
     });
 
     // Session inactivity pauses animation and reclamation together.
-    g_pCompositor->m_sessionActive = false;
+    Core::compositor()->m_sessionActive = false;
     Animation::mgr()->resetTickState();
     Animation::mgr()->requestTick();
     Animation::mgr()->frameTick();
@@ -522,7 +522,7 @@ TEST_F(CFadingOutStateTest, FrameTickReleasesSnapshotsAfterFinalAnimationUpdateO
     EXPECT_FALSE(monitorSnapshot.expired());
     EXPECT_FALSE(workspaceSnapshot.expired());
 
-    g_pCompositor->m_sessionActive = true;
+    Core::compositor()->m_sessionActive = true;
     Animation::mgr()->resetTickState();
     Animation::mgr()->requestTick();
     Animation::mgr()->frameTick();

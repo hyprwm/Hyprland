@@ -94,7 +94,7 @@ CPointerManager::CPointerManager() {
         monitor->m_events.imageDescriptionChanged.listenStatic([this] { EventLoop::mgr()->doLater([this]() { updateCursorBackend(); }); });
         monitor->m_events.disconnect.listenStatic([this] { EventLoop::mgr()->doLater([this]() { onMonitorLayoutChange(); }); });
         monitor->m_events.destroy.listenStatic([this] {
-            if (g_pCompositor && !g_pCompositor->m_isShuttingDown)
+            if (Core::compositor() && !Core::compositor()->m_isShuttingDown)
                 std::erase_if(m_monitorStates, [](const auto& other) { return other->monitor.expired(); });
         });
     });
@@ -1103,7 +1103,7 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
 
         PROTO::idle->onActivity();
 
-        if (!g_pCompositor->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
+        if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
             Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
@@ -1112,7 +1112,7 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
 
         PROTO::idle->onActivity();
 
-        if (!g_pCompositor->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
+        if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
             Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
@@ -1132,7 +1132,7 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
 
         PROTO::idle->onActivity();
 
-        if (!g_pCompositor->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
+        if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
             Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
@@ -1151,7 +1151,7 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
 
         PROTO::idle->onActivity();
 
-        if (!g_pCompositor->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
+        if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
             Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
@@ -1198,7 +1198,7 @@ void CPointerManager::attachTouch(SP<ITouch> touch) {
 
         PROTO::idle->onActivity();
 
-        if (!g_pCompositor->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
+        if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
             Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
@@ -1240,7 +1240,7 @@ void CPointerManager::attachTablet(SP<CTablet> tablet) {
 
         PROTO::idle->onActivity();
 
-        if (!g_pCompositor->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
+        if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
             Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
@@ -1261,7 +1261,7 @@ void CPointerManager::attachTablet(SP<CTablet> tablet) {
 
         PROTO::idle->onActivity();
 
-        if (!g_pCompositor->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
+        if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
             Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 

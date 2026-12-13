@@ -38,7 +38,7 @@ void CHost::init() {
     common.pLogConnection->setLogLevel(Log::DEBUG);
     common.pLogConnection->setName("hyprtoolkit");
 
-    m_eventLoop = makeShared<CEventLoop>(g_pCompositor->m_wlEventLoop);
+    m_eventLoop = makeShared<CEventLoop>(Core::compositor()->m_wlEventLoop);
     m_backend   = Hyprtoolkit::IEmbeddedBackend::create({.common = std::move(common), .eventLoop = m_eventLoop});
 
     if (!m_backend) {

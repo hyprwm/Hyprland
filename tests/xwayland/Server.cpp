@@ -28,9 +28,9 @@ static void expectXWaylandSocketsClosed() {
     };
     ASSERT_NE(display, nullptr);
 
-    g_pCompositor                = makeUnique<CCompositor>(true);
-    g_pCompositor->m_wlDisplay   = display.get();
-    g_pCompositor->m_wlEventLoop = wl_display_get_event_loop(display.get());
+    Core::compositor()                = makeUnique<Core::CCompositor>(true);
+    Core::compositor()->m_wlDisplay   = display.get();
+    Core::compositor()->m_wlEventLoop = wl_display_get_event_loop(display.get());
 
     XWayland::CXWaylandServer server;
     // No X11 listen sockets: the real forked child exits in runXWayland before exec.

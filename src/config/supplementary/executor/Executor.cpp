@@ -28,7 +28,7 @@ CExecutor::CExecutor() {
         m_isLaunchingExecOnce = true;
 
         // update dbus env
-        if (g_pCompositor->shouldManageSdEnv())
+        if (Core::compositor()->shouldManageSdEnv())
             spawnRaw(
 #ifdef USES_SYSTEMD
                 "systemctl --user import-environment DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP "
@@ -55,7 +55,7 @@ CExecutor::CExecutor() {
 
         // check for user's possible errors with their setup and notify them if needed
         // this is additionally guarded because exiting safe mode will re-run this.
-        g_pCompositor->performUserChecks();
+        Core::compositor()->performUserChecks();
 
         m_listeners.shutdown = Event::bus()->m_events.exit.listen([this] {
             for (auto const& c : m_execShutdown)
@@ -184,7 +184,7 @@ std::optional<uint64_t> CExecutor::spawnRawProc(const std::string& args, PHLWORK
     }
     if (child == 0) {
         // run in child
-        g_pCompositor->restoreNofile();
+        Core::compositor()->restoreNofile();
 
         sigset_t set;
         sigemptyset(&set);
@@ -193,7 +193,7 @@ std::optional<uint64_t> CExecutor::spawnRawProc(const std::string& args, PHLWORK
         for (auto const& e : HLENV) {
             setenv(e.first.c_str(), e.second.c_str(), 1);
         }
-        setenv("WAYLAND_DISPLAY", g_pCompositor->m_wlDisplaySocket.c_str(), 1);
+        setenv("WAYLAND_DISPLAY", Core::compositor()->m_wlDisplaySocket.c_str(), 1);
         if (!execRuleToken.empty())
             setenv(Desktop::Rule::EXEC_RULE_ENV_NAME, execRuleToken.c_str(), true);
 

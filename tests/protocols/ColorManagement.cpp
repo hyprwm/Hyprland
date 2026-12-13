@@ -39,7 +39,7 @@ class CColorManagementTest : public ::testing::Test {
     wl_client*                                                 m_client           = nullptr; // Owned by m_display.
     uint32_t                                                   m_nextID           = 3;
     bool                                                       m_installedGlobals = false;
-    UP<CCompositor>                                            m_previousCompositor;
+    UP<Core::CCompositor>                                      m_previousCompositor;
     UP<CColorManagementProtocol>                               m_previousColorManagement;
 };
 
@@ -58,13 +58,13 @@ void CColorManagementTest::SetUp() {
     ASSERT_NE(m_client, nullptr);
     serverSocket.take();
 
-    m_previousCompositor      = std::move(g_pCompositor);
+    m_previousCompositor      = std::move(Core::compositor());
     m_previousColorManagement = std::move(PROTO::colorManagement);
     m_installedGlobals        = true;
 
-    g_pCompositor              = makeUnique<CCompositor>(true);
-    g_pCompositor->m_wlDisplay = m_display.get();
-    PROTO::colorManagement     = makeUnique<CColorManagementProtocol>(&wp_color_manager_v1_interface, 1, "color-management-test");
+    Core::compositor()              = makeUnique<Core::CCompositor>(true);
+    Core::compositor()->m_wlDisplay = m_display.get();
+    PROTO::colorManagement          = makeUnique<CColorManagementProtocol>(&wp_color_manager_v1_interface, 1, "color-management-test");
     ASSERT_NE(PROTO::colorManagement->getGlobal(), nullptr);
     PROTO::colorManagement->bindManager(m_client, nullptr, 1, 2);
     ASSERT_NE(wl_client_get_object(m_client, 2), nullptr);
@@ -79,12 +79,12 @@ void CColorManagementTest::TearDown() {
 
     if (m_installedGlobals) {
         PROTO::colorManagement.reset();
-        g_pCompositor.reset();
+        Core::compositor().reset();
     }
     m_display.reset();
 
     if (m_installedGlobals) {
-        g_pCompositor          = std::move(m_previousCompositor);
+        Core::compositor()     = std::move(m_previousCompositor);
         PROTO::colorManagement = std::move(m_previousColorManagement);
     }
 }

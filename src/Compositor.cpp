@@ -95,16 +95,22 @@ using enum NContentType::eContentType;
 using namespace NColorManagement;
 using namespace Desktop::View;
 using namespace Render::GL;
+using namespace Core;
+
+UP<CCompositor>& Core::compositor() {
+    static UP<CCompositor> p;
+    return p;
+}
 
 static int handleCritSignal(int signo, void* data) {
     LOG(Log::DEBUG, "Hyprland received signal {}", signo);
 
     if (signo == SIGTERM || signo == SIGINT || signo == SIGKILL) {
         // run hyprland.shutdown hooks
-        if (!g_pCompositor->m_isShuttingDown)
+        if (!Core::compositor()->m_isShuttingDown)
             Event::bus()->m_events.exit.emit();
 
-        g_pCompositor->stopCompositor();
+        Core::compositor()->stopCompositor();
     }
 
     return 0;
@@ -640,7 +646,7 @@ void CCompositor::cleanup() {
 
     XWayland::xwayland().reset();
 
-    wl_display_destroy_clients(g_pCompositor->m_wlDisplay);
+    wl_display_destroy_clients(Core::compositor()->m_wlDisplay);
 
     State::monitorState()->finish();
     State::fallbackState().reset();
@@ -806,7 +812,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             ANR::mgr() = makeUnique<ANR::CANRManager>();
 
             LOG(Log::DEBUG, "Starting XWayland");
-            XWayland::xwayland() = makeUnique<XWayland::CXWayland>(g_pCompositor->m_wantsXwayland);
+            XWayland::xwayland() = makeUnique<XWayland::CXWayland>(Core::compositor()->m_wantsXwayland);
         } break;
         default: UNREACHABLE();
     }

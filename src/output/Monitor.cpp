@@ -387,7 +387,7 @@ void CMonitor::onConnect(bool noRule) {
 void CMonitor::onDisconnect(bool destroy) {
     Event::bus()->m_events.monitor.preRemoved.emit(m_self.lock());
     CScopeGuard x = {[this]() {
-        if (g_pCompositor->m_isShuttingDown)
+        if (Core::compositor()->m_isShuttingDown)
             return;
         IPC::Socket2::sock()->postEvent({"monitorremoved", m_name});
         IPC::Socket2::sock()->postEvent({"monitorremovedv2", std::format("{},{},{}", m_id, m_name, m_shortDescription)});
@@ -400,7 +400,7 @@ void CMonitor::onDisconnect(bool destroy) {
     m_commitCoordinator->cancelPending();
     clearModeRetry();
 
-    if (!m_enabled || g_pCompositor->m_isShuttingDown)
+    if (!m_enabled || Core::compositor()->m_isShuttingDown)
         return;
 
     LOG(Log::DEBUG, "onDisconnect called for {}", m_name);
@@ -1079,7 +1079,7 @@ void CMonitor::clearModeRetry() {
 }
 
 void CMonitor::scheduleFrame(Aquamarine::IOutput::scheduleFrameReason reason) {
-    if ((g_pCompositor->m_aqBackend->hasSession() && !g_pCompositor->m_aqBackend->session->active) || !g_pCompositor->m_sessionActive)
+    if ((Core::compositor()->m_aqBackend->hasSession() && !Core::compositor()->m_aqBackend->session->active) || !Core::compositor()->m_sessionActive)
         return;
 
     if (!m_enabled)
@@ -2210,12 +2210,12 @@ bool CMonitor::canAttemptDirectScanoutFast() const {
 }
 
 bool CMonitor::isMultiGPU() {
-    if (!m_output || !g_pCompositor)
+    if (!m_output || !Core::compositor())
         return false;
 
     const auto PREFERREDALLOCATOR = m_output->getBackend()->preferredAllocator();
     const int  allocatorFD        = PREFERREDALLOCATOR ? PREFERREDALLOCATOR->drmFD() : -1;
-    const int  compositorFD       = g_pCompositor->m_drm.fd;
+    const int  compositorFD       = Core::compositor()->m_drm.fd;
 
     if (allocatorFD < 0 || compositorFD < 0) {
         m_cachedAllocatorDRMDev.reset();

@@ -145,7 +145,7 @@ void CMonitorFrameScheduler::onFinishRender() {
 }
 
 bool CMonitorFrameScheduler::canRender() {
-    if ((g_pCompositor->m_aqBackend->hasSession() && !g_pCompositor->m_aqBackend->session->active) || !g_pCompositor->m_sessionActive) {
+    if ((Core::compositor()->m_aqBackend->hasSession() && !Core::compositor()->m_aqBackend->session->active) || !Core::compositor()->m_sessionActive) {
         LOG(Log::WARN, "Attempted to render frame on inactive session!");
         return false; // cannot draw on session inactive (different tty)
     }

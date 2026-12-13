@@ -34,13 +34,13 @@ extern "C" {
 class CDMABUFFormatTableTest : public ::testing::Test {
   protected:
     void SetUp() override {
-        m_previousCompositor                = std::move(g_pCompositor);
-        m_previousConfig                    = std::move(Config::mgr());
-        m_previousWatcher                   = std::move(Config::watcher());
-        m_previousTokens                    = std::move(Token::mgr());
-        Token::mgr()                        = makeUnique<Token::CTokenManager>();
-        g_pCompositor                       = makeUnique<CCompositor>(true);
-        g_pCompositor->m_explicitConfigPath = "dmabuf-feedback-test.lua";
+        m_previousCompositor                     = std::move(Core::compositor());
+        m_previousConfig                         = std::move(Config::mgr());
+        m_previousWatcher                        = std::move(Config::watcher());
+        m_previousTokens                         = std::move(Token::mgr());
+        Token::mgr()                             = makeUnique<Token::CTokenManager>();
+        Core::compositor()                       = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_explicitConfigPath = "dmabuf-feedback-test.lua";
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         Config::watcher() = makeUnique<Config::CConfigWatcher>();
         Config::mgr()     = makeUnique<Config::Lua::CConfigManager>();
@@ -52,8 +52,8 @@ class CDMABUFFormatTableTest : public ::testing::Test {
         Config::watcher() = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor = std::move(m_previousCompositor);
-        Token::mgr()  = std::move(m_previousTokens);
+        Core::compositor() = std::move(m_previousCompositor);
+        Token::mgr()       = std::move(m_previousTokens);
         Config::Supplementary::Jeremy::flushCachedCfgPath();
     }
 
@@ -95,7 +95,7 @@ class CDMABUFFormatTableTest : public ::testing::Test {
     }
 
   private:
-    UP<CCompositor>            m_previousCompositor;
+    UP<Core::CCompositor>      m_previousCompositor;
     UP<Config::IConfigManager> m_previousConfig;
     UP<Config::CConfigWatcher> m_previousWatcher;
     UP<Token::CTokenManager>   m_previousTokens;
@@ -218,8 +218,8 @@ class CDMABUFFeedbackTest : public CDMABUFFormatTableTest {
 
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
-        g_pCompositor->m_wlDisplay   = m_display.get();
-        g_pCompositor->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
+        Core::compositor()->m_wlDisplay   = m_display.get();
+        Core::compositor()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
         std::array<int, 2> sockets{-1, -1};
         ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets.data()), 0);
         Hyprutils::OS::CFileDescriptor serverSocket{sockets[0]};
@@ -271,7 +271,7 @@ class CDMABUFFeedbackTest : public CDMABUFFormatTableTest {
             request.push_back(m_surface->id());
         request[1] = (sc<uint32_t>(request.size() * sizeof(uint32_t)) << 16) | (surface ? 3U : 2U);
         ASSERT_EQ(send(m_socket.get(), request.data(), request.size() * sizeof(uint32_t), MSG_NOSIGNAL), sc<ssize_t>(request.size() * sizeof(uint32_t)));
-        ASSERT_EQ(wl_event_loop_dispatch(g_pCompositor->m_wlEventLoop, 0), 0);
+        ASSERT_EQ(wl_event_loop_dispatch(Core::compositor()->m_wlEventLoop, 0), 0);
     }
 
     void rebuild() {
@@ -471,7 +471,7 @@ class CDMABUFConfigFeedbackTest : public CDMABUFFeedbackTest {
         CDMABUFFeedbackTest::SetUp();
         m_previousEventLoop                = std::move(EventLoop::mgr());
         m_previousRefresher                = std::move(Config::Supplementary::refresher());
-        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(g_pCompositor->m_wlDisplay, g_pCompositor->m_wlEventLoop);
+        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(Core::compositor()->m_wlDisplay, Core::compositor()->m_wlEventLoop);
         Config::Supplementary::refresher() = makeUnique<Config::Supplementary::CPropRefresher>();
         m_lua.reset(luaL_newstate());
         ASSERT_TRUE(m_lua);
@@ -492,7 +492,7 @@ class CDMABUFConfigFeedbackTest : public CDMABUFFeedbackTest {
     }
 
     void dispatchRefresh() {
-        ASSERT_EQ(wl_event_loop_dispatch(g_pCompositor->m_wlEventLoop, 0), 0);
+        ASSERT_EQ(wl_event_loop_dispatch(Core::compositor()->m_wlEventLoop, 0), 0);
         readFeedback();
     }
 

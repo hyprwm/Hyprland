@@ -64,7 +64,8 @@ static pid_t peerPid(int fd) {
 }
 
 CUnixPeer::CUnixPeer(CFileDescriptor&& fd, pid_t pid, CUnixImpl& parent) :
-    m_fd(std::move(fd)), m_pid(pid), m_parent(parent), m_eventSource(wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_fd.get(), WL_EVENT_READABLE, ::onClientEvent, &parent)) {
+    m_fd(std::move(fd)), m_pid(pid), m_parent(parent),
+    m_eventSource(wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_fd.get(), WL_EVENT_READABLE, ::onClientEvent, &parent)) {
     ;
 }
 
@@ -239,7 +240,7 @@ void CUnixImpl::start(FRequestHandler&& handler) {
     }
 
     sockaddr_un address = {.sun_family = AF_UNIX};
-    m_socketPath        = std::format("{}/.socket.sock", g_pCompositor->m_instancePath);
+    m_socketPath        = std::format("{}/.socket.sock", Core::compositor()->m_instancePath);
 
     if (m_socketPath.size() > sizeof(address.sun_path) - 1) {
         LOG(Log::ERR, "[Socket1::Unix] socket path is too long");
@@ -261,7 +262,7 @@ void CUnixImpl::start(FRequestHandler&& handler) {
         return;
     }
 
-    m_eventSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
+    m_eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
     if (!m_eventSource) {
         LOG(Log::ERR, "[Socket1::Unix] couldn't register socket with the event loop");
         m_socket.reset();

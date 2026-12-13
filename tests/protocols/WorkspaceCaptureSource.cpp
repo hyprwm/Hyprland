@@ -78,7 +78,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         m_display.reset(wl_display_create());
         ASSERT_NE(m_display, nullptr);
 
-        m_previousCompositor = std::move(g_pCompositor);
+        m_previousCompositor = std::move(Core::compositor());
         m_previousEventLoop  = std::move(EventLoop::mgr());
         m_previousRenderer   = std::move(Render::renderer());
         m_previousWindows    = std::move(Desktop::windowState());
@@ -93,16 +93,16 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         Desktop::windowState() = makeUnique<Desktop::CWindowState>();
         // As in DMABUF.cpp, config-only construction never starts a session.
         // Monitor metadata needs animations/config, but no renderer or backend.
-        g_pCompositor                = makeUnique<CCompositor>(true);
-        g_pCompositor->m_wlDisplay   = m_display.get();
-        g_pCompositor->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
+        Core::compositor()                = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_wlDisplay   = m_display.get();
+        Core::compositor()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
         // Keep workspace destruction from binding a real IPC socket.
-        g_pCompositor->m_instancePath = std::string(128, 'x');
-        m_previousSocket2             = std::move(IPC::Socket2::sock());
-        IPC::Socket2::sock()          = makeUnique<IPC::Socket2::CSocket2>();
-        EventLoop::mgr()              = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-        Config::watcher()             = makeUnique<Config::CConfigWatcher>();
-        Config::mgr()                 = makeUnique<Config::Lua::CConfigManager>();
+        Core::compositor()->m_instancePath = std::string(128, 'x');
+        m_previousSocket2                  = std::move(IPC::Socket2::sock());
+        IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
+        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        Config::watcher()                  = makeUnique<Config::CConfigWatcher>();
+        Config::mgr()                      = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();
         Animation::mgr()        = makeUnique<Animation::CHyprAnimationManager>();
         Config::animationTree() = makeUnique<Config::CAnimationTreeController>();
@@ -131,7 +131,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         if (Config::mgr())
             CConfigValueBase::flushCaches();
         EventLoop::mgr()       = std::move(m_previousEventLoop);
-        g_pCompositor          = std::move(m_previousCompositor);
+        Core::compositor()     = std::move(m_previousCompositor);
         Render::renderer()     = std::move(m_previousRenderer);
         Desktop::windowState() = std::move(m_previousWindows);
         Event::bus()           = std::move(m_previousEventBus);
@@ -152,7 +152,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
 
   private:
     bool                                 m_installedGlobals = false;
-    UP<CCompositor>                      m_previousCompositor;
+    UP<Core::CCompositor>                m_previousCompositor;
     UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<Render::IHyprRenderer>            m_previousRenderer;
     UP<IPC::Socket2::CSocket2>           m_previousSocket2;

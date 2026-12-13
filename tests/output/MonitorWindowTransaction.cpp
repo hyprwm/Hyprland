@@ -284,7 +284,7 @@ SP<Render::IFramebuffer> CTransactionTestRenderer::createFB(const std::string&) 
 class CMonitorWindowTransactionTest : public ::testing::Test {
   protected:
     void SetUp() override {
-        m_previousCompositor         = std::move(g_pCompositor);
+        m_previousCompositor         = std::move(Core::compositor());
         m_previousEventLoop          = std::move(EventLoop::mgr());
         m_previousRenderer           = std::move(Render::renderer());
         m_previousMonitors           = std::move(State::monitorState());
@@ -305,7 +305,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         Desktop::windowState()    = makeUnique<Desktop::CWindowState>();
         Desktop::fadingOutState() = makeUnique<Desktop::CFadingOutState>();
         State::monitorState()     = makeUnique<State::CMonitorStateTracker>();
-        g_pCompositor             = makeUnique<CCompositor>(true);
+        Core::compositor()        = makeUnique<Core::CCompositor>(true);
         Config::watcher()         = makeUnique<Config::CConfigWatcher>();
         Config::mgr()             = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();
@@ -318,19 +318,19 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
 
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
-        g_pCompositor->m_wlDisplay    = m_display.get();
-        g_pCompositor->m_wlEventLoop  = wl_display_get_event_loop(m_display.get());
-        g_pCompositor->m_drm.fd       = -1;
-        g_pCompositor->m_instancePath = std::string(128, 'x');
-        m_previousSocket2             = std::move(IPC::Socket2::sock());
-        IPC::Socket2::sock()          = makeUnique<IPC::Socket2::CSocket2>();
+        Core::compositor()->m_wlDisplay    = m_display.get();
+        Core::compositor()->m_wlEventLoop  = wl_display_get_event_loop(m_display.get());
+        Core::compositor()->m_drm.fd       = -1;
+        Core::compositor()->m_instancePath = std::string(128, 'x');
+        m_previousSocket2                  = std::move(IPC::Socket2::sock());
+        IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
         Aquamarine::SBackendImplementationOptions backend;
-        backend.backendType        = Aquamarine::AQ_BACKEND_NULL;
-        g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-        ASSERT_TRUE(g_pCompositor->m_aqBackend);
-        g_pCompositor->m_sessionActive = false;
-        EventLoop::mgr()               = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-        Render::renderer()             = makeUnique<CTransactionTestRenderer>();
+        backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
+        Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
+        ASSERT_TRUE(Core::compositor()->m_aqBackend);
+        Core::compositor()->m_sessionActive = false;
+        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        Render::renderer()                  = makeUnique<CTransactionTestRenderer>();
         wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 0);
 
         std::array<int, 2> sockets{-1, -1};
@@ -367,7 +367,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         if (Config::mgr())
             CConfigValueBase::flushCaches();
         EventLoop::mgr()          = std::move(m_previousEventLoop);
-        g_pCompositor             = std::move(m_previousCompositor);
+        Core::compositor()        = std::move(m_previousCompositor);
         Event::bus()              = std::move(m_previousBus);
         Desktop::windowState()    = std::move(m_previousWindows);
         Desktop::fadingOutState() = std::move(m_previousFadeouts);
@@ -523,7 +523,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
     Hyprutils::OS::CFileDescriptor                             m_socket;
     std::unique_ptr<wl_display, decltype(&wl_display_destroy)> m_display{nullptr, wl_display_destroy};
 
-    UP<CCompositor>                                            m_previousCompositor;
+    UP<Core::CCompositor>                                      m_previousCompositor;
     UP<EventLoop::CEventLoopManager>                           m_previousEventLoop;
     UP<Render::IHyprRenderer>                                  m_previousRenderer;
     UP<Event::CEventBus>                                       m_previousBus;
@@ -880,8 +880,8 @@ TEST_F(CWindowGeometryTest, LogicalBorderChangesRecalculateGapsEvenWhenPixelWidt
 }
 
 TEST_F(CWindowGeometryTest, CoveringScrollingMaximizedBorderChangesRefreshDeferredGaps) {
-    const auto                          WAS_SHUTTING_DOWN = g_pCompositor->m_isShuttingDown;
-    const Hyprutils::Utils::CScopeGuard RESTORE_SHUTDOWN([WAS_SHUTTING_DOWN] { g_pCompositor->m_isShuttingDown = WAS_SHUTTING_DOWN; });
+    const auto                          WAS_SHUTTING_DOWN = Core::compositor()->m_isShuttingDown;
+    const Hyprutils::Utils::CScopeGuard RESTORE_SHUTDOWN([WAS_SHUTTING_DOWN] { Core::compositor()->m_isShuttingDown = WAS_SHUTTING_DOWN; });
     m_monitor->m_scale = 0.5F;
     setGaps("general:gaps_in", {-1});
     const auto workspace = makeGeometryWorkspace();
@@ -889,7 +889,7 @@ TEST_F(CWindowGeometryTest, CoveringScrollingMaximizedBorderChangesRefreshDeferr
     const auto algorithm = workspace->space()->algorithm();
     algorithm->updateTiledAlgo(makeUnique<Layout::Tiled::CScrollingAlgorithm>());
     // The headless fixture has no input manager for fullscreen-handler teardown.
-    const Hyprutils::Utils::CScopeGuard SKIP_INPUT_TEARDOWN([] { g_pCompositor->m_isShuttingDown = true; });
+    const Hyprutils::Utils::CScopeGuard SKIP_INPUT_TEARDOWN([] { Core::compositor()->m_isShuttingDown = true; });
     auto&                               scrolling = *sc<Layout::Tiled::CScrollingAlgorithm*>(algorithm->tiledAlgo().get());
     scrolling.newTarget(window->windowTarget());
     const auto column = scrolling.dataFor(window->windowTarget())->column.lock();

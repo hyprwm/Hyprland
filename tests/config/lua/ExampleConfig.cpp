@@ -35,7 +35,7 @@ class CExampleConfigTest : public ::testing::Test {
                 m_previousEnv[i] = VAL;
         }
 
-        m_previousCompositor = std::move(g_pCompositor);
+        m_previousCompositor = std::move(Core::compositor());
         m_previousEventBus   = std::move(Event::bus());
         m_previousConfig     = std::move(Config::mgr());
         m_previousWatcher    = std::move(Config::watcher());
@@ -44,7 +44,7 @@ class CExampleConfigTest : public ::testing::Test {
         m_previousKeybinds   = std::move(Keybinds::mgr());
 
         Event::bus()            = makeUnique<Event::CEventBus>();
-        g_pCompositor           = makeUnique<CCompositor>(true);
+        Core::compositor()      = makeUnique<Core::CCompositor>(true);
         Keybinds::mgr()         = makeUnique<Keybinds::CKeybindManager>();
         Config::watcher()       = makeUnique<Config::CConfigWatcher>();
         Animation::mgr()        = makeUnique<Animation::CHyprAnimationManager>();
@@ -62,7 +62,7 @@ class CExampleConfigTest : public ::testing::Test {
         Animation::mgr().reset();
         Config::animationTree().reset();
         Config::watcher().reset();
-        g_pCompositor.reset();
+        Core::compositor().reset();
         Event::bus().reset();
 
         ErrorOverlay::overlay() = std::move(m_previousOverlay);
@@ -73,8 +73,8 @@ class CExampleConfigTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor = std::move(m_previousCompositor);
-        Event::bus()  = std::move(m_previousEventBus);
+        Core::compositor() = std::move(m_previousCompositor);
+        Event::bus()       = std::move(m_previousEventBus);
         Config::Supplementary::Jeremy::flushCachedCfgPath();
 
         for (size_t i = 0; i < ENV_TOUCHED.size(); ++i) {
@@ -90,7 +90,7 @@ class CExampleConfigTest : public ::testing::Test {
 
     // points a fresh config manager at path, like --verify-config does
     void useConfig(const std::filesystem::path& path) {
-        g_pCompositor->m_explicitConfigPath = path.string();
+        Core::compositor()->m_explicitConfigPath = path.string();
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         Config::mgr() = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();
@@ -114,7 +114,7 @@ class CExampleConfigTest : public ::testing::Test {
     std::filesystem::path                                      m_dir;
     std::array<std::optional<std::string>, ENV_TOUCHED.size()> m_previousEnv;
 
-    UP<CCompositor>                                            m_previousCompositor;
+    UP<Core::CCompositor>                                      m_previousCompositor;
     UP<Event::CEventBus>                                       m_previousEventBus;
     UP<Config::IConfigManager>                                 m_previousConfig;
     UP<Config::CConfigWatcher>                                 m_previousWatcher;

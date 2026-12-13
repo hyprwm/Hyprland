@@ -124,7 +124,7 @@ uint32_t CSeatManager::nextSerial(SP<CWLSeatResource> seatResource, bool enter) 
 
     ASSERT(container);
 
-    auto serial = wl_display_next_serial(g_pCompositor->m_wlDisplay);
+    auto serial = wl_display_next_serial(Core::compositor()->m_wlDisplay);
 
     if (enter)
         container->enterSerial = serial;

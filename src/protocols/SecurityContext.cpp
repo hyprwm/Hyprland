@@ -29,7 +29,7 @@ static void onSecurityContextClientDestroy(wl_listener* l, void* d) {
 }
 
 CSecurityContextSandboxedClient::CSecurityContextSandboxedClient(CFileDescriptor clientFD_) : m_clientFD(std::move(clientFD_)) {
-    m_client = wl_client_create(g_pCompositor->m_wlDisplay, m_clientFD.get());
+    m_client = wl_client_create(Core::compositor()->m_wlDisplay, m_clientFD.get());
     if (!m_client)
         return;
 
@@ -118,8 +118,8 @@ CSecurityContext::CSecurityContext(SP<CWpSecurityContextV1> resource_, int liste
 
         LOG(Log::DEBUG, "security_context at 0x{:x} commits", (uintptr_t)this);
 
-        m_listenSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_listenFD.get(), WL_EVENT_READABLE, ::onListenFdEvent, this);
-        m_closeSource  = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_closeFD.get(), 0, ::onCloseFdEvent, this);
+        m_listenSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_listenFD.get(), WL_EVENT_READABLE, ::onListenFdEvent, this);
+        m_closeSource  = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_closeFD.get(), 0, ::onCloseFdEvent, this);
 
         if (!m_listenSource || !m_closeSource) {
             r->noMemory();

@@ -415,7 +415,7 @@ class CDMABUFBufferTest : public CDMABUFParamsTest {
 
   private:
     bool                             m_installedGlobals = false;
-    UP<CCompositor>                  m_previousCompositor;
+    UP<Core::CCompositor>            m_previousCompositor;
     UP<EventLoop::CEventLoopManager> m_previousEventLoop;
     UP<Render::IHyprRenderer>        m_previousRenderer;
     UP<Event::CEventBus>             m_previousEventBus;
@@ -428,7 +428,7 @@ void CDMABUFBufferTest::SetUp() {
     if (HasFatalFailure())
         return;
 
-    m_previousCompositor = std::move(g_pCompositor);
+    m_previousCompositor = std::move(Core::compositor());
     m_previousEventLoop  = std::move(EventLoop::mgr());
     m_previousRenderer   = std::move(Render::renderer());
     m_previousEventBus   = std::move(Event::bus());
@@ -438,16 +438,16 @@ void CDMABUFBufferTest::SetUp() {
 
     Event::bus() = makeUnique<Event::CEventBus>();
     // Config-only construction avoids compositor startup and all session setup.
-    g_pCompositor                     = makeUnique<CCompositor>(true);
-    g_pCompositor->m_wlDisplay        = m_display.get();
-    g_pCompositor->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
-    g_pCompositor->m_drm.fd           = -1;
-    g_pCompositor->m_drmRenderNode.fd = -1;
+    Core::compositor()                     = makeUnique<Core::CCompositor>(true);
+    Core::compositor()->m_wlDisplay        = m_display.get();
+    Core::compositor()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+    Core::compositor()->m_drm.fd           = -1;
+    Core::compositor()->m_drmRenderNode.fd = -1;
     Aquamarine::SBackendImplementationOptions backend;
-    backend.backendType        = Aquamarine::AQ_BACKEND_NULL;
-    g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-    ASSERT_TRUE(g_pCompositor->m_aqBackend);
-    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
+    backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
+    Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
+    ASSERT_TRUE(Core::compositor()->m_aqBackend);
+    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
     Render::renderer() = makeRenderer();
     wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 0);
 
@@ -465,7 +465,7 @@ void CDMABUFBufferTest::TearDown() {
     PROTO::mesaDRM     = std::move(m_previousMesa);
     Render::renderer() = std::move(m_previousRenderer);
     EventLoop::mgr()   = std::move(m_previousEventLoop);
-    g_pCompositor      = std::move(m_previousCompositor);
+    Core::compositor() = std::move(m_previousCompositor);
     Event::bus()       = std::move(m_previousEventBus);
 }
 
@@ -603,7 +603,7 @@ class CLifecycleAllocator : public Aquamarine::IAllocator {
         return m_buffers.emplace_back(makeShared<CLifecycleBuffer>());
     }
     SP<Aquamarine::CBackend> getBackend() override {
-        return g_pCompositor->m_aqBackend;
+        return Core::compositor()->m_aqBackend;
     }
     int drmFD() override {
         return -1;
@@ -1394,10 +1394,10 @@ TEST_F(CRenderLifecycleTest, IsolatedAnimatedBlurNeverDamagesMonitorEvenInNormal
 
 TEST_F(CRenderLifecycleTest, MonitorHookRejectsReentryAndUnwindsWhileAllowingOffscreenCapture) {
     struct SStopRender {};
-    auto& r                        = renderer();
-    g_pCompositor->m_sessionActive = true;
-    m_monitor->m_scheduledRecalc   = true;
-    m_monitor->m_pendingFrame      = true;
+    auto& r                             = renderer();
+    Core::compositor()->m_sessionActive = true;
+    m_monitor->m_scheduledRecalc        = true;
+    m_monitor->m_pendingFrame           = true;
     m_monitor->m_damage.setSize(m_monitor->m_pixelSize);
     m_monitor->m_damage.damage(CBox{1, 2, 3, 4});
     const auto damage = m_monitor->m_damage.getBufferDamage(1);

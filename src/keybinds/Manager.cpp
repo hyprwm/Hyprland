@@ -187,7 +187,7 @@ static std::optional<Input::eKeyboardModifiers> modifierFromXkb(xkb_keysym_t sym
 }
 
 bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
-    if (!g_pCompositor->m_sessionActive) {
+    if (!Core::compositor()->m_sessionActive) {
         invokeReleaseCallbacks(m_inputState.takeAllReleaseCallbacks());
         m_inputState.clear();
         cancelTimedBinds();
@@ -898,12 +898,12 @@ bool CKeybindManager::handleVT(xkb_keysym_t keysym) {
 
     const auto VTNR = keysym - XKB_KEY_XF86Switch_VT_1 + 1;
 
-    const auto CUR = g_pCompositor->getVTNr();
+    const auto CUR = Core::compositor()->getVTNr();
     if (CUR && *CUR == VTNR)
         return true;
 
-    if (g_pCompositor->m_aqBackend->hasSession())
-        g_pCompositor->m_aqBackend->session->switchVT(VTNR);
+    if (Core::compositor()->m_aqBackend->hasSession())
+        Core::compositor()->m_aqBackend->session->switchVT(VTNR);
     return true;
 }
 

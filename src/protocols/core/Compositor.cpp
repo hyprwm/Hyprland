@@ -717,7 +717,7 @@ PImageDescription CWLSurfaceResource::getPreferredImageDescription() {
     const auto        WINDOW     = m_hlSurface ? Desktop::View::CWindow::fromView(m_hlSurface->view()) : nullptr;
 
     if (*PFORCE_HDR == 1 || (*PFORCE_HDR == 2 && m_hlSurface && WINDOW && WINDOW->metadata().appID() == "gamescope"))
-        return g_pCompositor->getHDRImageDescription();
+        return Core::compositor()->getHDRImageDescription();
 
     auto parent = m_self;
     if (parent->m_role->role() == SURFACE_ROLE_SUBSURFACE) {
@@ -731,7 +731,7 @@ PImageDescription CWLSurfaceResource::getPreferredImageDescription() {
         monitor = WINDOW->m_monitor;
 
     if (!monitor)
-        return g_pCompositor->getPreferredImageDescription();
+        return Core::compositor()->getPreferredImageDescription();
 
     // auto HDR only switches once a fullscreen client submits HDR content, so offer it the description it would switch to
     return monitor->getAutoHDRImageDescription(parent.lock()).value_or(monitor->m_imageDescription);

@@ -14,7 +14,7 @@
 using namespace Render::GL;
 
 CGLRenderbuffer::~CGLRenderbuffer() {
-    if (!g_pCompositor || g_pCompositor->m_isShuttingDown || !Render::renderer() || !Render::GL::gl())
+    if (!Core::compositor() || Core::compositor()->m_isShuttingDown || !Render::renderer() || !Render::GL::gl())
         return;
 
     Render::GL::gl()->makeEGLCurrent();

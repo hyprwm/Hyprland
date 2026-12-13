@@ -15,7 +15,7 @@
 #include "../../desktop/view/window/WindowPresentation.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../hyprtoolkit/Host.hpp"
-#include "../../managers/SessionLockManager.hpp"
+#include "../../sessionLock/SessionLockManager.hpp"
 #include "../OpenGL.hpp"
 #include "../Renderer.hpp"
 
@@ -143,7 +143,7 @@ void CDecorationController::onMouseMove(const Vector2D& coords) {
 }
 
 SP<CHyprToolkitDecoration> CDecorationController::decorationAt(const Vector2D& coords) {
-    if (g_pSessionLockManager && g_pSessionLockManager->isSessionLocked())
+    if (SessionLock::mgr() && SessionLock::mgr()->isSessionLocked())
         return nullptr;
 
     const auto WINDOW = Desktop::viewState()->hitTest().windowAt(coords, Desktop::View::ALLOW_FLOATING | Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);

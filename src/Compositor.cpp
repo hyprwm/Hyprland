@@ -48,7 +48,7 @@
 #include "helpers/ByteOperations.hpp"
 
 #include "keybinds/Manager.hpp"
-#include "managers/SessionLockManager.hpp"
+#include "sessionLock/SessionLockManager.hpp"
 
 #include "config/ConfigManager.hpp"
 #include "render/OpenGL.hpp"
@@ -452,7 +452,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     initManagers(STAGE_LATE);
 
-    m_listeners.lock = g_pSessionLockManager->m_events.lock.listen([this] {
+    m_listeners.lock = SessionLock::mgr()->m_events.lock.listen([this] {
         static int lock_count = 0;
         // lock_count used to avoid triggering condition on initial forceLock()
         if (m_startLocked && lock_count >= 1) {
@@ -464,13 +464,13 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         writeWatchdogFd("lock");
     });
 
-    m_listeners.unlock = g_pSessionLockManager->m_events.unlock.listen([this] {
+    m_listeners.unlock = SessionLock::mgr()->m_events.unlock.listen([this] {
         m_startLocked = false;
         writeWatchdogFd("unlock");
     });
 
     if (m_startLocked) {
-        g_pSessionLockManager->forceLock();
+        SessionLock::mgr()->forceLock();
 
         if (!m_startLockedCommand.empty())
             Config::Supplementary::executor()->spawn(m_startLockedCommand);
@@ -656,7 +656,7 @@ void CCompositor::cleanup() {
     Notification::overlay().reset();
     Debug::overlay().reset();
     IPC::Socket2::sock().reset();
-    g_pSessionLockManager.reset();
+    SessionLock::mgr().reset();
     Toolkit::host().reset();
     g_pHyprRenderer.reset();
     g_pProtocolManager.reset();
@@ -759,7 +759,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Seat::mgr() = makeUnique<Seat::CSeatManager>();
 
             LOG(Log::DEBUG, "Creating the SessionLockManager!");
-            g_pSessionLockManager = makeUnique<CSessionLockManager>();
+            SessionLock::mgr() = makeUnique<SessionLock::CSessionLockManager>();
 
             // init states
             Desktop::windowState();

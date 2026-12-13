@@ -11,7 +11,7 @@
 #include "../errorOverlay/Overlay.hpp"
 #include "../layout/LayoutManager.hpp"
 #include "../seat/SeatManager.hpp"
-#include "../managers/SessionLockManager.hpp"
+#include "../sessionLock/SessionLockManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../input/InputManager.hpp"
 #include "../pointer/PointerManager.hpp"
@@ -928,7 +928,7 @@ bool CKeybindManager::canInvokeNow(const PBind& bind) const {
         return false;
     if (PROTO::inputCapture->isCaptured() && !bind->hasFlag(BIND_FLAG_ALLOW_INPUT_CAPTURE))
         return false;
-    if (g_pSessionLockManager->isSessionLocked() && !bind->hasFlag(BIND_FLAG_LOCKED))
+    if (SessionLock::mgr()->isSessionLocked() && !bind->hasFlag(BIND_FLAG_LOCKED))
         return false;
     return *PDISABLEINHIBIT || !PROTO::shortcutsInhibit->isInhibited() || bind->hasFlag(BIND_FLAG_DONT_INHIBIT);
 }

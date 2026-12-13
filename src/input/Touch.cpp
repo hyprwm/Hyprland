@@ -1,5 +1,5 @@
 #include "InputManager.hpp"
-#include "../managers/SessionLockManager.hpp"
+#include "../sessionLock/SessionLockManager.hpp"
 #include "../protocols/SessionLock.hpp"
 #include "../Compositor.hpp"
 #include "../desktop/view/LayerSurface.hpp"
@@ -71,7 +71,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     }
 
     // TODO: Don't swipe if you touched a floating window.
-    if (*PSWIPETOUCH && (m_foundLSToFocus.expired() || m_foundLSToFocus->m_layer <= 1) && !g_pSessionLockManager->isSessionLocked()) {
+    if (*PSWIPETOUCH && (m_foundLSToFocus.expired() || m_foundLSToFocus->m_layer <= 1) && !SessionLock::mgr()->isSessionLocked()) {
         const auto   PWORKSPACE  = PMONITOR->m_activeWorkspace;
         const auto   STYLE       = PWORKSPACE->m_renderOffset->getStyle();
         const bool   VERTANIMS   = STYLE == "slidevert" || STYLE.starts_with("slidefadevert");
@@ -111,8 +111,8 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     }
 
     // could have abovelock surface, thus only use lock if no ls found
-    if (g_pSessionLockManager->isSessionLocked() && m_foundLSToFocus.expired()) {
-        m_touchData.touchFocusLockSurface = g_pSessionLockManager->getSessionLockSurfaceForMonitor(PMONITOR->m_id);
+    if (SessionLock::mgr()->isSessionLocked() && m_foundLSToFocus.expired()) {
+        m_touchData.touchFocusLockSurface = SessionLock::mgr()->getSessionLockSurfaceForMonitor(PMONITOR->m_id);
         if (!m_touchData.touchFocusLockSurface) {
             LOG(Log::WARN, "The session is locked but can't find a lock surface");
             return;

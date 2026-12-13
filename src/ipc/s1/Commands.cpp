@@ -2044,7 +2044,7 @@ static std::string dispatchDismissNotify(eHyprCtlOutputFormat format, std::strin
 }
 
 static std::string getIsLocked(eHyprCtlOutputFormat format, std::string request) {
-    std::string lockedStr = g_pSessionLockManager->isSessionLocked() ? "true" : "false";
+    std::string lockedStr = SessionLock::mgr()->isSessionLocked() ? "true" : "false";
     if (format == eHyprCtlOutputFormat::FORMAT_JSON)
         lockedStr = std::format(R"#(
 {{

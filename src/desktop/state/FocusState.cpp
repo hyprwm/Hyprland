@@ -126,7 +126,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         return;
 
     if (!pWindow || !pWindow->priorityFocus()) {
-        if (g_pSessionLockManager->isSessionLocked()) {
+        if (SessionLock::mgr()->isSessionLocked()) {
             LOG(Log::DEBUG, "Refusing a keyboard focus to a window because of a sessionlock");
             return;
         }
@@ -263,7 +263,7 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
     if (Seat::mgr()->m_state.keyboardFocus == pSurface || (pWindowOwner && Seat::mgr()->m_state.keyboardFocus == pWindowOwner->wlSurface()->resource()))
         return; // Don't focus when already focused on this.
 
-    if (g_pSessionLockManager->isSessionLocked() && pSurface && !g_pSessionLockManager->isSurfaceSessionLock(pSurface))
+    if (SessionLock::mgr()->isSessionLocked() && pSurface && !SessionLock::mgr()->isSurfaceSessionLock(pSurface))
         return;
 
     if (Seat::mgr()->m_seatGrab && !Seat::mgr()->m_seatGrab->accepts(pSurface)) {

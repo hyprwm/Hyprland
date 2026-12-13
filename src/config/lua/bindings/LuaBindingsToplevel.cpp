@@ -10,7 +10,7 @@
 
 #include "../../../devices/IKeyboard.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
-#include "../../../managers/SessionLockManager.hpp"
+#include "../../../sessionLock/SessionLockManager.hpp"
 #include "../../../plugins/PluginSystem.hpp"
 #include "../../../keybinds/Manager.hpp"
 #include "../../../keybinds/Resolver.hpp"
@@ -311,16 +311,16 @@ static int hlExecCmd(lua_State* L) {
 }
 
 static int hlClearCrashedLockscreen(lua_State* L) {
-    if (!g_pSessionLockManager)
+    if (!SessionLock::mgr())
         return Internal::configError(L, "hl.clear_crashed_lockscreen: sessionLockMgr not init'd yet");
 
-    if (!g_pSessionLockManager->isSessionLocked())
+    if (!SessionLock::mgr()->isSessionLocked())
         return Internal::configError(L, "hl.clear_crashed_lockscreen: session is not locked");
 
-    if (g_pSessionLockManager->clientLocked())
+    if (SessionLock::mgr()->clientLocked())
         return Internal::configError(L, "hl.clear_crashed_lockscreen: session is locked with a client, refusing to unlock");
 
-    g_pSessionLockManager->forceUnlock();
+    SessionLock::mgr()->forceUnlock();
 
     return 0;
 }

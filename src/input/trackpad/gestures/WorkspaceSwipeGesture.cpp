@@ -24,7 +24,7 @@ void CWorkspaceSwipeGesture::begin(const ITrackpadGesture::STrackpadGestureBegin
 
     static auto PSWIPENEW = CConfigValue<Config::BOOL>("gestures:workspace_swipe_create_new");
 
-    if (g_pSessionLockManager->isSessionLocked() || Input::workspaceSwipe()->isGestureInProgress())
+    if (SessionLock::mgr()->isSessionLocked() || Input::workspaceSwipe()->isGestureInProgress())
         return;
 
     const auto MONITOR = Desktop::focusState()->monitor();

@@ -14,7 +14,7 @@
 #include "../devices/ITouch.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../devices/Tablet.hpp"
-#include "../managers/SessionLockManager.hpp"
+#include "../sessionLock/SessionLockManager.hpp"
 #include "../seat/SeatManager.hpp"
 
 class CPointerConstraint;
@@ -59,15 +59,15 @@ struct STouchData {
         CHyprSignalListener deviceDestroy;
     };
 
-    std::optional<SWorkspaceSwipe> workspaceSwipe;
-    std::vector<SConsumedTouch>    consumedTouches;
+    std::optional<SWorkspaceSwipe>       workspaceSwipe;
+    std::vector<SConsumedTouch>          consumedTouches;
 
-    WP<SSessionLockSurface>        touchFocusLockSurface;
-    PHLWINDOWREF                   touchFocusWindow;
-    PHLLSREF                       touchFocusLS;
-    WP<CWLSurfaceResource>         touchFocusSurface;
-    Vector2D                       touchSurfaceOrigin;
-    Vector2D                       lastTouchPos;
+    WP<SessionLock::SSessionLockSurface> touchFocusLockSurface;
+    PHLWINDOWREF                         touchFocusWindow;
+    PHLLSREF                             touchFocusLS;
+    WP<CWLSurfaceResource>               touchFocusSurface;
+    Vector2D                             touchSurfaceOrigin;
+    Vector2D                             lastTouchPos;
 };
 
 // The third row is always 0 0 1 and is not expected by `libinput_device_config_calibration_set_matrix`

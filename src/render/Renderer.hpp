@@ -50,7 +50,9 @@ class CToplevelExportProtocolManager;
 namespace Input {
     class CInputManager;
 }
-struct SSessionLockSurface;
+namespace SessionLock {
+    struct SSessionLockSurface;
+}
 struct SBackdropScope;
 namespace Screenshare {
     class CScreenshareFrame;
@@ -303,7 +305,7 @@ namespace Render {
         void renderWindow(CRenderContext& ctx, PHLWINDOW, PHLMONITOR, const SWindowRenderPresentation&, const Time::steady_tp&, bool, eRenderPassMode, bool ignorePosition = false,
                           bool standalone = false);
         void renderLayer(CRenderContext& ctx, PHLLS, PHLMONITOR, const Time::steady_tp&, bool popups = false, bool lockscreen = false, bool workspaceScene = false);
-        void renderSessionLockSurface(CRenderContext& ctx, WP<SSessionLockSurface>, PHLMONITOR, const Time::steady_tp&);
+        void renderSessionLockSurface(CRenderContext& ctx, WP<SessionLock::SSessionLockSurface>, PHLMONITOR, const Time::steady_tp&);
         void renderDragIcon(CRenderContext& ctx, PHLMONITOR, const Time::steady_tp&);
         void renderIMEPopup(CRenderContext& ctx, CInputPopup*, PHLMONITOR, const Time::steady_tp&);
         void renderSessionLockPrimer(CRenderContext& ctx, PHLMONITOR pMonitor);

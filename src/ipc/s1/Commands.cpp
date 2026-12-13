@@ -2147,12 +2147,7 @@ void IPC::Socket1::refreshState() {
             monitor->m_blurFBDirty = true;
     }
 
-    for (const auto& window : Desktop::windowState()->windows()) {
-        if (!window->mapped() || !window->m_workspace || !window->m_workspace->visible())
-            continue;
-
-        Desktop::Rule::ruleEngine()->updateAllRules();
-    }
+    Desktop::Rule::ruleEngine()->updateAllRules();
 
     for (const auto& workspace : State::Workspace::state()->workspaces()) {
         if (!workspace)

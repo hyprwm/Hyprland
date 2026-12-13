@@ -1,5 +1,5 @@
 #include <Compositor.hpp>
-#include <managers/TokenManager.hpp>
+#include <token/TokenManager.hpp>
 #include <animation/AnimationManager.hpp>
 #include <config/ConfigValue.hpp>
 #include <config/lua/ConfigManager.hpp>
@@ -37,8 +37,8 @@ class CDMABUFFormatTableTest : public ::testing::Test {
         m_previousCompositor                = std::move(g_pCompositor);
         m_previousConfig                    = std::move(Config::mgr());
         m_previousWatcher                   = std::move(Config::watcher());
-        m_previousTokens                    = std::move(g_pTokenManager);
-        g_pTokenManager                     = makeUnique<CTokenManager>();
+        m_previousTokens                    = std::move(Token::mgr());
+        Token::mgr()                        = makeUnique<Token::CTokenManager>();
         g_pCompositor                       = makeUnique<CCompositor>(true);
         g_pCompositor->m_explicitConfigPath = "dmabuf-feedback-test.lua";
         Config::Supplementary::Jeremy::flushCachedCfgPath();
@@ -52,8 +52,8 @@ class CDMABUFFormatTableTest : public ::testing::Test {
         Config::watcher() = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor   = std::move(m_previousCompositor);
-        g_pTokenManager = std::move(m_previousTokens);
+        g_pCompositor = std::move(m_previousCompositor);
+        Token::mgr()  = std::move(m_previousTokens);
         Config::Supplementary::Jeremy::flushCachedCfgPath();
     }
 
@@ -98,7 +98,7 @@ class CDMABUFFormatTableTest : public ::testing::Test {
     UP<CCompositor>            m_previousCompositor;
     UP<Config::IConfigManager> m_previousConfig;
     UP<Config::CConfigWatcher> m_previousWatcher;
-    UP<CTokenManager>          m_previousTokens;
+    UP<Token::CTokenManager>   m_previousTokens;
 };
 
 TEST_F(CDMABUFFormatTableTest, DefaultRetainsAlphaForOpaqueOnlyKMS) {

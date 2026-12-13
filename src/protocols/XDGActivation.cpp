@@ -1,5 +1,5 @@
 #include "XDGActivation.hpp"
-#include "../managers/TokenManager.hpp"
+#include "../token/TokenManager.hpp"
 #include "../Compositor.hpp"
 #include "../seat/SeatManager.hpp"
 #include "core/Compositor.hpp"
@@ -9,12 +9,12 @@ static constexpr const size_t MAX_TOKENS_IN_CACHE   = 1024;
 static constexpr const size_t MAX_TOKENS_PER_CLIENT = 16;
 
 CHyprlandActivationToken::CHyprlandActivationToken(wl_client* client, bool canActivate) :
-    m_token(g_pTokenManager->registerNewToken({}, std::chrono::months{12})), m_canActivate(canActivate), m_client(client) {
+    m_token(Token::mgr()->registerNewToken({}, std::chrono::months{12})), m_canActivate(canActivate), m_client(client) {
     ;
 }
 
 CHyprlandActivationToken::~CHyprlandActivationToken() {
-    g_pTokenManager->removeToken(g_pTokenManager->getToken(m_token));
+    Token::mgr()->removeToken(Token::mgr()->getToken(m_token));
 }
 
 bool CHyprlandActivationToken::canActivate() const {

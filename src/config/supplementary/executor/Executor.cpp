@@ -6,7 +6,7 @@
 #include "../../../desktop/rule/windowRule/WindowRule.hpp"
 #include "../../../desktop/rule/Engine.hpp"
 #include "../../../desktop/state/FocusState.hpp"
-#include "../../../managers/TokenManager.hpp"
+#include "../../../token/TokenManager.hpp"
 #include "../../../output/Monitor.hpp"
 
 #include <hyprutils/string/String.hpp>
@@ -130,7 +130,7 @@ std::optional<uint64_t> CExecutor::spawnWithRules(std::string args, PHLWORKSPACE
     if (!legacyRule && !rule)
         return spawnRawProc(args, pInitialWorkspace);
 
-    const auto TOKEN = g_pTokenManager->registerNewToken(nullptr, std::chrono::seconds(1));
+    const auto TOKEN = Token::mgr()->registerNewToken(nullptr, std::chrono::seconds(1));
     const auto PROC  = spawnRawProc(args, pInitialWorkspace, TOKEN);
 
     if (!PROC || !*PROC)
@@ -166,7 +166,7 @@ std::vector<std::pair<std::string, std::string>> CExecutor::getHyprlandLaunchEnv
 
     const auto TIMEOUT = (*PINITIALWSTRACKING == 2) ? std::chrono::seconds(std::chrono::months(1337)) : std::chrono::seconds(*PINITIALWSTRACKINGTIMEOUT);
     result.emplace_back("HL_INITIAL_WORKSPACE_TOKEN",
-                        g_pTokenManager->registerNewToken(
+                        Token::mgr()->registerNewToken(
                             Desktop::View::SInitialWorkspaceToken{{}, pInitialWorkspace->id(), pInitialWorkspace->addressableName(), pInitialWorkspace->type()}, TIMEOUT));
 
     return result;

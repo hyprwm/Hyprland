@@ -1,6 +1,13 @@
 #include "TokenManager.hpp"
 #include <uuid/uuid.h>
 
+using namespace Token;
+
+UP<CTokenManager>& Token::mgr() {
+    static UP<CTokenManager> p;
+    return p;
+}
+
 CUUIDToken::CUUIDToken(const std::string& uuid_, std::any data_, Time::steady_dur expires) : m_data(data_), m_uuid(uuid_) {
     m_expiresAt = Time::steadyNow() + expires;
 }

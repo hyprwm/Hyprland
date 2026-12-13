@@ -868,7 +868,7 @@ ActionResult Actions::setProp(const std::string& PROP, const std::string& VAL, s
             const auto SIZE = calculateExpression();
             if (!SIZE) {
                 LOG(Log::ERR, "failed to parse {} as an expression", VAL);
-                throw "failed to parse expression";
+                return actionError("failed to parse expression", eActionErrorLevel::ERROR, eActionErrorCode::INVALID_ARGUMENT);
             }
             PWINDOW->m_ruleApplicator->maxSizeOverride(Desktop::Types::COverridableVar(*SIZE, Desktop::Types::PRIORITY_SET_PROP));
             PWINDOW->clampWindowSize(std::nullopt, PWINDOW->m_ruleApplicator->maxSize().value());
@@ -877,7 +877,7 @@ ActionResult Actions::setProp(const std::string& PROP, const std::string& VAL, s
             const auto SIZE = calculateExpression();
             if (!SIZE) {
                 LOG(Log::ERR, "failed to parse {} as an expression", VAL);
-                throw "failed to parse expression";
+                return actionError("failed to parse expression", eActionErrorLevel::ERROR, eActionErrorCode::INVALID_ARGUMENT);
             }
             PWINDOW->m_ruleApplicator->minSizeOverride(Desktop::Types::COverridableVar(*SIZE, Desktop::Types::PRIORITY_SET_PROP));
             PWINDOW->clampWindowSize(PWINDOW->m_ruleApplicator->minSize().value(), std::nullopt);

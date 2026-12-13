@@ -41,7 +41,7 @@
 #include "../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../../../state/MonitorState.hpp"
-#include "../../../state/WorkspaceState.hpp"
+#include "../../../state/workspace/State.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/query/Query.hpp"
 #include "../../../token/TokenManager.hpp"

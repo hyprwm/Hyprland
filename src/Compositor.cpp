@@ -24,7 +24,7 @@
 #include "permissions/DynamicPermissionManager.hpp"
 #include "state/FallbackState.hpp"
 #include "state/MonitorState.hpp"
-#include "state/WorkspaceState.hpp"
+#include "state/workspace/State.hpp"
 #include <aquamarine/output/Output.hpp>
 #include <ctime>
 #include <random>

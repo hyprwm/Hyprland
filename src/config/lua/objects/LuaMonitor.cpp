@@ -1,7 +1,7 @@
 #include "LuaMonitor.hpp"
 #include "LuaWorkspace.hpp"
 #include "../../../helpers/string/StringUtils.hpp"
-#include "../../../state/WorkspaceState.hpp"
+#include "../../../state/workspace/State.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/WorkspaceUtils.hpp"
 #include "LuaObjectHelpers.hpp"
@@ -9,7 +9,7 @@
 #include "../bindings/LuaBindingsInternal.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../desktop/state/FocusState.hpp"
-#include "../../../state/WorkspacePlacementController.hpp"
+#include "../../../state/workspace/PlacementController.hpp"
 
 #include <string_view>
 

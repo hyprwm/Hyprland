@@ -7,7 +7,7 @@
 
 #include "../output/Monitor.hpp"
 #include "../Compositor.hpp"
-#include "../state/WorkspaceState.hpp"
+#include "../state/workspace/State.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/Group.hpp"
 #include "../desktop/view/window/WindowGroupMembership.hpp"

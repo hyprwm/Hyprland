@@ -70,7 +70,6 @@ using namespace Hyprutils::String;
 
 #include "../../Compositor.hpp"
 #include "../../managers/input/InputManager.hpp"
-#include "../../managers/XWaylandManager.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
 #include "../../plugins/PluginSystem.hpp"
 #include "../../animation/AnimationManager.hpp"

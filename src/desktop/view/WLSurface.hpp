@@ -39,6 +39,7 @@ namespace Desktop::View {
         bool                   keyboardFocusable() const;
         void                   sendScale(float scale) const;
         void                   sendTransform(wl_output_transform xform) const;
+        void                   activate(bool activate) const; // (de)activates the owning window, if any
 
         SP<IView>              view() const;
 

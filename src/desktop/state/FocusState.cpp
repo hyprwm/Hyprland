@@ -3,6 +3,7 @@
 #include "../view/window/WindowGroupMembership.hpp"
 #include "../view/window/Window.hpp"
 #include "../view/window/WindowPresentation.hpp"
+#include "../view/WLSurface.hpp"
 #include "../../Compositor.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../ipc/s2/S2.hpp"
@@ -25,6 +26,28 @@ SP<CFocusState> Desktop::focusState() {
 }
 
 Desktop::CFocusState::CFocusState() = default;
+
+static void activateWindow(PHLWINDOW pWindow, bool activate) {
+    if (activate) {
+        if (pWindow->backend().isX11())
+            pWindow->sendWindowSize(true); // update xwayland output pos
+
+        pWindow->backend().setMinimized(false);
+
+        if (!pWindow->backend().traits().overrideRedirect)
+            pWindow->backend().restackToTop();
+    }
+
+    pWindow->backend().setActive(activate);
+
+    if (activate) {
+        Desktop::focusState()->surface() = pWindow->wlSurface()->resource();
+        Desktop::focusState()->window()  = pWindow;
+    }
+
+    if (!(pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED))
+        pWindow->m_workspace->rememberFocusedWindow(pWindow);
+}
 
 struct SFullscreenWorkspaceFocusResult {
     PHLWINDOW overrideFocusWindow = nullptr;
@@ -138,7 +161,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
             PLASTWINDOW->m_ruleApplicator->propertiesChanged(Rule::RULE_PROP_FOCUS);
             PLASTWINDOW->presentation().refreshValues();
 
-            g_pXWaylandManager->activateWindow(PLASTWINDOW, false);
+            activateWindow(PLASTWINDOW, false);
         }
 
         g_pSeatManager->setKeyboardFocus(nullptr);
@@ -206,13 +229,13 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         PLASTWINDOW->presentation().refreshValues();
 
         if (!pWindow->backend().isX11() || !pWindow->backend().traits().overrideRedirect)
-            g_pXWaylandManager->activateWindow(PLASTWINDOW, false);
+            activateWindow(PLASTWINDOW, false);
     }
 
     const auto PWINDOWSURFACE = surface ? surface : pWindow->wlSurface()->resource();
     rawSurfaceFocus(PWINDOWSURFACE, pWindow);
 
-    g_pXWaylandManager->activateWindow(pWindow, true); // sets the m_pLastWindow
+    activateWindow(pWindow, true); // sets the m_pLastWindow
 
     pWindow->m_ruleApplicator->propertiesChanged(Rule::RULE_PROP_FOCUS);
     pWindow->presentation().onFocusAnimUpdate();
@@ -251,8 +274,8 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
     auto constraintGuard = g_pInputManager->pointerConstraints().suspend();
 
     // Unfocus last surface if should
-    if (m_focusSurface && !pWindowOwner)
-        g_pXWaylandManager->activateSurface(m_focusSurface.lock(), false);
+    if (const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(m_focusSurface.lock()); HLSURFACE && !pWindowOwner)
+        HLSURFACE->activate(false);
 
     if (!pSurface) {
         g_pSeatManager->setKeyboardFocus(nullptr);
@@ -271,7 +294,9 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
     else
         LOG(Log::DEBUG, "Set keyboard focus to surface {:x}", rc<uintptr_t>(pSurface.get()));
 
-    g_pXWaylandManager->activateSurface(pSurface, true);
+    if (const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(pSurface))
+        HLSURFACE->activate(true);
+
     m_focusSurface = pSurface;
 
     Event::bus()->m_events.input.keyboard.focus.emit(pSurface);

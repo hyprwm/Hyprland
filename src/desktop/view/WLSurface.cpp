@@ -213,3 +213,18 @@ void CWLSurface::sendTransform(wl_output_transform xform) const {
 
     m_resource->sendPreferredTransform(xform);
 }
+
+void CWLSurface::activate(bool activate) const {
+    const auto PWINDOW = CWindow::fromView(view());
+    if (!PWINDOW) {
+        LOG(Log::TRACE, "CWLSurface::activate on non-window surface, ignoring");
+        return;
+    }
+
+    if (activate) {
+        PWINDOW->backend().setMinimized(false);
+        PWINDOW->backend().restackToTop();
+    }
+
+    PWINDOW->backend().setActive(activate);
+}

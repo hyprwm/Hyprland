@@ -4,7 +4,7 @@
 #include "XWayland.hpp"
 #include "Server.hpp"
 #endif
-#include "../managers/XWaylandManager.hpp"
+#include "Coord.hpp"
 #include "../desktop/view/WLSurface.hpp"
 #include "../protocols/core/Compositor.hpp"
 
@@ -146,7 +146,7 @@ void CX11DataDevice::sendEnter(uint32_t serial, SP<CWLSurfaceResource> surf, con
         return;
     }
 
-    m_lastSurfaceCoords = g_pXWaylandManager->xwaylandToWaylandCoords(XSURF->m_geometry.pos());
+    m_lastSurfaceCoords = XWayland::Coord::toWayland(XSURF->m_geometry.pos());
 #endif
 }
 
@@ -180,7 +180,7 @@ void CX11DataDevice::sendMotion(uint32_t timeMs, const Vector2D& local) {
 
     xcb_window_t              targetWindow = getProxyWindow(m_lastSurface->m_xID);
 
-    const auto                XCOORDS = g_pXWaylandManager->waylandToXWaylandCoords(m_lastSurfaceCoords + local);
+    const auto                XCOORDS = XWayland::Coord::toXWayland(m_lastSurfaceCoords + local);
     const uint32_t            coords  = (sc<uint32_t>(XCOORDS.x) << 16) | sc<uint32_t>(XCOORDS.y);
 
     xcb_client_message_data_t data = {{0}};

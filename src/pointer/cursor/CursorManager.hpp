@@ -11,7 +11,7 @@
 #include "../../helpers/time/Time.hpp"
 #include "../../macros.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
-#include "../../managers/XCursorManager.hpp"
+#include "XCursorManager.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
 
 AQUAMARINE_FORWARD(IBuffer);

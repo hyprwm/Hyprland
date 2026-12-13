@@ -11,6 +11,15 @@
 
 using namespace Screenshare;
 
+UP<CScreenshareManager>& Screenshare::mgr() {
+    static UP<CScreenshareManager> manager = nullptr;
+    if (!manager && Render::renderer()) {
+        LOG(Log::DEBUG, "Starting ScreenshareManager");
+        manager = makeUnique<CScreenshareManager>();
+    }
+    return manager;
+}
+
 CScreenshareManager::CScreenshareManager() {
     ;
 }

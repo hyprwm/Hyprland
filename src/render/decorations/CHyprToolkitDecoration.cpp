@@ -252,7 +252,7 @@ void CHyprToolkitDecoration::pointerLeave() {
     m_leftPressed = false;
 
     if (m_cursorSet) {
-        Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DECORATION);
+        Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DECORATION);
         m_cursorSet = false;
     }
 
@@ -353,13 +353,13 @@ void CHyprToolkitDecoration::onCursorChanged(Hyprtoolkit::ePointerShape shape) {
         return;
 
     if (const auto NAME = cursorName(shape); NAME) {
-        Pointer::Cursor::overrideController->setOverride(NAME, Pointer::Cursor::CURSOR_OVERRIDE_DECORATION);
+        Pointer::Cursor::overrideController()->setOverride(NAME, Pointer::Cursor::CURSOR_OVERRIDE_DECORATION);
         m_cursorSet = true;
         return;
     }
 
     if (m_cursorSet) {
-        Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DECORATION);
+        Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DECORATION);
         m_cursorSet = false;
     }
 }

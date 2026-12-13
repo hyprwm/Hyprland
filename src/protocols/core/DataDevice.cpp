@@ -624,7 +624,7 @@ void CWLDataDeviceProtocol::initiateDrag(WP<CWLDataSourceResource> currentSource
         abortDrag();
     }
 
-    Pointer::Cursor::overrideController->setOverride("grabbing", Pointer::Cursor::CURSOR_OVERRIDE_DND);
+    Pointer::Cursor::overrideController()->setOverride("grabbing", Pointer::Cursor::CURSOR_OVERRIDE_DND);
     m_dnd.overriddenCursor = true;
 
     // For touch-initiated drags, anchor the drag icon to the touch point
@@ -786,7 +786,7 @@ void CWLDataDeviceProtocol::updateDrag() {
 
 void CWLDataDeviceProtocol::cleanupDndState() {
     if (m_dnd.overriddenCursor)
-        Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DND);
+        Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DND);
 
     m_dnd = {};
 

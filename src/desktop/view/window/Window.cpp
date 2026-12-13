@@ -265,7 +265,7 @@ SBoxExtents CWindow::getFullWindowExtents() const {
 
     SBoxExtents maxExtents = {.topLeft = {BORDERSIZE + 2, BORDERSIZE + 2}, .bottomRight = {BORDERSIZE + 2, BORDERSIZE + 2}};
 
-    const auto  EXTENTS = g_pDecorationPositioner->getWindowDecorationExtents(m_self);
+    const auto  EXTENTS = Render::decorationPositioner()->getWindowDecorationExtents(m_self);
 
     maxExtents.topLeft.x = std::max(EXTENTS.topLeft.x, maxExtents.topLeft.x);
 
@@ -364,11 +364,11 @@ CBox CWindow::getWindowIdealBoundingBoxIgnoreReserved() {
 SBoxExtents CWindow::getWindowExtentsUnified(uint64_t properties) {
     SBoxExtents extents = {.topLeft = {0, 0}, .bottomRight = {0, 0}};
     if (properties & Desktop::View::RESERVED_EXTENTS)
-        extents.addExtents(g_pDecorationPositioner->getWindowDecorationReserved(m_self));
+        extents.addExtents(Render::decorationPositioner()->getWindowDecorationReserved(m_self));
     if (properties & Desktop::View::INPUT_EXTENTS)
-        extents.addExtents(g_pDecorationPositioner->getWindowDecorationExtents(m_self, true));
+        extents.addExtents(Render::decorationPositioner()->getWindowDecorationExtents(m_self, true));
     if (properties & FULL_EXTENTS)
-        extents.addExtents(g_pDecorationPositioner->getWindowDecorationExtents(m_self, false));
+        extents.addExtents(Render::decorationPositioner()->getWindowDecorationExtents(m_self, false));
 
     return extents;
 }
@@ -387,7 +387,7 @@ CBox CWindow::getWindowBoxUnified(uint64_t properties) {
 }
 
 SBoxExtents CWindow::getFullWindowReservedArea() {
-    return g_pDecorationPositioner->getWindowDecorationReserved(m_self);
+    return Render::decorationPositioner()->getWindowDecorationReserved(m_self);
 }
 
 void CWindow::updateToplevel() {
@@ -1582,7 +1582,7 @@ void CWindow::mapWindow() {
     LOG(Log::DEBUG, "Map request dispatched, monitor {}, window pos: {:5j}, window size: {:5j}", PMONITOR->m_name, position(GEOMETRIC_GOAL), size(GEOMETRIC_GOAL));
 
     // apply data from default decos. Borders, shadows.
-    g_pDecorationPositioner->forceRecalcFor(m_self.lock());
+    Render::decorationPositioner()->forceRecalcFor(m_self.lock());
     m_presentation->updateDecorations();
     layoutTarget()->recalc();
 

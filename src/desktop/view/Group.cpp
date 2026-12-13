@@ -157,7 +157,7 @@ void CGroup::add(PHLWINDOW w, std::optional<size_t> index) {
 
     // when groupbar:disable_when_only = true, after adding the second member of a group, update the size and position for the first member because it will get its groupbar and we don't want visual glitches.
     if (GROUPBAR_DISABLED_ONLY_MEMBER)
-        g_pDecorationPositioner->forceRecalcFor(GROUPBAR_DISABLED_ONLY_MEMBER);
+        Render::decorationPositioner()->forceRecalcFor(GROUPBAR_DISABLED_ONLY_MEMBER);
 
     updateWindowVisibility();
 
@@ -270,7 +270,7 @@ void CGroup::remove(PHLWINDOW w, Math::eDirection dir, eRemoveFromGroupReason re
         if (const auto REMAINING_MEMBER = m_windows.at(0).lock()) {
             const auto GROUPBAR = REMAINING_MEMBER->presentation().decoration(DECORATION_GROUPBAR);
             GROUPBAR->updateWindow(REMAINING_MEMBER);
-            g_pDecorationPositioner->forceRecalcFor(REMAINING_MEMBER);
+            Render::decorationPositioner()->forceRecalcFor(REMAINING_MEMBER);
         }
     }
 

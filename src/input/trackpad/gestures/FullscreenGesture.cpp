@@ -66,7 +66,7 @@ void CFullscreenTrackpadGesture::update(const ITrackpadGesture::STrackpadGesture
 
     Animation::Workspace::overrideFullscreenFadeAmount(m_window->m_workspace, m_originalMode == Fullscreen::FSMODE_NONE ? 1.F - FADEPERCENT : FADEPERCENT, m_window.lock());
 
-    g_pDecorationPositioner->onWindowUpdate(m_window.lock());
+    Render::decorationPositioner()->onWindowUpdate(m_window.lock());
 
     Render::renderer()->damageWindow(m_window.lock());
 }

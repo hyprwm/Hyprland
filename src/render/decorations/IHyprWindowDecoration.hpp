@@ -33,7 +33,9 @@ enum eDecorationFlags : uint8_t {
     DECORATION_INSIDE_BORDER       = 1 << 3, /* this decoration sits between the window and its border, the window isn't rounded where it meets the decoration */
 };
 
-class CDecorationPositioner;
+namespace Render {
+    class CDecorationPositioner;
+}
 
 namespace Desktop::View {
     class CWindowPresentation;
@@ -79,6 +81,6 @@ class IHyprWindowDecoration {
     PHLWINDOWREF              m_window;
     WP<IHyprWindowDecoration> m_self;
 
-    friend class CDecorationPositioner;
+    friend class Render::CDecorationPositioner;
     friend class Desktop::View::CWindowPresentation;
 };

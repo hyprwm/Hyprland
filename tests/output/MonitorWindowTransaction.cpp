@@ -295,7 +295,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         m_previousConfig             = std::move(Config::mgr());
         m_previousAnimations         = std::move(Animation::mgr());
         m_previousTree               = std::move(Config::animationTree());
-        m_previousPositioner         = std::move(g_pDecorationPositioner);
+        m_previousPositioner         = std::move(Render::decorationPositioner());
         m_previousCompositorProtocol = std::move(PROTO::compositor);
         m_previousPresentation       = std::move(PROTO::presentation);
         m_previousXDG                = std::move(PROTO::xdgShell);
@@ -311,10 +311,10 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         CConfigValueBase::flushCaches();
         *CConfigValue<Config::INTEGER>("misc:transaction_timeout").ptr() = 50;
         // Create animations before the event loop so timer expiry cannot tick them.
-        Animation::mgr()        = makeUnique<Animation::CHyprAnimationManager>();
-        Config::animationTree() = makeUnique<Config::CAnimationTreeController>();
-        g_pDecorationPositioner = makeUnique<CDecorationPositioner>();
-        g_layoutManager         = makeUnique<Layout::CLayoutManager>();
+        Animation::mgr()               = makeUnique<Animation::CHyprAnimationManager>();
+        Config::animationTree()        = makeUnique<Config::CAnimationTreeController>();
+        Render::decorationPositioner() = makeUnique<Render::CDecorationPositioner>();
+        g_layoutManager                = makeUnique<Layout::CLayoutManager>();
 
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
@@ -353,17 +353,17 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         if (m_display)
             wl_display_destroy_clients(m_display.get());
         m_clients.clear();
-        IPC::Socket2::sock()    = std::move(m_previousSocket2);
-        PROTO::xdgShell         = std::move(m_previousXDG);
-        PROTO::presentation     = std::move(m_previousPresentation);
-        PROTO::compositor       = std::move(m_previousCompositorProtocol);
-        Render::renderer()      = std::move(m_previousRenderer);
-        g_pDecorationPositioner = std::move(m_previousPositioner);
-        State::monitorState()   = std::move(m_previousMonitors);
-        Animation::mgr()        = std::move(m_previousAnimations);
-        Config::animationTree() = std::move(m_previousTree);
-        Config::mgr()           = std::move(m_previousConfig);
-        Config::watcher()       = std::move(m_previousWatcher);
+        IPC::Socket2::sock()           = std::move(m_previousSocket2);
+        PROTO::xdgShell                = std::move(m_previousXDG);
+        PROTO::presentation            = std::move(m_previousPresentation);
+        PROTO::compositor              = std::move(m_previousCompositorProtocol);
+        Render::renderer()             = std::move(m_previousRenderer);
+        Render::decorationPositioner() = std::move(m_previousPositioner);
+        State::monitorState()          = std::move(m_previousMonitors);
+        Animation::mgr()               = std::move(m_previousAnimations);
+        Config::animationTree()        = std::move(m_previousTree);
+        Config::mgr()                  = std::move(m_previousConfig);
+        Config::watcher()              = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
         EventLoop::mgr()          = std::move(m_previousEventLoop);
@@ -531,7 +531,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
     UP<Config::IConfigManager>                                 m_previousConfig;
     UP<Animation::CHyprAnimationManager>                       m_previousAnimations;
     UP<Config::CAnimationTreeController>                       m_previousTree;
-    UP<CDecorationPositioner>                                  m_previousPositioner;
+    UP<Render::CDecorationPositioner>                          m_previousPositioner;
     UP<State::CMonitorStateTracker>                            m_previousMonitors;
     UP<CWLCompositorProtocol>                                  m_previousCompositorProtocol;
     UP<CPresentationProtocol>                                  m_previousPresentation;
@@ -631,7 +631,7 @@ class CWindowGeometryTest : public CMonitorWindowTransactionTest {
         window->m_workspace = workspace;
         window->windowTarget()->setSpaceGhost(workspace->space());
         window->windowTarget()->setFloatingInitial(false);
-        g_pDecorationPositioner->onWindowMap(window);
+        Render::decorationPositioner()->onWindowMap(window);
         window->presentation().invalidateBorderSize();
         window->presentation().updateDecorations();
         return window;

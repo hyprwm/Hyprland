@@ -154,7 +154,7 @@ SP<CHyprToolkitDecoration> CDecorationController::decorationAt(const Vector2D& c
         if (deco->window() != WINDOW || !(deco->getDecorationFlags() & DECORATION_ALLOWS_MOUSE_INPUT))
             continue;
 
-        if (g_pDecorationPositioner->getWindowDecorationBox(deco.get()).containsPoint(coords))
+        if (Render::decorationPositioner()->getWindowDecorationBox(deco.get()).containsPoint(coords))
             return deco;
     }
 

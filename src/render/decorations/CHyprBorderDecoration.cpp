@@ -48,7 +48,7 @@ CBox CHyprBorderDecoration::assignedBoxGlobal() {
 
 CBox CHyprBorderDecoration::assignedBoxGlobal(const Render::SWindowRenderPresentation& presentation) {
     CBox box = m_assignedGeometry;
-    box.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_window));
+    box.translate(Render::decorationPositioner()->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_window));
 
     return box.translate(presentation.workspaceOffset);
 }
@@ -62,7 +62,7 @@ void CHyprBorderDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMonito
         return;
 
     // Shrink while still window-relative, so the fractional extent cancels out exactly before rounding.
-    const auto ORIGIN = g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_window) +
+    const auto ORIGIN = Render::decorationPositioner()->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_window) +
         presentation.workspaceOffset + presentation.floatingOffset - pMonitor->m_position;
     CBox windowBox = m_assignedGeometry.copy().expand(-m_extents.topLeft.x).translate(ORIGIN).scale(pMonitor->m_scale).round();
 
@@ -120,7 +120,7 @@ void CHyprBorderDecoration::updateWindow(PHLWINDOW) {
 
     m_lastBorderExtent = EXTENT;
 
-    g_pDecorationPositioner->repositionDeco(this);
+    Render::decorationPositioner()->repositionDeco(this);
 }
 
 void CHyprBorderDecoration::damageEntire() {

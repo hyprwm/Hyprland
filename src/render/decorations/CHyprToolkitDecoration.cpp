@@ -132,7 +132,7 @@ void CHyprToolkitDecoration::updateWindow(PHLWINDOW pWindow) {
 
     if (VISIBLE != m_visible) {
         m_visible = VISIBLE;
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
     }
 
     damageEntire();
@@ -293,13 +293,13 @@ CBox CHyprToolkitDecoration::renderBox(const SWindowRenderPresentation& presenta
         return {};
 
     CBox box = m_assignedBox;
-    box.translate(g_pDecorationPositioner->getEdgeDefinedPoint(m_provider->spec().edge, WINDOW));
+    box.translate(Render::decorationPositioner()->getEdgeDefinedPoint(m_provider->spec().edge, WINDOW));
     box.translate(presentation.workspaceOffset + presentation.floatingOffset);
     return box;
 }
 
 Vector2D CHyprToolkitDecoration::toLocal(const Vector2D& coords) {
-    return coords - g_pDecorationPositioner->getWindowDecorationBox(this).pos();
+    return coords - Render::decorationPositioner()->getWindowDecorationBox(this).pos();
 }
 
 bool CHyprToolkitDecoration::updateSize() {

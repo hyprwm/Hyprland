@@ -650,7 +650,7 @@ void CCompositor::cleanup() {
 
     Input::mgr().reset();
     Permissions::mgr().reset();
-    g_pDecorationPositioner.reset();
+    Render::decorationPositioner().reset();
     Pointer::Cursor::mgr().reset();
     g_pPluginSystem.reset();
     Notification::overlay().reset();
@@ -788,7 +788,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Config::mgr()->handlePluginLoads();
 
             LOG(Log::DEBUG, "Creating the DecorationPositioner!");
-            g_pDecorationPositioner = makeUnique<CDecorationPositioner>();
+            Render::decorationPositioner() = makeUnique<Render::CDecorationPositioner>();
 
             LOG(Log::DEBUG, "Creating the CursorManager!");
             Pointer::Cursor::mgr();

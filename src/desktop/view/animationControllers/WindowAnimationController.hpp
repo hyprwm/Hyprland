@@ -17,6 +17,6 @@ namespace Desktop::View {
         void                                     apply(const Animation::SViewAnimationContext& ctx) const;
 
       private:
-        CWindow* m_parent;
+        CWindow* m_parent = nullptr;
     };
 };

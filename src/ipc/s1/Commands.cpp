@@ -63,8 +63,8 @@ using namespace Hyprutils::String;
 #include "../../desktop/history/WindowHistoryTracker.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../state/MonitorState.hpp"
-#include "../../state/WorkspacePlacementController.hpp"
-#include "../../state/WorkspaceState.hpp"
+#include "../../state/workspace/PlacementController.hpp"
+#include "../../state/workspace/State.hpp"
 #include "../../workspace/RegularWorkspace.hpp"
 #include "../../version.h"
 

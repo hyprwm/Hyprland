@@ -10,7 +10,7 @@
 
 #include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../state/MonitorState.hpp"
-#include "../../../state/WorkspaceState.hpp"
+#include "../../../state/workspace/State.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/WorkspaceUtils.hpp"
 #include "../../../desktop/rule/windowRule/WindowRule.hpp"

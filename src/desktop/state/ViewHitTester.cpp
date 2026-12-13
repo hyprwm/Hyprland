@@ -11,7 +11,7 @@
 #include "../../protocols/LayerShell.hpp"
 #include "../../protocols/core/Compositor.hpp"
 #include "../../state/MonitorState.hpp"
-#include "../../state/WorkspaceState.hpp"
+#include "../../state/workspace/State.hpp"
 #include "../../fullscreen/FullscreenController.hpp"
 #include "../../workspace/HLWorkspace.hpp"
 #include "workspace/AbstractWorkspace.hpp"

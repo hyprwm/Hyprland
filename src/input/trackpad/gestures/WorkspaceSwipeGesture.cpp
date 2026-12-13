@@ -1,7 +1,7 @@
 #include "WorkspaceSwipeGesture.hpp"
 
 #include "../../../Compositor.hpp"
-#include "../../../state/WorkspaceState.hpp"
+#include "../../../state/workspace/State.hpp"
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../render/Renderer.hpp"
 

@@ -37,8 +37,8 @@
 #include "../../../layout/algorithm/tiled/master/MasterAlgorithm.hpp"
 #include "../../../layout/algorithm/tiled/monocle/MonocleAlgorithm.hpp"
 #include "../../../state/MonitorState.hpp"
-#include "../../../state/WorkspacePlacementController.hpp"
-#include "../../../state/WorkspaceState.hpp"
+#include "../../../state/workspace/PlacementController.hpp"
+#include "../../../state/workspace/State.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../helpers/math/Expression.hpp"
 

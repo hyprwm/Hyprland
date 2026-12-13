@@ -46,7 +46,7 @@
 #include "../output/OutputCommitCoordinator.hpp"
 #include "../output/MonitorWindowTransaction.hpp"
 #include "../state/MonitorState.hpp"
-#include "../state/WorkspaceState.hpp"
+#include "../state/workspace/State.hpp"
 #include "macros.hpp"
 #include "pass/TexPassElement.hpp"
 #include "pass/ClearPassElement.hpp"

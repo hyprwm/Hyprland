@@ -13,7 +13,7 @@
 #include "../algorithm/tiled/scrolling/ScrollingAlgorithm.hpp"
 #include "../algorithm/tiled/monocle/MonocleAlgorithm.hpp"
 
-#include "../../state/WorkspaceState.hpp"
+#include "../../state/workspace/State.hpp"
 
 using namespace Layout;
 using namespace Layout::Supplementary;

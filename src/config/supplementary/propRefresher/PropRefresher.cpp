@@ -12,8 +12,8 @@
 #include "../../../desktop/rule/Engine.hpp"
 #include "../../../desktop/state/GlobalWindowController.hpp"
 #include "../../../state/MonitorState.hpp"
-#include "../../../state/WorkspacePlacementController.hpp"
-#include "../../../state/WorkspaceState.hpp"
+#include "../../../state/workspace/PlacementController.hpp"
+#include "../../../state/workspace/State.hpp"
 
 #include "../../shared/monitor/MonitorRuleManager.hpp"
 #include "../../shared/inotify/ConfigWatcher.hpp"

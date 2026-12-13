@@ -1043,9 +1043,11 @@ void IHyprRenderer::renderLayer(CRenderContext& ctx, PHLLS pLayer, PHLMONITOR pM
     if (!pLayer->mapped() || (!workspaceScene && !pLayer->acceptsInput()) || !pLayer->alphaNonZero())
         return;
 
+    // renderLockscreen keeps drawing abovelock layers while its blur fades out. Snapshots and workspace captures don't go through it.
+    const bool DRAWNBYLOCKSCREEN = SessionLock::mgr()->isSessionLocked() || (!ctx.m_renderingSnapshot && !workspaceScene && SessionLock::mgr()->blurFadingOut());
+
     // skip rendering based on abovelock rule and make sure to not render abovelock layers twice
-    if ((pLayer->m_ruleApplicator->aboveLock().valueOrDefault() && !lockscreen && SessionLock::mgr()->isSessionLocked()) ||
-        (lockscreen && !pLayer->m_ruleApplicator->aboveLock().valueOrDefault()))
+    if ((pLayer->m_ruleApplicator->aboveLock().valueOrDefault() && !lockscreen && DRAWNBYLOCKSCREEN) || (lockscreen && !pLayer->m_ruleApplicator->aboveLock().valueOrDefault()))
         return;
 
     static auto PDIMAROUND = CConfigValue<Config::FLOAT>("decoration:dim_around");
@@ -1184,6 +1186,9 @@ void IHyprRenderer::renderSessionLockSurface(CRenderContext& ctx, WP<SessionLock
     renderdata.decorate = false;
     renderdata.w        = pMonitor->m_size.x;
     renderdata.h        = pMonitor->m_size.y;
+
+    if (renderdata.blur)
+        renderdata.fadeAlpha = SessionLock::mgr()->blurFadeProgress();
 
     renderdata.surface->breadthfirst(
         [&ctx, &renderdata, &pSurface](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
@@ -1804,6 +1809,13 @@ void IHyprRenderer::renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, c
     const bool LOCKED = SessionLock::mgr()->isSessionLocked();
     if (!LOCKED) {
         ensureLockTexturesRendered(false);
+
+        // the lock surfaces are gone, but keep rendering the blur until it has faded out
+        if (SessionLock::mgr()->blurFadingOut()) {
+            renderSessionLockBlur(ctx, pMonitor);
+            renderAboveLockLayers(ctx, pMonitor, now);
+        }
+
         return;
     }
 
@@ -1820,18 +1832,39 @@ void IHyprRenderer::renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, c
         renderSessionLockMissing(ctx, pMonitor);
     else if (PSLS) {
         renderSessionLockSurface(ctx, PSLS, pMonitor, now);
-        SessionLock::mgr()->onLockscreenRenderedOnMonitor(pMonitor->m_id);
 
-        // render layers and then their popups for abovelock rule
-        for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
-            for (auto const& ls : lsl) {
-                renderLayer(ctx, ls.lock(), pMonitor, now, false, true);
-            }
+        // doesn't count as locked yet as the desktop might still be partially shown
+        if (!SessionLock::mgr()->lockscreenBlurEnabled() || SessionLock::mgr()->blurFadedIn())
+            SessionLock::mgr()->onLockscreenRenderedOnMonitor(pMonitor->m_id);
+
+        renderAboveLockLayers(ctx, pMonitor, now);
+    } else if (SessionLock::mgr()->lockscreenBlurEnabled() && SessionLock::mgr()->blurFadeProgress() > 0.F) {
+        // no lock surface yet, e.g. relocking during fade out: keep blur until it maps
+        renderSessionLockBlur(ctx, pMonitor);
+        renderAboveLockLayers(ctx, pMonitor, now);
+    }
+}
+
+void IHyprRenderer::renderSessionLockBlur(CRenderContext& ctx, PHLMONITOR pMonitor) {
+    CRectPassElement::SRectData data;
+    data.box   = CBox{{}, pMonitor->m_transformedSize};
+    data.color = CHyprColor(0, 0, 0, 0);
+    data.blur  = true;
+    data.blurA = SessionLock::mgr()->blurFadeProgress();
+
+    addPassElement(ctx, makeUnique<CRectPassElement>(data));
+}
+
+void IHyprRenderer::renderAboveLockLayers(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time) {
+    // render layers and then their popups for abovelock rule
+    for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
+        for (auto const& ls : lsl) {
+            renderLayer(ctx, ls.lock(), pMonitor, time, false, true);
         }
-        for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
-            for (auto const& ls : lsl) {
-                renderLayer(ctx, ls.lock(), pMonitor, now, true, true);
-            }
+    }
+    for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
+        for (auto const& ls : lsl) {
+            renderLayer(ctx, ls.lock(), pMonitor, time, true, true);
         }
     }
 }

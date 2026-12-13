@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../defines.hpp"
+#include "../helpers/AnimatedVariable.hpp"
 #include "../helpers/time/Timer.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../eventLoop/EventLoopTimer.hpp"
@@ -11,6 +12,14 @@
 
 namespace NProtocols {
     class CProtocolManager;
+}
+
+namespace Animation {
+    class CHyprAnimationManager;
+}
+
+namespace Config {
+    class CAnimationTreeController;
 }
 
 class CSessionLockSurface;
@@ -56,7 +65,7 @@ namespace SessionLock {
         std::unordered_set<uint64_t> lockedMonitors;
     };
 
-    class CSessionLockManager : public Core::Manager<NProtocols::CProtocolManager> {
+    class CSessionLockManager : public Core::Manager<NProtocols::CProtocolManager, Animation::CHyprAnimationManager, Config::CAnimationTreeController> {
       public:
         CSessionLockManager();
         ~CSessionLockManager() = default;
@@ -74,8 +83,14 @@ namespace SessionLock {
         void                    removeSessionLockSurface(SSessionLockSurface*);
 
         void                    onLockscreenRenderedOnMonitor(uint64_t id);
+        void                    onLockscreenSurfaceMapped();
 
         bool                    shallConsiderLockMissing();
+
+        float                   blurFadeProgress();
+        bool                    blurFadedIn();
+        bool                    blurFadingOut(); // unlocked, but the blur is still visible
+        bool                    lockscreenBlurEnabled();
 
         struct {
             CSignalT<> lock;
@@ -85,6 +100,9 @@ namespace SessionLock {
       private:
         UP<SSessionLock> m_sessionLock;
 
+        // fades the lockscreen blur in and out. @ 1.F when locked.
+        PHLANIMVAR<float> m_blurFade;
+
         struct {
             CHyprSignalListener newLock;
         } m_listeners;
@@ -92,6 +110,7 @@ namespace SessionLock {
         void onNewSessionLock(SP<CSessionLock> pWlrLock);
         void removeSendLockedTimer();
         void clearSessionLock();
+        void setBlurFadeGoal(float goal);
     };
 
     UP<CSessionLockManager>& mgr();

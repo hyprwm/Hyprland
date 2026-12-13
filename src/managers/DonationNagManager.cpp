@@ -1,7 +1,7 @@
 #include "DonationNagManager.hpp"
 #include "../debug/log/Logger.hpp"
 #include "VersionKeeperManager.hpp"
-#include "eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../config/ConfigValue.hpp"
 
 #include <chrono>
@@ -130,7 +130,7 @@ void CDonationNagManager::fire() {
 
     m_fired = true;
 
-    g_pEventLoopManager->doLater([] {
+    EventLoop::mgr()->doLater([] {
         CProcess proc("hyprland-donate-screen", {});
         proc.runAsync();
     });

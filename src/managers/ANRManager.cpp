@@ -6,7 +6,7 @@
 #include "../desktop/state/WindowState.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
-#include "./eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../i18n/Engine.hpp"
 #include "../event/EventBus.hpp"
@@ -22,8 +22,8 @@ CANRManager::CANRManager() {
         return;
     }
 
-    m_timer = makeShared<CEventLoopTimer>(TIMER_TIMEOUT, [this](SP<CEventLoopTimer> self, void* data) { onTick(); }, this);
-    g_pEventLoopManager->addTimer(m_timer);
+    m_timer = makeShared<EventLoop::CEventLoopTimer>(TIMER_TIMEOUT, [this](SP<EventLoop::CEventLoopTimer> self, void* data) { onTick(); }, this);
+    EventLoop::mgr()->addTimer(m_timer);
 
     m_active = true;
 

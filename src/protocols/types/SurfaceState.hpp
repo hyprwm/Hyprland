@@ -2,7 +2,7 @@
 
 #include "../../helpers/math/Math.hpp"
 #include "../../helpers/time/Time.hpp"
-#include "../../managers/eventLoop/EventLoopTimer.hpp"
+#include "../../eventLoop/EventLoopTimer.hpp"
 #include "../WaylandProtocol.hpp"
 #include "../../helpers/cm/ColorRepresentation.hpp"
 #include "./Buffer.hpp"
@@ -13,7 +13,9 @@ namespace Render {
 class CDRMSyncPointState;
 class CWLCallbackResource;
 class CPresentationFeedback;
-struct SReadableWaiter;
+namespace EventLoop {
+    struct SReadableWaiter;
+}
 
 enum eLockReason : uint8_t {
     LOCK_REASON_NONE  = 0,
@@ -110,9 +112,9 @@ struct SSurfaceState {
     NColorManagement::SColorRepresentation colorRepresentation;
 
     // drm syncobj protocol surface state
-    CDRMSyncPointState  acquire;
-    WP<SReadableWaiter> acquireWaiter;
-    eLockReason         lockMask = LOCK_REASON_NONE;
+    CDRMSyncPointState             acquire;
+    WP<EventLoop::SReadableWaiter> acquireWaiter;
+    eLockReason                    lockMask = LOCK_REASON_NONE;
 
     // texture of surface content, used for rendering
     SP<Render::ITexture> texture;
@@ -126,7 +128,7 @@ struct SSurfaceState {
     // commit timing
     std::optional<Time::steady_dur> pendingTimeout;
     std::optional<Time::steady_tp>  commitTimingTarget;
-    SP<CEventLoopTimer>             timer;
+    SP<EventLoop::CEventLoopTimer>  timer;
 
     // helpers
     CRegion accumulateBufferDamage();       // transforms state.damage and merges it into state.bufferDamage

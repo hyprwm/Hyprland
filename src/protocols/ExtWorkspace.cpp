@@ -1,6 +1,6 @@
 #include "ExtWorkspace.hpp"
 #include "../Compositor.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../event/EventBus.hpp"
 #include <algorithm>
 #include <utility>
@@ -294,7 +294,7 @@ void CExtWorkspaceManagerResource::scheduleDone() {
         return;
 
     m_doneScheduled = true;
-    g_pEventLoopManager->doLater([self = m_self] {
+    EventLoop::mgr()->doLater([self = m_self] {
         if (!self || !self->m_resource)
             return;
 

@@ -8,7 +8,7 @@
 #include "hyprland-input-capture-v1.hpp"
 #include "pointer/PointerManager.hpp"
 #include "managers/SeatManager.hpp"
-#include "managers/eventLoop/EventLoopManager.hpp"
+#include "eventLoop/EventLoopManager.hpp"
 #include "managers/permissions/DynamicPermissionManager.hpp"
 #include "protocols/WaylandProtocol.hpp"
 #include "render/Renderer.hpp"
@@ -49,9 +49,9 @@ CInputCaptureResource::CInputCaptureResource(SP<CHyprlandInputCaptureV1> resourc
     else
         LOG(Log::ERR, "[input-capture]({}) failed to create EIS client fd", m_sessionId.c_str());
 
-    m_keyRepeatTimer = makeShared<CEventLoopTimer>(
+    m_keyRepeatTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
-        [this](SP<CEventLoopTimer> self, void* data) {
+        [this](SP<EventLoop::CEventLoopTimer> self, void* data) {
             if (!m_keyRepeat.active || m_status != CLIENT_STATUS_ACTIVATED || !m_eis)
                 return;
 
@@ -63,8 +63,8 @@ CInputCaptureResource::CInputCaptureResource(SP<CHyprlandInputCaptureV1> resourc
         },
         nullptr);
 
-    if (g_pEventLoopManager)
-        g_pEventLoopManager->addTimer(m_keyRepeatTimer);
+    if (EventLoop::mgr())
+        EventLoop::mgr()->addTimer(m_keyRepeatTimer);
 
     m_monitorCallback = Event::bus()->m_events.monitor.layoutChanged.listen([this] {
         onClearBarriers();
@@ -76,8 +76,8 @@ CInputCaptureResource::CInputCaptureResource(SP<CHyprlandInputCaptureV1> resourc
 CInputCaptureResource::~CInputCaptureResource() {
     stopKeyRepeat();
 
-    if (m_keyRepeatTimer && g_pEventLoopManager) {
-        g_pEventLoopManager->removeTimer(m_keyRepeatTimer);
+    if (m_keyRepeatTimer && EventLoop::mgr()) {
+        EventLoop::mgr()->removeTimer(m_keyRepeatTimer);
         m_keyRepeatTimer.reset();
     }
 

@@ -171,7 +171,7 @@ IHyprRenderer::IHyprRenderer() {
     });
 
     m_listeners.monitorFocused = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
-        g_pEventLoopManager->doLater([this]() {
+        EventLoop::mgr()->doLater([this]() {
             if (!ErrorOverlay::overlay()->active())
                 return;
             for (auto& m : State::monitorState()->monitors()) {
@@ -188,9 +188,9 @@ IHyprRenderer::IHyprRenderer() {
     m_cursorTicker = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, cursorTicker, nullptr);
     wl_event_source_timer_update(m_cursorTicker, 500);
 
-    m_renderUnfocusedTimer = makeShared<CEventLoopTimer>(
+    m_renderUnfocusedTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
-        [this](SP<CEventLoopTimer> self, void* data) {
+        [this](SP<EventLoop::CEventLoopTimer> self, void* data) {
             static auto PFPS = CConfigValue<Config::INTEGER>("misc:render_unfocused_fps");
 
             if (m_renderUnfocused.empty())
@@ -223,7 +223,7 @@ IHyprRenderer::IHyprRenderer() {
         },
         nullptr);
 
-    g_pEventLoopManager->addTimer(m_renderUnfocusedTimer);
+    EventLoop::mgr()->addTimer(m_renderUnfocusedTimer);
 }
 
 IHyprRenderer::~IHyprRenderer() {
@@ -1467,7 +1467,7 @@ SP<ITexture> IHyprRenderer::getBackground(CRenderContext& ctx, PHLMONITOR pMonit
     }
 
     // clear the resource after we're done using it
-    g_pEventLoopManager->doLater([this] { m_backgroundResource.reset(); });
+    EventLoop::mgr()->doLater([this] { m_backgroundResource.reset(); });
 
     // set the animation to start for fading this background in nicely
     pMonitor->m_backgroundOpacity->setValueAndWarp(0.F);

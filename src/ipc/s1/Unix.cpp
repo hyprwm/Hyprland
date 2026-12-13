@@ -2,7 +2,7 @@
 
 #include "../../Compositor.hpp"
 #include "../../debug/log/RollingLogFollow.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 
 #include <algorithm>
 #include <array>
@@ -78,9 +78,9 @@ CUnixPeer::~CUnixPeer() {
 
 void CUnixPeer::init(const SP<CUnixPeer>& self) {
     m_self         = self;
-    m_requestTimer = makeShared<CEventLoopTimer>(
+    m_requestTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::chrono::seconds(5),
-        [weak = m_self](SP<CEventLoopTimer>, void*) {
+        [weak = m_self](SP<EventLoop::CEventLoopTimer>, void*) {
             const auto peer = weak.lock();
             if (!peer)
                 return;
@@ -88,7 +88,7 @@ void CUnixPeer::init(const SP<CUnixPeer>& self) {
             peer->m_parent.removeById(peer->id());
         },
         nullptr);
-    g_pEventLoopManager->addTimer(m_requestTimer);
+    EventLoop::mgr()->addTimer(m_requestTimer);
 }
 
 size_t CUnixPeer::id() const {
@@ -376,14 +376,14 @@ void CUnixImpl::beginFollowing(const SP<CUnixPeer>& peer) {
     Log::SRollingLogFollow::get().startFor(sc<int>(peer->id()));
 
     if (!m_followTimer) {
-        m_followTimer = makeShared<CEventLoopTimer>(
+        m_followTimer = makeShared<EventLoop::CEventLoopTimer>(
             std::chrono::milliseconds(100),
-            [this](SP<CEventLoopTimer> self, void*) {
+            [this](SP<EventLoop::CEventLoopTimer> self, void*) {
                 flushFollowers();
                 self->updateTimeout(hasFollowers() ? std::optional<Time::steady_dur>{std::chrono::milliseconds(100)} : std::nullopt);
             },
             nullptr);
-        g_pEventLoopManager->addTimer(m_followTimer);
+        EventLoop::mgr()->addTimer(m_followTimer);
     } else
         m_followTimer->updateTimeout(std::chrono::milliseconds(100));
 }

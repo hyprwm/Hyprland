@@ -43,7 +43,9 @@
 struct SMonitorRule;
 class CInputPopup;
 class IHLBuffer;
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 class CToplevelExportProtocolManager;
 class CInputManager;
 struct SSessionLockSurface;
@@ -330,7 +332,7 @@ namespace Render {
 
         std::vector<SP<IRenderbuffer>> m_renderbuffers;
         std::vector<PHLWINDOWREF>      m_renderUnfocused;
-        SP<CEventLoopTimer>            m_renderUnfocusedTimer;
+        SP<EventLoop::CEventLoopTimer> m_renderUnfocusedTimer;
 
         friend class CRenderPass;
         friend class Render::GL::CHyprOpenGLImpl;

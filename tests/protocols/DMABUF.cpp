@@ -8,7 +8,7 @@
 #include <config/shared/inotify/ConfigWatcher.hpp>
 #include <config/supplementary/propRefresher/PropRefresher.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <output/MonitorResources.hpp>
 #include <render/Renderer.hpp>
 #include <render/SceneResources.hpp>
@@ -414,13 +414,13 @@ class CDMABUFBufferTest : public CDMABUFParamsTest {
     }
 
   private:
-    bool                       m_installedGlobals = false;
-    UP<CCompositor>            m_previousCompositor;
-    UP<CEventLoopManager>      m_previousEventLoop;
-    UP<Render::IHyprRenderer>  m_previousRenderer;
-    UP<Event::CEventBus>       m_previousEventBus;
-    UP<CLinuxDMABufV1Protocol> m_previousLinuxDma;
-    UP<CMesaDRMProtocol>       m_previousMesa;
+    bool                             m_installedGlobals = false;
+    UP<CCompositor>                  m_previousCompositor;
+    UP<EventLoop::CEventLoopManager> m_previousEventLoop;
+    UP<Render::IHyprRenderer>        m_previousRenderer;
+    UP<Event::CEventBus>             m_previousEventBus;
+    UP<CLinuxDMABufV1Protocol>       m_previousLinuxDma;
+    UP<CMesaDRMProtocol>             m_previousMesa;
 };
 
 void CDMABUFBufferTest::SetUp() {
@@ -429,7 +429,7 @@ void CDMABUFBufferTest::SetUp() {
         return;
 
     m_previousCompositor = std::move(g_pCompositor);
-    m_previousEventLoop  = std::move(g_pEventLoopManager);
+    m_previousEventLoop  = std::move(EventLoop::mgr());
     m_previousRenderer   = std::move(g_pHyprRenderer);
     m_previousEventBus   = std::move(Event::bus());
     m_previousLinuxDma   = std::move(PROTO::linuxDma);
@@ -447,8 +447,8 @@ void CDMABUFBufferTest::SetUp() {
     backend.backendType        = Aquamarine::AQ_BACKEND_NULL;
     g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
     ASSERT_TRUE(g_pCompositor->m_aqBackend);
-    g_pEventLoopManager = makeUnique<CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-    g_pHyprRenderer     = makeRenderer();
+    EventLoop::mgr() = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
+    g_pHyprRenderer  = makeRenderer();
     wl_event_source_timer_update(g_pHyprRenderer->m_cursorTicker, 0);
 
     // Do not emit ready: it would initialize real DRM format tables/devices.
@@ -461,12 +461,12 @@ void CDMABUFBufferTest::TearDown() {
     if (!m_installedGlobals)
         return;
 
-    PROTO::linuxDma     = std::move(m_previousLinuxDma);
-    PROTO::mesaDRM      = std::move(m_previousMesa);
-    g_pHyprRenderer     = std::move(m_previousRenderer);
-    g_pEventLoopManager = std::move(m_previousEventLoop);
-    g_pCompositor       = std::move(m_previousCompositor);
-    Event::bus()        = std::move(m_previousEventBus);
+    PROTO::linuxDma  = std::move(m_previousLinuxDma);
+    PROTO::mesaDRM   = std::move(m_previousMesa);
+    g_pHyprRenderer  = std::move(m_previousRenderer);
+    EventLoop::mgr() = std::move(m_previousEventLoop);
+    g_pCompositor    = std::move(m_previousCompositor);
+    Event::bus()     = std::move(m_previousEventBus);
 }
 
 CDMABUFTestRenderer& CDMABUFBufferTest::renderer() {

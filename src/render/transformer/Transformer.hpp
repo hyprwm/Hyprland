@@ -7,7 +7,9 @@
 
 #include <vector>
 
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 
 namespace Render {
     struct SWindowRenderPresentation;

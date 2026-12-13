@@ -7,7 +7,7 @@
 #include <desktop/state/WindowState.hpp>
 #include <event/EventBus.hpp>
 #include <ipc/s2/S2.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <managers/screenshare/WorkspaceCaptureSource.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/ExtWorkspace.hpp>
@@ -79,7 +79,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         ASSERT_NE(m_display, nullptr);
 
         m_previousCompositor = std::move(g_pCompositor);
-        m_previousEventLoop  = std::move(g_pEventLoopManager);
+        m_previousEventLoop  = std::move(EventLoop::mgr());
         m_previousRenderer   = std::move(g_pHyprRenderer);
         m_previousWindows    = std::move(Desktop::windowState());
         m_previousEventBus   = std::move(Event::bus());
@@ -100,7 +100,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         g_pCompositor->m_instancePath = std::string(128, 'x');
         m_previousSocket2             = std::move(IPC::Socket2::sock());
         IPC::Socket2::sock()          = makeUnique<IPC::Socket2::CSocket2>();
-        g_pEventLoopManager           = makeUnique<CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
+        EventLoop::mgr()              = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
         Config::watcher()             = makeUnique<Config::CConfigWatcher>();
         Config::mgr()                 = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();
@@ -130,7 +130,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pEventLoopManager    = std::move(m_previousEventLoop);
+        EventLoop::mgr()       = std::move(m_previousEventLoop);
         g_pCompositor          = std::move(m_previousCompositor);
         g_pHyprRenderer        = std::move(m_previousRenderer);
         Desktop::windowState() = std::move(m_previousWindows);
@@ -153,7 +153,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
   private:
     bool                                 m_installedGlobals = false;
     UP<CCompositor>                      m_previousCompositor;
-    UP<CEventLoopManager>                m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<Render::IHyprRenderer>            m_previousRenderer;
     UP<IPC::Socket2::CSocket2>           m_previousSocket2;
     UP<Desktop::CWindowState>            m_previousWindows;

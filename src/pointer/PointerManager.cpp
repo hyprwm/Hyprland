@@ -11,7 +11,7 @@
 #include "../protocols/core/Seat.hpp"
 #include "../protocols/InputCapture.hpp"
 #include "debug/log/Logger.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../render/pass/ClearPassElement.hpp"
 #include "../render/pass/TexPassElement.hpp"
 #include "../managers/input/InputManager.hpp"
@@ -89,10 +89,10 @@ CPointerManager::CPointerManager() {
 
     // added fires on every (re)enable, these must only be registered once per monitor
     m_hooks.monitorNew = Event::bus()->m_events.monitor.newMon.listen([this](PHLMONITOR monitor) {
-        monitor->m_events.modeChanged.listenStatic([this] { g_pEventLoopManager->doLater([this]() { onMonitorLayoutChange(); }); });
+        monitor->m_events.modeChanged.listenStatic([this] { EventLoop::mgr()->doLater([this]() { onMonitorLayoutChange(); }); });
         // the hw cursor buffer is encoded for the old description
-        monitor->m_events.imageDescriptionChanged.listenStatic([this] { g_pEventLoopManager->doLater([this]() { updateCursorBackend(); }); });
-        monitor->m_events.disconnect.listenStatic([this] { g_pEventLoopManager->doLater([this]() { onMonitorLayoutChange(); }); });
+        monitor->m_events.imageDescriptionChanged.listenStatic([this] { EventLoop::mgr()->doLater([this]() { updateCursorBackend(); }); });
+        monitor->m_events.disconnect.listenStatic([this] { EventLoop::mgr()->doLater([this]() { onMonitorLayoutChange(); }); });
         monitor->m_events.destroy.listenStatic([this] {
             if (g_pCompositor && !g_pCompositor->m_isShuttingDown)
                 std::erase_if(m_monitorStates, [](const auto& other) { return other->monitor.expired(); });

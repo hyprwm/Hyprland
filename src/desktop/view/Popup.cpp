@@ -11,7 +11,7 @@
 #include "../../animation/AnimationManager.hpp"
 #include "LayerSurface.hpp"
 #include "../../managers/input/InputManager.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../render/scene/SceneSelection.hpp"
 #include "../../render/OpenGL.hpp"
@@ -137,7 +137,7 @@ void CPopup::initAllSignals() {
         ->setCallbackOnEnd(
             [this](auto) {
                 if (inert()) {
-                    g_pEventLoopManager->doLater([p = m_self] {
+                    EventLoop::mgr()->doLater([p = m_self] {
                         if (!p)
                             return;
                         g_pHyprRenderer->damageBox(CBox{p->coordsGlobal(), p->size()});

@@ -5,7 +5,7 @@
 #include <chrono>
 #include <hyprutils/os/Process.hpp>
 #include <hyprutils/os/FileDescriptor.hpp>
-#include "./eventLoop/EventLoopTimer.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../helpers/AsyncDialogBox.hpp"
 #include "../desktop/view/window/WindowBackend.hpp"
@@ -19,10 +19,10 @@ class CANRManager {
     bool isNotResponding(PHLWINDOW pWindow);
 
   private:
-    bool                m_active = false;
-    SP<CEventLoopTimer> m_timer;
+    bool                           m_active = false;
+    SP<EventLoop::CEventLoopTimer> m_timer;
 
-    void                onTick();
+    void                           onTick();
 
     struct SANRData {
         SANRData(PHLWINDOW pWindow);

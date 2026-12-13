@@ -20,7 +20,9 @@ class CWLSeatResource;
 class CWLSurfaceResource;
 class CXDGDialogV1Resource;
 class CXDGDecoration;
-struct SEventLoopDoLaterLock;
+namespace EventLoop {
+    struct SEventLoopDoLaterLock;
+}
 
 struct SXDGPositionerState {
     Vector2D requestedSize;
@@ -167,12 +169,12 @@ class CXDGToplevelResource {
     std::vector<WP<CXDGToplevelResource>> m_children;
 
   private:
-    SP<CXdgToplevel>          m_resource;
+    SP<CXdgToplevel>                     m_resource;
 
-    UP<SEventLoopDoLaterLock> m_stateUpdate;
+    UP<EventLoop::SEventLoopDoLaterLock> m_stateUpdate;
 
-    void                      scheduleStateApplication();
-    bool                      shouldIgnoreInitialMaximizeds() const;
+    void                                 scheduleStateApplication();
+    bool                                 shouldIgnoreInitialMaximizeds() const;
 };
 
 class CXDGSurfaceRole : public ISurfaceRole {
@@ -224,12 +226,12 @@ class CXDGSurfaceResource {
     void configure();
 
   private:
-    SP<CXdgSurface>           m_resource;
+    SP<CXdgSurface>                      m_resource;
 
-    UP<SEventLoopDoLaterLock> m_stateUpdate;
+    UP<EventLoop::SEventLoopDoLaterLock> m_stateUpdate;
 
-    uint32_t                  m_lastConfigureSerial = 0;
-    uint32_t                  m_scheduledSerial     = 0;
+    uint32_t                             m_lastConfigureSerial = 0;
+    uint32_t                             m_scheduledSerial     = 0;
 
     //
     std::vector<WP<CXDGPopupResource>> m_popups;

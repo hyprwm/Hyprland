@@ -12,7 +12,7 @@
 #include "../layout/LayoutManager.hpp"
 #include "../managers/SeatManager.hpp"
 #include "../managers/SessionLockManager.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../managers/input/InputManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../protocols/InputCapture.hpp"
@@ -53,9 +53,9 @@ void CKeybindManager::STimedBatch::clear() {
 CKeybindManager::CKeybindManager() {
     m_scrollTimer.reset();
 
-    m_longPressTimer = makeShared<CEventLoopTimer>(
+    m_longPressTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
-        [this](SP<CEventLoopTimer>, void*) {
+        [this](SP<EventLoop::CEventLoopTimer>, void*) {
             if (m_longPress.empty())
                 return;
 
@@ -84,9 +84,9 @@ CKeybindManager::CKeybindManager() {
         },
         nullptr);
 
-    m_repeatTimer = makeShared<CEventLoopTimer>(
+    m_repeatTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
-        [this](SP<CEventLoopTimer> self, void*) {
+        [this](SP<EventLoop::CEventLoopTimer> self, void*) {
             if (m_repeat.empty() || m_repeatRate == 0)
                 return;
 
@@ -121,9 +121,9 @@ CKeybindManager::CKeybindManager() {
         },
         nullptr);
 
-    if (g_pEventLoopManager) {
-        g_pEventLoopManager->addTimer(m_longPressTimer);
-        g_pEventLoopManager->addTimer(m_repeatTimer);
+    if (EventLoop::mgr()) {
+        EventLoop::mgr()->addTimer(m_longPressTimer);
+        EventLoop::mgr()->addTimer(m_repeatTimer);
         m_timersRegistered = true;
     }
 }
@@ -132,13 +132,13 @@ CKeybindManager::~CKeybindManager() {
     if (m_xkbTranslationState)
         xkb_state_unref(m_xkbTranslationState);
 
-    if (!g_pEventLoopManager || !m_timersRegistered)
+    if (!EventLoop::mgr() || !m_timersRegistered)
         return;
 
     if (m_longPressTimer)
-        g_pEventLoopManager->removeTimer(m_longPressTimer);
+        EventLoop::mgr()->removeTimer(m_longPressTimer);
     if (m_repeatTimer)
-        g_pEventLoopManager->removeTimer(m_repeatTimer);
+        EventLoop::mgr()->removeTimer(m_repeatTimer);
 }
 
 PBind CKeybindManager::addBind(CBind&& bind) {
@@ -737,9 +737,9 @@ void CKeybindManager::cancelTimedBinds() {
     ++m_repeatGeneration;
     m_longPress.clear();
     m_repeat.clear();
-    if (m_longPressTimer && g_pEventLoopManager)
+    if (m_longPressTimer && EventLoop::mgr())
         m_longPressTimer->updateTimeout(std::nullopt);
-    if (m_repeatTimer && g_pEventLoopManager)
+    if (m_repeatTimer && EventLoop::mgr())
         m_repeatTimer->updateTimeout(std::nullopt);
 }
 

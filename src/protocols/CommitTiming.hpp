@@ -8,7 +8,9 @@
 #include "helpers/time/Time.hpp"
 
 class CWLSurfaceResource;
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 struct SSurfaceState;
 
 class CCommitTimerResource {

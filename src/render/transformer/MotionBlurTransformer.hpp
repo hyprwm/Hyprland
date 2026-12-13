@@ -32,6 +32,6 @@ namespace Render {
 
         PHLWINDOWREF                      m_window;
         MotionBlur::CTracker              m_motionBlur;
-        SP<CEventLoopTimer>               m_expiryTimer;
+        SP<EventLoop::CEventLoopTimer>    m_expiryTimer;
     };
 }

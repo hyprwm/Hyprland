@@ -2,7 +2,7 @@
 #include "helpers/Format.hpp"
 #include "protocols/types/Buffer.hpp"
 #include "protocols/PresentationTime.hpp"
-#include "managers/eventLoop/EventLoopManager.hpp"
+#include "eventLoop/EventLoopManager.hpp"
 #include "render/Renderer.hpp"
 #include "render/Texture.hpp"
 
@@ -114,8 +114,8 @@ bool SSurfaceState::fenceSignaled() const {
 }
 
 void SSurfaceState::cancelFenceWaiter() {
-    if (acquireWaiter && g_pEventLoopManager)
-        g_pEventLoopManager->removeReadableWaiter(acquireWaiter);
+    if (acquireWaiter && EventLoop::mgr())
+        EventLoop::mgr()->removeReadableWaiter(acquireWaiter);
     acquireWaiter.reset();
 }
 

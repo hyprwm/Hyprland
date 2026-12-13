@@ -21,7 +21,7 @@
 #include "../../hyprtoolkit/Host.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../layout/supplementary/DragController.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../Framebuffer.hpp"
@@ -332,7 +332,7 @@ void CHyprToolkitDecoration::onFrameRequested() {
         return;
 
     // animations request their next frame while rendering, the commit of the current one would drop it
-    g_pEventLoopManager->doLater([monitor = WINDOW->m_monitor] {
+    EventLoop::mgr()->doLater([monitor = WINDOW->m_monitor] {
         if (monitor)
             monitor->scheduleFrame();
     });

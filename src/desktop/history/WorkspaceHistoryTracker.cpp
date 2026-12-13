@@ -3,7 +3,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../workspace/HLWorkspace.hpp"
 #include "../state/FocusState.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../config/ConfigValue.hpp"
 
@@ -24,7 +24,7 @@ CWorkspaceHistoryTracker::CWorkspaceHistoryTracker() {
         // This sucks ASS, but we have to do this because switching to a workspace on another mon will trigger a workspace event right afterwards and we don't
         // want to remember the workspace that was not visible there
         // TODO: do something about this
-        g_pEventLoopManager->doLater([this, mon = PHLMONITORREF{mon}] {
+        EventLoop::mgr()->doLater([this, mon = PHLMONITORREF{mon}] {
             if (mon)
                 track(mon->m_activeWorkspace);
         });

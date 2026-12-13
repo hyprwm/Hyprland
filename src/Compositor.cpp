@@ -20,7 +20,7 @@
 #include "managers/VersionKeeperManager.hpp"
 #include "managers/DonationNagManager.hpp"
 #include "managers/ANRManager.hpp"
-#include "managers/eventLoop/EventLoopManager.hpp"
+#include "eventLoop/EventLoopManager.hpp"
 #include "managers/permissions/DynamicPermissionManager.hpp"
 #include "state/FallbackState.hpp"
 #include "state/MonitorState.hpp"
@@ -673,7 +673,7 @@ void CCompositor::cleanup() {
     Pointer::mgr().reset();
     g_pSeatManager.reset();
     IPC::Socket1::sock().reset();
-    g_pEventLoopManager.reset();
+    EventLoop::mgr().reset();
     g_pVersionKeeperMgr.reset();
     g_pDonationNagManager.reset();
     g_pWelcomeManager.reset();
@@ -695,7 +695,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
     switch (stage) {
         case STAGE_PRIORITY: {
             LOG(Log::DEBUG, "Creating the EventLoopManager!");
-            g_pEventLoopManager = makeUnique<CEventLoopManager>(m_wlDisplay, m_wlEventLoop);
+            EventLoop::mgr() = makeUnique<EventLoop::CEventLoopManager>(m_wlDisplay, m_wlEventLoop);
 
             LOG(Log::DEBUG, "Creating the KeybindManager!");
             Keybinds::mgr();
@@ -875,7 +875,7 @@ void CCompositor::startCompositor() {
 
     // This blocks until we are done.
     LOG(Log::DEBUG, "Hyprland is ready, running the event loop!");
-    g_pEventLoopManager->enterLoop();
+    EventLoop::mgr()->enterLoop();
 }
 
 void CCompositor::performUserChecks() {

@@ -15,7 +15,7 @@
 #include <ipc/s2/Impl.hpp>
 #include <ipc/s2/S2.hpp>
 #include <layout/target/WindowTarget.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <managers/SessionLockManager.hpp>
 #include <managers/permissions/DynamicPermissionManager.hpp>
 #include <managers/screenshare/ScreenshareManager.hpp>
@@ -446,7 +446,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         ASSERT_NE(m_display, nullptr);
 
         m_previousCompositor  = std::move(g_pCompositor);
-        m_previousEventLoop   = std::move(g_pEventLoopManager);
+        m_previousEventLoop   = std::move(EventLoop::mgr());
         m_previousRenderer    = std::move(g_pHyprRenderer);
         m_previousScreenshare = std::move(Screenshare::mgr());
         m_previousWindows     = std::move(Desktop::windowState());
@@ -474,7 +474,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
         ASSERT_TRUE(g_pCompositor->m_aqBackend);
         g_pCompositor->m_sessionActive = false;
-        g_pEventLoopManager            = makeUnique<CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
+        EventLoop::mgr()               = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
         Config::watcher()              = makeUnique<Config::CConfigWatcher>();
         Config::mgr()                  = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();
@@ -508,7 +508,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pEventLoopManager    = std::move(m_previousEventLoop);
+        EventLoop::mgr()       = std::move(m_previousEventLoop);
         g_pCompositor          = std::move(m_previousCompositor);
         Desktop::windowState() = std::move(m_previousWindows);
         Event::bus()           = std::move(m_previousEventBus);
@@ -534,7 +534,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
   private:
     bool                                 m_installedGlobals = false;
     UP<CCompositor>                      m_previousCompositor;
-    UP<CEventLoopManager>                m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<Render::IHyprRenderer>            m_previousRenderer;
     UP<Screenshare::CScreenshareManager> m_previousScreenshare;
     UP<IPC::Socket2::CSocket2>           m_previousSocket2;
@@ -917,7 +917,7 @@ TEST_F(CWorkspaceCaptureFrameTest, StaleSessionBlocksDirectScanoutOnlyWhileSubmi
     auto                                         frame = session->nextFrame(false);
     // Exercise the real inactivity timer without dispatching unrelated events.
     std::this_thread::sleep_for(std::chrono::milliseconds(550));
-    g_pEventLoopManager->onTimerFire();
+    EventLoop::mgr()->onTimerFire();
     ASSERT_TRUE(session->isStale());
     ASSERT_TRUE(session->isActive());
     EXPECT_FALSE(Screenshare::mgr()->isOutputDSBlocked(m_monitor));
@@ -1628,7 +1628,7 @@ TEST_F(CWorkspaceCaptureFrameTest, SnapshotDemandRetainsRecentCopiesAndAcceptsPe
     EXPECT_TRUE(Screenshare::mgr()->needsWorkspaceCaptureSnapshot(window));
 
     std::this_thread::sleep_for(std::chrono::milliseconds(550));
-    g_pEventLoopManager->onTimerFire();
+    EventLoop::mgr()->onTimerFire();
     ASSERT_TRUE(session->isActive());
     ASSERT_TRUE(session->isStale());
     EXPECT_FALSE(Screenshare::mgr()->needsWorkspaceCaptureSnapshot(window));

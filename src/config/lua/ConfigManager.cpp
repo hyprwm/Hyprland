@@ -41,7 +41,7 @@
 #include "../../xwayland/XWayland.hpp"
 #include "../../plugins/PluginSystem.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../managers/input/trackpad/TrackpadGestures.hpp"
 #include "../../notification/NotificationOverlay.hpp"
 #include "../../helpers/MiscFunctions.hpp"
@@ -471,7 +471,7 @@ void CConfigManager::registerValue(const char* name, SP<ILuaConfigValue>&& val) 
 void CConfigManager::cleanTimers() {
     for (const auto& t : m_luaTimers) {
         t->cancel();
-        g_pEventLoopManager->removeTimer(t);
+        EventLoop::mgr()->removeTimer(t);
     }
     m_luaTimers.clear();
 }

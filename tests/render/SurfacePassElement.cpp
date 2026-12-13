@@ -7,7 +7,7 @@
 #include <config/supplementary/jeremy/Jeremy.hpp>
 #include <desktop/view/WLSurface.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/core/Compositor.hpp>
@@ -75,7 +75,7 @@ class CSurfacePassElementTest : public ::testing::Test {
         server.take();
 
         m_previousCompositor   = std::move(g_pCompositor);
-        m_previousEventLoop    = std::move(g_pEventLoopManager);
+        m_previousEventLoop    = std::move(EventLoop::mgr());
         m_previousRenderer     = std::move(g_pHyprRenderer);
         m_previousEventBus     = std::move(Event::bus());
         m_previousPresentation = std::move(PROTO::presentation);
@@ -126,10 +126,10 @@ class CSurfacePassElementTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor       = std::move(m_previousCompositor);
-        g_pEventLoopManager = std::move(m_previousEventLoop);
-        g_pHyprRenderer     = std::move(m_previousRenderer);
-        Event::bus()        = std::move(m_previousEventBus);
+        g_pCompositor    = std::move(m_previousCompositor);
+        EventLoop::mgr() = std::move(m_previousEventLoop);
+        g_pHyprRenderer  = std::move(m_previousRenderer);
+        Event::bus()     = std::move(m_previousEventBus);
         Config::Supplementary::Jeremy::flushCachedCfgPath();
     }
 
@@ -156,7 +156,7 @@ class CSurfacePassElementTest : public ::testing::Test {
     CFileDescriptor                                            m_socket;
     bool                                                       m_installedGlobals = false;
     UP<CCompositor>                                            m_previousCompositor;
-    UP<CEventLoopManager>                                      m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>                           m_previousEventLoop;
     UP<Render::IHyprRenderer>                                  m_previousRenderer;
     UP<Event::CEventBus>                                       m_previousEventBus;
     UP<CPresentationProtocol>                                  m_previousPresentation;

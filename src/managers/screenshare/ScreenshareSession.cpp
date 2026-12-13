@@ -4,7 +4,7 @@
 #include "../../Compositor.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../event/EventBus.hpp"
 
 using namespace Screenshare;
@@ -110,16 +110,16 @@ void CScreenshareSession::init() {
     uintptr_t ptr = m_type == SHARE_WINDOW && !m_window.expired() ? (uintptr_t)m_window.get() : (m_monitor.expired() ? (uintptr_t)nullptr : (uintptr_t)m_monitor.get());
     LOG(Log::TRACE, "Created screenshare session for ({}): {}, {:x}", m_type, m_name, ptr);
 
-    m_shareStopTimer = makeShared<CEventLoopTimer>(
+    m_shareStopTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::chrono::milliseconds(500),
-        [this](SP<CEventLoopTimer> self, void* data) {
+        [this](SP<EventLoop::CEventLoopTimer> self, void* data) {
             // if this fires, then it's been half a second since the last frame, so we aren't sharing
             screenshareEvents(false);
         },
         nullptr);
 
-    if (g_pEventLoopManager)
-        g_pEventLoopManager->addTimer(m_shareStopTimer);
+    if (EventLoop::mgr())
+        EventLoop::mgr()->addTimer(m_shareStopTimer);
 
     // scale capture box since it's in logical coords; round to integer pixel
     // dims so m_bufferSize matches the int32 size we send to the client

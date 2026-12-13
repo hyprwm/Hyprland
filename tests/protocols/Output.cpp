@@ -12,7 +12,7 @@
 #include <config/shared/inotify/ConfigWatcher.hpp>
 #include <config/supplementary/jeremy/Jeremy.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <render/Renderer.hpp>
 #include <render/pass/SurfacePassElement.hpp>
@@ -93,7 +93,7 @@ class COutputTest : public ::testing::Test {
     CHyprSignalListener                  m_outputBound;
     UP<CCompositor>                      m_previousCompositor;
     UP<CWLCompositorProtocol>            m_previousCompositorProtocol;
-    UP<CEventLoopManager>                m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<Render::IHyprRenderer>            m_previousRenderer;
     UP<Event::CEventBus>                 m_previousEventBus;
     UP<Config::IConfigManager>           m_previousConfig;
@@ -121,7 +121,7 @@ void COutputTest::SetUp() {
 
     m_previousCompositor         = std::move(g_pCompositor);
     m_previousCompositorProtocol = std::move(PROTO::compositor);
-    m_previousEventLoop          = std::move(g_pEventLoopManager);
+    m_previousEventLoop          = std::move(EventLoop::mgr());
     m_previousRenderer           = std::move(g_pHyprRenderer);
     m_previousEventBus           = std::move(Event::bus());
     m_previousConfig             = std::move(Config::mgr());
@@ -190,10 +190,10 @@ void COutputTest::TearDown() {
     Config::watcher()       = std::move(m_previousWatcher);
     if (Config::mgr())
         CConfigValueBase::flushCaches();
-    g_pCompositor       = std::move(m_previousCompositor);
-    g_pEventLoopManager = std::move(m_previousEventLoop);
-    g_pHyprRenderer     = std::move(m_previousRenderer);
-    Event::bus()        = std::move(m_previousEventBus);
+    g_pCompositor    = std::move(m_previousCompositor);
+    EventLoop::mgr() = std::move(m_previousEventLoop);
+    g_pHyprRenderer  = std::move(m_previousRenderer);
+    Event::bus()     = std::move(m_previousEventBus);
     Config::Supplementary::Jeremy::flushCachedCfgPath();
 }
 

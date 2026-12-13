@@ -6,7 +6,9 @@
 
 #include <vector>
 
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 class CMonitorWindowTransactionTest;
 
 namespace Fullscreen {
@@ -49,7 +51,7 @@ namespace Monitor {
         std::vector<PHLWINDOWREF>                            m_pending;
         std::vector<SP<Fullscreen::SFullscreenPresentation>> m_fullscreen;
         std::vector<SP<Desktop::CWindowFadeout>>             m_closingWindows;
-        SP<CEventLoopTimer>                                  m_timeout;
+        SP<EventLoop::CEventLoopTimer>                       m_timeout;
         bool                                                 m_rendering         = false;
         bool                                                 m_applying          = false;
         bool                                                 m_timedOut          = false;

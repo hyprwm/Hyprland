@@ -11,7 +11,7 @@
 #include <desktop/view/window/Window.hpp>
 #include <desktop/view/window/WaylandBackend.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <protocols/LinuxDMABUF.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/core/Compositor.hpp>
@@ -469,9 +469,9 @@ class CDMABUFConfigFeedbackTest : public CDMABUFFeedbackTest {
   protected:
     void SetUp() override {
         CDMABUFFeedbackTest::SetUp();
-        m_previousEventLoop                = std::move(g_pEventLoopManager);
+        m_previousEventLoop                = std::move(EventLoop::mgr());
         m_previousRefresher                = std::move(Config::Supplementary::refresher());
-        g_pEventLoopManager                = makeUnique<CEventLoopManager>(g_pCompositor->m_wlDisplay, g_pCompositor->m_wlEventLoop);
+        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(g_pCompositor->m_wlDisplay, g_pCompositor->m_wlEventLoop);
         Config::Supplementary::refresher() = makeUnique<Config::Supplementary::CPropRefresher>();
         m_lua.reset(luaL_newstate());
         ASSERT_TRUE(m_lua);
@@ -481,7 +481,7 @@ class CDMABUFConfigFeedbackTest : public CDMABUFFeedbackTest {
     void TearDown() override {
         m_lua.reset();
         Config::Supplementary::refresher() = std::move(m_previousRefresher);
-        g_pEventLoopManager                = std::move(m_previousEventLoop);
+        EventLoop::mgr()                   = std::move(m_previousEventLoop);
         CDMABUFFeedbackTest::TearDown();
     }
 
@@ -498,7 +498,7 @@ class CDMABUFConfigFeedbackTest : public CDMABUFFeedbackTest {
 
   private:
     std::unique_ptr<lua_State, decltype(&lua_close)> m_lua{nullptr, lua_close};
-    UP<CEventLoopManager>                            m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>                 m_previousEventLoop;
     UP<Config::Supplementary::CPropRefresher>        m_previousRefresher;
 };
 

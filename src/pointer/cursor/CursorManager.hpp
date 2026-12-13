@@ -10,7 +10,7 @@
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/time/Time.hpp"
 #include "../../macros.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../managers/XCursorManager.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
 
@@ -91,7 +91,7 @@ namespace Pointer::Cursor {
         std::vector<SScaledShape>                 m_scaledShapes;
         Time::steady_tp                           m_animationStarted;
 
-        SP<CEventLoopTimer>                       m_animationTimer;
+        SP<EventLoop::CEventLoopTimer>            m_animationTimer;
         int                                       m_currentAnimationFrame = 0;
 
         struct {

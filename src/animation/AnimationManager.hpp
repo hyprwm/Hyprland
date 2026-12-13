@@ -7,7 +7,7 @@
 #include "../helpers/AnimatedVariable.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/time/Timer.hpp"
-#include "../managers/eventLoop/EventLoopTimer.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
 
 namespace Animation {
 
@@ -57,11 +57,11 @@ namespace Animation {
             pav->m_Context.pLayer = pLayer;
         }
 
-        std::string         styleValidInConfigVar(const std::string&, const std::string&);
+        std::string                    styleValidInConfigVar(const std::string&, const std::string&);
 
-        SP<CEventLoopTimer> m_animationTimer;
+        SP<EventLoop::CEventLoopTimer> m_animationTimer;
 
-        float               m_lastTickTimeMs;
+        float                          m_lastTickTimeMs;
 
       private:
         bool   m_tickScheduled       = false;

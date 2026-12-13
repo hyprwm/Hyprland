@@ -3,8 +3,8 @@
 
 #include "../../../../Compositor.hpp"
 #include "../../../../render/Renderer.hpp"
-#include "../../../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../../../managers/eventLoop/EventLoopTimer.hpp"
+#include "../../../../eventLoop/EventLoopManager.hpp"
+#include "../../../../eventLoop/EventLoopTimer.hpp"
 #include "../../../../config/ConfigValue.hpp"
 #include "../../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../../desktop/state/FocusState.hpp"
@@ -14,9 +14,9 @@
 
 using namespace Desktop::View;
 
-constexpr const float                   MAX_DISTANCE = 200.F;
+constexpr const float                              MAX_DISTANCE = 200.F;
 
-static std::vector<SP<CEventLoopTimer>> trackpadCloseTimers;
+static std::vector<SP<EventLoop::CEventLoopTimer>> trackpadCloseTimers;
 
 //
 static Vector2D lerpVal(const Vector2D& from, const Vector2D& to, const float& t) {
@@ -129,9 +129,9 @@ void CCloseTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd& e) 
         false);
 
     // we give windows 2s to close. If they don't, pop them back in.
-    auto timer = makeShared<CEventLoopTimer>(
+    auto timer = makeShared<EventLoop::CEventLoopTimer>(
         std::chrono::milliseconds(*PTIMEOUT),
-        [window = m_window](SP<CEventLoopTimer> self, void* data) {
+        [window = m_window](SP<EventLoop::CEventLoopTimer> self, void* data) {
             std::erase(trackpadCloseTimers, self);
 
             // if after 2 seconds the window is still alive and mapped, we revert our changes.
@@ -151,7 +151,7 @@ void CCloseTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd& e) 
         },
         nullptr);
     trackpadCloseTimers.emplace_back(timer);
-    g_pEventLoopManager->addTimer(timer);
+    EventLoop::mgr()->addTimer(timer);
 
     m_window.reset();
 }

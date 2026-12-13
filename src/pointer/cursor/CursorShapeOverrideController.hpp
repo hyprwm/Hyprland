@@ -47,5 +47,5 @@ namespace Pointer::Cursor {
         std::string                                  m_overrideShape;
     };
 
-    inline UP<CShapeOverrideController> overrideController = makeUnique<CShapeOverrideController>();
+    UP<CShapeOverrideController>& overrideController();
 };

@@ -1,8 +1,8 @@
 #include "FloatingAlgorithm.hpp"
 #include "Algorithm.hpp"
 #include "../space/Space.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
-#include "../../managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/handler/FullscreenHandler.hpp"
 #include <hyprutils/math/Box.hpp>
 #include <optional>
 

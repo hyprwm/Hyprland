@@ -60,7 +60,7 @@
 #include "../../../ipc/s2/S2.hpp"
 #include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerController.hpp"
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../layout/algorithm/Algorithm.hpp"
 #include "../../../layout/space/Space.hpp"
 #include "../../../layout/LayoutManager.hpp"

@@ -12,7 +12,7 @@
 #include "../../desktop/state/FocusState.hpp"
 #include "../../Compositor.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 
 #include <algorithm>
 

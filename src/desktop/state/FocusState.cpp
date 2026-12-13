@@ -10,7 +10,7 @@
 #include "../../input/InputManager.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "animation/WorkspaceAnimationController.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../layout/target/WindowTarget.hpp"
 #include "../../event/EventBus.hpp"

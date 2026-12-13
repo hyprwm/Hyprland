@@ -22,7 +22,7 @@
 #include "../../../../animation/WorkspaceAnimationController.hpp"
 #include "../../../../event/EventBus.hpp"
 
-#include "../../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../../fullscreen/FullscreenController.hpp"
 #include "../../../../layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.hpp"
 
 #include <hyprutils/string/VarList2.hpp>

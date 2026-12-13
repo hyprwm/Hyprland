@@ -19,7 +19,7 @@
 #include "../../../layout/space/Space.hpp"
 #include "../../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../../input/InputManager.hpp"
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../layout/algorithm/FloatingAlgorithm.hpp"
 
 #include <format>

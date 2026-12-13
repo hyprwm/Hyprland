@@ -17,7 +17,7 @@
 #include "../../layout/LayoutManager.hpp"
 #include "../../layout/space/Space.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../pointer/PointerManager.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../animation/WorkspaceAnimationController.hpp"

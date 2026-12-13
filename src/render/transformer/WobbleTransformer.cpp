@@ -7,7 +7,7 @@
 #include "../../desktop/view/window/WindowPresentation.hpp"
 #include "../../desktop/state/WindowState.hpp"
 #include "../../event/EventBus.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "../OpenGL.hpp"

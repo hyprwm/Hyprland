@@ -7,7 +7,7 @@
 #include "../../../../desktop/view/window/Window.hpp"
 #include "../../../LayoutManager.hpp"
 
-#include "../../../../managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../fullscreen/handler/FullscreenHandler.hpp"
 
 #include "../../../../config/ConfigValue.hpp"
 #include "../../../../desktop/state/FocusState.hpp"

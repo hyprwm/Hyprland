@@ -5,7 +5,7 @@
 #include "../protocols/IdleInhibit.hpp"
 #include "../protocols/IdleNotify.hpp"
 #include "../protocols/core/Compositor.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 
 using namespace Input;
 

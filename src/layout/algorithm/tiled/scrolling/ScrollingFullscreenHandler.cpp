@@ -11,8 +11,8 @@
 #include "../../../../desktop/view/window/WindowGroupMembership.hpp"
 #include "../../../../desktop/view/window/WindowPresentation.hpp"
 
-#include "../../../../managers/fullscreen/FullscreenController.hpp"
-#include "../../../../managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../fullscreen/FullscreenController.hpp"
+#include "../../../../fullscreen/handler/FullscreenHandler.hpp"
 
 #include "../../../../layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.hpp"
 #include "../../../../layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp"

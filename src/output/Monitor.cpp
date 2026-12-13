@@ -34,7 +34,7 @@
 #include "../animation/AnimationManager.hpp"
 #include "../animation/WorkspaceAnimationController.hpp"
 #include "../input/InputManager.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 #include "../errorOverlay/Overlay.hpp"
 #include "../layout/LayoutManager.hpp"
 #include "../layout/space/Space.hpp"

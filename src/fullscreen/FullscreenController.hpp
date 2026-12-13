@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../helpers/memory/Memory.hpp"
-#include "../../desktop/DesktopTypes.hpp"
+#include "../helpers/memory/Memory.hpp"
+#include "../desktop/DesktopTypes.hpp"
 #include "FullscreenTypes.hpp"
 #include <optional>
 

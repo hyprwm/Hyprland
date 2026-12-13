@@ -1,7 +1,7 @@
 #include "LayoutManager.hpp"
 
 #include "../ipc/s2/S2.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 #include "space/Space.hpp"
 #include "target/Target.hpp"
 

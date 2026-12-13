@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "../Compositor.hpp"
 #include "../input/InputManager.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/GlobalWindowController.hpp"
 #include "../render/Renderer.hpp"

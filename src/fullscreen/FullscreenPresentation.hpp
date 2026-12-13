@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../desktop/DesktopTypes.hpp"
+#include "../desktop/DesktopTypes.hpp"
 #include "FullscreenTypes.hpp"
 
 namespace Fullscreen {

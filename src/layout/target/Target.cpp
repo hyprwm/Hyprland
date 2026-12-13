@@ -3,7 +3,7 @@
 #include "../algorithm/Algorithm.hpp"
 #include "../algorithm/FloatingAlgorithm.hpp"
 #include "../../debug/log/Logger.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 

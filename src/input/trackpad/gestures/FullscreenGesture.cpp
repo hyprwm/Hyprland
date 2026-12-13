@@ -5,7 +5,7 @@
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../animation/WorkspaceAnimationController.hpp"
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 
 constexpr const float MAX_DISTANCE = 250.F;
 

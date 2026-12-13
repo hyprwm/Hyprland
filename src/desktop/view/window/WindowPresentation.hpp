@@ -11,7 +11,7 @@
 #include "../../types/MultiAnimatedVariable.hpp"
 #include "../animationControllers/WindowAnimationController.hpp"
 #include "FloatingOffset.hpp"
-#include "../../../managers/fullscreen/FullscreenPresentation.hpp"
+#include "../../../fullscreen/FullscreenPresentation.hpp"
 
 class CHyprBorderDecoration;
 class CHyprDropShadowDecoration;

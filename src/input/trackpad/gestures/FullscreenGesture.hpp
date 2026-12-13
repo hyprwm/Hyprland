@@ -4,7 +4,7 @@
 
 #include "../../../desktop/DesktopTypes.hpp"
 #include "../../../workspace/HLWorkspace.hpp"
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 
 class CFullscreenTrackpadGesture : public ITrackpadGesture {
   public:

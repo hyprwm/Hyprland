@@ -9,8 +9,8 @@
 #include "../../../protocols/XDGDialog.hpp"
 #include "../../../protocols/XDGShell.hpp"
 #include "../../../protocols/core/Compositor.hpp"
-#include "managers/fullscreen/FullscreenController.hpp"
-#include "managers/fullscreen/FullscreenTypes.hpp"
+#include "fullscreen/FullscreenController.hpp"
+#include "fullscreen/FullscreenTypes.hpp"
 
 using namespace Desktop::View;
 

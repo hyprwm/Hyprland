@@ -4,7 +4,7 @@
 #include "LuaGroup.hpp"
 #include "LuaObjectHelpers.hpp"
 
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../workspace/HLWorkspace.hpp"
 #include "../../../desktop/view/Group.hpp"
 #include "../../../desktop/view/window/WindowGroupMembership.hpp"

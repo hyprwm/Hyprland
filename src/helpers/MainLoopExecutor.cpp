@@ -1,5 +1,5 @@
 #include "MainLoopExecutor.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../macros.hpp"
 #include <cstring>
 #include <unistd.h>
@@ -14,7 +14,7 @@ CMainLoopExecutor::CMainLoopExecutor(std::function<void()>&& callback) : m_fn(st
     int fds[2];
     RASSERT(pipe(fds) == 0, "CMainLoopExecutor: failed to open a pipe");
 
-    m_event = wl_event_loop_add_fd(g_pEventLoopManager->m_wayland.loop, fds[0], WL_EVENT_READABLE, ::onDataRead, this);
+    m_event = wl_event_loop_add_fd(EventLoop::mgr()->m_wayland.loop, fds[0], WL_EVENT_READABLE, ::onDataRead, this);
 
     m_readFd  = Hyprutils::OS::CFileDescriptor(fds[0]);
     m_writeFd = Hyprutils::OS::CFileDescriptor(fds[1]);

@@ -10,7 +10,7 @@
 #include <Compositor.hpp>
 #include <event/EventBus.hpp>
 #include <managers/SeatManager.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <managers/input/InputManager.hpp>
 
 #include <gtest/gtest.h>
@@ -388,7 +388,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
     void SetUp() override {
         ASSERT_NO_FATAL_FAILURE(CDataDeviceTest::SetUp());
         m_previousCompositor            = std::move(g_pCompositor);
-        m_previousEventLoop             = std::move(g_pEventLoopManager);
+        m_previousEventLoop             = std::move(EventLoop::mgr());
         m_previousEventBus              = std::move(Event::bus());
         m_previousSeat                  = std::move(PROTO::seat);
         m_previousSeatManager           = std::move(g_pSeatManager);
@@ -406,7 +406,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
         g_pCompositor                   = makeUnique<CCompositor>(true);
         g_pCompositor->m_wlDisplay      = display();
         g_pCompositor->m_isShuttingDown = true; // skip input hit testing
-        g_pEventLoopManager             = makeUnique<CEventLoopManager>(display(), wl_display_get_event_loop(display()));
+        EventLoop::mgr()                = makeUnique<EventLoop::CEventLoopManager>(display(), wl_display_get_event_loop(display()));
         PROTO::seat                     = makeUnique<CWLSeatProtocol>(&wl_seat_interface, 9, "dnd-test-seat");
         g_pSeatManager                  = makeUnique<CSeatManager>();
         PROTO::cursorShape              = makeUnique<CCursorShapeProtocol>(&wp_cursor_shape_manager_v1_interface, 1, "dnd-test-cursor");
@@ -444,7 +444,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
         PROTO::cursorShape     = std::move(m_previousCursorShape);
         g_pSeatManager         = std::move(m_previousSeatManager);
         PROTO::seat            = std::move(m_previousSeat);
-        g_pEventLoopManager    = std::move(m_previousEventLoop);
+        EventLoop::mgr()       = std::move(m_previousEventLoop);
         g_pCompositor          = std::move(m_previousCompositor);
         Event::bus()           = std::move(m_previousEventBus);
     }
@@ -571,23 +571,23 @@ class CDataDeviceDragTest : public CDataDeviceTest {
     SP<CTestDataSource>       m_nextSource;
 
   private:
-    bool                         m_installedGlobals = false;
-    SP<CWlDataDevice>            m_deviceWire;
-    SP<CWLDataDeviceResource>    m_device;
-    UP<CCompositor>              m_previousCompositor;
-    UP<CEventLoopManager>        m_previousEventLoop;
-    UP<Event::CEventBus>         m_previousEventBus;
-    UP<CWLSeatProtocol>          m_previousSeat;
-    UP<CSeatManager>             m_previousSeatManager;
-    UP<CCursorShapeProtocol>     m_previousCursorShape;
-    UP<CIdleInhibitProtocol>     m_previousIdleInhibit;
-    UP<CVirtualKeyboardProtocol> m_previousVirtualKeyboard;
-    UP<CVirtualPointerProtocol>  m_previousVirtualPointer;
-    UP<CTextInputV1Protocol>     m_previousTextInputV1;
-    UP<CTextInputV3Protocol>     m_previousTextInputV3;
-    UP<CInputMethodV2Protocol>   m_previousIME;
-    UP<CInputManager>            m_previousInput;
-    UP<CWLDataDeviceProtocol>    m_previousData;
+    bool                             m_installedGlobals = false;
+    SP<CWlDataDevice>                m_deviceWire;
+    SP<CWLDataDeviceResource>        m_device;
+    UP<CCompositor>                  m_previousCompositor;
+    UP<EventLoop::CEventLoopManager> m_previousEventLoop;
+    UP<Event::CEventBus>             m_previousEventBus;
+    UP<CWLSeatProtocol>              m_previousSeat;
+    UP<CSeatManager>                 m_previousSeatManager;
+    UP<CCursorShapeProtocol>         m_previousCursorShape;
+    UP<CIdleInhibitProtocol>         m_previousIdleInhibit;
+    UP<CVirtualKeyboardProtocol>     m_previousVirtualKeyboard;
+    UP<CVirtualPointerProtocol>      m_previousVirtualPointer;
+    UP<CTextInputV1Protocol>         m_previousTextInputV1;
+    UP<CTextInputV3Protocol>         m_previousTextInputV3;
+    UP<CInputMethodV2Protocol>       m_previousIME;
+    UP<CInputManager>                m_previousInput;
+    UP<CWLDataDeviceProtocol>        m_previousData;
 };
 
 TEST_F(CDataDeviceDragTest, MoveFinishesOnlyAfterDestinationFinish) {

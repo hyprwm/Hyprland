@@ -1,6 +1,6 @@
 #include <Compositor.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <protocols/ColorRepresentation.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/core/Compositor.hpp>
@@ -54,7 +54,7 @@ class CColorRepresentationTest : public ::testing::Test {
         server.take();
 
         m_previousCompositor          = std::move(g_pCompositor);
-        m_previousEventLoop           = std::move(g_pEventLoopManager);
+        m_previousEventLoop           = std::move(EventLoop::mgr());
         m_previousMonitorState        = std::move(State::monitorState());
         m_previousEventBus            = std::move(Event::bus());
         m_previousPresentation        = std::move(PROTO::presentation);
@@ -66,7 +66,7 @@ class CColorRepresentationTest : public ::testing::Test {
         State::monitorState()      = makeUnique<State::CMonitorStateTracker>();
         g_pCompositor              = makeUnique<CCompositor>(true);
         g_pCompositor->m_wlDisplay = m_display.get();
-        g_pEventLoopManager        = makeUnique<CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+        EventLoop::mgr()           = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
         PROTO::presentation        = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "color-representation-test-presentation");
         PROTO::compositor          = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "color-representation-test-compositor");
         PROTO::colorRepresentation = makeUnique<CColorRepresentationProtocol>(&wp_color_representation_manager_v1_interface, 1, "color-representation-test");
@@ -83,7 +83,7 @@ class CColorRepresentationTest : public ::testing::Test {
         PROTO::colorRepresentation = std::move(m_previousColorRepresentation);
         PROTO::compositor          = std::move(m_previousCoreCompositor);
         PROTO::presentation        = std::move(m_previousPresentation);
-        g_pEventLoopManager        = std::move(m_previousEventLoop);
+        EventLoop::mgr()           = std::move(m_previousEventLoop);
         g_pCompositor              = std::move(m_previousCompositor);
         State::monitorState()      = std::move(m_previousMonitorState);
         Event::bus()               = std::move(m_previousEventBus);
@@ -158,7 +158,7 @@ class CColorRepresentationTest : public ::testing::Test {
     CFileDescriptor                                            m_socket;
     bool                                                       m_installedGlobals = false;
     UP<CCompositor>                                            m_previousCompositor;
-    UP<CEventLoopManager>                                      m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>                           m_previousEventLoop;
     UP<State::CMonitorStateTracker>                            m_previousMonitorState;
     UP<Event::CEventBus>                                       m_previousEventBus;
     UP<CPresentationProtocol>                                  m_previousPresentation;

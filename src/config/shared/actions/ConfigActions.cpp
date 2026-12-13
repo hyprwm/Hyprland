@@ -21,7 +21,7 @@
 #include "../../../keybinds/Manager.hpp"
 #include "../../../managers/input/InputManager.hpp"
 #include "../../../managers/fullscreen/FullscreenController.hpp"
-#include "../../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../layout/LayoutManager.hpp"
 #include "../../../layout/space/Space.hpp"
 #include "../../../layout/target/Target.hpp"
@@ -1308,7 +1308,7 @@ ActionResult Actions::reloadConfig() {
     if (!Config::mgr()->configLoaded())
         return std::unexpected(std::string("Cannot trigger a reload while the config is already loading!"));
     // probably don't tear down state while stuff is actively running
-    g_pEventLoopManager->doLater([] { Config::mgr()->reload(); });
+    EventLoop::mgr()->doLater([] { Config::mgr()->reload(); });
     return {};
 }
 

@@ -10,7 +10,7 @@
 
 #include "../../helpers/memory/Memory.hpp"
 #include "../ConfigManager.hpp"
-#include "../../managers/eventLoop/EventLoopTimer.hpp"
+#include "../../eventLoop/EventLoopTimer.hpp"
 
 #include "./types/LuaConfigValue.hpp"
 #include "./LuaEventHandler.hpp"
@@ -116,7 +116,7 @@ namespace Config::Lua {
 
         UP<CLuaEventHandler>                                 m_eventHandler;
 
-        std::vector<SP<CEventLoopTimer>>                     m_luaTimers;
+        std::vector<SP<EventLoop::CEventLoopTimer>>          m_luaTimers;
 
         std::vector<std::string>                             m_registeredPlugins;
 

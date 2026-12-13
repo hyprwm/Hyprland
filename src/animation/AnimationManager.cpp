@@ -9,7 +9,7 @@
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "../render/decorations/IHyprWindowDecoration.hpp"
 #include "../desktop/view/LayerSurface.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../managers/fullscreen/FullscreenController.hpp"
 #include "../managers/fullscreen/FullscreenTypes.hpp"
 #include "../render/Renderer.hpp"
@@ -28,7 +28,7 @@ UP<CHyprAnimationManager>& Animation::mgr() {
     return p;
 }
 
-static int wlTick(SP<CEventLoopTimer> self, void* data) {
+static int wlTick(SP<EventLoop::CEventLoopTimer> self, void* data) {
     if (mgr())
         mgr()->frameTick();
 
@@ -36,9 +36,9 @@ static int wlTick(SP<CEventLoopTimer> self, void* data) {
 }
 
 CHyprAnimationManager::CHyprAnimationManager() {
-    m_animationTimer = makeShared<CEventLoopTimer>(std::chrono::microseconds(500), wlTick, nullptr);
-    if (g_pEventLoopManager) // null in --verify-config mode
-        g_pEventLoopManager->addTimer(m_animationTimer);
+    m_animationTimer = makeShared<EventLoop::CEventLoopTimer>(std::chrono::microseconds(500), wlTick, nullptr);
+    if (EventLoop::mgr()) // null in --verify-config mode
+        EventLoop::mgr()->addTimer(m_animationTimer);
 
     addBezierWithName("linear", Vector2D(0.0, 0.0), Vector2D(1.0, 1.0));
 }
@@ -384,7 +384,7 @@ void CHyprAnimationManager::scheduleTick() {
 
     m_tickScheduled = true;
 
-    if (!m_animationTimer || !g_pEventLoopManager) {
+    if (!m_animationTimer || !EventLoop::mgr()) {
         m_tickScheduled = false;
         return;
     }

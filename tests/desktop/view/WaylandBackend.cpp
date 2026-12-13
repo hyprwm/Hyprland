@@ -1,7 +1,7 @@
 #include <Compositor.hpp>
 #include <desktop/view/window/WaylandBackend.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/ServerDecorationKDE.hpp>
 #include <protocols/XDGDecoration.hpp>
@@ -43,7 +43,7 @@ class CWaylandBackendTest : public ::testing::Test {
     SP<CXDGToplevelResource>                                   m_toplevel;
     bool                                                       m_installedGlobals = false;
     UP<CCompositor>                                            m_previousCompositor;
-    UP<CEventLoopManager>                                      m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>                           m_previousEventLoop;
     UP<Event::CEventBus>                                       m_previousEventBus;
     UP<CPresentationProtocol>                                  m_previousPresentation;
     UP<CWLCompositorProtocol>                                  m_previousCoreCompositor;
@@ -65,7 +65,7 @@ void CWaylandBackendTest::SetUp() {
     server.take();
 
     m_previousCompositor     = std::move(g_pCompositor);
-    m_previousEventLoop      = std::move(g_pEventLoopManager);
+    m_previousEventLoop      = std::move(EventLoop::mgr());
     m_previousEventBus       = std::move(Event::bus());
     m_previousPresentation   = std::move(PROTO::presentation);
     m_previousCoreCompositor = std::move(PROTO::compositor);
@@ -75,7 +75,7 @@ void CWaylandBackendTest::SetUp() {
     Event::bus()               = makeUnique<Event::CEventBus>();
     g_pCompositor              = makeUnique<CCompositor>(true);
     g_pCompositor->m_wlDisplay = m_display.get();
-    g_pEventLoopManager        = makeUnique<CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+    EventLoop::mgr()           = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
     PROTO::presentation        = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "wayland-backend-test-presentation");
     PROTO::compositor          = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "wayland-backend-test-compositor");
     PROTO::xdgShell            = makeUnique<CXDGShellProtocol>(&xdg_wm_base_interface, 1, "wayland-backend-test-xdg-shell");
@@ -107,7 +107,7 @@ void CWaylandBackendTest::TearDown() {
     PROTO::xdgShell     = std::move(m_previousXDGShell);
     PROTO::compositor   = std::move(m_previousCoreCompositor);
     PROTO::presentation = std::move(m_previousPresentation);
-    g_pEventLoopManager = std::move(m_previousEventLoop);
+    EventLoop::mgr()    = std::move(m_previousEventLoop);
     g_pCompositor       = std::move(m_previousCompositor);
     Event::bus()        = std::move(m_previousEventBus);
 }

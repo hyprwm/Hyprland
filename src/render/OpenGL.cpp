@@ -28,7 +28,7 @@
 #include "../protocols/ColorManagement.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
 #include "../managers/input/InputManager.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
 #include "../helpers/fs/FsUtils.hpp"
 #include "../helpers/env/Env.hpp"
@@ -465,20 +465,20 @@ CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(g_pCompositor->m_drmRenderNode.fd >
 
     m_finalScreenShader = makeShared<CShader>();
 
-    m_shaderCompilerReleaseTimer = makeShared<CEventLoopTimer>(
+    m_shaderCompilerReleaseTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
-        [this](SP<CEventLoopTimer> self, void* data) {
+        [this](SP<EventLoop::CEventLoopTimer> self, void* data) {
             // lets the driver free its compiler state (e.g. mesa's GLSL builtins), it's rebuilt on the next compile
             makeEGLCurrent();
             glReleaseShaderCompiler();
         },
         nullptr);
-    g_pEventLoopManager->addTimer(m_shaderCompilerReleaseTimer);
+    EventLoop::mgr()->addTimer(m_shaderCompilerReleaseTimer);
 }
 
 CHyprOpenGLImpl::~CHyprOpenGLImpl() {
-    if (m_shaderCompilerReleaseTimer && g_pEventLoopManager)
-        g_pEventLoopManager->removeTimer(m_shaderCompilerReleaseTimer);
+    if (m_shaderCompilerReleaseTimer && EventLoop::mgr())
+        EventLoop::mgr()->removeTimer(m_shaderCompilerReleaseTimer);
 
     m_monitorBGFBs.clear();
 

@@ -8,7 +8,7 @@
 #include "../event/EventBus.hpp"
 #include "../i18n/Engine.hpp"
 #include "../macros.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
 #include "../output/Monitor.hpp"
 #include "../protocols/XDGOutput.hpp"
@@ -29,7 +29,7 @@ void CMonitorLayoutController::scheduleRecheck() {
         return;
 
     m_scheduled = true;
-    g_pEventLoopManager->doLater([this] {
+    EventLoop::mgr()->doLater([this] {
         arrange();
         checkOverlapsAndNotify();
 

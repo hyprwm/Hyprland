@@ -27,7 +27,7 @@
 #include <managers/fullscreen/handler/FullscreenHandler.hpp>
 #include <animation/WorkspaceAnimationController.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <output/MonitorWindowTransaction.hpp>
 #include <protocols/PresentationTime.hpp>
@@ -285,7 +285,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
   protected:
     void SetUp() override {
         m_previousCompositor         = std::move(g_pCompositor);
-        m_previousEventLoop          = std::move(g_pEventLoopManager);
+        m_previousEventLoop          = std::move(EventLoop::mgr());
         m_previousRenderer           = std::move(g_pHyprRenderer);
         m_previousMonitors           = std::move(State::monitorState());
         m_previousWindows            = std::move(Desktop::windowState());
@@ -329,7 +329,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
         ASSERT_TRUE(g_pCompositor->m_aqBackend);
         g_pCompositor->m_sessionActive = false;
-        g_pEventLoopManager            = makeUnique<CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
+        EventLoop::mgr()               = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
         g_pHyprRenderer                = makeUnique<CTransactionTestRenderer>();
         wl_event_source_timer_update(g_pHyprRenderer->m_cursorTicker, 0);
 
@@ -366,7 +366,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pEventLoopManager       = std::move(m_previousEventLoop);
+        EventLoop::mgr()          = std::move(m_previousEventLoop);
         g_pCompositor             = std::move(m_previousCompositor);
         Event::bus()              = std::move(m_previousBus);
         Desktop::windowState()    = std::move(m_previousWindows);
@@ -501,13 +501,13 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         window->m_geometryTransactionsBlocked = false;
     }
 
-    SP<CEventLoopTimer> timer(PHLMONITOR monitor) {
+    SP<EventLoop::CEventLoopTimer> timer(PHLMONITOR monitor) {
         return monitor->m_windowTransaction->m_timeout;
     }
 
     void expire(PHLMONITOR monitor) {
         timer(monitor)->updateTimeout(-1ms);
-        g_pEventLoopManager->onTimerFire();
+        EventLoop::mgr()->onTimerFire();
     }
 
     PHLMONITOR m_monitor;
@@ -524,7 +524,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
     std::unique_ptr<wl_display, decltype(&wl_display_destroy)> m_display{nullptr, wl_display_destroy};
 
     UP<CCompositor>                                            m_previousCompositor;
-    UP<CEventLoopManager>                                      m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>                           m_previousEventLoop;
     UP<Render::IHyprRenderer>                                  m_previousRenderer;
     UP<Event::CEventBus>                                       m_previousBus;
     UP<Config::CConfigWatcher>                                 m_previousWatcher;
@@ -1399,7 +1399,7 @@ TEST_F(CMonitorWindowTransactionTest, PartiallyReadyBatchStillAppliesAtTheOrigin
     commit(first, goal.size(), goal.size());
     EXPECT_EQ(appliedGoal(first), before);
     EXPECT_TRUE(timer(m_monitor)->passed());
-    g_pEventLoopManager->onTimerFire();
+    EventLoop::mgr()->onTimerFire();
     EXPECT_EQ(appliedGoal(first), goal);
     EXPECT_EQ(appliedGoal(second), goal);
     EXPECT_FALSE(timer(m_monitor)->armed());
@@ -1570,7 +1570,7 @@ TEST_F(CMonitorWindowTransactionTest, RequeueAndAdditionalWindowsDoNotRestartThe
     transaction.queue(first, latest);
     transaction.queue(second, other);
     EXPECT_TRUE(timer(m_monitor)->passed());
-    g_pEventLoopManager->onTimerFire();
+    EventLoop::mgr()->onTimerFire();
     EXPECT_EQ(appliedGoal(first), latest);
     EXPECT_EQ(appliedGoal(second), other);
 }
@@ -1884,7 +1884,7 @@ TEST_F(CMonitorWindowTransactionTest, DestructionDiscardsGoalsAndCancelsExternal
     EXPECT_FALSE(timeout->armed());
     EXPECT_FALSE(pending(window));
     EXPECT_EQ(window->geometricBox(IGeometric::GEOMETRIC_GOAL), before);
-    g_pEventLoopManager->onTimerFire();
+    EventLoop::mgr()->onTimerFire();
     EXPECT_EQ(appliedGoal(window), before);
 }
 
@@ -2424,7 +2424,7 @@ TEST_F(CMonitorWindowTransactionTest, DisabledCloseWaitsForReplacementGeometryWi
             EXPECT_EQ(Desktop::fadingOutState()->fadeouts().size(), 1U);
             if (timeout) {
                 EXPECT_TRUE(timer(m_monitor)->passed());
-                g_pEventLoopManager->onTimerFire();
+                EventLoop::mgr()->onTimerFire();
             } else
                 commit(survivor, goal.size(), goal.size());
             EXPECT_FLOAT_EQ(fadeout->alpha(), 1.F);
@@ -2483,7 +2483,7 @@ TEST_F(CMonitorWindowTransactionTest, ConsecutiveClosesKeepTheirSnapshotsAndTheO
     EXPECT_TRUE(timer(m_monitor)->passed());
     EXPECT_FLOAT_EQ(firstFadeout->alpha(), 1.F);
     EXPECT_FLOAT_EQ(secondFadeout->alpha(), 1.F);
-    g_pEventLoopManager->onTimerFire();
+    EventLoop::mgr()->onTimerFire();
     EXPECT_EQ(appliedGoal(survivor), goal);
     EXPECT_TRUE(firstFadeout->done());
     EXPECT_TRUE(secondFadeout->done());

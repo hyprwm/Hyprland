@@ -4,8 +4,8 @@
 #include "../../desktop/view/window/Window.hpp"
 #include "../../desktop/view/window/WindowEffectsController.hpp"
 #include "../../desktop/view/window/WindowPresentation.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../managers/eventLoop/EventLoopTimer.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopTimer.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
 #include "../../workspace/presentation/WorkspacePresentable.hpp"
 #include "../Renderer.hpp"
@@ -129,14 +129,14 @@ std::optional<MotionBlur::SState> CMotionBlurTransformer::stateForOffset(const V
 
 void CMotionBlurTransformer::armExpiryTimer() {
     if (!m_expiryTimer) {
-        m_expiryTimer = makeShared<CEventLoopTimer>(
+        m_expiryTimer = makeShared<EventLoop::CEventLoopTimer>(
             std::nullopt,
-            [window = m_window](SP<CEventLoopTimer>, void*) {
+            [window = m_window](SP<EventLoop::CEventLoopTimer>, void*) {
                 if (const auto PWINDOW = window.lock())
                     PWINDOW->effects().resetMotionBlur();
             },
             nullptr);
-        g_pEventLoopManager->addTimer(m_expiryTimer);
+        EventLoop::mgr()->addTimer(m_expiryTimer);
     }
 
     m_expiryTimer->updateTimeout(std::chrono::milliseconds(110));

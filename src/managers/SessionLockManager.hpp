@@ -3,7 +3,7 @@
 #include "../defines.hpp"
 #include "../helpers/time/Timer.hpp"
 #include "../helpers/signal/Signal.hpp"
-#include "./eventLoop/EventLoopTimer.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
 #include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
@@ -36,7 +36,7 @@ struct SSessionLockSurface {
 struct SSessionLock {
     WP<CSessionLock>                     lock;
     CTimer                               lockTimer;
-    SP<CEventLoopTimer>                  sendLockedTimer;
+    SP<EventLoop::CEventLoopTimer>       sendLockedTimer;
 
     std::vector<SP<SSessionLockSurface>> vSessionLockSurfaces;
 

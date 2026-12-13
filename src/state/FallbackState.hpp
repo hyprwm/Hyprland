@@ -2,7 +2,7 @@
 
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/signal/Signal.hpp"
-#include "../managers/eventLoop/EventLoopTimer.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
 
 namespace State {
     constexpr const char* FALLBACK_OUTPUT_NAME = "FALLBACK";
@@ -19,17 +19,17 @@ namespace State {
         PHLMONITOR fallbackOutput() const;
 
       private:
-        void                initSignals();
-        void                initOutput();
+        void                           initSignals();
+        void                           initOutput();
 
-        void                setFallbackActive(bool enabled);
+        void                           setFallbackActive(bool enabled);
 
-        PHLMONITOR          m_fallbackOutput;
-        bool                m_fallbackActive = false;
+        PHLMONITOR                     m_fallbackOutput;
+        bool                           m_fallbackActive = false;
 
-        SP<CEventLoopTimer> m_launchTimer;
+        SP<EventLoop::CEventLoopTimer> m_launchTimer;
 
-        bool                m_fallbackStateUpdateDeferred = false;
+        bool                           m_fallbackStateUpdateDeferred = false;
 
         struct {
             CHyprSignalListener newMon;

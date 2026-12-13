@@ -5,7 +5,7 @@
 #include "../Compositor.hpp"
 #include "../ipc/s1/S1.hpp"
 #include "../plugins/PluginSystem.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../config/ConfigManager.hpp"
 #include "../config/lua/ConfigManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
@@ -108,7 +108,7 @@ APICALL bool HyprlandAPI::removeAlgo(HANDLE handle, const std::string& name) {
 }
 
 APICALL bool HyprlandAPI::reloadConfig() {
-    g_pEventLoopManager->doLater([] { Config::mgr()->reload(); });
+    EventLoop::mgr()->doLater([] { Config::mgr()->reload(); });
     return true;
 }
 

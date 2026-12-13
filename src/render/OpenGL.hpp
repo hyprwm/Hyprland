@@ -46,7 +46,9 @@
 #define GLFB(ifb) dc<CGLFramebuffer*>(ifb.get())
 
 struct gbm_device;
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 namespace Render {
     class IHyprRenderer;
 }
@@ -322,33 +324,33 @@ namespace Render::GL {
         std::array<bool, CAP_STATUS_END> m_capStatus = {};
 
         // shadowed GL state, all initialized to the GL defaults
-        GLenum                  m_activeTexture    = GL_TEXTURE0;
-        GLuint                  m_boundArrayBuffer = 0;
-        GLuint                  m_boundDrawFB      = 0;
-        GLuint                  m_boundReadFB      = 0;
-        GLenum                  m_blendSFactor     = GL_ONE;
-        GLenum                  m_blendDFactor     = GL_ZERO;
+        GLenum                         m_activeTexture    = GL_TEXTURE0;
+        GLuint                         m_boundArrayBuffer = 0;
+        GLuint                         m_boundDrawFB      = 0;
+        GLuint                         m_boundReadFB      = 0;
+        GLenum                         m_blendSFactor     = GL_ONE;
+        GLenum                         m_blendDFactor     = GL_ZERO;
 
-        std::vector<SDRMFormat> m_drmFormats;
-        bool                    m_hasModifiers  = false;
-        bool                    m_fp16Supported = false;
+        std::vector<SDRMFormat>        m_drmFormats;
+        bool                           m_hasModifiers  = false;
+        bool                           m_fp16Supported = false;
 
-        int                     m_drmFD = -1;
-        std::string             m_extensions;
+        int                            m_drmFD = -1;
+        std::string                    m_extensions;
 
-        bool                    m_blend       = false;
-        bool                    m_cmSupported = true;
+        bool                           m_blend       = false;
+        bool                           m_cmSupported = true;
 
-        SP<CShader>             m_finalScreenShader;
-        GLuint                  m_currentProgram;
+        SP<CShader>                    m_finalScreenShader;
+        GLuint                         m_currentProgram;
 
-        SP<CEventLoopTimer>     m_shaderCompilerReleaseTimer;
+        SP<EventLoop::CEventLoopTimer> m_shaderCompilerReleaseTimer;
 
-        void                    scheduleShaderCompilerRelease();
-        void                    initDRMFormats();
-        void                    initEGL(bool gbm);
-        EGLDeviceEXT            eglDeviceFromDRMFD(int drmFD);
-        void                    addLastPressToHistory(const Vector2D& pos, bool killing, bool touch);
+        void                           scheduleShaderCompilerRelease();
+        void                           initDRMFormats();
+        void                           initEGL(bool gbm);
+        EGLDeviceEXT                   eglDeviceFromDRMFD(int drmFD);
+        void                           addLastPressToHistory(const Vector2D& pos, bool killing, bool touch);
 
         // for the final shader
         std::array<CTimer, POINTER_PRESSED_HISTORY_LENGTH>   m_pressedHistoryTimers    = {};

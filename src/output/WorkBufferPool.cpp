@@ -1,5 +1,5 @@
 #include "WorkBufferPool.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../render/Framebuffer.hpp"
 #include <hyprgraphics/egl/Egl.hpp>
 #include <algorithm>
@@ -38,8 +38,8 @@ CWorkBufferPool::CWorkBufferPool(std::function<SP<Render::IFramebuffer>()> creat
 CWorkBufferPool::~CWorkBufferPool() {
     if (m_expiryTimer) {
         m_expiryTimer->cancel();
-        if (g_pEventLoopManager)
-            g_pEventLoopManager->removeTimer(m_expiryTimer);
+        if (EventLoop::mgr())
+            EventLoop::mgr()->removeTimer(m_expiryTimer);
     }
 
     if (!m_resources.empty())
@@ -48,8 +48,8 @@ CWorkBufferPool::~CWorkBufferPool() {
 
 void CWorkBufferPool::armTimer() {
     if (!m_expiryTimer) {
-        m_expiryTimer = makeShared<CEventLoopTimer>(POLL_INTERVAL, [this](SP<CEventLoopTimer>, void*) { expire(); }, nullptr);
-        g_pEventLoopManager->addTimer(m_expiryTimer);
+        m_expiryTimer = makeShared<EventLoop::CEventLoopTimer>(POLL_INTERVAL, [this](SP<EventLoop::CEventLoopTimer>, void*) { expire(); }, nullptr);
+        EventLoop::mgr()->addTimer(m_expiryTimer);
     } else if (!m_expiryTimer->armed())
         m_expiryTimer->updateTimeout(POLL_INTERVAL);
 }

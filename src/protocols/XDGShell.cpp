@@ -4,7 +4,7 @@
 #include "../Compositor.hpp"
 #include "../helpers/string/StringUtils.hpp"
 #include "../managers/SeatManager.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../output/Monitor.hpp"
 #include "core/Seat.hpp"
 #include "core/Compositor.hpp"
@@ -481,7 +481,7 @@ void CXDGToplevelResource::scheduleStateApplication() {
     if (m_stateUpdate)
         return;
 
-    m_stateUpdate = g_pEventLoopManager->doLaterLock([this] {
+    m_stateUpdate = EventLoop::mgr()->doLaterLock([this] {
         wl_array arr;
         wl_array_init(&arr);
 
@@ -669,7 +669,7 @@ uint32_t CXDGSurfaceResource::scheduleConfigure() {
     if (m_stateUpdate)
         return m_scheduledSerial;
 
-    m_stateUpdate = g_pEventLoopManager->doLaterLock([this] { configure(); });
+    m_stateUpdate = EventLoop::mgr()->doLaterLock([this] { configure(); });
 
     m_scheduledSerial = wl_display_next_serial(g_pCompositor->m_wlDisplay);
 

@@ -1,6 +1,6 @@
 #include "VersionKeeperManager.hpp"
 #include "../debug/log/Logger.hpp"
-#include "eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../helpers/fs/FsUtils.hpp"
 
@@ -49,7 +49,7 @@ CVersionKeeperManager::CVersionKeeperManager() {
 
     m_fired = true;
 
-    g_pEventLoopManager->doLater([]() {
+    EventLoop::mgr()->doLater([]() {
         CProcess proc("hyprland-update-screen", {"--new-version", HYPRLAND_VERSION});
         proc.runAsync();
     });

@@ -9,7 +9,7 @@
 #include "../../supplementary/executor/Executor.hpp"
 
 #include "../../../devices/IKeyboard.hpp"
-#include "../../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../managers/SessionLockManager.hpp"
 #include "../../../plugins/PluginSystem.hpp"
 #include "../../../keybinds/Manager.hpp"
@@ -436,9 +436,9 @@ static int hlTimer(lua_State* L) {
     else if (type != "oneshot")
         return Internal::configError(L, "hl.timer: opts.type must be \"repeat\" or \"oneshot\"");
 
-    auto timer = makeShared<CEventLoopTimer>(
+    auto timer = makeShared<EventLoop::CEventLoopTimer>(
         std::chrono::milliseconds(timeoutMs),
-        [fn = makeShared<CLuaRef>(mgr->luaStateLifetime(), L, 1), repeat, timeoutMs, mgr](SP<CEventLoopTimer> self, void* data) {
+        [fn = makeShared<CLuaRef>(mgr->luaStateLifetime(), L, 1), repeat, timeoutMs, mgr](SP<EventLoop::CEventLoopTimer> self, void* data) {
             // update repeat already so that if we call set_timeout inside
             // our timer it doesn't get overwritten
             if (repeat)
@@ -449,14 +449,14 @@ static int hlTimer(lua_State* L) {
             // drop every owner so fn is released right away
             if (!repeat) {
                 std::erase(mgr->m_luaTimers, self);
-                g_pEventLoopManager->removeTimer(self);
+                EventLoop::mgr()->removeTimer(self);
             }
         },
         nullptr);
 
     mgr->m_luaTimers.emplace_back(timer);
-    if (g_pEventLoopManager)
-        g_pEventLoopManager->addTimer(timer);
+    if (EventLoop::mgr())
+        EventLoop::mgr()->addTimer(timer);
 
     Objects::CLuaTimer::push(L, timer, timeoutMs);
     return 1;

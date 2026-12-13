@@ -1,7 +1,7 @@
 #include "EventLoopManager.hpp"
-#include "../../debug/log/Logger.hpp"
-#include "../../Compositor.hpp"
-#include "../../config/shared/inotify/ConfigWatcher.hpp"
+#include "../debug/log/Logger.hpp"
+#include "../Compositor.hpp"
+#include "../config/shared/inotify/ConfigWatcher.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -13,6 +13,12 @@
 
 #include <aquamarine/backend/Backend.hpp>
 using namespace Hyprutils::OS;
+using namespace EventLoop;
+
+UP<CEventLoopManager>& EventLoop::mgr() {
+    static UP<CEventLoopManager> p;
+    return p;
+}
 
 #define TIMESPEC_NSEC_PER_SEC 1000000000L
 
@@ -23,8 +29,8 @@ SEventLoopDoLaterLock::SEventLoopDoLaterLock(uint64_t seq_) : seq(seq_) {
 }
 
 SEventLoopDoLaterLock::~SEventLoopDoLaterLock() {
-    if (g_pEventLoopManager && seq > 0)
-        g_pEventLoopManager->removeDoLater(seq);
+    if (EventLoop::mgr() && seq > 0)
+        EventLoop::mgr()->removeDoLater(seq);
 }
 
 CEventLoopManager::CEventLoopManager(wl_display* display, wl_event_loop* wlEventLoop) {
@@ -57,7 +63,7 @@ static int timerWrite(int fd, uint32_t mask, void* data) {
             LOG(Log::ERR, "timerWrite: read failed on fd {}: {}", fd, strerror(errno));
     }
 
-    g_pEventLoopManager->onTimerFire();
+    EventLoop::mgr()->onTimerFire();
     return 0;
 }
 
@@ -82,12 +88,12 @@ static int handleWaiterFD(int fd, uint32_t mask, void* data) {
 
     if (mask & (WL_EVENT_HANGUP | WL_EVENT_ERROR)) {
         LOG(Log::ERR, "handleWaiterFD: readable waiter error");
-        g_pEventLoopManager->onFdReadableFail(waiter);
+        EventLoop::mgr()->onFdReadableFail(waiter);
         return 0;
     }
 
     if (mask & WL_EVENT_READABLE)
-        g_pEventLoopManager->onFdReadable(waiter);
+        EventLoop::mgr()->onFdReadable(waiter);
 
     return 0;
 }
@@ -287,7 +293,7 @@ WP<SReadableWaiter> CEventLoopManager::doOnReadable(CFileDescriptor fd, std::fun
     }
 
     auto& waiter   = m_readableWaiters.emplace_back(makeUnique<SReadableWaiter>(nullptr, std::move(fd), std::move(fn)));
-    waiter->source = wl_event_loop_add_fd(g_pEventLoopManager->m_wayland.loop, waiter->fd.get(), WL_EVENT_READABLE, ::handleWaiterFD, waiter.get());
+    waiter->source = wl_event_loop_add_fd(EventLoop::mgr()->m_wayland.loop, waiter->fd.get(), WL_EVENT_READABLE, ::handleWaiterFD, waiter.get());
 
     return waiter;
 }

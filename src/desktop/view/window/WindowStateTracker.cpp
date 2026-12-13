@@ -1,7 +1,7 @@
 #include "WindowStateTracker.hpp"
 #include "Window.hpp"
 #include "../../../event/EventBus.hpp"
-#include "../../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
 
 using namespace Desktop::View;
 
@@ -26,7 +26,7 @@ void CWindowStateEventTracker::scheduleUpdate() {
 
     m_pending = true;
     // Layout and group mutations must finish before listeners can act on the window.
-    g_pEventLoopManager->doLater([weak = m_window.m_self, sequence = ++m_sequence] {
+    EventLoop::mgr()->doLater([weak = m_window.m_self, sequence = ++m_sequence] {
         const auto WINDOW = weak.lock();
         if (!WINDOW)
             return;

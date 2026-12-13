@@ -15,7 +15,7 @@
 #include "XWayland.hpp"
 #include "../Compositor.hpp"
 #include "../protocols/core/Seat.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../managers/SeatManager.hpp"
 #include "../helpers/env/Env.hpp"
 #include "../helpers/string/StringUtils.hpp"
@@ -892,7 +892,7 @@ int CXWM::onEvent(int fd, uint32_t mask) {
         LOG(Log::ERR, "XWayland has yeeten the xwm off?!");
         LOG(Log::CRIT, "XWayland has yeeten the xwm off?!");
         // Attempt to create fresh instance
-        g_pEventLoopManager->doLater([]() {
+        EventLoop::mgr()->doLater([]() {
             XWayland::xwayland()->m_wm.reset();
             XWayland::xwayland()->m_server.reset();
             XWayland::xwayland() = makeUnique<CXWayland>(true);

@@ -1,5 +1,5 @@
 #include <output/WorkBufferPool.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <protocols/types/Buffer.hpp>
 #include <render/Framebuffer.hpp>
 
@@ -78,16 +78,16 @@ namespace Monitor {
     class CWorkBufferPoolTest : public ::testing::Test {
       protected:
         void SetUp() override {
-            m_previousEventLoop = std::move(g_pEventLoopManager);
+            m_previousEventLoop = std::move(EventLoop::mgr());
             m_loop.reset(wl_event_loop_create());
             ASSERT_TRUE(m_loop);
-            g_pEventLoopManager = makeUnique<CEventLoopManager>(nullptr, m_loop.get());
+            EventLoop::mgr() = makeUnique<EventLoop::CEventLoopManager>(nullptr, m_loop.get());
         }
 
         void TearDown() override {
-            g_pEventLoopManager.reset();
+            EventLoop::mgr().reset();
             m_loop.reset();
-            g_pEventLoopManager = std::move(m_previousEventLoop);
+            EventLoop::mgr() = std::move(m_previousEventLoop);
         }
 
         UP<CWorkBufferPool> pool(uint64_t limit = CWorkBufferPool::BYTE_LIMIT) {
@@ -108,10 +108,10 @@ namespace Monitor {
         void tick(CWorkBufferPool& pool) {
             ASSERT_TRUE(pool.m_expiryTimer);
             pool.m_expiryTimer->updateTimeout(-1s);
-            g_pEventLoopManager->onTimerFire();
+            EventLoop::mgr()->onTimerFire();
         }
 
-        SP<CEventLoopTimer> timer(CWorkBufferPool& pool) {
+        SP<EventLoop::CEventLoopTimer> timer(CWorkBufferPool& pool) {
             return pool.m_expiryTimer;
         }
 
@@ -127,7 +127,7 @@ namespace Monitor {
 
       private:
         std::unique_ptr<wl_event_loop, decltype(&wl_event_loop_destroy)> m_loop{nullptr, wl_event_loop_destroy};
-        UP<CEventLoopManager>                                            m_previousEventLoop;
+        UP<EventLoop::CEventLoopManager>                                 m_previousEventLoop;
     };
 
     TEST_F(CWorkBufferPoolTest, ReusesExactSizeWithoutAllocation) {
@@ -450,7 +450,7 @@ namespace Monitor {
         EXPECT_TRUE(expiry->cancelled());
         EXPECT_FALSE(expiry->armed());
         EXPECT_EQ(m_stats->destroyed, 1);
-        g_pEventLoopManager->onTimerFire();
+        EventLoop::mgr()->onTimerFire();
         EXPECT_EQ(m_stats->prepared, 1);
     }
 
@@ -458,7 +458,7 @@ namespace Monitor {
         auto cache = pool();
         ASSERT_TRUE(cache->acquire({100, 100}, DRM_FORMAT_ARGB8888, nullptr));
         auto expiry = timer(*cache);
-        g_pEventLoopManager.reset();
+        EventLoop::mgr().reset();
         cache.reset();
         EXPECT_TRUE(expiry->cancelled());
         EXPECT_EQ(m_stats->destroyed, 1);

@@ -4,7 +4,7 @@
 #include <bit>
 #include "../../managers/SeatManager.hpp"
 #include "../../pointer/PointerManager.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../Compositor.hpp"
 #include "../../render/pass/TexPassElement.hpp"
 #include "Seat.hpp"
@@ -447,7 +447,7 @@ bool CWLDataDeviceManagerResource::good() {
 }
 
 CWLDataDeviceProtocol::CWLDataDeviceProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    g_pEventLoopManager->doLater([this]() {
+    EventLoop::mgr()->doLater([this]() {
         m_listeners.onKeyboardFocusChange   = g_pSeatManager->m_events.keyboardFocusChange.listen([this] { onKeyboardFocus(); });
         m_listeners.onDndPointerFocusChange = g_pSeatManager->m_events.dndPointerFocusChange.listen([this] { onDndPointerFocus(); });
     });

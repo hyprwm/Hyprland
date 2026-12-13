@@ -8,7 +8,7 @@
 #include "../../config/ConfigValue.hpp"
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../managers/SeatManager.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../protocols/core/Compositor.hpp"
@@ -273,7 +273,7 @@ CRegion CRenderPass::render(CRenderContext& ctx, const CRegion& damage_) {
     if (*PDEBUGPASS) {
         renderDebugData(ctx);
         if (!ctx.readOnlyEffects())
-            g_pEventLoopManager->doLater([] {
+            EventLoop::mgr()->doLater([] {
                 for (auto& m : State::monitorState()->monitors()) {
                     g_pHyprRenderer->damageMonitor(m);
                 }

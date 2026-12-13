@@ -25,7 +25,7 @@
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/PointerController.hpp"
 #include "../layout/target/Target.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../protocols/core/Compositor.hpp"
 #include "../protocols/core/DataDevice.hpp"
 #include "../render/Renderer.hpp"
@@ -123,7 +123,7 @@ void CMonitor::onConnect(bool noRule) {
     m_zoomAnimProgress->setValueAndWarp(0.F);
     m_zoomAnimFrameCounter = 0;
 
-    g_pEventLoopManager->doLater([] {
+    EventLoop::mgr()->doLater([] {
         State::Workspace::placementController()->ensurePersistentWorkspacesPresent(
             nullptr, [](PHLWORKSPACE ws, PHLMONITOR mon, bool noWarp) { State::Workspace::placementController()->moveWorkspaceToMonitor(ws, mon, noWarp); });
         State::Workspace::placementController()->ensureWorkspacesOnAssignedMonitors(
@@ -192,7 +192,7 @@ void CMonitor::onConnect(bool noRule) {
             }
 
             // damage the entire display to force a frame immediately
-            g_pEventLoopManager->doLater([self = m_self] {
+            EventLoop::mgr()->doLater([self = m_self] {
                 if (!self)
                     return;
 
@@ -1048,9 +1048,9 @@ void CMonitor::scheduleModeRetry() {
 
     LOG(Log::WARN, "Monitor {} failed to find a valid mode, retrying in 1s ({}/{})", m_name, m_modeRetryCount, MAX_MODE_RETRIES);
 
-    m_modeRetryTimer = makeShared<CEventLoopTimer>(
+    m_modeRetryTimer = makeShared<EventLoop::CEventLoopTimer>(
         RETRY_DELAY,
-        [self = m_self](SP<CEventLoopTimer>, void*) {
+        [self = m_self](SP<EventLoop::CEventLoopTimer>, void*) {
             const auto PMONITOR = self.lock();
             if (!PMONITOR)
                 return;
@@ -1064,7 +1064,7 @@ void CMonitor::scheduleModeRetry() {
             PMONITOR->applyMonitorRule(std::move(rule));
         },
         nullptr);
-    g_pEventLoopManager->addTimer(m_modeRetryTimer);
+    EventLoop::mgr()->addTimer(m_modeRetryTimer);
 }
 
 void CMonitor::clearModeRetry() {
@@ -1074,7 +1074,7 @@ void CMonitor::clearModeRetry() {
         return;
 
     m_modeRetryTimer->cancel();
-    g_pEventLoopManager->removeTimer(m_modeRetryTimer);
+    EventLoop::mgr()->removeTimer(m_modeRetryTimer);
     m_modeRetryTimer.reset();
 }
 
@@ -1694,7 +1694,7 @@ void CMonitor::scheduleDone() {
 
     m_doneScheduled = true;
 
-    g_pEventLoopManager->doLater([M = m_self] {
+    EventLoop::mgr()->doLater([M = m_self] {
         if (!M) // if M is gone, we got destroyed, doesn't matter.
             return;
 
@@ -2308,9 +2308,9 @@ void CMonitor::commitDPMSState(bool state) {
         // retry in 2 frames. This could happen when the DRM backend rejects our commit
         // because disable + enable were sent almost instantly
 
-        m_dpmsRetryTimer = makeShared<CEventLoopTimer>(
+        m_dpmsRetryTimer = makeShared<EventLoop::CEventLoopTimer>(
             std::chrono::milliseconds(2000 / sc<int>(m_refreshRate)),
-            [this, self = m_self](SP<CEventLoopTimer> s, void* d) {
+            [this, self = m_self](SP<EventLoop::CEventLoopTimer> s, void* d) {
                 if (!self)
                     return;
 
@@ -2325,7 +2325,7 @@ void CMonitor::commitDPMSState(bool state) {
                 m_dpmsRetryTimer.reset();
             },
             nullptr);
-        g_pEventLoopManager->addTimer(m_dpmsRetryTimer);
+        EventLoop::mgr()->addTimer(m_dpmsRetryTimer);
 
         return;
     }

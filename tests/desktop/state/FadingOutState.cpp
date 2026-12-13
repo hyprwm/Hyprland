@@ -7,7 +7,7 @@
 #include <config/supplementary/jeremy/Jeremy.hpp>
 #include <desktop/state/FadingOutState.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/types/Buffer.hpp>
 #include <render/Framebuffer.hpp>
@@ -139,7 +139,7 @@ class CFadingOutStateTest : public ::testing::Test {
 
   private:
     UP<CCompositor>                      m_previousCompositor;
-    UP<CEventLoopManager>                m_previousEventLoop;
+    UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<IHyprRenderer>                    m_previousRenderer;
     UP<State::CMonitorStateTracker>      m_previousMonitors;
     UP<Event::CEventBus>                 m_previousEventBus;
@@ -151,7 +151,7 @@ class CFadingOutStateTest : public ::testing::Test {
 
 void CFadingOutStateTest::SetUp() {
     m_previousCompositor = std::move(g_pCompositor);
-    m_previousEventLoop  = std::move(g_pEventLoopManager);
+    m_previousEventLoop  = std::move(EventLoop::mgr());
     m_previousRenderer   = std::move(g_pHyprRenderer);
     m_previousMonitors   = std::move(State::monitorState());
     m_previousEventBus   = std::move(Event::bus());
@@ -192,7 +192,7 @@ void CFadingOutStateTest::TearDown() {
     if (Config::mgr())
         CConfigValueBase::flushCaches();
     g_pCompositor         = std::move(m_previousCompositor);
-    g_pEventLoopManager   = std::move(m_previousEventLoop);
+    EventLoop::mgr()      = std::move(m_previousEventLoop);
     g_pHyprRenderer       = std::move(m_previousRenderer);
     Event::bus()          = std::move(m_previousEventBus);
     State::monitorState() = std::move(m_previousMonitors);

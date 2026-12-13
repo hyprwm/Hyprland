@@ -2,8 +2,8 @@
 #include "core/Compositor.hpp"
 #include "../output/Monitor.hpp"
 #include "../event/EventBus.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
-#include "../managers/eventLoop/EventLoopTimer.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
 #include <algorithm>
 
 CCommitTimerResource::CCommitTimerResource(UP<CWpCommitTimerV1>&& resource_, SP<CWLSurfaceResource> surface) : m_resource(std::move(resource_)), m_surface(surface) {
@@ -51,16 +51,16 @@ CCommitTimerResource::CCommitTimerResource(UP<CWpCommitTimerV1>&& resource_, SP<
         m_pendingTimedStates.emplace_back(state);
 
         if (!state->timer) {
-            state->timer = makeShared<CEventLoopTimer>(
+            state->timer = makeShared<EventLoop::CEventLoopTimer>(
                 state->pendingTimeout,
-                [surface = m_surface, state](SP<CEventLoopTimer> self, void* data) {
+                [surface = m_surface, state](SP<EventLoop::CEventLoopTimer> self, void* data) {
                     if (!surface || !state)
                         return;
 
                     surface->m_stateQueue.unlock(state, LOCK_REASON_TIMER);
                 },
                 nullptr);
-            g_pEventLoopManager->addTimer(state->timer);
+            EventLoop::mgr()->addTimer(state->timer);
         } else
             state->timer->updateTimeout(state->pendingTimeout);
 

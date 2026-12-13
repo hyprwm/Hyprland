@@ -1,7 +1,7 @@
 #include "PropRefresher.hpp"
 #include "../../../desktop/view/window/WindowPresentation.hpp"
 
-#include "../../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../managers/input/InputManager.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
@@ -32,8 +32,8 @@ void CPropRefresher::scheduleRefresh(PropRefreshBits prop) {
 
     m_propsTripped |= prop;
 
-    if (!m_scheduled && g_pEventLoopManager) {
-        m_scheduledRefreshSeq = g_pEventLoopManager->doLater([this, weak = WP<CPropRefresher>{refresher()}] {
+    if (!m_scheduled && EventLoop::mgr()) {
+        m_scheduledRefreshSeq = EventLoop::mgr()->doLater([this, weak = WP<CPropRefresher>{refresher()}] {
             if (!weak)
                 return;
             refreshProp(true);
@@ -48,7 +48,7 @@ int CPropRefresher::executeScheduledRefreshImmediately() {
     if (!m_scheduled || m_scheduledRefreshSeq == 0)
         return 1;
 
-    g_pEventLoopManager->removeDoLater(m_scheduledRefreshSeq);
+    EventLoop::mgr()->removeDoLater(m_scheduledRefreshSeq);
     // m_scheduledRefreshSeq must be reset back to 0 during refreshProp() call
     refreshProp(false);
     return 0;

@@ -9,7 +9,7 @@ namespace Render {
 #include "../../helpers/memory/Memory.hpp"
 #include "../../protocols/types/Buffer.hpp"
 #include "../../render/Framebuffer.hpp"
-#include "../eventLoop/EventLoopTimer.hpp"
+#include "../../eventLoop/EventLoopTimer.hpp"
 #include "../../render/Renderer.hpp"
 
 // TODO: do screenshare damage
@@ -72,27 +72,27 @@ namespace Screenshare {
         CScreenshareSession(PHLWINDOW window, wl_client* client);
         CScreenshareSession(SP<CWorkspaceCaptureSource> workspace, wl_client* client);
 
-        WP<CScreenshareSession>     m_self;
-        bool                        m_stopped = false;
+        WP<CScreenshareSession>        m_self;
+        bool                           m_stopped = false;
 
-        eScreenshareType            m_type = SHARE_NONE;
-        PHLMONITORREF               m_monitor;
-        PHLWINDOWREF                m_window;
-        SP<CWorkspaceCaptureSource> m_workspace;
-        CBox                        m_captureBox = {}; // given capture area in logical coordinates (see xdg_output)
+        eScreenshareType               m_type = SHARE_NONE;
+        PHLMONITORREF                  m_monitor;
+        PHLWINDOWREF                   m_window;
+        SP<CWorkspaceCaptureSource>    m_workspace;
+        CBox                           m_captureBox = {}; // given capture area in logical coordinates (see xdg_output)
 
-        wl_client*                  m_client = nullptr;
-        std::string                 m_name   = "";
+        wl_client*                     m_client = nullptr;
+        std::string                    m_name   = "";
 
-        std::vector<DRMFormat>      m_formats;
-        Vector2D                    m_bufferSize = Vector2D(0, 0);
+        std::vector<DRMFormat>         m_formats;
+        Vector2D                       m_bufferSize = Vector2D(0, 0);
 
-        SP<Render::IFramebuffer>    m_tempFB;
-        SP<Render::CSceneResources> m_sceneResources;
+        SP<Render::IFramebuffer>       m_tempFB;
+        SP<Render::CSceneResources>    m_sceneResources;
 
-        SP<CEventLoopTimer>         m_shareStopTimer;
-        bool                        m_sharing = false;
-        bool                        m_stale   = false;
+        SP<EventLoop::CEventLoopTimer> m_shareStopTimer;
+        bool                           m_sharing = false;
+        bool                           m_stale   = false;
 
         struct {
             CHyprSignalListener monitorDestroyed;

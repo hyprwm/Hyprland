@@ -2,7 +2,7 @@
 
 #include "Monitor.hpp"
 #include "../config/ConfigValue.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../managers/screenshare/ScreenshareManager.hpp"
 #include "../protocols/PresentationTime.hpp"
 #include "../render/Renderer.hpp"
@@ -247,7 +247,7 @@ void COutputCommitCoordinator::failed(SFrame&& frame, bool rollbackSwapchain) {
 }
 
 void COutputCommitCoordinator::scheduleRecovery() {
-    g_pEventLoopManager->doLater([monitor = m_monitor->m_self] {
+    EventLoop::mgr()->doLater([monitor = m_monitor->m_self] {
         if (monitor)
             monitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_RENDER_MONITOR);
     });

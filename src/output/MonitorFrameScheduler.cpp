@@ -2,7 +2,7 @@
 #include "../config/ConfigValue.hpp"
 #include "../Compositor.hpp"
 #include "../render/Renderer.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "OutputCommitCoordinator.hpp"
 
 using namespace Render::GL;
@@ -67,7 +67,7 @@ void CMonitorFrameScheduler::onPresented() {
 
     LOG(Log::TRACE, "CMonitorFrameScheduler: {} -> onPresented, missed, committing pending at the earliest convenience.", PMONITOR->m_name);
 
-    g_pEventLoopManager->doLater([m = PHLMONITORREF{PMONITOR}] {
+    EventLoop::mgr()->doLater([m = PHLMONITORREF{PMONITOR}] {
         if (!m || !m->m_output)
             return;
 
@@ -137,7 +137,7 @@ void CMonitorFrameScheduler::onFinishRender() {
         return;
     }
 
-    g_pEventLoopManager->doOnReadable(m_sync->fd().duplicate(), [this, self = m_self] {
+    EventLoop::mgr()->doOnReadable(m_sync->fd().duplicate(), [this, self = m_self] {
         if (!self) // might've gotten destroyed
             return;
         onSyncFired();

@@ -47,8 +47,8 @@
 #include "../../../managers/TokenManager.hpp"
 #include "../../../animation/AnimationManager.hpp"
 #include "../../../managers/ANRManager.hpp"
-#include "../../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../../managers/eventLoop/EventLoopTimer.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
+#include "../../../eventLoop/EventLoopTimer.hpp"
 #include "../../../protocols/core/Compositor.hpp"
 #include "../../../protocols/core/Subcompositor.hpp"
 #include "../../../protocols/ContentType.hpp"
@@ -566,7 +566,7 @@ void CWindow::onMap() {
             if (!m_isMapped || m_backend->traits().overrideRedirect)
                 return;
 
-            g_pEventLoopManager->doLater([this, self = m_self] {
+            EventLoop::mgr()->doLater([this, self = m_self] {
                 if (!self)
                     return;
 

@@ -8,7 +8,7 @@
 #include "../desktop/view/SessionLock.hpp"
 #include "../managers/SeatManager.hpp"
 #include "../managers/input/InputManager.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../state/MonitorState.hpp"
 #include <algorithm>
 #include <ranges>
@@ -118,7 +118,7 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
         return;
     }
 
-    m_sessionLock->sendLockedTimer = makeShared<CEventLoopTimer>(
+    m_sessionLock->sendLockedTimer = makeShared<EventLoop::CEventLoopTimer>(
         // Clients get sent the "locked" event after they submitted a lock frame for each output.
         // If they fail to do this, we send the "locked" event after a fixed amount of time here.
         // Previously we sent denied after this timeout, but that forcefully makes the client exit and the protocol doesn't require that anyways.
@@ -137,14 +137,14 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
         },
         nullptr);
 
-    g_pEventLoopManager->addTimer(m_sessionLock->sendLockedTimer);
+    EventLoop::mgr()->addTimer(m_sessionLock->sendLockedTimer);
 }
 
 void CSessionLockManager::removeSendLockedTimer() {
     if (!m_sessionLock || !m_sessionLock->sendLockedTimer)
         return;
 
-    g_pEventLoopManager->removeTimer(m_sessionLock->sendLockedTimer);
+    EventLoop::mgr()->removeTimer(m_sessionLock->sendLockedTimer);
     m_sessionLock->sendLockedTimer.reset();
 }
 

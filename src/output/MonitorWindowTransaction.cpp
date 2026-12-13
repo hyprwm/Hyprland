@@ -8,7 +8,7 @@
 #include "../animation/WorkspaceAnimationController.hpp"
 #include "../managers/fullscreen/FullscreenController.hpp"
 #include "../managers/fullscreen/FullscreenPresentation.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../protocols/core/Compositor.hpp"
 #include "../render/Renderer.hpp"
 #include "../workspace/HLWorkspace.hpp"
@@ -50,14 +50,14 @@ static void releaseClosingWindows(WP<CMonitorWindowTransaction> transaction, std
 }
 
 CMonitorWindowTransaction::CMonitorWindowTransaction(PHLMONITOR monitor) : m_monitor(monitor) {
-    m_timeout = makeShared<CEventLoopTimer>(
+    m_timeout = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
-        [this](SP<CEventLoopTimer>, void*) {
+        [this](SP<EventLoop::CEventLoopTimer>, void*) {
             m_timedOut = true;
             requestApply();
         },
         nullptr);
-    g_pEventLoopManager->addTimer(m_timeout);
+    EventLoop::mgr()->addTimer(m_timeout);
 }
 
 CMonitorWindowTransaction::~CMonitorWindowTransaction() {

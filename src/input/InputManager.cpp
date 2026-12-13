@@ -44,7 +44,7 @@
 #include "../managers/fullscreen/FullscreenController.hpp"
 
 #include "../ipc/s2/S2.hpp"
-#include "../managers/permissions/DynamicPermissionManager.hpp"
+#include "../permissions/DynamicPermissionManager.hpp"
 #include "../state/MonitorState.hpp"
 #include "../state/MonitorLayoutController.hpp"
 
@@ -1288,14 +1288,14 @@ void CInputManager::applyConfigToKeyboard(SP<IKeyboard> pKeyboard) {
     pKeyboard->m_resolveBindsBySym = RESOLVEBINDSBYSYM;
     pKeyboard->m_allowBinds        = ALLOWBINDS;
 
-    const auto PERM = g_pDynamicPermissionManager->clientPermissionModeWithString(-1, pKeyboard->m_hlName, PERMISSION_TYPE_KEYBOARD);
+    const auto PERM = Permissions::mgr()->clientPermissionModeWithString(-1, pKeyboard->m_hlName, PERMISSION_TYPE_KEYBOARD);
 
     if (PERM == PERMISSION_RULE_ALLOW_MODE_PENDING) {
 
         // disallow while pending
         pKeyboard->m_allowed = false;
 
-        const auto PROMISE = g_pDynamicPermissionManager->promiseFor(-1, pKeyboard->m_hlName, PERMISSION_TYPE_KEYBOARD);
+        const auto PROMISE = Permissions::mgr()->promiseFor(-1, pKeyboard->m_hlName, PERMISSION_TYPE_KEYBOARD);
         if (!PROMISE)
             LOG(Log::ERR, "BUG THIS: No promise for client permission for keyboard");
         else {

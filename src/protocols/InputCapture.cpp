@@ -9,7 +9,7 @@
 #include "pointer/PointerManager.hpp"
 #include "seat/SeatManager.hpp"
 #include "eventLoop/EventLoopManager.hpp"
-#include "managers/permissions/DynamicPermissionManager.hpp"
+#include "permissions/DynamicPermissionManager.hpp"
 #include "protocols/WaylandProtocol.hpp"
 #include "render/Renderer.hpp"
 #include "state/MonitorState.hpp"
@@ -212,7 +212,7 @@ bool CInputCaptureResource::activate(double x, double y, uint32_t borderId) {
     if (m_status != CLIENT_STATUS_ENABLED)
         return false;
 
-    const auto PERM = g_pDynamicPermissionManager->clientPermissionMode(m_resource->client(), PERMISSION_TYPE_INPUT_CAPTURE);
+    const auto PERM = Permissions::mgr()->clientPermissionMode(m_resource->client(), PERMISSION_TYPE_INPUT_CAPTURE);
     if (PERM != PERMISSION_RULE_ALLOW_MODE_ALLOW)
         return false;
 

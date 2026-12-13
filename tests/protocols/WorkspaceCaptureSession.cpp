@@ -17,7 +17,7 @@
 #include <layout/target/WindowTarget.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <sessionLock/SessionLockManager.hpp>
-#include <managers/permissions/DynamicPermissionManager.hpp>
+#include <permissions/DynamicPermissionManager.hpp>
 #include <managers/screenshare/ScreenshareManager.hpp>
 #include <managers/screenshare/WorkspaceCaptureSource.hpp>
 #include <output/Monitor.hpp>
@@ -719,17 +719,17 @@ class CWorkspaceCaptureFrameTest : public CWorkspaceCaptureSessionTest {
         if (HasFatalFailure())
             return;
 
-        m_previousMonitors          = std::move(State::monitorState());
-        m_previousPermissions       = std::move(g_pDynamicPermissionManager);
-        m_previousSessionLock       = std::move(SessionLock::mgr());
-        m_previousLockProtocol      = std::move(PROTO::sessionLock);
-        m_previousFadeouts          = std::move(Desktop::fadingOutState());
-        m_installedFrameGlobals     = true;
-        State::monitorState()       = makeUnique<CSessionTestMonitorState>(m_monitor);
-        g_pDynamicPermissionManager = makeUnique<CDynamicPermissionManager>();
-        PROTO::sessionLock          = makeUnique<CSessionLockProtocol>(&ext_session_lock_manager_v1_interface, 1, "workspace-capture-lock-test");
-        SessionLock::mgr()          = makeUnique<SessionLock::CSessionLockManager>();
-        Desktop::fadingOutState()   = makeUnique<Desktop::CFadingOutState>();
+        m_previousMonitors        = std::move(State::monitorState());
+        m_previousPermissions     = std::move(Permissions::mgr());
+        m_previousSessionLock     = std::move(SessionLock::mgr());
+        m_previousLockProtocol    = std::move(PROTO::sessionLock);
+        m_previousFadeouts        = std::move(Desktop::fadingOutState());
+        m_installedFrameGlobals   = true;
+        State::monitorState()     = makeUnique<CSessionTestMonitorState>(m_monitor);
+        Permissions::mgr()        = makeUnique<Permissions::CDynamicPermissionManager>();
+        PROTO::sessionLock        = makeUnique<CSessionLockProtocol>(&ext_session_lock_manager_v1_interface, 1, "workspace-capture-lock-test");
+        SessionLock::mgr()        = makeUnique<SessionLock::CSessionLockManager>();
+        Desktop::fadingOutState() = makeUnique<Desktop::CFadingOutState>();
 
         *CConfigValue<Config::BOOL>("ecosystem:enforce_permissions").ptr() = false;
         *CConfigValue<Config::BOOL>("misc:disable_hyprland_logo").ptr()    = true;
@@ -753,11 +753,11 @@ class CWorkspaceCaptureFrameTest : public CWorkspaceCaptureSessionTest {
         if (m_display)
             wl_display_destroy_clients(m_display.get());
         if (m_installedFrameGlobals) {
-            Desktop::fadingOutState()   = std::move(m_previousFadeouts);
-            SessionLock::mgr()          = std::move(m_previousSessionLock);
-            PROTO::sessionLock          = std::move(m_previousLockProtocol);
-            g_pDynamicPermissionManager = std::move(m_previousPermissions);
-            State::monitorState()       = std::move(m_previousMonitors);
+            Desktop::fadingOutState() = std::move(m_previousFadeouts);
+            SessionLock::mgr()        = std::move(m_previousSessionLock);
+            PROTO::sessionLock        = std::move(m_previousLockProtocol);
+            Permissions::mgr()        = std::move(m_previousPermissions);
+            State::monitorState()     = std::move(m_previousMonitors);
         }
         CWorkspaceCaptureSessionTest::TearDown();
     }
@@ -813,13 +813,13 @@ class CWorkspaceCaptureFrameTest : public CWorkspaceCaptureSessionTest {
     uint32_t   m_nextID = 2;
 
   private:
-    bool                                 m_installedFrameGlobals = false;
-    Hyprutils::OS::CFileDescriptor       m_socket;
-    UP<State::CMonitorStateTracker>      m_previousMonitors;
-    UP<CDynamicPermissionManager>        m_previousPermissions;
-    UP<SessionLock::CSessionLockManager> m_previousSessionLock;
-    UP<CSessionLockProtocol>             m_previousLockProtocol;
-    UP<Desktop::CFadingOutState>         m_previousFadeouts;
+    bool                                       m_installedFrameGlobals = false;
+    Hyprutils::OS::CFileDescriptor             m_socket;
+    UP<State::CMonitorStateTracker>            m_previousMonitors;
+    UP<Permissions::CDynamicPermissionManager> m_previousPermissions;
+    UP<SessionLock::CSessionLockManager>       m_previousSessionLock;
+    UP<CSessionLockProtocol>                   m_previousLockProtocol;
+    UP<Desktop::CFadingOutState>               m_previousFadeouts;
 };
 
 TEST_F(CWorkspaceCaptureFrameTest, EmptyAndRemovedFramesClearTransparentWithoutCopyFB) {
@@ -1354,8 +1354,8 @@ TEST_F(CWorkspaceCaptureSceneTest, PendingPermissionDefersSceneAndDeniedPermissi
     auto shell                                                         = layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
     *CConfigValue<Config::BOOL>("ecosystem:enforce_permissions").ptr() = true;
     for (const bool dma : {false, true}) {
-        g_pDynamicPermissionManager->clearConfigPermissions();
-        g_pDynamicPermissionManager->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_PENDING);
+        Permissions::mgr()->clearConfigPermissions();
+        Permissions::mgr()->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_PENDING);
         auto session = Screenshare::mgr()->newSession(m_client, source(HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_EVERYTHING));
         ASSERT_TRUE(session);
         std::vector<Screenshare::eScreenshareResult> results;
@@ -1369,8 +1369,8 @@ TEST_F(CWorkspaceCaptureSceneTest, PendingPermissionDefersSceneAndDeniedPermissi
         EXPECT_EQ(renderer().m_begins, begins);
         EXPECT_TRUE(target->m_readbacks.empty());
 
-        g_pDynamicPermissionManager->clearConfigPermissions();
-        g_pDynamicPermissionManager->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_ALLOW);
+        Permissions::mgr()->clearConfigPermissions();
+        Permissions::mgr()->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_ALLOW);
         renderer().m_elements->m_textures.clear();
         Screenshare::mgr()->onOutputCommit(m_monitor, false);
         EXPECT_TRUE(frame->done());
@@ -1380,8 +1380,8 @@ TEST_F(CWorkspaceCaptureSceneTest, PendingPermissionDefersSceneAndDeniedPermissi
         results.clear();
         frame = session->nextFrame(false);
         ASSERT_EQ(frame->share(target, {}, [&](auto result) { results.push_back(result); }), Screenshare::ERROR_NONE);
-        g_pDynamicPermissionManager->clearConfigPermissions();
-        g_pDynamicPermissionManager->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_DENY);
+        Permissions::mgr()->clearConfigPermissions();
+        Permissions::mgr()->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_DENY);
         renderer().m_elements->m_textures.clear();
         Screenshare::mgr()->onOutputCommit(m_monitor, false);
         EXPECT_TRUE(frame->done());
@@ -1729,8 +1729,8 @@ TEST_F(CWorkspaceCaptureFrameTest, SnapshotDemandRejectsPendingAndDeniedPermissi
 
     for (const auto mode : {PERMISSION_RULE_ALLOW_MODE_PENDING, PERMISSION_RULE_ALLOW_MODE_DENY, PERMISSION_RULE_ALLOW_MODE_ALLOW}) {
         SCOPED_TRACE(mode);
-        g_pDynamicPermissionManager->clearConfigPermissions();
-        g_pDynamicPermissionManager->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, mode);
+        Permissions::mgr()->clearConfigPermissions();
+        Permissions::mgr()->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, mode);
         EXPECT_EQ(Screenshare::mgr()->needsWorkspaceCaptureSnapshot(window), mode == PERMISSION_RULE_ALLOW_MODE_ALLOW);
         EXPECT_FALSE(frame->done());
         EXPECT_EQ(renderer().m_begins, 0);
@@ -1740,8 +1740,8 @@ TEST_F(CWorkspaceCaptureFrameTest, SnapshotDemandRejectsPendingAndDeniedPermissi
     ASSERT_TRUE(frame->done());
     frame.reset();
     EXPECT_TRUE(Screenshare::mgr()->needsWorkspaceCaptureSnapshot(window));
-    g_pDynamicPermissionManager->clearConfigPermissions();
-    g_pDynamicPermissionManager->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_DENY);
+    Permissions::mgr()->clearConfigPermissions();
+    Permissions::mgr()->addConfigPermissionRule(".*", PERMISSION_TYPE_SCREENCOPY, PERMISSION_RULE_ALLOW_MODE_DENY);
     EXPECT_FALSE(Screenshare::mgr()->needsWorkspaceCaptureSnapshot(window));
 }
 

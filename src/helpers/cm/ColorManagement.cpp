@@ -553,6 +553,14 @@ CHyprColor NColorManagement::convertColor(const CHyprColor& color, PImageDescrip
     return CHyprColor(converted.c.r, converted.c.g, converted.c.b, converted.c.a);
 }
 
+float NColorManagement::mapBlackAndRefWhite(float srcMin, float srcMax, float srcRef, float dstMin, float dstRef) {
+    return dstMin + (srcMax - srcMin) * (dstRef - dstMin) / (srcRef - srcMin);
+}
+
+bool NColorManagement::luminanceNear(float a, float b) {
+    return std::abs(a - b) <= 1e-3F * std::max(std::abs(a), std::abs(b));
+}
+
 PImageDescription NColorManagement::getDefaultImageDescription() {
     const auto TF = fromConfig();
     switch (TF) {

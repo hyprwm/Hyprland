@@ -6,7 +6,7 @@
 #include "../../protocols/core/Compositor.hpp"
 #include "../../protocols/core/Subcompositor.hpp"
 #include "../../render/Renderer.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../output/Monitor.hpp"
 
 using namespace Desktop;
@@ -301,9 +301,9 @@ void CSubsurface::onUnmap() {
     m_hasLastRecheckGeometry = false;
 
     if (m_wlSurface->resource() == Desktop::focusState()->surface())
-        g_pInputManager->releaseAllMouseButtons();
+        Input::mgr()->releaseAllMouseButtons();
 
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
 
     // TODO: should this remove children? Currently it won't, only on .destroy
 }

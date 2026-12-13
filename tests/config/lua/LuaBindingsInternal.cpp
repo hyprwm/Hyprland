@@ -2,7 +2,7 @@
 #include <config/lua/LuaCaller.hpp>
 #include <config/lua/ConfigManager.hpp>
 #include <config/shared/inotify/ConfigWatcher.hpp>
-#include <managers/input/trackpad/gestures/LuaFunctionGesture.hpp>
+#include <input/trackpad/gestures/LuaFunctionGesture.hpp>
 
 #include <Compositor.hpp>
 

@@ -2,7 +2,7 @@
 #include "../../../desktop/view/window/WindowPresentation.hpp"
 
 #include "../../../eventLoop/EventLoopManager.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
 #include "../../../Compositor.hpp"
@@ -60,11 +60,11 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
     static auto PBLURENABLED = CConfigValue<Config::BOOL>("decoration:blur:enabled");
 
     if (m_propsTripped & REFRESH_INPUT_DEVICES) {
-        g_pInputManager->setKeyboardLayout();     // update kb layout
-        g_pInputManager->setPointerConfigs();     // update mouse cfgs
-        g_pInputManager->setTouchDeviceConfigs(); // update touch device cfgs
-        g_pInputManager->setTabletConfigs();      // update tablets
-        g_pInputManager->setTabletToolConfigs();  // update tablettools
+        Input::mgr()->setKeyboardLayout();     // update kb layout
+        Input::mgr()->setPointerConfigs();     // update mouse cfgs
+        Input::mgr()->setTouchDeviceConfigs(); // update touch device cfgs
+        Input::mgr()->setTabletConfigs();      // update tablets
+        Input::mgr()->setTabletToolConfigs();  // update tablettools
     }
 
     if (m_propsTripped & REFRESH_SCREEN_SHADER) {

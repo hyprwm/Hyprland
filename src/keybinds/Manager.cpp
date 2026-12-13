@@ -13,7 +13,7 @@
 #include "../managers/SeatManager.hpp"
 #include "../managers/SessionLockManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../protocols/InputCapture.hpp"
 #include "../protocols/ShortcutsInhibit.hpp"
@@ -214,7 +214,7 @@ bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
     if (!PROTO::inputCapture->isCaptured() && handleInternalKeybinds(INTERNAL))
         return false;
 
-    const auto MODIFIERS = g_pInputManager->getModsFromAllKBs();
+    const auto MODIFIERS = Input::mgr()->getModsFromAllKBs();
 
     Config::Actions::state()->m_timeLastMs    = KEY_EVENT.timeMs;
     Config::Actions::state()->m_lastCode      = KEYCODE;
@@ -332,7 +332,7 @@ bool CKeybindManager::onAxisEvent(const IPointer::SAxisEvent& event, SP<IPointer
         {
             .heldKeys     = m_inputState.heldKeys(),
             .trigger      = KEY,
-            .modifiersNow = sc<ModifierMask>(g_pInputManager->getModsFromAllKBs()),
+            .modifiersNow = sc<ModifierMask>(Input::mgr()->getModsFromAllKBs()),
             .pressed      = true,
             .device       = pointer,
             .submap       = std::string{currentSubmap()},
@@ -346,7 +346,7 @@ bool CKeybindManager::onAxisEvent(const IPointer::SAxisEvent& event, SP<IPointer
 }
 
 bool CKeybindManager::onMouseEvent(const IPointer::SButtonEvent& event, SP<IPointer> pointer, bool captured) {
-    const auto MODIFIERS = g_pInputManager->getModsFromAllKBs();
+    const auto MODIFIERS = Input::mgr()->getModsFromAllKBs();
     const auto KEY       = SResolvedKey{.event = "mouse:" + std::to_string(event.button)};
 
     Config::Actions::state()->m_lastMouseCode = event.button;
@@ -426,7 +426,7 @@ void CKeybindManager::onSwitchEvent(const std::string& switchName) {
         {
             .heldKeys     = m_inputState.heldKeys(),
             .trigger      = KEY,
-            .modifiersNow = g_pInputManager->getModsFromAllKBs(),
+            .modifiersNow = Input::mgr()->getModsFromAllKBs(),
             .pressed      = true,
             .submap       = std::string{currentSubmap()},
         },
@@ -440,7 +440,7 @@ void CKeybindManager::onSwitchOnEvent(const std::string& switchName) {
         {
             .heldKeys     = m_inputState.heldKeys(),
             .trigger      = KEY,
-            .modifiersNow = g_pInputManager->getModsFromAllKBs(),
+            .modifiersNow = Input::mgr()->getModsFromAllKBs(),
             .pressed      = true,
             .submap       = std::string{currentSubmap()},
         },
@@ -454,7 +454,7 @@ void CKeybindManager::onSwitchOffEvent(const std::string& switchName) {
         {
             .heldKeys     = m_inputState.heldKeys(),
             .trigger      = KEY,
-            .modifiersNow = g_pInputManager->getModsFromAllKBs(),
+            .modifiersNow = Input::mgr()->getModsFromAllKBs(),
             .pressed      = true,
             .submap       = std::string{currentSubmap()},
         },
@@ -779,10 +779,10 @@ void CKeybindManager::scheduleRepeat(const std::vector<PBind>& binds, const SBin
 
 void CKeybindManager::shadowBinds(const std::optional<SResolvedKey>& excluded, const SP<IHID>& excludedDevice) {
     m_shadowed.clear();
-    if (!g_pInputManager)
+    if (!Input::mgr())
         return;
 
-    const auto MODIFIERS = sc<ModifierMask>(g_pInputManager->getModsFromAllKBs());
+    const auto MODIFIERS = sc<ModifierMask>(Input::mgr()->getModsFromAllKBs());
 
     for (const auto& bind : m_registry.binds()) {
         if (!bind->enabled() || bind->hasFlag(BIND_FLAG_TRANSPARENT))
@@ -911,13 +911,13 @@ bool CKeybindManager::handleInternalKeybinds(xkb_keysym_t keysym) {
     if (handleVT(keysym))
         return true;
 
-    if (g_pInputManager->getClickMode() != CLICKMODE_KILL)
+    if (Input::mgr()->getClickMode() != CLICKMODE_KILL)
         return false;
 
     if (keysym != XKB_KEY_Escape)
         return false;
 
-    g_pInputManager->setClickMode(CLICKMODE_DEFAULT);
+    Input::mgr()->setClickMode(CLICKMODE_DEFAULT);
     return true;
 }
 

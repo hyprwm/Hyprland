@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../target/Target.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../helpers/signal/Signal.hpp"
 
 #include <optional>

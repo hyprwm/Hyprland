@@ -218,7 +218,7 @@ void CPlacementController::swapActiveWorkspaces(PHLMONITOR pMonitorA, PHLMONITOR
         const auto LASTWIN = pMonitorA->m_id == Desktop::focusState()->monitor()->m_id ? PWORKSPACEB->getLastFocusedWindow() : PWORKSPACEA->getLastFocusedWindow();
         Desktop::focusState()->fullWindowFocus(
             LASTWIN ? LASTWIN :
-                      (Desktop::viewState()->hitTest().windowAt(g_pInputManager->getMouseCoordsInternal(),
+                      (Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
                                                                 Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING)),
             Desktop::FOCUS_REASON_DESKTOP_STATE_CHANGE);
 
@@ -366,7 +366,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
         if (!noWarpCursor)
             Pointer::mgr()->warpTo(pMonitor->m_position + pMonitor->m_transformedSize / 2.F);
 
-        g_pInputManager->sendMotionEventsToFocused();
+        Input::mgr()->sendMotionEventsToFocused();
     }
 
     // finalize

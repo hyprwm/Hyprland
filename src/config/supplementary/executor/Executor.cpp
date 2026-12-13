@@ -2,7 +2,7 @@
 
 #include "../../../event/EventBus.hpp"
 #include "../../../Compositor.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../desktop/rule/windowRule/WindowRule.hpp"
 #include "../../../desktop/rule/Engine.hpp"
 #include "../../../desktop/state/FocusState.hpp"
@@ -48,10 +48,10 @@ CExecutor::CExecutor() {
         m_isLaunchingExecOnce = false;
 
         // set input, fixes some certain issues
-        g_pInputManager->setKeyboardLayout();
-        g_pInputManager->setPointerConfigs();
-        g_pInputManager->setTouchDeviceConfigs();
-        g_pInputManager->setTabletConfigs();
+        Input::mgr()->setKeyboardLayout();
+        Input::mgr()->setPointerConfigs();
+        Input::mgr()->setTouchDeviceConfigs();
+        Input::mgr()->setTabletConfigs();
 
         // check for user's possible errors with their setup and notify them if needed
         // this is additionally guarded because exiting safe mode will re-run this.

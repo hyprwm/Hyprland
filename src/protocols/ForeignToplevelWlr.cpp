@@ -2,7 +2,7 @@
 #include "core/Output.hpp"
 #include <algorithm>
 #include "../Compositor.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../managers/fullscreen/FullscreenController.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/GlobalWindowController.hpp"
@@ -29,7 +29,7 @@ CForeignToplevelHandleWlr::CForeignToplevelHandleWlr(SP<CZwlrForeignToplevelHand
         // these requests bypass the config'd stuff cuz it's usually like
         // window switchers and shit
         PWINDOW->activate(true);
-        g_pInputManager->simulateMouseMovement();
+        Input::mgr()->simulateMouseMovement();
     });
 
     m_resource->setSetFullscreen([this](CZwlrForeignToplevelHandleV1* p, wl_resource* output) {

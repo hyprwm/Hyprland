@@ -3,7 +3,7 @@
 #include "../event/EventBus.hpp"
 #include "../keybinds/Manager.hpp"
 #include "../managers/SessionLockManager.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 
 #include <format>
 
@@ -111,7 +111,7 @@ bool CHotkeyManager::onKey(const IKeyboard::SKeyEvent& event, SP<IKeyboard> keyb
 
     const auto     KEYCODE  = event.keycode + 8;
     const bool     PRESSED  = event.state == WL_KEYBOARD_KEY_STATE_PRESSED;
-    const auto     MODS     = g_pInputManager->getModsFromAllKBs() & RELEVANT_MODS;
+    const auto     MODS     = Input::mgr()->getModsFromAllKBs() & RELEVANT_MODS;
     const bool     LOCKED   = g_pSessionLockManager->isSessionLocked();
     const WP<IHID> DEVICE   = keyboard;
     bool           consumed = false;
@@ -134,7 +134,7 @@ bool CHotkeyManager::onButton(const IPointer::SButtonEvent& event, SP<IPointer> 
     prune();
 
     const bool PRESSED  = event.state == WL_POINTER_BUTTON_STATE_PRESSED;
-    const auto MODS     = g_pInputManager->getModsFromAllKBs() & RELEVANT_MODS;
+    const auto MODS     = Input::mgr()->getModsFromAllKBs() & RELEVANT_MODS;
     const bool LOCKED   = g_pSessionLockManager->isSessionLocked();
     bool       consumed = false;
 

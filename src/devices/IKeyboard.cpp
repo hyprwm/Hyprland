@@ -1,7 +1,7 @@
 #include "IKeyboard.hpp"
 #include "../defines.hpp"
 #include "../config/ConfigManager.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../managers/SeatManager.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include "../errorOverlay/Overlay.hpp"
@@ -348,7 +348,7 @@ void IKeyboard::updateLEDs(uint32_t leds) {
     if (!m_xkbState)
         return;
 
-    if (isVirtual() && g_pInputManager->shouldIgnoreVirtualKeyboard(m_self.lock()))
+    if (isVirtual() && Input::mgr()->shouldIgnoreVirtualKeyboard(m_self.lock()))
         return;
 
     if (!aq())

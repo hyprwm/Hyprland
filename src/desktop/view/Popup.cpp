@@ -10,7 +10,7 @@
 #include "../../managers/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "LayerSurface.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../render/scene/SceneSelection.hpp"
@@ -214,7 +214,7 @@ void CPopup::onMap() {
 
     invalidateTreeExtentsCache();
 
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
 
     setSubsurfaceHead(CSubsurface::create(m_self));
 
@@ -298,7 +298,7 @@ void CPopup::onUnmap() {
         nullptr);
 
     if (g_pSeatManager->pointerFocusInTree(m_wlSurface->resource()))
-        g_pInputManager->refocusPointer();
+        Input::mgr()->refocusPointer();
 }
 
 void CPopup::onCommit(bool ignoreSiblings) {

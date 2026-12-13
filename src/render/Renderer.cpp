@@ -13,7 +13,7 @@
 #include "../config/ConfigManager.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
 #include "../pointer/PointerManager.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../animation/AnimationManager.hpp"
 #include "../managers/fullscreen/FullscreenController.hpp"
 #include "../managers/screenshare/ScreenshareManager.hpp"
@@ -159,14 +159,14 @@ IHyprRenderer::IHyprRenderer() {
     });
 
     m_listeners.mouseMove = Event::bus()->m_events.input.mouse.move.listen([this](Vector2D pos, Event::SCallbackInfo&) {
-        if (!m_cursorHiddenConditions.hiddenOnKeyboard && m_cursorHiddenConditions.hiddenOnTouch == g_pInputManager->m_lastInputTouch &&
-            m_cursorHiddenConditions.hiddenOnTablet == g_pInputManager->m_lastInputTablet && !m_cursorHiddenConditions.hiddenOnTimeout)
+        if (!m_cursorHiddenConditions.hiddenOnKeyboard && m_cursorHiddenConditions.hiddenOnTouch == Input::mgr()->m_lastInputTouch &&
+            m_cursorHiddenConditions.hiddenOnTablet == Input::mgr()->m_lastInputTablet && !m_cursorHiddenConditions.hiddenOnTimeout)
             return;
 
         m_cursorHiddenConditions.hiddenOnKeyboard = false;
         m_cursorHiddenConditions.hiddenOnTimeout  = false;
-        m_cursorHiddenConditions.hiddenOnTouch    = g_pInputManager->m_lastInputTouch;
-        m_cursorHiddenConditions.hiddenOnTablet   = g_pInputManager->m_lastInputTablet;
+        m_cursorHiddenConditions.hiddenOnTouch    = Input::mgr()->m_lastInputTouch;
+        m_cursorHiddenConditions.hiddenOnTablet   = Input::mgr()->m_lastInputTablet;
         ensureCursorRenderingMode();
     });
 
@@ -1398,7 +1398,7 @@ void IHyprRenderer::renderIME(CRenderContext& ctx, PHLMONITOR pMonitor, const Ti
     });
 
     // Render IME popups above everything
-    for (auto const& imep : g_pInputManager->m_relay.m_inputMethodPopups) {
+    for (auto const& imep : Input::mgr()->m_relay.m_inputMethodPopups) {
         if (imep->shouldBeRendered())
             renderIMEPopup(ctx, imep.get(), pMonitor, now);
     }
@@ -3279,7 +3279,7 @@ void IHyprRenderer::ensureCursorRenderingMode() {
         m_cursorHiddenConditions.hiddenOnKeyboard = false;
 
     if (*PCURSORTIMEOUT > 0)
-        m_cursorHiddenConditions.hiddenOnTimeout = *PCURSORTIMEOUT < g_pInputManager->m_lastCursorMovement.getSeconds();
+        m_cursorHiddenConditions.hiddenOnTimeout = *PCURSORTIMEOUT < Input::mgr()->m_lastCursorMovement.getSeconds();
 
     m_cursorHiddenByCondition =
         m_cursorHiddenConditions.hiddenOnTimeout || m_cursorHiddenConditions.hiddenOnTouch || m_cursorHiddenConditions.hiddenOnTablet || m_cursorHiddenConditions.hiddenOnKeyboard;

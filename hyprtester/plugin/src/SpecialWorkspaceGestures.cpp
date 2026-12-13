@@ -6,7 +6,7 @@
 #include <src/config/shared/animation/AnimationTree.hpp>
 #include <src/desktop/state/FocusState.hpp>
 #include <src/event/EventBus.hpp>
-#include <src/managers/input/trackpad/gestures/ITrackpadGesture.hpp>
+#include <src/input/trackpad/gestures/ITrackpadGesture.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/state/MonitorState.hpp>
 #include <src/state/workspace/State.hpp>
@@ -15,7 +15,7 @@
 
 // Inspect lifetime bookkeeping without adding a production test API. Drive only real gesture methods.
 #define private public
-#include <src/managers/input/trackpad/gestures/SpecialWorkspaceGesture.hpp>
+#include <src/input/trackpad/gestures/SpecialWorkspaceGesture.hpp>
 #undef private
 
 #include <array>

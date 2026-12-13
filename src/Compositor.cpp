@@ -52,7 +52,7 @@
 
 #include "config/ConfigManager.hpp"
 #include "render/OpenGL.hpp"
-#include "managers/input/InputManager.hpp"
+#include "input/InputManager.hpp"
 #include "animation/AnimationManager.hpp"
 #include "ipc/s2/S2.hpp"
 #include "managers/ProtocolManager.hpp"
@@ -493,35 +493,35 @@ void CCompositor::initAllSignals() {
 
     m_aqBackend->events.newPointer.listenStatic([](const SP<Aquamarine::IPointer>& dev) {
         LOG(Log::DEBUG, "New aquamarine pointer with name {}", dev->getName());
-        g_pInputManager->newMouse(dev);
-        g_pInputManager->updateCapabilities();
+        Input::mgr()->newMouse(dev);
+        Input::mgr()->updateCapabilities();
     });
 
     m_aqBackend->events.newKeyboard.listenStatic([](const SP<Aquamarine::IKeyboard>& dev) {
         LOG(Log::DEBUG, "New aquamarine keyboard with name {}", dev->getName());
-        g_pInputManager->newKeyboard(dev);
-        g_pInputManager->updateCapabilities();
+        Input::mgr()->newKeyboard(dev);
+        Input::mgr()->updateCapabilities();
     });
 
     m_aqBackend->events.newTouch.listenStatic([](const SP<Aquamarine::ITouch>& dev) {
         LOG(Log::DEBUG, "New aquamarine touch with name {}", dev->getName());
-        g_pInputManager->newTouchDevice(dev);
-        g_pInputManager->updateCapabilities();
+        Input::mgr()->newTouchDevice(dev);
+        Input::mgr()->updateCapabilities();
     });
 
     m_aqBackend->events.newSwitch.listenStatic([](const SP<Aquamarine::ISwitch>& dev) {
         LOG(Log::DEBUG, "New aquamarine switch with name {}", dev->getName());
-        g_pInputManager->newSwitch(dev);
+        Input::mgr()->newSwitch(dev);
     });
 
     m_aqBackend->events.newTablet.listenStatic([](const SP<Aquamarine::ITablet>& dev) {
         LOG(Log::DEBUG, "New aquamarine tablet with name {}", dev->getName());
-        g_pInputManager->newTablet(dev);
+        Input::mgr()->newTablet(dev);
     });
 
     m_aqBackend->events.newTabletPad.listenStatic([](const SP<Aquamarine::ITabletPad>& dev) {
         LOG(Log::DEBUG, "New aquamarine tablet pad with name {}", dev->getName());
-        g_pInputManager->newTabletPad(dev);
+        Input::mgr()->newTabletPad(dev);
     });
 
     if (m_aqBackend->hasSession()) {
@@ -648,7 +648,7 @@ void CCompositor::cleanup() {
 
     removeAllSignals();
 
-    g_pInputManager.reset();
+    Input::mgr().reset();
     g_pDynamicPermissionManager.reset();
     g_pDecorationPositioner.reset();
     Pointer::Cursor::mgr().reset();
@@ -775,7 +775,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             IPC::Socket1::sock() = makeUnique<IPC::Socket1::CSocket1>();
 
             LOG(Log::DEBUG, "Creating the InputManager!");
-            g_pInputManager = makeUnique<CInputManager>();
+            Input::mgr() = makeUnique<Input::CInputManager>();
 
             LOG(Log::DEBUG, "Creating the Debug Overlay!");
             Debug::overlay();

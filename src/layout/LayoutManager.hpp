@@ -2,7 +2,7 @@
 
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/math/Math.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../config/shared/ConfigErrors.hpp"
 
 #include "supplementary/DragController.hpp"

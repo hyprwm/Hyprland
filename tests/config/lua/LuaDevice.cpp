@@ -5,7 +5,7 @@
 #include <devices/Mouse.hpp>
 #include <devices/Tablet.hpp>
 #include <devices/TouchDevice.hpp>
-#include <managers/input/InputManager.hpp>
+#include <input/InputManager.hpp>
 #include <protocols/Tablet.hpp>
 
 #include <aquamarine/input/Input.hpp>
@@ -474,8 +474,8 @@ TEST_F(CConfigLuaDevice, collectionAndLuaCloseDisconnectDestructionListeners) {
 }
 
 TEST_F(CConfigLuaDevice, queryWithoutInputManagerReturnsEmptyArray) {
-    auto              previous = std::move(g_pInputManager);
-    const CScopeGuard GUARD    = {[&] { g_pInputManager = std::move(previous); }};
+    auto              previous = std::move(Input::mgr());
+    const CScopeGuard GUARD    = {[&] { Input::mgr() = std::move(previous); }};
     lua_newtable(m_lua);
     Bindings::Internal::registerQueryBindings(m_lua);
     lua_setglobal(m_lua, "hl");

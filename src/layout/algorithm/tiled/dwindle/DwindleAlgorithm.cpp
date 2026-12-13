@@ -82,7 +82,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
 
     SP<SDwindleNodeData> OPENINGON;
 
-    const auto           MOUSECOORDS = m_overrideFocalPoint.value_or(g_pInputManager->getMouseCoordsInternal());
+    const auto           MOUSECOORDS = m_overrideFocalPoint.value_or(Input::mgr()->getMouseCoordsInternal());
     const auto           ACTIVE_MON  = Desktop::focusState()->monitor();
 
     if ((PWORKSPACE == ACTIVE_MON->m_activeWorkspace || (PWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL && PMONITOR->m_activeSpecialWorkspace)) && !*PUSEACTIVE) {

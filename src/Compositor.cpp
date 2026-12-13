@@ -661,7 +661,7 @@ void CCompositor::cleanup() {
     Render::renderer().reset();
     PROTO::mgr().reset();
     Render::GL::gl().reset();
-    Render::g_pShaderLoader.reset();
+    Render::shaderLoader().reset();
     Keybinds::mgr().reset();
     Config::mgr().reset();
     Toolkit::decorations().reset();

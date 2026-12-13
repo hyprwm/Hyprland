@@ -1063,7 +1063,7 @@ bool CHyprOpenGLImpl::initShaders(const std::string& path) {
 
         m_cmSupported = *PCM;
 
-        g_pShaderLoader = std::move(shaderLoader);
+        Render::shaderLoader() = std::move(shaderLoader);
 
     } catch (const std::exception& e) {
         if (!m_shadersInitialized)
@@ -2707,7 +2707,7 @@ WP<CShader> CHyprOpenGLImpl::getShaderVariant(ePreparedFragmentShader frag, cons
 
         LOG(Log::INFO, "compiling feature set {} (TFs {} -> {}) for {}", variant.features, sc<int>(variant.sourceTF), sc<int>(variant.targetTF), FRAG_SHADERS[frag]);
 
-        const auto fragSrc = g_pShaderLoader->getVariantSource(frag, variant);
+        const auto fragSrc = Render::shaderLoader()->getVariantSource(frag, variant);
 
         scheduleShaderCompilerRelease();
 

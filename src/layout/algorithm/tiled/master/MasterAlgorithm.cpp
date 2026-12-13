@@ -481,10 +481,10 @@ void CMasterAlgorithm::swapTargets(SP<ITarget> a, SP<ITarget> b) {
 void CMasterAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir, bool silent) {
     static auto PMONITORFALLBACK = CConfigValue<Config::BOOL>("binds:window_direction_monitor_fallback");
 
-    const auto  PWINDOW2 = Desktop::windowState()->query().inDirection(t->window(), dir);
-
     if (!t->window())
         return;
+
+    const auto   PWINDOW2 = Desktop::windowState()->query().inDirection(t->window(), dir);
 
     PHLWORKSPACE targetWs;
 
@@ -493,7 +493,7 @@ void CMasterAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir
         const auto PMONINDIR = State::monitorState()->query().relativeTo(t->space()->workspace()->m_monitor.lock()).inDirection(dir).run();
         if (PMONINDIR)
             targetWs = PMONINDIR->m_activeWorkspace;
-    } else
+    } else if (PWINDOW2)
         targetWs = PWINDOW2->m_workspace;
 
     if (!targetWs)

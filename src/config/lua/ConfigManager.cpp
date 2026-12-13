@@ -811,15 +811,16 @@ void CConfigManager::postConfigReload() {
     }
 
 #ifndef NO_XWAYLAND
-    g_pCompositor->m_wantsXwayland = *PXWAYLAND;
+    Core::compositor()->m_wantsXwayland = *PXWAYLAND;
     // enable/disable xwayland usage
     if (!m_isFirstLaunch &&
-        XWayland::xwayland() /* XWayland has to be initialized by CCompositor::initManagers for this to make sense, and it doesn't have to be (e.g. very early plugin load) */) {
+        XWayland::
+            xwayland() /* XWayland has to be initialized by Core::CCompositor::initManagers for this to make sense, and it doesn't have to be (e.g. very early plugin load) */) {
         bool prevEnabledXwayland = XWayland::xwayland()->enabled();
-        if (g_pCompositor->m_wantsXwayland != prevEnabledXwayland)
-            XWayland::xwayland() = makeUnique<XWayland::CXWayland>(g_pCompositor->m_wantsXwayland);
+        if (Core::compositor()->m_wantsXwayland != prevEnabledXwayland)
+            XWayland::xwayland() = makeUnique<XWayland::CXWayland>(Core::compositor()->m_wantsXwayland);
     } else
-        g_pCompositor->m_wantsXwayland = *PXWAYLAND;
+        Core::compositor()->m_wantsXwayland = *PXWAYLAND;
 #endif
 
     if (*PMANUALCRASH && !m_manualCrashInitiated) {
@@ -836,14 +837,14 @@ void CConfigManager::postConfigReload() {
         LOG(Log::DEBUG,
             "Disabling stdout logs (debug.enable_stdout_logs = 0). "
             "Further logs will be written to {}",
-            g_pCompositor->m_instancePath + (ISDEBUG ? "/hyprlandd.log" : "/hyprland.log"));
+            Core::compositor()->m_instancePath + (ISDEBUG ? "/hyprlandd.log" : "/hyprland.log"));
 
     handlePluginLoads();
 
     Config::Supplementary::refresher()->scheduleRefresh(Supplementary::REFRESH_ALL);
 
     Event::bus()->m_events.config.reloaded.emit();
-    if (!g_pCompositor->m_onlyConfigVerification && IPC::Socket2::sock())
+    if (!Core::compositor()->m_onlyConfigVerification && IPC::Socket2::sock())
         IPC::Socket2::sock()->postEvent({"configreloaded", ""});
 }
 

@@ -85,7 +85,7 @@ static std::string modsLabel(Input::ModifierMask mods) {
 }
 
 static uint32_t nextSerial() {
-    return wl_display_next_serial(g_pCompositor->m_wlDisplay);
+    return wl_display_next_serial(Core::compositor()->m_wlDisplay);
 }
 
 bool STrigger::isTap() const {

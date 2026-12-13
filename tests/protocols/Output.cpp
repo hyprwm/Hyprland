@@ -91,7 +91,7 @@ class COutputTest : public ::testing::Test {
   private:
     bool                                 m_installedGlobals = false;
     CHyprSignalListener                  m_outputBound;
-    UP<CCompositor>                      m_previousCompositor;
+    UP<Core::CCompositor>                m_previousCompositor;
     UP<CWLCompositorProtocol>            m_previousCompositorProtocol;
     UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<Render::IHyprRenderer>            m_previousRenderer;
@@ -119,7 +119,7 @@ void COutputTest::SetUp() {
     ASSERT_NE(m_client, nullptr);
     serverSocket.take(); // wl_client owns the socket now.
 
-    m_previousCompositor         = std::move(g_pCompositor);
+    m_previousCompositor         = std::move(Core::compositor());
     m_previousCompositorProtocol = std::move(PROTO::compositor);
     m_previousEventLoop          = std::move(EventLoop::mgr());
     m_previousRenderer           = std::move(Render::renderer());
@@ -132,12 +132,12 @@ void COutputTest::SetUp() {
     m_previousDefunctOutputs.swap(PROTO::defunctOutputs);
     m_installedGlobals = true;
 
-    Event::bus()                 = makeUnique<Event::CEventBus>();
-    g_pCompositor                = makeUnique<CCompositor>(true);
-    g_pCompositor->m_wlDisplay   = m_display.get();
-    g_pCompositor->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
+    Event::bus()                      = makeUnique<Event::CEventBus>();
+    Core::compositor()                = makeUnique<Core::CCompositor>(true);
+    Core::compositor()->m_wlDisplay   = m_display.get();
+    Core::compositor()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
     // Only construct config defaults; the dummy path is never loaded.
-    g_pCompositor->m_explicitConfigPath = "output-test.lua";
+    Core::compositor()->m_explicitConfigPath = "output-test.lua";
     Config::Supplementary::Jeremy::flushCachedCfgPath();
     Config::watcher() = makeUnique<Config::CConfigWatcher>();
     Config::mgr()     = makeUnique<Config::Lua::CConfigManager>();
@@ -178,7 +178,7 @@ void COutputTest::TearDown() {
     Config::animationTree().reset();
     Config::mgr().reset();
     Config::watcher().reset();
-    g_pCompositor.reset();
+    Core::compositor().reset();
     Event::bus().reset();
 
     PROTO::outputs.swap(m_previousOutputs);
@@ -190,7 +190,7 @@ void COutputTest::TearDown() {
     Config::watcher()       = std::move(m_previousWatcher);
     if (Config::mgr())
         CConfigValueBase::flushCaches();
-    g_pCompositor      = std::move(m_previousCompositor);
+    Core::compositor() = std::move(m_previousCompositor);
     EventLoop::mgr()   = std::move(m_previousEventLoop);
     Render::renderer() = std::move(m_previousRenderer);
     Event::bus()       = std::move(m_previousEventBus);

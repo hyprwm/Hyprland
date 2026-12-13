@@ -106,18 +106,18 @@ namespace {
 
     class CScopedCompositor {
       public:
-        CScopedCompositor() : m_prevCompositor(std::move(g_pCompositor)), m_prevKeybindManager(std::move(Keybinds::mgr())) {
-            g_pCompositor   = makeUnique<CCompositor>(true);
-            Keybinds::mgr() = makeUnique<Keybinds::CKeybindManager>();
+        CScopedCompositor() : m_prevCompositor(std::move(Core::compositor())), m_prevKeybindManager(std::move(Keybinds::mgr())) {
+            Core::compositor() = makeUnique<Core::CCompositor>(true);
+            Keybinds::mgr()    = makeUnique<Keybinds::CKeybindManager>();
         }
 
         ~CScopedCompositor() {
-            Keybinds::mgr() = std::move(m_prevKeybindManager);
-            g_pCompositor   = std::move(m_prevCompositor);
+            Keybinds::mgr()    = std::move(m_prevKeybindManager);
+            Core::compositor() = std::move(m_prevCompositor);
         }
 
       private:
-        UP<CCompositor>               m_prevCompositor;
+        UP<Core::CCompositor>         m_prevCompositor;
         UP<Keybinds::CKeybindManager> m_prevKeybindManager;
     };
 
@@ -856,8 +856,8 @@ TEST(ConfigLuaBindingsInternal, pluginLuaFnIsUnloadedWithoutDanglingCall) {
     CLuaState  S;
     const auto L = S.get();
 
-    auto       PREVCOMPOSITOR = std::move(g_pCompositor);
-    g_pCompositor             = makeUnique<CCompositor>(true);
+    auto       PREVCOMPOSITOR = std::move(Core::compositor());
+    Core::compositor()        = makeUnique<Core::CCompositor>(true);
 
     CConfigManager mgr;
     CConfigManagerPluginLuaTestAccessor::initializeLuaState(mgr, L);
@@ -895,7 +895,7 @@ TEST(ConfigLuaBindingsInternal, pluginLuaFnIsUnloadedWithoutDanglingCall) {
     )"),
               LUA_OK);
 
-    g_pCompositor = std::move(PREVCOMPOSITOR);
+    Core::compositor() = std::move(PREVCOMPOSITOR);
 }
 
 TEST(ConfigLuaRequire, absolutePathLoadsAndTracksFile) {

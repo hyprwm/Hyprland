@@ -28,14 +28,14 @@ class CRedirectableConfigValueTest : public testing::Test {
     void SetUp() override {
         ASSERT_NE(m_lua, nullptr);
 
-        m_previousCompositor = std::move(g_pCompositor);
+        m_previousCompositor = std::move(Core::compositor());
         m_previousConfig     = std::move(Config::mgr());
         m_previousWatcher    = std::move(Config::watcher());
         m_installedGlobals   = true;
 
         // Only construct config defaults; no config file or compositor backend is loaded.
-        g_pCompositor                       = makeUnique<CCompositor>(true);
-        g_pCompositor->m_explicitConfigPath = "redirectable-config-value-test.lua";
+        Core::compositor()                       = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_explicitConfigPath = "redirectable-config-value-test.lua";
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         Config::watcher() = makeUnique<Config::CConfigWatcher>();
         auto manager      = makeUnique<CConfigValueTestManager>();
@@ -57,8 +57,8 @@ class CRedirectableConfigValueTest : public testing::Test {
         Config::watcher() = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor.reset();
-        g_pCompositor = std::move(m_previousCompositor);
+        Core::compositor().reset();
+        Core::compositor() = std::move(m_previousCompositor);
         Config::Supplementary::Jeremy::flushCachedCfgPath();
     }
 
@@ -87,7 +87,7 @@ class CRedirectableConfigValueTest : public testing::Test {
 
   private:
     bool                       m_installedGlobals = false;
-    UP<CCompositor>            m_previousCompositor;
+    UP<Core::CCompositor>      m_previousCompositor;
     UP<Config::IConfigManager> m_previousConfig;
     UP<Config::CConfigWatcher> m_previousWatcher;
 };

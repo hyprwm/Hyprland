@@ -99,7 +99,7 @@ void CFallbackStateKeeper::initSignals() {
 
 void CFallbackStateKeeper::initOutput() {
     SP<Aquamarine::IBackendImplementation> headless;
-    for (auto const& impl : g_pCompositor->m_aqBackend->getImplementations()) {
+    for (auto const& impl : Core::compositor()->m_aqBackend->getImplementations()) {
         if (impl->type() == Aquamarine::AQ_BACKEND_HEADLESS) {
             headless = impl;
             break;

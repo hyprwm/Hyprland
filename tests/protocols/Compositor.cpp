@@ -81,7 +81,7 @@ class CSurfaceCommitTest : public ::testing::Test {
         ASSERT_NE(m_client, nullptr);
         server.take();
 
-        m_previousCompositor     = std::move(g_pCompositor);
+        m_previousCompositor     = std::move(Core::compositor());
         m_previousEventLoop      = std::move(EventLoop::mgr());
         m_previousMonitorState   = std::move(State::monitorState());
         m_previousEventBus       = std::move(Event::bus());
@@ -90,14 +90,14 @@ class CSurfaceCommitTest : public ::testing::Test {
         m_previousSubcompositor  = std::move(PROTO::subcompositor);
         m_installedGlobals       = true;
 
-        Event::bus()               = makeUnique<Event::CEventBus>();
-        State::monitorState()      = makeUnique<State::CMonitorStateTracker>();
-        g_pCompositor              = makeUnique<CCompositor>(true);
-        g_pCompositor->m_wlDisplay = m_display.get();
-        EventLoop::mgr()           = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
-        PROTO::presentation        = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "surface-commit-test");
-        PROTO::compositor          = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "surface-commit-test-compositor");
-        PROTO::subcompositor       = makeUnique<CWLSubcompositorProtocol>(&wl_subcompositor_interface, 1, "surface-commit-test-subcompositor");
+        Event::bus()                    = makeUnique<Event::CEventBus>();
+        State::monitorState()           = makeUnique<State::CMonitorStateTracker>();
+        Core::compositor()              = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_wlDisplay = m_display.get();
+        EventLoop::mgr()                = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+        PROTO::presentation             = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "surface-commit-test");
+        PROTO::compositor               = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "surface-commit-test-compositor");
+        PROTO::subcompositor            = makeUnique<CWLSubcompositorProtocol>(&wl_subcompositor_interface, 1, "surface-commit-test-subcompositor");
     }
 
     void TearDown() override {
@@ -110,7 +110,7 @@ class CSurfaceCommitTest : public ::testing::Test {
         PROTO::compositor     = std::move(m_previousCoreCompositor);
         PROTO::presentation   = std::move(m_previousPresentation);
         EventLoop::mgr()      = std::move(m_previousEventLoop);
-        g_pCompositor         = std::move(m_previousCompositor);
+        Core::compositor()    = std::move(m_previousCompositor);
         State::monitorState() = std::move(m_previousMonitorState);
         Event::bus()          = std::move(m_previousEventBus);
     }
@@ -182,7 +182,7 @@ class CSurfaceCommitTest : public ::testing::Test {
     std::unique_ptr<wl_display, decltype(&wl_display_destroy)> m_display{nullptr, wl_display_destroy};
     CFileDescriptor                                            m_socket;
     bool                                                       m_installedGlobals = false;
-    UP<CCompositor>                                            m_previousCompositor;
+    UP<Core::CCompositor>                                      m_previousCompositor;
     UP<EventLoop::CEventLoopManager>                           m_previousEventLoop;
     UP<State::CMonitorStateTracker>                            m_previousMonitorState;
     UP<Event::CEventBus>                                       m_previousEventBus;
@@ -375,7 +375,7 @@ class CSubsurfaceImageDescriptionTest : public CSurfaceCommitTest {
         m_installedGlobals = true;
 
         // Construct defaults only; do not load the user's config.
-        g_pCompositor->m_explicitConfigPath = "subsurface-image-description-test.lua";
+        Core::compositor()->m_explicitConfigPath = "subsurface-image-description-test.lua";
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         Config::watcher() = makeUnique<Config::CConfigWatcher>();
         Config::mgr()     = makeUnique<Config::Lua::CConfigManager>();
@@ -405,7 +405,7 @@ TEST_F(CSubsurfaceImageDescriptionTest, OrphanedSubsurfaceUsesFallback) {
     parent.reset();
     ASSERT_TRUE(sub->m_parent.expired());
 
-    EXPECT_EQ(child->getPreferredImageDescription(), g_pCompositor->getPreferredImageDescription());
+    EXPECT_EQ(child->getPreferredImageDescription(), Core::compositor()->getPreferredImageDescription());
 }
 
 TEST_F(CSubsurfaceImageDescriptionTest, DestroyingSubsurfaceRoleUsesFallback) {
@@ -417,7 +417,7 @@ TEST_F(CSubsurfaceImageDescriptionTest, DestroyingSubsurfaceRoleUsesFallback) {
         ++destroys;
         ASSERT_EQ(child->m_role->role(), SURFACE_ROLE_SUBSURFACE);
         ASSERT_TRUE(sc<CSubsurfaceRole*>(child->m_role.get())->m_subsurface.expired());
-        EXPECT_EQ(child->getPreferredImageDescription(), g_pCompositor->getPreferredImageDescription());
+        EXPECT_EQ(child->getPreferredImageDescription(), Core::compositor()->getPreferredImageDescription());
     });
     sub.reset();
     EXPECT_EQ(destroys, 1);

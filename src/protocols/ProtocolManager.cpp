@@ -132,7 +132,7 @@ void CProtocolManager::onMonitorModeChange(PHLMONITOR pMonitor) {
         p.first->second->m_self = p.first->second;
     }
 
-    if (PROTO::colorManagement && g_pCompositor->shouldChangePreferredImageDescription()) {
+    if (PROTO::colorManagement && Core::compositor()->shouldChangePreferredImageDescription()) {
         LOG(Log::ERR, "FIXME: color management protocol is enabled, need a preferred image description id");
         PROTO::colorManagement->onImagePreferredChanged(0);
     }
@@ -249,7 +249,7 @@ CProtocolManager::CProtocolManager() {
 
     // ! please read the top of this file before adding another protocol
 
-    for (auto const& b : g_pCompositor->m_aqBackend->getImplementations()) {
+    for (auto const& b : Core::compositor()->m_aqBackend->getImplementations()) {
         if (b->type() != Aquamarine::AQ_BACKEND_DRM)
             continue;
 
@@ -260,7 +260,7 @@ CProtocolManager::CProtocolManager() {
             lease.reset();
 
         if (Render::renderer()->explicitSyncSupported() && !PROTO::sync) {
-            if (g_pCompositor->supportsDrmSyncobjTimeline()) {
+            if (Core::compositor()->supportsDrmSyncobjTimeline()) {
                 PROTO::sync = makeUnique<CDRMSyncobjProtocol>(&wp_linux_drm_syncobj_manager_v1_interface, 1, "DRMSyncobj");
                 LOG(Log::DEBUG, "DRM Syncobj Timeline support detected, enabling explicit sync protocol");
             } else

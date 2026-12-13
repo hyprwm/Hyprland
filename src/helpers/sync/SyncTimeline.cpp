@@ -8,7 +8,7 @@
 using namespace Hyprutils::OS;
 
 SP<CSyncTimeline> CSyncTimeline::create(int drmFD_) {
-    if (!g_pCompositor->supportsDrmSyncobjTimeline())
+    if (!Core::compositor()->supportsDrmSyncobjTimeline())
         return nullptr;
 
     auto timeline     = SP<CSyncTimeline>(new CSyncTimeline);
@@ -24,7 +24,7 @@ SP<CSyncTimeline> CSyncTimeline::create(int drmFD_) {
 }
 
 SP<CSyncTimeline> CSyncTimeline::create(int drmFD_, CFileDescriptor&& drmSyncobjFD) {
-    if (!g_pCompositor->supportsDrmSyncobjTimeline())
+    if (!Core::compositor()->supportsDrmSyncobjTimeline())
         return nullptr;
 
     auto timeline         = SP<CSyncTimeline>(new CSyncTimeline);

@@ -106,9 +106,9 @@ static int cursorTicker(void* data) {
 IHyprRenderer::IHyprRenderer() {
     m_globalTimer.reset();
 
-    if (g_pCompositor->m_aqBackend->hasSession()) {
+    if (Core::compositor()->m_aqBackend->hasSession()) {
         size_t drmDevices = 0;
-        for (auto const& dev : g_pCompositor->m_aqBackend->session->sessionDevices) {
+        for (auto const& dev : Core::compositor()->m_aqBackend->session->sessionDevices) {
             const auto DRMV = drmGetVersion(dev->fd);
             if (!DRMV)
                 continue;
@@ -130,7 +130,7 @@ IHyprRenderer::IHyprRenderer() {
     } else {
         LOG(Log::DEBUG, "Aq backend has no session, omitting full DRM node checks");
 
-        const auto DRMV = drmGetVersion(g_pCompositor->m_drm.fd);
+        const auto DRMV = drmGetVersion(Core::compositor()->m_drm.fd);
 
         if (DRMV) {
             std::string name = std::string{DRMV->name, DRMV->name_len};
@@ -190,7 +190,7 @@ IHyprRenderer::IHyprRenderer() {
             addWindowToRenderUnfocused(window);
     });
 
-    m_cursorTicker = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, cursorTicker, nullptr);
+    m_cursorTicker = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, cursorTicker, nullptr);
     wl_event_source_timer_update(m_cursorTicker, 500);
 
     m_renderUnfocusedTimer = makeShared<EventLoop::CEventLoopTimer>(
@@ -1787,7 +1787,7 @@ void IHyprRenderer::ensureLockTexturesRendered(bool load) {
         m_lockDead2Texture = loadAsset("lockdead2.png");
         m_lockDead3Texture = loadAsset("lockdead.png");
 
-        const auto VT = g_pCompositor->getVTNr();
+        const auto VT = Core::compositor()->getVTNr();
 
         m_lockTtyTextTexture = renderText(std::format("Running on tty {}", VT.has_value() ? std::to_string(*VT) : "unknown"), CHyprColor{0.9F, 0.9F, 0.9F, 0.7F}, 20, true);
     } else {
@@ -1849,7 +1849,7 @@ void IHyprRenderer::renderSessionLockPrimer(CRenderContext& ctx, PHLMONITOR pMon
 }
 
 void IHyprRenderer::renderSessionLockMissing(CRenderContext& ctx, PHLMONITOR pMonitor) {
-    if (g_pCompositor->m_startLocked && !g_pCompositor->m_startLockedCommand.empty())
+    if (Core::compositor()->m_startLocked && !Core::compositor()->m_startLockedCommand.empty())
         return;
 
     const bool ANY_PRESENT = SessionLock::mgr()->anySessionLockSurfacesPresent();
@@ -1858,7 +1858,7 @@ void IHyprRenderer::renderSessionLockMissing(CRenderContext& ctx, PHLMONITOR pMo
     // else: render image, with instructions. Lock is gone.
     CBox                         monbox = {{}, pMonitor->m_transformedSize};
     CTexPassElement::SRenderData data;
-    if (g_pCompositor->m_startLocked && g_pCompositor->m_startLockedCommand.empty())
+    if (Core::compositor()->m_startLocked && Core::compositor()->m_startLockedCommand.empty())
         data.tex = m_lockDead3Texture;
     else
         data.tex = (ANY_PRESENT) ? m_lockDead2Texture : m_lockDeadTexture;
@@ -2307,7 +2307,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     if (*PDEBUGOVERLAY == 1)
         renderStart = std::chrono::steady_clock::now();
 
-    if (!g_pCompositor->m_sessionActive)
+    if (!Core::compositor()->m_sessionActive)
         return;
 
     Event::bus()->m_events.render.preChecks.emit(pMonitor);
@@ -3366,7 +3366,7 @@ static int handleCrashLoop(void* data) {
 void IHyprRenderer::initiateManualCrash() {
     Notification::overlay()->addNotification("Manual crash initiated. Farewell...", CHyprColor(0), 5000, ICON_INFO);
 
-    m_crashingLoop = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, handleCrashLoop, nullptr);
+    m_crashingLoop = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, handleCrashLoop, nullptr);
     wl_event_source_timer_update(m_crashingLoop, 1000);
 
     m_crashingInProgress = true;
@@ -3771,7 +3771,7 @@ SP<ITexture> IHyprRenderer::renderSplash(const std::function<SP<ITexture>(const 
 
     cairo_set_source_rgba(CAIRO, COLOR.r, COLOR.g, COLOR.b, COLOR.a);
     int textW = 0, textH = 0;
-    pango_layout_set_text(layoutText, g_pCompositor->m_currentSplash.c_str(), -1);
+    pango_layout_set_text(layoutText, Core::compositor()->m_currentSplash.c_str(), -1);
     pango_layout_get_size(layoutText, &textW, &textH);
     textW = std::ceil((float)textW / PANGO_SCALE + fontSize / 10.f);
     textH = std::ceil((float)textH / PANGO_SCALE + fontSize / 10.f);

@@ -387,39 +387,39 @@ class CDataDeviceDragTest : public CDataDeviceTest {
   protected:
     void SetUp() override {
         ASSERT_NO_FATAL_FAILURE(CDataDeviceTest::SetUp());
-        m_previousCompositor            = std::move(g_pCompositor);
-        m_previousEventLoop             = std::move(EventLoop::mgr());
-        m_previousEventBus              = std::move(Event::bus());
-        m_previousSeat                  = std::move(PROTO::seat);
-        m_previousSeatManager           = std::move(Seat::mgr());
-        m_previousCursorShape           = std::move(PROTO::cursorShape);
-        m_previousIdleInhibit           = std::move(PROTO::idleInhibit);
-        m_previousVirtualKeyboard       = std::move(PROTO::virtualKeyboard);
-        m_previousVirtualPointer        = std::move(PROTO::virtualPointer);
-        m_previousTextInputV1           = std::move(PROTO::textInputV1);
-        m_previousTextInputV3           = std::move(PROTO::textInputV3);
-        m_previousIME                   = std::move(PROTO::ime);
-        m_previousInput                 = std::move(Input::mgr());
-        m_previousData                  = std::move(PROTO::data);
-        m_installedGlobals              = true;
-        Event::bus()                    = makeUnique<Event::CEventBus>();
-        g_pCompositor                   = makeUnique<CCompositor>(true);
-        g_pCompositor->m_wlDisplay      = display();
-        g_pCompositor->m_isShuttingDown = true; // skip input hit testing
-        EventLoop::mgr()                = makeUnique<EventLoop::CEventLoopManager>(display(), wl_display_get_event_loop(display()));
-        PROTO::seat                     = makeUnique<CWLSeatProtocol>(&wl_seat_interface, 9, "dnd-test-seat");
-        Seat::mgr()                     = makeUnique<Seat::CSeatManager>();
-        PROTO::cursorShape              = makeUnique<CCursorShapeProtocol>(&wp_cursor_shape_manager_v1_interface, 1, "dnd-test-cursor");
-        PROTO::idleInhibit              = makeUnique<CIdleInhibitProtocol>(&zwp_idle_inhibit_manager_v1_interface, 1, "dnd-test-idle");
-        PROTO::virtualKeyboard          = makeUnique<CVirtualKeyboardProtocol>(&zwp_virtual_keyboard_manager_v1_interface, 1, "dnd-test-keyboard");
-        PROTO::virtualPointer           = makeUnique<CVirtualPointerProtocol>(&zwlr_virtual_pointer_manager_v1_interface, 1, "dnd-test-pointer");
-        PROTO::textInputV1              = makeUnique<CTextInputV1Protocol>(&zwp_text_input_manager_v1_interface, 1, "dnd-test-text-v1");
-        PROTO::textInputV3              = makeUnique<CTextInputV3Protocol>(&zwp_text_input_manager_v3_interface, 1, "dnd-test-text-v3");
-        PROTO::ime                      = makeUnique<CInputMethodV2Protocol>(&zwp_input_method_manager_v2_interface, 1, "dnd-test-ime");
-        Input::mgr()                    = makeUnique<Input::CInputManager>();
-        PROTO::data                     = makeUnique<CWLDataDeviceProtocol>(&wl_data_device_manager_interface, 3, "dnd-test-data");
-        m_deviceWire                    = makeShared<CWlDataDevice>(m_client, 3, 0);
-        m_device                        = makeShared<CWLDataDeviceResource>(m_deviceWire);
+        m_previousCompositor                 = std::move(Core::compositor());
+        m_previousEventLoop                  = std::move(EventLoop::mgr());
+        m_previousEventBus                   = std::move(Event::bus());
+        m_previousSeat                       = std::move(PROTO::seat);
+        m_previousSeatManager                = std::move(Seat::mgr());
+        m_previousCursorShape                = std::move(PROTO::cursorShape);
+        m_previousIdleInhibit                = std::move(PROTO::idleInhibit);
+        m_previousVirtualKeyboard            = std::move(PROTO::virtualKeyboard);
+        m_previousVirtualPointer             = std::move(PROTO::virtualPointer);
+        m_previousTextInputV1                = std::move(PROTO::textInputV1);
+        m_previousTextInputV3                = std::move(PROTO::textInputV3);
+        m_previousIME                        = std::move(PROTO::ime);
+        m_previousInput                      = std::move(Input::mgr());
+        m_previousData                       = std::move(PROTO::data);
+        m_installedGlobals                   = true;
+        Event::bus()                         = makeUnique<Event::CEventBus>();
+        Core::compositor()                   = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_wlDisplay      = display();
+        Core::compositor()->m_isShuttingDown = true; // skip input hit testing
+        EventLoop::mgr()                     = makeUnique<EventLoop::CEventLoopManager>(display(), wl_display_get_event_loop(display()));
+        PROTO::seat                          = makeUnique<CWLSeatProtocol>(&wl_seat_interface, 9, "dnd-test-seat");
+        Seat::mgr()                          = makeUnique<Seat::CSeatManager>();
+        PROTO::cursorShape                   = makeUnique<CCursorShapeProtocol>(&wp_cursor_shape_manager_v1_interface, 1, "dnd-test-cursor");
+        PROTO::idleInhibit                   = makeUnique<CIdleInhibitProtocol>(&zwp_idle_inhibit_manager_v1_interface, 1, "dnd-test-idle");
+        PROTO::virtualKeyboard               = makeUnique<CVirtualKeyboardProtocol>(&zwp_virtual_keyboard_manager_v1_interface, 1, "dnd-test-keyboard");
+        PROTO::virtualPointer                = makeUnique<CVirtualPointerProtocol>(&zwlr_virtual_pointer_manager_v1_interface, 1, "dnd-test-pointer");
+        PROTO::textInputV1                   = makeUnique<CTextInputV1Protocol>(&zwp_text_input_manager_v1_interface, 1, "dnd-test-text-v1");
+        PROTO::textInputV3                   = makeUnique<CTextInputV3Protocol>(&zwp_text_input_manager_v3_interface, 1, "dnd-test-text-v3");
+        PROTO::ime                           = makeUnique<CInputMethodV2Protocol>(&zwp_input_method_manager_v2_interface, 1, "dnd-test-ime");
+        Input::mgr()                         = makeUnique<Input::CInputManager>();
+        PROTO::data                          = makeUnique<CWLDataDeviceProtocol>(&wl_data_device_manager_interface, 3, "dnd-test-data");
+        m_deviceWire                         = makeShared<CWlDataDevice>(m_client, 3, 0);
+        m_device                             = makeShared<CWLDataDeviceResource>(m_deviceWire);
         ASSERT_TRUE(m_device->good());
         m_deviceWire->setOnDestroy([](CWlDataDevice*) { ; });
     }
@@ -445,7 +445,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
         Seat::mgr()            = std::move(m_previousSeatManager);
         PROTO::seat            = std::move(m_previousSeat);
         EventLoop::mgr()       = std::move(m_previousEventLoop);
-        g_pCompositor          = std::move(m_previousCompositor);
+        Core::compositor()     = std::move(m_previousCompositor);
         Event::bus()           = std::move(m_previousEventBus);
     }
 
@@ -574,7 +574,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
     bool                             m_installedGlobals = false;
     SP<CWlDataDevice>                m_deviceWire;
     SP<CWLDataDeviceResource>        m_device;
-    UP<CCompositor>                  m_previousCompositor;
+    UP<Core::CCompositor>            m_previousCompositor;
     UP<EventLoop::CEventLoopManager> m_previousEventLoop;
     UP<Event::CEventBus>             m_previousEventBus;
     UP<CWLSeatProtocol>              m_previousSeat;

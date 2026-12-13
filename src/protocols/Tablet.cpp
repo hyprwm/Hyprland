@@ -208,7 +208,7 @@ void CTabletToolV2Resource::queueFrame() {
     if (m_frameSource)
         return;
 
-    m_frameSource = wl_event_loop_add_idle(g_pCompositor->m_wlEventLoop, [](void* data) { sc<CTabletToolV2Resource*>(data)->sendFrame(false); }, this);
+    m_frameSource = wl_event_loop_add_idle(Core::compositor()->m_wlEventLoop, [](void* data) { sc<CTabletToolV2Resource*>(data)->sendFrame(false); }, this);
 }
 
 void CTabletToolV2Resource::sendFrame(bool removeSource) {

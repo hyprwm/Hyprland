@@ -23,7 +23,7 @@ CWelcomeManager::CWelcomeManager() {
         return;
     }
 
-    if (g_pCompositor->m_safeMode) {
+    if (Core::compositor()->m_safeMode) {
         LOG(Log::DEBUG, "[welcome] skipping, safe mode");
         return;
     }

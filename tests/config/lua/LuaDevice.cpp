@@ -291,22 +291,22 @@ TEST_F(CConfigLuaDevice, touchNameIsLiveAndDestroyInvalidatesIt) {
 }
 
 TEST_F(CConfigLuaDevice, tabletFamilyPropertiesAndPadParentAreLive) {
-    auto              previousCompositor = std::move(g_pCompositor);
+    auto              previousCompositor = std::move(Core::compositor());
     auto              previousProtocol   = std::move(PROTO::tablet);
     const CScopeGuard GLOBALS_GUARD      = {[&] {
         // Device destructors recheck the protocol's registrations, so the protocol
         // must outlive all devices and be removed before destroying its display.
         PROTO::tablet.reset();
-        if (g_pCompositor && g_pCompositor->m_wlDisplay) {
-            wl_display_destroy(g_pCompositor->m_wlDisplay);
-            g_pCompositor->m_wlDisplay = nullptr;
+        if (Core::compositor() && Core::compositor()->m_wlDisplay) {
+            wl_display_destroy(Core::compositor()->m_wlDisplay);
+            Core::compositor()->m_wlDisplay = nullptr;
         }
-        g_pCompositor = std::move(previousCompositor);
-        PROTO::tablet = std::move(previousProtocol);
+        Core::compositor() = std::move(previousCompositor);
+        PROTO::tablet      = std::move(previousProtocol);
     }};
-    g_pCompositor                        = makeUnique<CCompositor>(true);
-    g_pCompositor->m_wlDisplay           = wl_display_create();
-    ASSERT_NE(g_pCompositor->m_wlDisplay, nullptr);
+    Core::compositor()                   = makeUnique<Core::CCompositor>(true);
+    Core::compositor()->m_wlDisplay      = wl_display_create();
+    ASSERT_NE(Core::compositor()->m_wlDisplay, nullptr);
     PROTO::tablet = makeUnique<CTabletV2Protocol>(&zwp_tablet_manager_v2_interface, 1, "TabletV2");
     ASSERT_NE(PROTO::tablet->getGlobal(), nullptr);
 

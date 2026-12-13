@@ -445,7 +445,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         m_display.reset(wl_display_create());
         ASSERT_NE(m_display, nullptr);
 
-        m_previousCompositor  = std::move(g_pCompositor);
+        m_previousCompositor  = std::move(Core::compositor());
         m_previousEventLoop   = std::move(EventLoop::mgr());
         m_previousRenderer    = std::move(Render::renderer());
         m_previousScreenshare = std::move(Screenshare::mgr());
@@ -457,26 +457,26 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         m_previousTree        = std::move(Config::animationTree());
         m_installedGlobals    = true;
 
-        Event::bus()                      = makeUnique<Event::CEventBus>();
-        Desktop::windowState()            = makeUnique<Desktop::CWindowState>();
-        g_pCompositor                     = makeUnique<CCompositor>(true);
-        g_pCompositor->m_wlDisplay        = m_display.get();
-        g_pCompositor->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
-        g_pCompositor->m_drm.fd           = -1;
-        g_pCompositor->m_drmRenderNode.fd = -1;
+        Event::bus()                           = makeUnique<Event::CEventBus>();
+        Desktop::windowState()                 = makeUnique<Desktop::CWindowState>();
+        Core::compositor()                     = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_wlDisplay        = m_display.get();
+        Core::compositor()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+        Core::compositor()->m_drm.fd           = -1;
+        Core::compositor()->m_drmRenderNode.fd = -1;
         // Socket2 is lazy and workspace destruction/successful copies use it.
         // An overlong UNIX path prevents binding any socket on the filesystem.
-        g_pCompositor->m_instancePath = std::string(128, 'x');
-        m_previousSocket2             = std::move(IPC::Socket2::sock());
-        IPC::Socket2::sock()          = makeUnique<IPC::Socket2::CSocket2>();
+        Core::compositor()->m_instancePath = std::string(128, 'x');
+        m_previousSocket2                  = std::move(IPC::Socket2::sock());
+        IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
         Aquamarine::SBackendImplementationOptions backend;
-        backend.backendType        = Aquamarine::AQ_BACKEND_NULL;
-        g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-        ASSERT_TRUE(g_pCompositor->m_aqBackend);
-        g_pCompositor->m_sessionActive = false;
-        EventLoop::mgr()               = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-        Config::watcher()              = makeUnique<Config::CConfigWatcher>();
-        Config::mgr()                  = makeUnique<Config::Lua::CConfigManager>();
+        backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
+        Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
+        ASSERT_TRUE(Core::compositor()->m_aqBackend);
+        Core::compositor()->m_sessionActive = false;
+        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        Config::watcher()                   = makeUnique<Config::CConfigWatcher>();
+        Config::mgr()                       = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();
         Animation::mgr()        = makeUnique<Animation::CHyprAnimationManager>();
         Config::animationTree() = makeUnique<Config::CAnimationTreeController>();
@@ -509,7 +509,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         if (Config::mgr())
             CConfigValueBase::flushCaches();
         EventLoop::mgr()       = std::move(m_previousEventLoop);
-        g_pCompositor          = std::move(m_previousCompositor);
+        Core::compositor()     = std::move(m_previousCompositor);
         Desktop::windowState() = std::move(m_previousWindows);
         Event::bus()           = std::move(m_previousEventBus);
     }
@@ -533,7 +533,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
 
   private:
     bool                                 m_installedGlobals = false;
-    UP<CCompositor>                      m_previousCompositor;
+    UP<Core::CCompositor>                m_previousCompositor;
     UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<Render::IHyprRenderer>            m_previousRenderer;
     UP<Screenshare::CScreenshareManager> m_previousScreenshare;

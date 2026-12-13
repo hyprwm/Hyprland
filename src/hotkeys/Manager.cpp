@@ -104,7 +104,7 @@ void CHotkeyManager::cancelTaps(uint32_t exceptCode, const WP<IHID>& exceptDevic
 }
 
 bool CHotkeyManager::onKey(const IKeyboard::SKeyEvent& event, SP<IKeyboard> keyboard) {
-    if (!g_pCompositor->m_sessionActive || !keyboard->m_allowBinds)
+    if (!Core::compositor()->m_sessionActive || !keyboard->m_allowBinds)
         return false;
 
     prune();
@@ -128,7 +128,7 @@ bool CHotkeyManager::onKey(const IKeyboard::SKeyEvent& event, SP<IKeyboard> keyb
 }
 
 bool CHotkeyManager::onButton(const IPointer::SButtonEvent& event, SP<IPointer> pointer) {
-    if (!g_pCompositor->m_sessionActive)
+    if (!Core::compositor()->m_sessionActive)
         return false;
 
     prune();

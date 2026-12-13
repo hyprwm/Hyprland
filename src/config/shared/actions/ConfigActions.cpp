@@ -1297,10 +1297,10 @@ ActionResult Actions::moveCursor(const Vector2D& pos) {
 ActionResult Actions::exit() {
     Event::bus()->m_events.exit.emit();
 
-    if (g_pCompositor->m_finalRequests)
+    if (Core::compositor()->m_finalRequests)
         return {};
 
-    g_pCompositor->stopCompositor();
+    Core::compositor()->stopCompositor();
     return {};
 }
 
@@ -1359,7 +1359,7 @@ ActionResult Actions::dpms(eTogglableAction action, std::optional<PHLMONITOR> mo
         }
 
         m->setDPMS(enable);
-        g_pCompositor->m_dpmsStateOn = enable;
+        Core::compositor()->m_dpmsStateOn = enable;
     }
 
     Pointer::mgr()->recheckEnteredOutputs();

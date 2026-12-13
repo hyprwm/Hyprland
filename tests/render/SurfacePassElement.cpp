@@ -74,7 +74,7 @@ class CSurfacePassElementTest : public ::testing::Test {
         ASSERT_NE(client, nullptr);
         server.take();
 
-        m_previousCompositor   = std::move(g_pCompositor);
+        m_previousCompositor   = std::move(Core::compositor());
         m_previousEventLoop    = std::move(EventLoop::mgr());
         m_previousRenderer     = std::move(Render::renderer());
         m_previousEventBus     = std::move(Event::bus());
@@ -85,10 +85,10 @@ class CSurfacePassElementTest : public ::testing::Test {
         m_previousTree         = std::move(Config::animationTree());
         m_installedGlobals     = true;
 
-        Event::bus()                        = makeUnique<Event::CEventBus>();
-        g_pCompositor                       = makeUnique<CCompositor>(true);
-        g_pCompositor->m_wlDisplay          = m_display.get();
-        g_pCompositor->m_explicitConfigPath = "surface-pass-element-test.lua";
+        Event::bus()                             = makeUnique<Event::CEventBus>();
+        Core::compositor()                       = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_wlDisplay          = m_display.get();
+        Core::compositor()->m_explicitConfigPath = "surface-pass-element-test.lua";
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         Config::watcher() = makeUnique<Config::CConfigWatcher>();
         Config::mgr()     = makeUnique<Config::Lua::CConfigManager>();
@@ -126,7 +126,7 @@ class CSurfacePassElementTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor      = std::move(m_previousCompositor);
+        Core::compositor() = std::move(m_previousCompositor);
         EventLoop::mgr()   = std::move(m_previousEventLoop);
         Render::renderer() = std::move(m_previousRenderer);
         Event::bus()       = std::move(m_previousEventBus);
@@ -155,7 +155,7 @@ class CSurfacePassElementTest : public ::testing::Test {
     std::unique_ptr<wl_display, decltype(&wl_display_destroy)> m_display{nullptr, wl_display_destroy};
     CFileDescriptor                                            m_socket;
     bool                                                       m_installedGlobals = false;
-    UP<CCompositor>                                            m_previousCompositor;
+    UP<Core::CCompositor>                                      m_previousCompositor;
     UP<EventLoop::CEventLoopManager>                           m_previousEventLoop;
     UP<Render::IHyprRenderer>                                  m_previousRenderer;
     UP<Event::CEventBus>                                       m_previousEventBus;

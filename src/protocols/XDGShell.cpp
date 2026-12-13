@@ -671,7 +671,7 @@ uint32_t CXDGSurfaceResource::scheduleConfigure() {
 
     m_stateUpdate = EventLoop::mgr()->doLaterLock([this] { configure(); });
 
-    m_scheduledSerial = wl_display_next_serial(g_pCompositor->m_wlDisplay);
+    m_scheduledSerial = wl_display_next_serial(Core::compositor()->m_wlDisplay);
 
     return m_scheduledSerial;
 }

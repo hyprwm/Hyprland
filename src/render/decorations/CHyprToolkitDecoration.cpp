@@ -7,6 +7,7 @@
 #include <hyprtoolkit/types/PointerShape.hpp>
 #include <hyprtoolkit/window/EmbeddedSurface.hpp>
 #include <hyprutils/memory/Casts.hpp>
+#include <hyprutils/utils/ScopeGuard.hpp>
 
 #include <linux/input-event-codes.h>
 
@@ -197,6 +198,13 @@ void CHyprToolkitDecoration::releaseClient() {
 }
 
 void CHyprToolkitDecoration::renderIfNeeded() {
+    // every animated element damages on its own, send it all at once. This runs before the monitor's damage is taken.
+    m_rendering = true;
+    const Hyprutils::Utils::CScopeGuard FLUSH([this] {
+        m_rendering = false;
+        flushDamage();
+    });
+
     if (!m_surface || !updateSize() || !m_needsRender)
         return;
 
@@ -339,13 +347,21 @@ void CHyprToolkitDecoration::onFrameRequested() {
 }
 
 void CHyprToolkitDecoration::onDamage(const CRegion& damage) {
-    const auto WINDOW = window();
-    if (!WINDOW)
-        return;
+    m_pendingDamage.add(damage);
 
-    CRegion global = damage.copy();
-    global.translate(renderBox(WINDOW->presentation().renderPresentation()).pos());
-    Render::renderer()->damageRegion(global);
+    if (!m_rendering)
+        flushDamage();
+}
+
+void CHyprToolkitDecoration::flushDamage() {
+    const auto WINDOW = window();
+
+    if (WINDOW && !m_pendingDamage.empty()) {
+        m_pendingDamage.translate(renderBox(WINDOW->presentation().renderPresentation()).pos());
+        Render::renderer()->damageRegion(m_pendingDamage);
+    }
+
+    m_pendingDamage.clear();
 }
 
 void CHyprToolkitDecoration::onCursorChanged(Hyprtoolkit::ePointerShape shape) {

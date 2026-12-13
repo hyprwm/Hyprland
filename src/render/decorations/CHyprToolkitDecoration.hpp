@@ -60,6 +60,7 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     void                              startPendingDrag();
     void                              onFrameRequested();
     void                              onDamage(const CRegion& damage);
+    void                              flushDamage();
     void                              onCursorChanged(Hyprtoolkit::ePointerShape shape);
     bool                              onButton(const Vector2D& coords, const std::any& data);
     bool                              onAxis(const Vector2D& coords, const std::any& data);
@@ -70,6 +71,7 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     SP<Render::IFramebuffer>          m_framebuffer;
 
     CBox                              m_assignedBox;
+    CRegion                           m_pendingDamage; // surface-local, sent once the render is done
     Vector2D                          m_pixelSize;
     float                             m_scale       = 0.F;
     bool                              m_visible     = true; // the decorate window rule
@@ -79,6 +81,7 @@ class CHyprToolkitDecoration : public IHyprWindowDecoration {
     bool                              m_cursorSet   = false;
     bool                              m_leftPressed = false;
     bool                              m_dragPending = false;
+    bool                              m_rendering   = false;
 
     struct {
         CHyprSignalListener frameRequested;

@@ -46,7 +46,7 @@
 #include "../../../workspace/query/Query.hpp"
 #include "../../../token/TokenManager.hpp"
 #include "../../../animation/AnimationManager.hpp"
-#include "../../../managers/ANRManager.hpp"
+#include "../../../anr/ANRManager.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../eventLoop/EventLoopTimer.hpp"
 #include "../../../protocols/core/Compositor.hpp"
@@ -1094,7 +1094,7 @@ void CWindow::deactivateGroupMembers() {
 }
 
 bool CWindow::isNotResponding() {
-    return g_pANRManager->isNotResponding(m_self.lock());
+    return ANR::mgr()->isNotResponding(m_self.lock());
 }
 
 bool CWindow::priorityFocus() {

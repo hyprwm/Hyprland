@@ -14,6 +14,13 @@
 
 using namespace Hyprutils::OS;
 
+using namespace ANR;
+
+UP<CANRManager>& ANR::mgr() {
+    static UP<CANRManager> p;
+    return p;
+}
+
 static constexpr auto TIMER_TIMEOUT = std::chrono::milliseconds(1500);
 
 CANRManager::CANRManager() {

@@ -33,7 +33,6 @@
 #include "../../../protocols/InputCapture.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../helpers/MiscFunctions.hpp"
-#include "../../../managers/XWaylandManager.hpp"
 #include "../../../layout/algorithm/Algorithm.hpp"
 #include "../../../layout/algorithm/tiled/master/MasterAlgorithm.hpp"
 #include "../../../layout/algorithm/tiled/monocle/MonocleAlgorithm.hpp"
@@ -1658,7 +1657,7 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
 
         // if wl -> xwl, activate destination
         if (window->backend().isX11() && Desktop::focusState()->window() && !Desktop::focusState()->window()->backend().isX11())
-            g_pXWaylandManager->activateSurface(window->wlSurface()->resource(), true);
+            window->wlSurface()->activate(true);
         // if xwl -> xwl, send to current
         if (window->backend().isX11() && Desktop::focusState()->window() && Desktop::focusState()->window()->backend().isX11())
             window = nullptr;

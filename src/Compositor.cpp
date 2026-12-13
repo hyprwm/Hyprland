@@ -49,7 +49,6 @@
 
 #include "keybinds/Manager.hpp"
 #include "managers/SessionLockManager.hpp"
-#include "managers/XWaylandManager.hpp"
 
 #include "config/ConfigManager.hpp"
 #include "render/OpenGL.hpp"
@@ -668,7 +667,9 @@ void CCompositor::cleanup() {
     Toolkit::decorations().reset();
     g_layoutManager.reset();
     ErrorOverlay::overlay().reset();
-    g_pXWaylandManager.reset();
+#ifndef NO_XWAYLAND
+    unsetenv("DISPLAY");
+#endif
     Pointer::mgr().reset();
     g_pSeatManager.reset();
     IPC::Socket1::sock().reset();
@@ -775,9 +776,6 @@ void CCompositor::initManagers(eManagersInitStage stage) {
 
             LOG(Log::DEBUG, "Creating the InputManager!");
             g_pInputManager = makeUnique<CInputManager>();
-
-            LOG(Log::DEBUG, "Creating the XWaylandManager!");
-            g_pXWaylandManager = makeUnique<CHyprXWaylandManager>();
 
             LOG(Log::DEBUG, "Creating the Debug Overlay!");
             Debug::overlay();

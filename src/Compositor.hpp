@@ -5,7 +5,6 @@
 #include <ranges>
 
 #include "helpers/math/Direction.hpp"
-#include "managers/XWaylandManager.hpp"
 #include "keybinds/Manager.hpp"
 #include "managers/SessionLockManager.hpp"
 #include "desktop/view/window/Window.hpp"

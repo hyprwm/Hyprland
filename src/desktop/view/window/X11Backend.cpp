@@ -7,7 +7,7 @@
 
 #include "Window.hpp"
 #include "../../../config/ConfigValue.hpp"
-#include "../../../managers/XWaylandManager.hpp"
+#include "../../../xwayland/Coord.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../protocols/core/Compositor.hpp"
 #include "../../../xwayland/XSurface.hpp"
@@ -273,7 +273,7 @@ SClientGeometry CX11Backend::geometry() const {
     const auto SCALE           = surfaceScale();
 
     return {
-        .box                   = {g_pXWaylandManager->xwaylandToWaylandCoords(CLIENT_GEOMETRY.pos()), CLIENT_GEOMETRY.size() / SCALE},
+        .box                   = {XWayland::Coord::toWayland(CLIENT_GEOMETRY.pos()), CLIENT_GEOMETRY.size() / SCALE},
         .positionAuthoritative = SURFACE ? SURFACE->m_overrideRedirect : m_geometry.positionAuthoritative,
     };
 }
@@ -315,7 +315,7 @@ CBox CX11Backend::clientToLogical(const CBox& box, PHLMONITOR preferredMonitor_)
 
     const auto  MONITOR = preferredMonitor(preferredMonitor_);
     const auto  SCALE   = *PXWLFORCESCALEZERO && MONITOR ? MONITOR->m_scale : 1.0;
-    return {g_pXWaylandManager->xwaylandToWaylandCoords(box.pos(), MONITOR), box.size() / SCALE};
+    return {XWayland::Coord::toWayland(box.pos(), MONITOR), box.size() / SCALE};
 }
 
 CBox CX11Backend::logicalToClient(const CBox& box, PHLMONITOR preferredMonitor_) const {
@@ -323,7 +323,7 @@ CBox CX11Backend::logicalToClient(const CBox& box, PHLMONITOR preferredMonitor_)
 
     const auto  MONITOR = preferredMonitor(preferredMonitor_);
     const auto  SCALE   = *PXWLFORCESCALEZERO && MONITOR ? MONITOR->m_scale : 1.0;
-    return {g_pXWaylandManager->waylandToXWaylandCoords(box.pos(), MONITOR), (box.size().clamp({1, 1}) * SCALE).round()};
+    return {XWayland::Coord::toXWayland(box.pos(), MONITOR), (box.size().clamp({1, 1}) * SCALE).round()};
 }
 
 Vector2D CX11Backend::surfaceLocalToBuffer(const Vector2D& local) const {
@@ -338,7 +338,7 @@ Vector2D CX11Backend::globalToBuffer(const Vector2D& pos, const Vector2D& origin
     // X11 lays monitors out in its own coordinate space, with per-monitor scales under force_zero_scaling,
     // so a point on another monitor can't be reached by scaling its offset from the surface.
     // Map both through the monitors they belong to and take the difference in X11 space.
-    return g_pXWaylandManager->waylandToXWaylandCoords(pos) - g_pXWaylandManager->waylandToXWaylandCoords(origin, preferredMonitor(nullptr));
+    return XWayland::Coord::toXWayland(pos) - XWayland::Coord::toXWayland(origin, preferredMonitor(nullptr));
 }
 
 void CX11Backend::configure(const CBox& logicalBox, PHLMONITOR preferredMonitor_, bool force) {

@@ -366,7 +366,6 @@ void CScreenshareFrame::renderWindow(Render::CRenderContext& ctx) {
 
     ctx.m_blockSurfaceFeedback = g_pHyprRenderer->shouldRenderWindow(PWINDOW); // block the feedback to avoid spamming the surface if it's visible
     g_pHyprRenderer->renderWindow(ctx, PWINDOW, PMONITOR, PWINDOW->presentation().renderPresentation(nullptr), NOW, false, Render::RENDER_PASS_ALL, true, true);
-    ctx.m_blockSurfaceFeedback = false;
 
     if (!m_overlayCursor)
         return;
@@ -387,9 +386,11 @@ void CScreenshareFrame::renderWindow(Render::CRenderContext& ctx) {
     if (Desktop::focusState()->window() != m_session->m_window)
         return;
 
-    CRegion fakeDamage = {0, 0, INT16_MAX, INT16_MAX};
+    CRegion    fakeDamage    = {0, 0, INT16_MAX, INT16_MAX};
+    const auto BLOCKFEEDBACK = std::exchange(ctx.m_blockSurfaceFeedback, false);
     Pointer::mgr()->renderSoftwareCursorsFor(ctx, PMONITOR->m_self.lock(), NOW, fakeDamage,
                                              Pointer::mgr()->untransformedPosition() - PWINDOW->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT), true, true);
+    ctx.m_blockSurfaceFeedback = BLOCKFEEDBACK;
 }
 
 void CScreenshareFrame::renderWorkspace(Render::CRenderContext& ctx) {

@@ -34,4 +34,9 @@ namespace Tests {
     * Extracts window ID from activeWindow output
     */
     std::string getWindowID(const std::string& hyprlandActiveWindowResponse);
+
+    /**
+    * Extracts the `/clients` block of the first window with the given class, or an empty string
+    */
+    std::string clientBlockForClass(const std::string& className);
 };

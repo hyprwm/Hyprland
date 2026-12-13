@@ -55,7 +55,7 @@
 #include "input/InputManager.hpp"
 #include "animation/AnimationManager.hpp"
 #include "ipc/s2/S2.hpp"
-#include "managers/ProtocolManager.hpp"
+#include "protocols/ProtocolManager.hpp"
 #include "managers/WelcomeManager.hpp"
 #include "render/AsyncResourceGatherer.hpp"
 #include "plugins/PluginSystem.hpp"
@@ -292,7 +292,7 @@ static bool filterGlobals(const wl_client* client, const wl_global* global, void
     if (!PROTO::securityContext->isClientSandboxed(client))
         return true;
 
-    return !g_pProtocolManager || !g_pProtocolManager->isGlobalPrivileged(global);
+    return !PROTO::mgr() || !PROTO::mgr()->isGlobalPrivileged(global);
 }
 
 //
@@ -659,7 +659,7 @@ void CCompositor::cleanup() {
     SessionLock::mgr().reset();
     Toolkit::host().reset();
     g_pHyprRenderer.reset();
-    g_pProtocolManager.reset();
+    PROTO::mgr().reset();
     g_pHyprOpenGL.reset();
     Render::g_pShaderLoader.reset();
     Keybinds::mgr().reset();
@@ -753,7 +753,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Toolkit::host()->init();
 
             LOG(Log::DEBUG, "Creating the ProtocolManager!");
-            g_pProtocolManager = makeUnique<CProtocolManager>();
+            PROTO::mgr() = makeUnique<PROTO::CProtocolManager>();
 
             LOG(Log::DEBUG, "Creating the SeatManager!");
             Seat::mgr() = makeUnique<Seat::CSeatManager>();

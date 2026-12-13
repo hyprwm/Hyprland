@@ -5,7 +5,7 @@
 #include "../helpers/time/Timer.hpp"
 #include "../config/values/types/IValue.hpp"
 #include "PluginAPI.hpp"
-#include "../managers/permissions/DynamicPermissionManager.hpp"
+#include "../permissions/DynamicPermissionManager.hpp"
 #include <csetjmp>
 #include <expected>
 

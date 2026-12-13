@@ -41,7 +41,7 @@
 #include "../../../input/trackpad/gestures/SpecialWorkspaceGesture.hpp"
 #include "../../../input/trackpad/gestures/WorkspaceSwipeGesture.hpp"
 #include "../../../input/trackpad/gestures/ScrollMoveGesture.hpp"
-#include "../../../managers/permissions/DynamicPermissionManager.hpp"
+#include "../../../permissions/DynamicPermissionManager.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -600,8 +600,8 @@ static int hlPermission(lua_State* L) {
     if (mode == PERMISSION_RULE_ALLOW_MODE_UNKNOWN)
         return Internal::configError(L, "hl.permission: unknown permission allow mode");
 
-    if (mgr->isFirstLaunch() && g_pDynamicPermissionManager)
-        g_pDynamicPermissionManager->addConfigPermissionRule(binary, type, mode);
+    if (mgr->isFirstLaunch() && Permissions::mgr())
+        Permissions::mgr()->addConfigPermissionRule(binary, type, mode);
 
     return 0;
 }

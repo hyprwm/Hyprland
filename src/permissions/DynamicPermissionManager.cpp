@@ -2,10 +2,10 @@
 #include "DynamicPermissionManager.hpp"
 #include <algorithm>
 #include <wayland-server-core.h>
-#include "../../Compositor.hpp"
-#include "../../config/ConfigValue.hpp"
-#include "../../helpers/MiscFunctions.hpp"
-#include "../../i18n/Engine.hpp"
+#include "../Compositor.hpp"
+#include "../config/ConfigValue.hpp"
+#include "../helpers/MiscFunctions.hpp"
+#include "../i18n/Engine.hpp"
 
 #include <hyprutils/string/String.hpp>
 using namespace Hyprutils::String;
@@ -14,10 +14,17 @@ using namespace Hyprutils::String;
 #include <sys/sysctl.h>
 #endif
 
+using namespace Permissions;
+
+UP<CDynamicPermissionManager>& Permissions::mgr() {
+    static UP<CDynamicPermissionManager> p;
+    return p;
+}
+
 static void clientDestroyInternal(struct wl_listener* listener, void* data) {
     SDynamicPermissionRuleDestroyWrapper* wrap = wl_container_of(listener, wrap, listener);
     CDynamicPermissionRule*               rule = wrap->parent;
-    g_pDynamicPermissionManager->removeRulesForClient(rule->client());
+    Permissions::mgr()->removeRulesForClient(rule->client());
 }
 
 CDynamicPermissionRule::CDynamicPermissionRule(const std::string& binaryPathRegex, eDynamicPermissionType type, eDynamicPermissionAllowMode defaultAllowMode) :

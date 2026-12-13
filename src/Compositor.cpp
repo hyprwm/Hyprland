@@ -21,7 +21,7 @@
 #include "managers/DonationNagManager.hpp"
 #include "anr/ANRManager.hpp"
 #include "eventLoop/EventLoopManager.hpp"
-#include "managers/permissions/DynamicPermissionManager.hpp"
+#include "permissions/DynamicPermissionManager.hpp"
 #include "state/FallbackState.hpp"
 #include "state/MonitorState.hpp"
 #include "state/WorkspaceState.hpp"
@@ -649,7 +649,7 @@ void CCompositor::cleanup() {
     removeAllSignals();
 
     Input::mgr().reset();
-    g_pDynamicPermissionManager.reset();
+    Permissions::mgr().reset();
     g_pDecorationPositioner.reset();
     Pointer::Cursor::mgr().reset();
     g_pPluginSystem.reset();
@@ -704,7 +704,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Animation::mgr();
 
             LOG(Log::DEBUG, "Creating the DynamicPermissionManager!");
-            g_pDynamicPermissionManager = makeUnique<CDynamicPermissionManager>();
+            Permissions::mgr() = makeUnique<Permissions::CDynamicPermissionManager>();
 
             LOG(Log::DEBUG, "Creating the MonitorState!");
             State::monitorState();

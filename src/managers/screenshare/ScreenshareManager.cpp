@@ -6,7 +6,7 @@
 #include "../../protocols/core/Seat.hpp"
 #include "../../state/MonitorState.hpp"
 #include "WorkspaceCaptureSource.hpp"
-#include "../permissions/DynamicPermissionManager.hpp"
+#include "../../permissions/DynamicPermissionManager.hpp"
 #include "hyprland-workspace-image-capture-source-v1.hpp"
 
 using namespace Screenshare;
@@ -273,7 +273,7 @@ bool CScreenshareManager::needsWorkspaceCaptureSnapshot(PHLWINDOW window) const 
               (window->m_state & Desktop::View::WINDOW_STATE_PINNED) && window->isFloating()))
             return false;
 
-        return g_pDynamicPermissionManager && g_pDynamicPermissionManager->clientPermissionMode(session->m_client, PERMISSION_TYPE_SCREENCOPY) == PERMISSION_RULE_ALLOW_MODE_ALLOW;
+        return Permissions::mgr() && Permissions::mgr()->clientPermissionMode(session->m_client, PERMISSION_TYPE_SCREENCOPY) == PERMISSION_RULE_ALLOW_MODE_ALLOW;
     };
 
     // Fresh sessions are not stale yet, but only actual copies set m_sharing.

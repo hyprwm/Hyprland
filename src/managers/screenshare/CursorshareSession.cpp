@@ -1,7 +1,7 @@
 #include "ScreenshareManager.hpp"
 #include "../../pointer/PointerManager.hpp"
 #include "../../protocols/core/Seat.hpp"
-#include "../permissions/DynamicPermissionManager.hpp"
+#include "../../permissions/DynamicPermissionManager.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../render/pass/ClearPassElement.hpp"
 #include "../../render/pass/TexPassElement.hpp"
@@ -113,7 +113,7 @@ eScreenshareError CCursorshareSession::share(PHLMONITOR monitor, SP<IHLBuffer> b
 }
 
 void CCursorshareSession::render(Render::CRenderContext& ctx) {
-    const auto  PERM = g_pDynamicPermissionManager->clientPermissionMode(m_client, PERMISSION_TYPE_CURSOR_POS);
+    const auto  PERM = Permissions::mgr()->clientPermissionMode(m_client, PERMISSION_TYPE_CURSOR_POS);
 
     const auto& cursorImage = Pointer::mgr()->currentCursorImage();
 

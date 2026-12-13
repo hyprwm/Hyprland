@@ -3,7 +3,7 @@
 #include "../../pointer/PointerManager.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "../../sessionLock/SessionLockManager.hpp"
-#include "../permissions/DynamicPermissionManager.hpp"
+#include "../../permissions/DynamicPermissionManager.hpp"
 #include "../../protocols/ColorManagement.hpp"
 #include "../../Compositor.hpp"
 #include "../../render/Renderer.hpp"
@@ -168,7 +168,7 @@ void CScreenshareFrame::copy() {
         return;
 
     // store a snapshot before the permission popup so we don't break screenshots
-    const auto PERM = g_pDynamicPermissionManager->clientPermissionMode(m_session->m_client, PERMISSION_TYPE_SCREENCOPY);
+    const auto PERM = Permissions::mgr()->clientPermissionMode(m_session->m_client, PERMISSION_TYPE_SCREENCOPY);
     if (PERM == PERMISSION_RULE_ALLOW_MODE_PENDING) {
         if (m_session->m_type != SHARE_WORKSPACE && (!m_session->m_tempFB || !m_session->m_tempFB->isAllocated()))
             storeTempFB();
@@ -413,7 +413,7 @@ void CScreenshareFrame::renderWorkspace(Render::CRenderContext& ctx) {
 }
 
 void CScreenshareFrame::render(Render::CRenderContext& ctx) {
-    const auto PERM = g_pDynamicPermissionManager->clientPermissionMode(m_session->m_client, PERMISSION_TYPE_SCREENCOPY);
+    const auto PERM = Permissions::mgr()->clientPermissionMode(m_session->m_client, PERMISSION_TYPE_SCREENCOPY);
 
     // Removed sources keep their last export size even if the output changes size.
     // Clear all scene scratch, not just the frozen export rectangle.

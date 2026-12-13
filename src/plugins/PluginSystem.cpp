@@ -8,7 +8,7 @@
 #include "../desktop/rule/windowRule/WindowRuleEffectContainer.hpp"
 #include "../event/EventBus.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
-#include "../managers/permissions/DynamicPermissionManager.hpp"
+#include "../permissions/DynamicPermissionManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
 #include "../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../i18n/Engine.hpp"
@@ -22,11 +22,11 @@ SP<CPromise<CPlugin*>> CPluginSystem::loadPlugin(const std::string& path, eSpeci
     const auto pid = requesterPid;
 
     return CPromise<CPlugin*>::make([path, pid, pidType, this](SP<CPromiseResolver<CPlugin*>> resolver) {
-        const auto PERM = g_pDynamicPermissionManager->clientPermissionModeWithString(pidType != SPECIAL_PID_TYPE_NONE ? pidType : pid, path, PERMISSION_TYPE_PLUGIN);
+        const auto PERM = Permissions::mgr()->clientPermissionModeWithString(pidType != SPECIAL_PID_TYPE_NONE ? pidType : pid, path, PERMISSION_TYPE_PLUGIN);
         if (PERM == PERMISSION_RULE_ALLOW_MODE_PENDING) {
             LOG(Log::DEBUG, "CPluginSystem: Waiting for user confirmation to load {}", path);
 
-            auto promise = g_pDynamicPermissionManager->promiseFor(pid, path, PERMISSION_TYPE_PLUGIN);
+            auto promise = Permissions::mgr()->promiseFor(pid, path, PERMISSION_TYPE_PLUGIN);
             if (!promise) { // already awaiting or something?
                 resolver->reject("Failed to get a promise for permission");
                 return;

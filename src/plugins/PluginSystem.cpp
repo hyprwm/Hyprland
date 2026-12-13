@@ -13,8 +13,15 @@
 #include "../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../i18n/Engine.hpp"
 
+using namespace Plugins;
+
+UP<CPluginSystem>& Plugins::system() {
+    static UP<CPluginSystem> p;
+    return p;
+}
+
 CPluginSystem::CPluginSystem() {
-    g_pFunctionHookSystem = makeUnique<CHookSystem>();
+    Plugins::hookSystem() = makeUnique<CHookSystem>();
 }
 
 SP<CPromise<CPlugin*>> CPluginSystem::loadPlugin(const std::string& path, eSpecialPidTypes pidType, pid_t requesterPid) {
@@ -171,7 +178,7 @@ void CPluginSystem::unloadPlugin(const CPlugin* plugin, bool eject) {
         Desktop::Rule::layerEffects()->unregisterEffect(e);
     }
 
-    g_pFunctionHookSystem->removeAllHooksFrom(plugin->m_handle);
+    Plugins::hookSystem()->removeAllHooksFrom(plugin->m_handle);
 
     const auto rd = plugin->m_registeredDecorations;
     for (auto const& d : rd)

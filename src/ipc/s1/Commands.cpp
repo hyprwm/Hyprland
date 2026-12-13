@@ -1904,7 +1904,7 @@ static SResponse dispatchPlugin(const SRequest& request) {
 
         const std::string PATH    = vars[2];
         auto              promise = CPromise<std::string>::make([PATH, pid = request.pid](SP<CPromiseResolver<std::string>> resolver) {
-            g_pPluginSystem->loadPlugin(PATH, SPECIAL_PID_TYPE_NONE, pid)->then([resolver](SP<CPromiseResult<CPlugin*>> result) {
+            Plugins::system()->loadPlugin(PATH, SPECIAL_PID_TYPE_NONE, pid)->then([resolver](SP<CPromiseResult<CPlugin*>> result) {
                 if (result->hasError()) {
                     resolver->reject(result->error());
                     return;
@@ -1920,14 +1920,14 @@ static SResponse dispatchPlugin(const SRequest& request) {
             return "not enough args";
 
         const std::string PATH   = vars[2];
-        const auto        PLUGIN = g_pPluginSystem->getPluginByPath(PATH);
+        const auto        PLUGIN = Plugins::system()->getPluginByPath(PATH);
 
         if (!PLUGIN)
             return "plugin not loaded";
 
-        g_pPluginSystem->unloadPlugin(PLUGIN);
+        Plugins::system()->unloadPlugin(PLUGIN);
     } else if (OPERATION == "list") {
-        const auto  PLUGINS = g_pPluginSystem->getAllPlugins();
+        const auto  PLUGINS = Plugins::system()->getAllPlugins();
         std::string result  = "";
 
         if (request.format == eHyprCtlOutputFormat::FORMAT_JSON) {

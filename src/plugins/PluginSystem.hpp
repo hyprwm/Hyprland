@@ -35,28 +35,30 @@ class CPlugin {
     std::vector<std::string>                m_registeredEvents;
 };
 
-class CPluginSystem {
-  public:
-    CPluginSystem();
+namespace Plugins {
+    class CPluginSystem {
+      public:
+        CPluginSystem();
 
-    SP<CPromise<CPlugin*>> loadPlugin(const std::string& path, eSpecialPidTypes pidType = SPECIAL_PID_TYPE_NONE, pid_t requesterPid = 0);
-    void                   unloadPlugin(const CPlugin* plugin, bool eject = false);
-    void                   unloadAllPlugins();
-    void                   updateConfigPlugins(const std::vector<std::string>& plugins, bool& changed);
-    CPlugin*               getPluginByPath(const std::string& path);
-    CPlugin*               getPluginByHandle(HANDLE handle);
-    std::vector<CPlugin*>  getAllPlugins();
-    size_t                 pluginCount();
-    void                   sigGetPlugins(CPlugin** data, size_t len);
+        SP<CPromise<CPlugin*>> loadPlugin(const std::string& path, eSpecialPidTypes pidType = SPECIAL_PID_TYPE_NONE, pid_t requesterPid = 0);
+        void                   unloadPlugin(const CPlugin* plugin, bool eject = false);
+        void                   unloadAllPlugins();
+        void                   updateConfigPlugins(const std::vector<std::string>& plugins, bool& changed);
+        CPlugin*               getPluginByPath(const std::string& path);
+        CPlugin*               getPluginByHandle(HANDLE handle);
+        std::vector<CPlugin*>  getAllPlugins();
+        size_t                 pluginCount();
+        void                   sigGetPlugins(CPlugin** data, size_t len);
 
-    bool                   m_allowConfigVars = false;
+        bool                   m_allowConfigVars = false;
 
-  private:
-    std::vector<UP<CPlugin>>             m_loadedPlugins;
-    std::vector<std::string>             m_lastConfigPlugins;
-    jmp_buf                              m_pluginFaultJumpBuf;
+      private:
+        std::vector<UP<CPlugin>>             m_loadedPlugins;
+        std::vector<std::string>             m_lastConfigPlugins;
+        jmp_buf                              m_pluginFaultJumpBuf;
 
-    std::expected<CPlugin*, std::string> loadPluginInternal(const std::string& path);
-};
+        std::expected<CPlugin*, std::string> loadPluginInternal(const std::string& path);
+    };
 
-inline UP<CPluginSystem> g_pPluginSystem;
+    UP<CPluginSystem>& system();
+}

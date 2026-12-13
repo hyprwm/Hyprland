@@ -268,12 +268,12 @@ static int hlVersion(lua_State* L) {
 }
 
 static int hlGetPlugins(lua_State* L) {
-    if (!g_pPluginSystem) {
+    if (!Plugins::system()) {
         lua_newtable(L);
         return 1;
     }
 
-    const auto PLUGINS = g_pPluginSystem->getAllPlugins();
+    const auto PLUGINS = Plugins::system()->getAllPlugins();
 
     lua_createtable(L, PLUGINS.size(), 0);
 

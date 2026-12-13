@@ -221,8 +221,8 @@ std::string SystemInfo::getSystemInfo() {
         result += "os-release: error\n\n";
 
     result += "plugins:\n";
-    if (g_pPluginSystem) {
-        for (auto const& pl : g_pPluginSystem->getAllPlugins()) {
+    if (Plugins::system()) {
+        for (auto const& pl : Plugins::system()->getAllPlugins()) {
             result += std::format("  {} by {} ver {}\n", pl->m_name, pl->m_author, pl->m_version);
         }
     } else

@@ -1123,11 +1123,11 @@ std::expected<void, std::string> CConfigManager::generateDefaultConfig(const std
 }
 
 void CConfigManager::handlePluginLoads() {
-    if (!g_pPluginSystem)
+    if (!Plugins::system())
         return;
 
     bool pluginsChanged = false;
-    g_pPluginSystem->updateConfigPlugins(m_registeredPlugins, pluginsChanged);
+    Plugins::system()->updateConfigPlugins(m_registeredPlugins, pluginsChanged);
 
     if (pluginsChanged) {
         ErrorOverlay::overlay()->destroy();

@@ -626,7 +626,7 @@ void CCompositor::cleanup() {
 
     // unload all remaining plugins while the compositor is
     // still in a normal working state.
-    g_pPluginSystem->unloadAllPlugins();
+    Plugins::system()->unloadAllPlugins();
 
     State::Workspace::state()->clear();
     Desktop::windowState()->clear();
@@ -652,7 +652,7 @@ void CCompositor::cleanup() {
     Permissions::mgr().reset();
     Render::decorationPositioner().reset();
     Pointer::Cursor::mgr().reset();
-    g_pPluginSystem.reset();
+    Plugins::system().reset();
     Notification::overlay().reset();
     Debug::overlay().reset();
     IPC::Socket2::sock().reset();
@@ -784,7 +784,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Notification::overlay();
 
             LOG(Log::DEBUG, "Creating the PluginSystem!");
-            g_pPluginSystem = makeUnique<CPluginSystem>();
+            Plugins::system() = makeUnique<Plugins::CPluginSystem>();
             Config::mgr()->handlePluginLoads();
 
             LOG(Log::DEBUG, "Creating the DecorationPositioner!");

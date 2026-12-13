@@ -107,12 +107,12 @@ SWindowTransformBuffer CWobbleTransformer::transform(CRenderContext& ctx, const 
     Render::renderer()->setProjectionType(ctx, RPT_EXPORT);
 
     Render::renderer()->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
-    GL::g_pHyprOpenGL->renderTextureMesh(ctx, in.framebuffer->getTexture(), LOCALOUTPUTBOX, VERTICES,
-                                         GL::CHyprOpenGLImpl::STextureRenderData{
-                                             .damage        = &renderData.damage,
-                                             .a             = 1.F,
-                                             .allowCustomUV = true,
-                                         });
+    Render::GL::gl()->renderTextureMesh(ctx, in.framebuffer->getTexture(), LOCALOUTPUTBOX, VERTICES,
+                                        GL::CHyprOpenGLImpl::STextureRenderData{
+                                            .damage        = &renderData.damage,
+                                            .a             = 1.F,
+                                            .allowCustomUV = true,
+                                        });
     return {
         .framebuffer = OUT,
         .box         = OUTPUTCANVAS,

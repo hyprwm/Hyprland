@@ -237,7 +237,7 @@ IHyprRenderer::~IHyprRenderer() {
 }
 
 WP<Render::GL::CHyprOpenGLImpl> IHyprRenderer::glBackend() {
-    return Render::GL::g_pHyprOpenGL;
+    return Render::GL::gl();
 }
 
 bool IHyprRenderer::shouldRenderWindow(PHLWINDOW pWindow, PHLMONITOR pMonitor) {

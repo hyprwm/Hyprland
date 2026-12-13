@@ -115,7 +115,7 @@ void CDecorationController::renderFor(PHLMONITOR monitor) {
     if (m_decorations.empty() || !toolkitAvailable())
         return;
 
-    Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
 
     for (const auto& deco : liveDecorations()) {
         const auto WINDOW = deco->window();

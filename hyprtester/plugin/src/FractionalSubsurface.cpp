@@ -30,8 +30,8 @@ static SP<SEdgeProbe> g_probe;
 
 static std::string    sampleEdges(const SEdgeProbe& probe, bool red) {
     // The output retains undamaged pixels; the scene work buffer is cleared each frame.
-    const Render::GL::CFramebufferBindingGuard bindings{Render::GL::g_pHyprOpenGL};
-    Render::GL::g_pHyprOpenGL->bindFramebuffer(GL_READ_FRAMEBUFFER, probe.framebuffer->getFBID());
+    const Render::GL::CFramebufferBindingGuard bindings{Render::GL::gl()};
+    Render::GL::gl()->bindFramebuffer(GL_READ_FRAMEBUFFER, probe.framebuffer->getFBID());
     const auto&                   content = probe.content;
     const std::array<Vector2D, 4> POINTS  = {{
         {content.x + content.w - 1, content.y + content.h / 2},

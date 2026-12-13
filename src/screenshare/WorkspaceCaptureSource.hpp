@@ -1,8 +1,8 @@
 #pragma once
 
-#include "../../desktop/DesktopTypes.hpp"
-#include "../../helpers/math/Math.hpp"
-#include "../../helpers/signal/Signal.hpp"
+#include "../desktop/DesktopTypes.hpp"
+#include "../helpers/math/Math.hpp"
+#include "../helpers/signal/Signal.hpp"
 
 #include <cstdint>
 #include <string>

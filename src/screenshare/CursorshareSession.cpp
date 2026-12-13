@@ -1,10 +1,10 @@
 #include "ScreenshareManager.hpp"
-#include "../../pointer/PointerManager.hpp"
-#include "../../protocols/core/Seat.hpp"
-#include "../../permissions/DynamicPermissionManager.hpp"
-#include "../../render/Renderer.hpp"
-#include "../../render/pass/ClearPassElement.hpp"
-#include "../../render/pass/TexPassElement.hpp"
+#include "../pointer/PointerManager.hpp"
+#include "../protocols/core/Seat.hpp"
+#include "../permissions/DynamicPermissionManager.hpp"
+#include "../render/Renderer.hpp"
+#include "../render/pass/ClearPassElement.hpp"
+#include "../render/pass/TexPassElement.hpp"
 #include <hyprgraphics/egl/Egl.hpp>
 
 using namespace Hyprgraphics::Egl;

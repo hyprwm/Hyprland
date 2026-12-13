@@ -8,7 +8,7 @@
 #include <event/EventBus.hpp>
 #include <ipc/s2/S2.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <managers/screenshare/WorkspaceCaptureSource.hpp>
+#include <screenshare/WorkspaceCaptureSource.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/ExtWorkspace.hpp>
 #include <protocols/ImageCaptureSource.hpp>

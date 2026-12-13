@@ -2,7 +2,7 @@
 #include "core/Output.hpp"
 #include "../output/Monitor.hpp"
 #include "../desktop/view/window/Window.hpp"
-#include "../managers/screenshare/WorkspaceCaptureSource.hpp"
+#include "../screenshare/WorkspaceCaptureSource.hpp"
 #include "../workspace/HLWorkspace.hpp"
 #include "ForeignToplevel.hpp"
 #include "ExtWorkspace.hpp"

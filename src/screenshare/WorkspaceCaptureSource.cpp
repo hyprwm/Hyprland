@@ -1,7 +1,7 @@
 #include "WorkspaceCaptureSource.hpp"
-#include "../../config/ConfigValue.hpp"
-#include "../../output/Monitor.hpp"
-#include "../../workspace/HLWorkspace.hpp"
+#include "../config/ConfigValue.hpp"
+#include "../output/Monitor.hpp"
+#include "../workspace/HLWorkspace.hpp"
 
 using namespace Screenshare;
 

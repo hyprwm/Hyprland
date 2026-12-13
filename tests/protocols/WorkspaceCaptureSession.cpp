@@ -18,8 +18,8 @@
 #include <eventLoop/EventLoopManager.hpp>
 #include <sessionLock/SessionLockManager.hpp>
 #include <permissions/DynamicPermissionManager.hpp>
-#include <managers/screenshare/ScreenshareManager.hpp>
-#include <managers/screenshare/WorkspaceCaptureSource.hpp>
+#include <screenshare/ScreenshareManager.hpp>
+#include <screenshare/WorkspaceCaptureSource.hpp>
 #include <output/Monitor.hpp>
 #include <output/MonitorResources.hpp>
 #include <pointer/PointerManager.hpp>

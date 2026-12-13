@@ -1,5 +1,5 @@
 #include "ImageCopyCapture.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "./core/Seat.hpp"

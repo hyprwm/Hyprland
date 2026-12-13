@@ -1,5 +1,5 @@
 #include "Screencopy.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
 #include "core/Output.hpp"
 #include "../render/Renderer.hpp"
 #include "types/Buffer.hpp"

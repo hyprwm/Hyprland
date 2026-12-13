@@ -16,7 +16,7 @@
 #include "../input/InputManager.hpp"
 #include "../animation/AnimationManager.hpp"
 #include "../fullscreen/FullscreenController.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"

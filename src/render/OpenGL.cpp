@@ -35,7 +35,7 @@
 #include "../helpers/MainLoopExecutor.hpp"
 #include "../i18n/Engine.hpp"
 #include "../event/EventBus.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
 #include "../state/MonitorState.hpp"
 #include "errorOverlay/Overlay.hpp"

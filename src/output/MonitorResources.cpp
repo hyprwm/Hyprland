@@ -1,5 +1,5 @@
 #include "MonitorResources.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
 #include "../render/Renderer.hpp"
 #include "../render/SceneResources.hpp"

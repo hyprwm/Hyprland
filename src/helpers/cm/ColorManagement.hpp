@@ -396,6 +396,7 @@ namespace NColorManagement {
     // maps a source's black onto dstMin and its reference white onto dstRef, returns where the source's max lands (nits)
     float             mapBlackAndRefWhite(float srcMin, float srcMax, float srcRef, float dstMin, float dstRef);
     bool              luminanceNear(float a, float b);
+    bool              isNoOpConversion(PImageDescription srcDesc, PImageDescription dstDesc, const Render::SCMSettings& settings);
 
     inline const auto DEFAULT_GAMMA22_IMAGE_DESCRIPTION = CImageDescription::from(SImageDescription{
         .transferFunction = NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22,

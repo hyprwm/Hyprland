@@ -561,6 +561,14 @@ bool NColorManagement::luminanceNear(float a, float b) {
     return std::abs(a - b) <= 1e-3F * std::max(std::abs(a), std::abs(b));
 }
 
+bool NColorManagement::isNoOpConversion(PImageDescription srcDesc, PImageDescription dstDesc, const Render::SCMSettings& settings) {
+    if (srcDesc->value().icc.present || dstDesc->value().icc.present)
+        return false;
+
+    return settings.sourceTF == settings.targetTF && srcDesc->value().getPrimaries() == dstDesc->value().getPrimaries() && !settings.needsTonemap && !settings.needsSDRmod //
+        && luminanceNear(settings.srcTFRange.min, settings.dstTFRange.min) && luminanceNear(settings.srcTFRange.max, settings.dstTFRange.max);
+}
+
 PImageDescription NColorManagement::getDefaultImageDescription() {
     const auto TF = fromConfig();
     switch (TF) {

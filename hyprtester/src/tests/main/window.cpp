@@ -1209,6 +1209,11 @@ TEST_CASE(windows) {
             EXPECT_CONTAINS(res, "500");
         }
 
+        // invalid size expressions must be rejected, not crash
+        EXPECT_NOT(getFromSocket("/dispatch hl.dsp.window.set_prop({ window = 'active', prop = 'max_size', value = 'not an expression' })"), "ok");
+        EXPECT_NOT(getFromSocket("/dispatch hl.dsp.window.set_prop({ window = 'active', prop = 'min_size', value = 'not an expression' })"), "ok");
+        EXPECT_CONTAINS(getFromSocket("/getprop active max_size"), "1500");
+
         NLog::log("{}Reloading config", Colors::YELLOW);
         OK(getFromSocket("/reload"));
         Tests::killAllWindows();

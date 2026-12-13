@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../FullscreenController.hpp"
 #include "helpers/memory/Memory.hpp"
 #include "layout/algorithm/Algorithm.hpp"
 #include "layout/algorithm/ModeAlgorithm.hpp"

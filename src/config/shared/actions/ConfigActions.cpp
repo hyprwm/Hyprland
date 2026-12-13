@@ -20,7 +20,7 @@
 #include "../../../ipc/s2/S2.hpp"
 #include "../../../keybinds/Manager.hpp"
 #include "../../../input/InputManager.hpp"
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../layout/LayoutManager.hpp"
 #include "../../../layout/space/Space.hpp"

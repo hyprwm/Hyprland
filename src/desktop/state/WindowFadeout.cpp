@@ -6,7 +6,7 @@
 #include "../../config/ConfigValue.hpp"
 #include "../../config/shared/animation/AnimationTree.hpp"
 #include "../../animation/AnimationManager.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../output/MonitorWindowTransaction.hpp"
 #include "../../render/Framebuffer.hpp"

@@ -23,8 +23,8 @@
 #include <layout/target/WindowGroupTarget.hpp>
 #include <layout/target/WindowTarget.hpp>
 #include <protocols/FractionalScale.hpp>
-#include <managers/fullscreen/FullscreenController.hpp>
-#include <managers/fullscreen/handler/FullscreenHandler.hpp>
+#include <fullscreen/FullscreenController.hpp>
+#include <fullscreen/handler/FullscreenHandler.hpp>
 #include <animation/WorkspaceAnimationController.hpp>
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>

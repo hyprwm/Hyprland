@@ -7,7 +7,7 @@
 #include "../render/Renderer.hpp"
 #include "../layout/space/Space.hpp"
 #include "../layout/algorithm/Algorithm.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 
 using namespace Input;
 

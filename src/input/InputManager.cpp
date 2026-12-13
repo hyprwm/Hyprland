@@ -41,7 +41,7 @@
 #include "../seat/SeatManager.hpp"
 #include "../keybinds/Manager.hpp"
 #include "../keybinds/Resolver.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 
 #include "../ipc/s2/S2.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"

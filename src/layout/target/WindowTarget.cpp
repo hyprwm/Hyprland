@@ -18,7 +18,7 @@
 #include "../../state/MonitorState.hpp"
 #include "../../workspace/HLWorkspace.hpp"
 #include "../../desktop/view/window/WindowGroupMembership.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../desktop/view/Group.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../helpers/math/Expression.hpp"

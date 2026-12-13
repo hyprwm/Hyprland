@@ -1,29 +1,29 @@
 #include "FullscreenHandler.hpp"
-#include "../../../desktop/view/window/WindowFullscreenPolicy.hpp"
-#include "../../../desktop/view/window/WindowPresentation.hpp"
+#include "../../desktop/view/window/WindowFullscreenPolicy.hpp"
+#include "../../desktop/view/window/WindowPresentation.hpp"
 
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../FullscreenController.hpp"
 
-#include "../../../debug/log/Logger.hpp"
+#include "../../debug/log/Logger.hpp"
 
-#include "../../../desktop/DesktopTypes.hpp"
-#include "../../../desktop/view/LayerSurface.hpp"
-#include "../../../desktop/view/window/Window.hpp"
-#include "../../../desktop/view/window/WindowGroupMembership.hpp"
-#include "../../../desktop/state/LayerState.hpp"
-#include "../../../desktop/state/WindowState.hpp"
+#include "../../desktop/DesktopTypes.hpp"
+#include "../../desktop/view/LayerSurface.hpp"
+#include "../../desktop/view/window/Window.hpp"
+#include "../../desktop/view/window/WindowGroupMembership.hpp"
+#include "../../desktop/state/LayerState.hpp"
+#include "../../desktop/state/WindowState.hpp"
 
-#include "../../../layout/algorithm/Algorithm.hpp"
-#include "../../../layout/target/Target.hpp"
-#include "../../../layout/target/WindowGroupTarget.hpp"
-#include "../../../layout/target/WindowTarget.hpp"
-#include "../../../layout/target/WindowGeometry.hpp"
+#include "../../layout/algorithm/Algorithm.hpp"
+#include "../../layout/target/Target.hpp"
+#include "../../layout/target/WindowGroupTarget.hpp"
+#include "../../layout/target/WindowTarget.hpp"
+#include "../../layout/target/WindowGeometry.hpp"
 
-#include "../../../render/Renderer.hpp"
-#include "../../../animation/WorkspaceAnimationController.hpp"
-#include "../../../output/Monitor.hpp"
+#include "../../render/Renderer.hpp"
+#include "../../animation/WorkspaceAnimationController.hpp"
+#include "../../output/Monitor.hpp"
 
-#include "../../../config/shared/monitor/MonitorRuleManager.hpp"
+#include "../../config/shared/monitor/MonitorRuleManager.hpp"
 #include <hyprutils/memory/Casts.hpp>
 
 using namespace Fullscreen;

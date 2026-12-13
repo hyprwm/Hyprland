@@ -14,7 +14,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../state/MonitorState.hpp"
 #include "popup/WaylandPopupBackend.hpp"

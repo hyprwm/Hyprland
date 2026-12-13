@@ -70,7 +70,7 @@ using namespace Hyprutils::String;
 
 #include "../../Compositor.hpp"
 #include "../../input/InputManager.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../plugins/PluginSystem.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "../../notification/NotificationOverlay.hpp"

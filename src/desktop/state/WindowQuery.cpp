@@ -5,7 +5,7 @@
 #include "../view/window/Window.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../output/Monitor.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../helpers/math/Direction.hpp"
 
 #include <algorithm>

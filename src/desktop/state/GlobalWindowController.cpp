@@ -8,7 +8,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../layout/target/Target.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 
 using namespace Desktop;
 

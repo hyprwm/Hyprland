@@ -12,7 +12,7 @@
 #include "../../../layout/LayoutManager.hpp"
 #include "../../../layout/space/Space.hpp"
 #include "../../../layout/target/WindowTarget.hpp"
-#include "../../../managers/fullscreen/FullscreenTypes.hpp"
+#include "../../../fullscreen/FullscreenTypes.hpp"
 
 #include <algorithm>
 #include <ranges>

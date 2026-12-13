@@ -6,7 +6,7 @@
 #include "../../desktop/view/window/WindowPresentation.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
 #include "../../eventLoop/EventLoopTimer.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../workspace/presentation/WorkspacePresentable.hpp"
 #include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"

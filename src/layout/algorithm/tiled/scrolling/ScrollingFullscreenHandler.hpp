@@ -2,8 +2,8 @@
 
 #include "desktop/DesktopTypes.hpp"
 #include "layout/target/Target.hpp"
-#include "managers/fullscreen/FullscreenController.hpp"
-#include "managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "fullscreen/FullscreenController.hpp"
+#include "fullscreen/handler/FullscreenHandler.hpp"
 #include <optional>
 #include <unordered_map>
 

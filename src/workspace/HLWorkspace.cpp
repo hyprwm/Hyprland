@@ -12,7 +12,7 @@
 #include "../config/supplementary/propRefresher/PropRefresher.hpp"
 #include "../animation/AnimationManager.hpp"
 #include "../ipc/s2/S2.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 #include "../output/Monitor.hpp"
 #include "../state/MonitorState.hpp"
 #include "../state/WorkspacePlacementController.hpp"

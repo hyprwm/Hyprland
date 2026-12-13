@@ -468,6 +468,7 @@ void CWindow::moveToWorkspace(PHLWORKSPACE pWorkspace) {
     m_workspace = pWorkspace;
     m_presentation->animateWorkspaceMove(OLDWORKSPACE, WASVISIBLE);
     updateFullscreenInputState();
+    updateSuspended();
     m_presentation->setFullscreenAlpha(isBlockedByFullscreen() ? 0.F : 1.F);
 
     m_presentation->setAnimationsToMove();
@@ -724,6 +725,13 @@ void CWindow::setSuspended(bool suspend) {
 
     if (m_backend->setSuspended(suspend))
         m_suspended = suspend;
+}
+
+void CWindow::updateSuspended() {
+    if (!mapped())
+        return;
+
+    setSuspended(isHidden() || !m_workspace || !m_workspace->visible());
 }
 
 bool CWindow::clampWindowSize(const std::optional<Vector2D> minSize, const std::optional<Vector2D> maxSize) {

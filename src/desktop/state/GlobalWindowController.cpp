@@ -28,10 +28,7 @@ void CGlobalWindowController::updateAllWindowsDecorations() const {
 
 void CGlobalWindowController::updateSuspendedStates() const {
     for (auto const& w : Desktop::windowState()->windows()) {
-        if (!w->mapped())
-            continue;
-
-        w->setSuspended(w->isHidden() || !w->m_workspace || !w->m_workspace->visible());
+        w->updateSuspended();
     }
 }
 

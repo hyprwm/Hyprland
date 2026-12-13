@@ -583,7 +583,7 @@ void CFullscreenController::setWindowFullscreenModeInternal(const PHLWINDOW wind
                                                                                                       Layout::RECALCULATE_REASON_TOGGLE_LAYOUT_HANDLED_FULLSCREEN);
     WORKSPACE->forceReportSizesToWindows();
 
-    g_pInputManager->recheckIdleInhibitorStatus();
+    Input::mgr()->recheckIdleInhibitorStatus();
 }
 
 void CFullscreenController::setWindowFullscreenModeClient(const PHLWINDOW window, const eFullscreenMode mode, bool layoutAware) {

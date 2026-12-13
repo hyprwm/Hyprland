@@ -14,7 +14,7 @@
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../render/pass/ClearPassElement.hpp"
 #include "../render/pass/TexPassElement.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../render/Renderer.hpp"
 #include "../render/OpenGL.hpp"
 #include "../desktop/state/FocusState.hpp"
@@ -926,7 +926,7 @@ void CPointerManager::warpTo(const Vector2D& logical) {
 
     m_pointerPos = closestValid(logical);
 
-    if (!g_pInputManager->isLocked()) {
+    if (!Input::mgr()->isLocked()) {
         recheckEnteredOutputs();
         onCursorMoved();
     }
@@ -938,7 +938,7 @@ void CPointerManager::move(const Vector2D& deltaLogical) {
     const auto oldPos = m_pointerPos;
     auto       newPos = oldPos + Vector2D{std::isnan(deltaLogical.x) ? 0.0 : deltaLogical.x, std::isnan(deltaLogical.y) ? 0.0 : deltaLogical.y};
 
-    if (!g_pInputManager->isLocked())
+    if (!Input::mgr()->isLocked())
         PROTO::inputCapture->motion(newPos, deltaLogical);
 
     if (PROTO::inputCapture->isCaptured())
@@ -1099,7 +1099,7 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
 
     listener->destroy = pointer->m_events.destroy.listen([this] { detachPointer(nullptr); });
     listener->motion  = pointer->m_pointerEvents.motion.listen([](const IPointer::SMotionEvent& event) {
-        g_pInputManager->onMouseMoved(event);
+        Input::mgr()->onMouseMoved(event);
 
         PROTO::idle->onActivity();
 
@@ -1108,7 +1108,7 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
     });
 
     listener->motionAbsolute = pointer->m_pointerEvents.motionAbsolute.listen([](const IPointer::SMotionAbsoluteEvent& event) {
-        g_pInputManager->onMouseWarp(event);
+        Input::mgr()->onMouseWarp(event);
 
         PROTO::idle->onActivity();
 
@@ -1117,18 +1117,18 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
     });
 
     listener->button = pointer->m_pointerEvents.button.listen([weak = WP<IPointer>(pointer)](const IPointer::SButtonEvent& event) {
-        g_pInputManager->onMouseButton(event, weak.lock());
+        Input::mgr()->onMouseButton(event, weak.lock());
         PROTO::idle->onActivity();
     });
 
     listener->axis  = pointer->m_pointerEvents.axis.listen([weak = WP<IPointer>(pointer)](const IPointer::SAxisEvent& event) {
-        g_pInputManager->onMouseWheel(event, weak.lock());
+        Input::mgr()->onMouseWheel(event, weak.lock());
         PROTO::idle->onActivity();
     });
-    listener->frame = pointer->m_pointerEvents.frame.listen([] { g_pInputManager->onPointerFrame(); });
+    listener->frame = pointer->m_pointerEvents.frame.listen([] { Input::mgr()->onPointerFrame(); });
 
     listener->swipeBegin = pointer->m_pointerEvents.swipeBegin.listen([](const IPointer::SSwipeBeginEvent& event) {
-        g_pInputManager->onSwipeBegin(event);
+        Input::mgr()->onSwipeBegin(event);
 
         PROTO::idle->onActivity();
 
@@ -1137,17 +1137,17 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
     });
 
     listener->swipeEnd = pointer->m_pointerEvents.swipeEnd.listen([](const IPointer::SSwipeEndEvent& event) {
-        g_pInputManager->onSwipeEnd(event);
+        Input::mgr()->onSwipeEnd(event);
         PROTO::idle->onActivity();
     });
 
     listener->swipeUpdate = pointer->m_pointerEvents.swipeUpdate.listen([](const IPointer::SSwipeUpdateEvent& event) {
-        g_pInputManager->onSwipeUpdate(event);
+        Input::mgr()->onSwipeUpdate(event);
         PROTO::idle->onActivity();
     });
 
     listener->pinchBegin = pointer->m_pointerEvents.pinchBegin.listen([](const IPointer::SPinchBeginEvent& event) {
-        g_pInputManager->onPinchBegin(event);
+        Input::mgr()->onPinchBegin(event);
 
         PROTO::idle->onActivity();
 
@@ -1156,13 +1156,13 @@ void CPointerManager::attachPointer(SP<IPointer> pointer) {
     });
 
     listener->pinchEnd = pointer->m_pointerEvents.pinchEnd.listen([](const IPointer::SPinchEndEvent& event) {
-        g_pInputManager->onPinchEnd(event);
+        Input::mgr()->onPinchEnd(event);
 
         PROTO::idle->onActivity();
     });
 
     listener->pinchUpdate = pointer->m_pointerEvents.pinchUpdate.listen([](const IPointer::SPinchUpdateEvent& event) {
-        g_pInputManager->onPinchUpdate(event);
+        Input::mgr()->onPinchUpdate(event);
 
         PROTO::idle->onActivity();
     });
@@ -1194,7 +1194,7 @@ void CPointerManager::attachTouch(SP<ITouch> touch) {
     listener->destroy = touch->m_events.destroy.listen([this] { detachTouch(nullptr); });
 
     listener->down = touch->m_touchEvents.down.listen([](const ITouch::SDownEvent& event) {
-        g_pInputManager->onTouchDown(event);
+        Input::mgr()->onTouchDown(event);
 
         PROTO::idle->onActivity();
 
@@ -1203,16 +1203,16 @@ void CPointerManager::attachTouch(SP<ITouch> touch) {
     });
 
     listener->up = touch->m_touchEvents.up.listen([weak = WP<ITouch>(touch)](const ITouch::SUpEvent& event) {
-        g_pInputManager->onTouchUp(event, weak.lock());
+        Input::mgr()->onTouchUp(event, weak.lock());
         PROTO::idle->onActivity();
     });
 
     listener->motion = touch->m_touchEvents.motion.listen([weak = WP<ITouch>(touch)](const ITouch::SMotionEvent& event) {
-        g_pInputManager->onTouchMove(event, weak.lock());
+        Input::mgr()->onTouchMove(event, weak.lock());
         PROTO::idle->onActivity();
     });
 
-    listener->cancel = touch->m_touchEvents.cancel.listen([weak = WP<ITouch>(touch)](const ITouch::SCancelEvent& event) { g_pInputManager->onTouchCancel(event, weak.lock()); });
+    listener->cancel = touch->m_touchEvents.cancel.listen([weak = WP<ITouch>(touch)](const ITouch::SCancelEvent& event) { Input::mgr()->onTouchCancel(event, weak.lock()); });
 
     listener->frame = touch->m_touchEvents.frame.listen([] { g_pSeatManager->sendTouchFrame(); });
 
@@ -1233,7 +1233,7 @@ void CPointerManager::attachTablet(SP<CTablet> tablet) {
     listener->destroy = tablet->m_events.destroy.listen([this] { detachTablet(nullptr); });
 
     listener->axis = tablet->m_tabletEvents.axis.listen([](const CTablet::SAxisEvent& event) {
-        g_pInputManager->onTabletAxis(event);
+        Input::mgr()->onTabletAxis(event);
 
         if (!event.tablet->m_enabled)
             return;
@@ -1245,7 +1245,7 @@ void CPointerManager::attachTablet(SP<CTablet> tablet) {
     });
 
     listener->proximity = tablet->m_tabletEvents.proximity.listen([](const CTablet::SProximityEvent& event) {
-        g_pInputManager->onTabletProximity(event);
+        Input::mgr()->onTabletProximity(event);
 
         if (!event.tablet->m_enabled)
             return;
@@ -1254,7 +1254,7 @@ void CPointerManager::attachTablet(SP<CTablet> tablet) {
     });
 
     listener->tip = tablet->m_tabletEvents.tip.listen([](const CTablet::STipEvent& event) {
-        g_pInputManager->onTabletTip(event);
+        Input::mgr()->onTabletTip(event);
 
         if (!event.tablet->m_enabled)
             return;
@@ -1266,7 +1266,7 @@ void CPointerManager::attachTablet(SP<CTablet> tablet) {
     });
 
     listener->button = tablet->m_tabletEvents.button.listen([](const CTablet::SButtonEvent& event) {
-        g_pInputManager->onTabletButton(event);
+        Input::mgr()->onTabletButton(event);
 
         if (!event.tablet->m_enabled)
             return;

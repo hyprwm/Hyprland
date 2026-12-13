@@ -13,7 +13,7 @@
 #include "../../../desktop/rule/windowRule/WindowRuleEffectContainer.hpp"
 #include "../../../desktop/view/LayerSurface.hpp"
 #include "../../../desktop/view/window/Window.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../state/MonitorState.hpp"
 #include "../../../state/WorkspaceState.hpp"
@@ -241,7 +241,7 @@ static int hlGetMonitors(lua_State* L) {
 
 static int hlGetDevices(lua_State* L) {
     lua_newtable(L);
-    if (!g_pInputManager)
+    if (!Input::mgr())
         return 1;
 
     int        i      = 1;
@@ -255,13 +255,13 @@ static int hlGetDevices(lua_State* L) {
         }
     };
 
-    append(g_pInputManager->m_pointers);
-    append(g_pInputManager->m_keyboards);
-    append(g_pInputManager->m_tabletPads);
-    append(g_pInputManager->m_tablets);
-    append(g_pInputManager->m_tabletTools);
-    append(g_pInputManager->m_touches);
-    for (const auto& device : g_pInputManager->m_switches) {
+    append(Input::mgr()->m_pointers);
+    append(Input::mgr()->m_keyboards);
+    append(Input::mgr()->m_tabletPads);
+    append(Input::mgr()->m_tablets);
+    append(Input::mgr()->m_tabletTools);
+    append(Input::mgr()->m_touches);
+    for (const auto& device : Input::mgr()->m_switches) {
         if (!device.pDevice)
             continue;
 
@@ -341,7 +341,7 @@ static int hlGetMonitorAtCursor(lua_State* L) {
 }
 
 static int hlGetCursorPos(lua_State* L) {
-    if (!g_pInputManager) {
+    if (!Input::mgr()) {
         lua_pushnil(L);
         return 1;
     }

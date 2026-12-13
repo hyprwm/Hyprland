@@ -47,7 +47,9 @@ namespace EventLoop {
     class CEventLoopTimer;
 }
 class CToplevelExportProtocolManager;
-class CInputManager;
+namespace Input {
+    class CInputManager;
+}
 struct SSessionLockSurface;
 struct SBackdropScope;
 namespace Screenshare {
@@ -338,7 +340,7 @@ namespace Render {
         friend class Render::GL::CHyprOpenGLImpl;
         friend class CToplevelExportFrame;
         friend class Screenshare::CScreenshareFrame;
-        friend class CInputManager;
+        friend class Input::CInputManager;
         friend class Pointer::CPointerManager;
         friend class Monitor::CMonitor;
         friend class CMonitorFrameScheduler;

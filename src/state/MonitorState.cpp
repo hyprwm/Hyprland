@@ -8,7 +8,7 @@
 #include "../protocols/ColorManagement.hpp"
 #include "../output/MonitorFrameScheduler.hpp"
 #include "../Compositor.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/PointerController.hpp"
 
@@ -82,7 +82,7 @@ static void checkDefaultCursorWarp(PHLMONITOR monitor) {
     if (firstLaunch) {
         firstLaunch = false;
         Pointer::pointerController()->warpTo(POS, true);
-        g_pInputManager->refocus();
+        Input::mgr()->refocus();
         return;
     }
 
@@ -91,7 +91,7 @@ static void checkDefaultCursorWarp(PHLMONITOR monitor) {
         if (MONITOR && MONITOR->m_id == monitor->m_id) {
             cursorDefaultDone = true;
             Pointer::pointerController()->warpTo(POS, true);
-            g_pInputManager->refocus();
+            Input::mgr()->refocus();
             return;
         }
     }
@@ -99,7 +99,7 @@ static void checkDefaultCursorWarp(PHLMONITOR monitor) {
     // modechange happened check if cursor is on that monitor and warp it to middle to not place it out of bounds if resolution changed.
     if (State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() == monitor) {
         Pointer::pointerController()->warpTo(POS, true);
-        g_pInputManager->refocus();
+        Input::mgr()->refocus();
     }
 }
 

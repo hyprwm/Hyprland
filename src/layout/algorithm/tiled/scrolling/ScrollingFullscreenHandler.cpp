@@ -781,7 +781,7 @@ void CScrollingFullscreenHandler::updateFullscreenFade(bool coversMonitor) {
 
     if (!coversMonitor) {
         // prevent stuck focus
-        g_pInputManager->unconstrainMouse();
+        Input::mgr()->unconstrainMouse();
         for (const auto& fs : m_fsTargets) {
             if (!fs.first)
                 continue;

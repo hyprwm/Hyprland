@@ -11,7 +11,7 @@
 #include "Compositor.hpp"
 #include "../../xwayland/XWayland.hpp"
 #include "../../xwayland/Server.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../render/Renderer.hpp"
@@ -630,8 +630,8 @@ void CWLDataDeviceProtocol::initiateDrag(WP<CWLDataSourceResource> currentSource
     // For touch-initiated drags, anchor the drag icon to the touch point
     // right away. Until the first touch motion arrives it would otherwise
     // be rendered at the (possibly far away) mouse cursor position.
-    if (g_pInputManager->m_lastInputTouch)
-        m_dnd.touchPos = g_pInputManager->m_touchData.lastTouchPos;
+    if (Input::mgr()->m_lastInputTouch)
+        m_dnd.touchPos = Input::mgr()->m_touchData.lastTouchPos;
 
     LOG(Log::DEBUG, "initiateDrag: source {:x}, surface: {:x}, origin: {:x}", (uintptr_t)currentSource.get(), (uintptr_t)dragSurface.get(), (uintptr_t)origin.get());
 
@@ -707,7 +707,7 @@ void CWLDataDeviceProtocol::initiateDrag(WP<CWLDataSourceResource> currentSource
             if (!box.has_value())
                 return;
 
-            const auto POS = g_pInputManager->m_touchData.lastTouchPos;
+            const auto POS = Input::mgr()->m_touchData.lastTouchPos;
 
             m_dnd.touchPos = POS;
 
@@ -790,7 +790,7 @@ void CWLDataDeviceProtocol::cleanupDndState() {
 
     m_dnd = {};
 
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
     g_pSeatManager->resendEnterEvents();
 }
 
@@ -858,7 +858,7 @@ void CWLDataDeviceProtocol::renderDND(Render::CRenderContext& ctx, PHLMONITOR pM
     if (!m_dnd.dndSurface || !m_dnd.dndSurface->m_current.texture)
         return;
 
-    const auto POS = m_dnd.touchPos.value_or(g_pInputManager->getMouseCoordsInternal());
+    const auto POS = m_dnd.touchPos.value_or(Input::mgr()->getMouseCoordsInternal());
 
     Vector2D   surfacePos = POS;
 

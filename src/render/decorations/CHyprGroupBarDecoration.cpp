@@ -6,7 +6,7 @@
 #include "../../desktop/state/WindowState.hpp"
 #include "../../desktop/view/Group.hpp"
 #include "../../desktop/view/window/Window.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
 #include "../../layout/target/WindowTarget.hpp"
 #include "../../layout/LayoutManager.hpp"

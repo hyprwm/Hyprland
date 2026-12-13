@@ -61,7 +61,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
     const bool  CENTERCURSORDROP = *PDROPATCURSOR && DRAGMOVE && CENTERED;
 
     if (g_layoutManager->dragController()->wasDraggingWindow() && (getNodesNo() > 1 || !*PDROPATCURSOR) && !CENTERCURSORDROP) {
-        if (const auto n = getClosestNode(g_pInputManager->getMouseCoordsInternal()); n && n->isMaster)
+        if (const auto n = getClosestNode(Input::mgr()->getMouseCoordsInternal()); n && n->isMaster)
             dragOntoMaster = true;
     }
 
@@ -91,7 +91,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
         getNodeFromWindow(Desktop::focusState()->window()) :
         getMasterNode();
 
-    const auto   MOUSECOORDS = g_pInputManager->getMouseCoordsInternal();
+    const auto   MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
     eOrientation orientation = getDynamicOrientation();
     const auto   NODEIT      = std::ranges::find(m_masterNodesData, PNODE);
 
@@ -536,9 +536,9 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
         Desktop::focusState()->fullWindowFocus(target->window(), Desktop::FOCUS_REASON_KEYBIND);
         Pointer::pointerController()->warpTo(target->position().middle());
 
-        g_pInputManager->m_forcedFocus = target->window();
-        g_pInputManager->simulateMouseMovement();
-        g_pInputManager->m_forcedFocus.reset();
+        Input::mgr()->m_forcedFocus = target->window();
+        Input::mgr()->simulateMouseMovement();
+        Input::mgr()->m_forcedFocus.reset();
     };
 
     CVarList2  vars(std::string{sv}, 0, 's');

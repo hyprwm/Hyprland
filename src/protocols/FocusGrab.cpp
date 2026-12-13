@@ -1,7 +1,7 @@
 #include "FocusGrab.hpp"
 #include "../Compositor.hpp"
 #include <hyprland-focus-grab-v1.hpp>
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../managers/SeatManager.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "core/Compositor.hpp"
@@ -51,7 +51,7 @@ void CFocusGrab::start() {
     }
 
     // Ensure new surfaces are focused if under the mouse when committed.
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
     refocusKeyboard();
 }
 

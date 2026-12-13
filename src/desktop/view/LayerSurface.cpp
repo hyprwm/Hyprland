@@ -12,7 +12,7 @@
 #include "../../config/shared/animation/AnimationTree.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../output/Monitor.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../ipc/s2/S2.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
 #include "../../event/EventBus.hpp"
@@ -212,12 +212,12 @@ void CLayerSurface::onMap() {
     const bool KEYBOARD_EXCLUSIVE = m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE;
 
     if (KEYBOARD_EXCLUSIVE)
-        g_pInputManager->m_exclusiveKeyboardLSes.push_back(m_self);
+        Input::mgr()->m_exclusiveKeyboardLSes.push_back(m_self);
 
     const bool GRABS_KEYBOARD = KEYBOARD_EXCLUSIVE ||
         (m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE &&
          // don't focus if constrained
-         (g_pSeatManager->m_mouse.expired() || !g_pInputManager->isConstrained()));
+         (g_pSeatManager->m_mouse.expired() || !Input::mgr()->isConstrained()));
 
     if (GRABS_KEYBOARD) {
         // TODO: use the new superb really very cool grab
@@ -228,7 +228,7 @@ void CLayerSurface::onMap() {
     }
 
     // update pointer focus
-    g_pInputManager->refocusPointer();
+    Input::mgr()->refocusPointer();
 
     m_position = Vector2D(m_geometry.x, m_geometry.y);
 
@@ -255,7 +255,7 @@ void CLayerSurface::onUnmap() {
     IPC::Socket2::sock()->postEvent({.event = "closelayer", .data = m_layerSurface->m_layerNamespace});
     Event::bus()->m_events.layer.closed.emit(m_self.lock());
 
-    std::erase_if(g_pInputManager->m_exclusiveKeyboardLSes, [this](const auto& other) { return !other || other == m_self; });
+    std::erase_if(Input::mgr()->m_exclusiveKeyboardLSes, [this](const auto& other) { return !other || other == m_self; });
 
     if (!m_monitor) {
         LOG(Log::WARN, "Layersurface unmapping on invalid monitor (removed?) ignoring.");
@@ -297,8 +297,8 @@ void CLayerSurface::onUnmap() {
     //                                vvvvvvvvvvvvv if there is a last focus and the last focus is not keyboard focusable, fallback to window
     if (WASLASTFOCUS ||
         (Desktop::focusState()->surface() && Desktop::focusState()->surface()->m_hlSurface && !Desktop::focusState()->surface()->m_hlSurface->keyboardFocusable())) {
-        if (!g_pInputManager->refocusLastWindow(PMONITOR))
-            g_pInputManager->refocus();
+        if (!Input::mgr()->refocusLastWindow(PMONITOR))
+            Input::mgr()->refocus();
     } else if (Desktop::focusState()->surface() && Desktop::focusState()->surface() != m_wlSurface->resource())
         g_pSeatManager->setKeyboardFocus(Desktop::focusState()->surface());
 
@@ -309,7 +309,7 @@ void CLayerSurface::onUnmap() {
                  sc<int>(m_layerSurface->m_surface->m_current.size.y)};
     g_pHyprRenderer->damageBox(geomFixed);
 
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
 
     g_pHyprRenderer->arrangeLayersForMonitor(PMONITOR->m_id);
 }
@@ -370,7 +370,7 @@ void CLayerSurface::onCommit() {
                 PMONITOR->m_blurFBDirty = true; // so that blur is recalc'd
 
             if (g_pSeatManager->m_state.pointerFocus == m_wlSurface->resource())
-                g_pInputManager->simulateMouseMovement();
+                Input::mgr()->simulateMouseMovement();
         }
 
         g_pHyprRenderer->arrangeLayersForMonitor(PMONITOR->m_id);
@@ -418,23 +418,23 @@ void CLayerSurface::onCommit() {
         const bool KEYBOARD_EXCLUSIVE     = m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE;
 
         if (!WAS_KEYBOARD_EXCLUSIVE && KEYBOARD_EXCLUSIVE)
-            g_pInputManager->m_exclusiveKeyboardLSes.push_back(m_self);
+            Input::mgr()->m_exclusiveKeyboardLSes.push_back(m_self);
         else if (WAS_KEYBOARD_EXCLUSIVE && !KEYBOARD_EXCLUSIVE)
-            std::erase_if(g_pInputManager->m_exclusiveKeyboardLSes, [this](const auto& other) { return !other || other == m_self; });
+            std::erase_if(Input::mgr()->m_exclusiveKeyboardLSes, [this](const auto& other) { return !other || other == m_self; });
 
         // if the surface was focused and interactive but now isn't, refocus
         if (WASLASTFOCUS && m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE) {
             // moveMouseUnified won't focus non interactive layers but it won't unfocus them either,
             // so unfocus the surface here.
             Desktop::focusState()->rawSurfaceFocus(nullptr);
-            g_pInputManager->refocusLastWindow(m_monitor.lock());
+            Input::mgr()->refocusLastWindow(m_monitor.lock());
         } else if (WASLASTFOCUS && WAS_KEYBOARD_EXCLUSIVE && m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND) {
-            g_pInputManager->simulateMouseMovement();
+            Input::mgr()->simulateMouseMovement();
         } else if (!WAS_KEYBOARD_EXCLUSIVE && KEYBOARD_EXCLUSIVE) {
             // if now exclusive and not previously
             g_pSeatManager->setGrab(nullptr);
             takeKeyboardFocus();
-            g_pInputManager->simulateMouseMovement();
+            Input::mgr()->simulateMouseMovement();
         }
     }
 
@@ -446,7 +446,7 @@ void CLayerSurface::onCommit() {
 }
 
 void CLayerSurface::takeKeyboardFocus() {
-    g_pInputManager->releaseAllMouseButtons();
+    Input::mgr()->releaseAllMouseButtons();
     Desktop::focusState()->rawSurfaceFocus(m_wlSurface->resource());
 
     // Release the old pointer focus so native constraints and confine_pointer rules cannot

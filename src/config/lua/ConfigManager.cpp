@@ -30,7 +30,7 @@
 #include "../../desktop/rule/Engine.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../Compositor.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../keybinds/Manager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../state/MonitorState.hpp"
@@ -42,7 +42,7 @@
 #include "../../plugins/PluginSystem.hpp"
 #include "../../ipc/s2/S2.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
-#include "../../managers/input/trackpad/TrackpadGestures.hpp"
+#include "../../input/trackpad/TrackpadGestures.hpp"
 #include "../../notification/NotificationOverlay.hpp"
 #include "../../helpers/MiscFunctions.hpp"
 
@@ -688,7 +688,7 @@ void CConfigManager::reload() {
     Config::workspaceRuleMgr()->clear();
     Config::monitorRuleMgr()->clear();
     Desktop::Rule::ruleEngine()->clearAllRules();
-    g_pTrackpadGestures->clearGestures();
+    Input::Trackpad::gestures()->clearGestures();
     cleanTimers();
     clearLuaLayoutProviders();
     clearLuaDecorationProviders();

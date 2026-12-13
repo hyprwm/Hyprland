@@ -11,7 +11,7 @@
 #include "../../../desktop/state/ViewState.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../event/EventBus.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../state/MonitorState.hpp"
 
@@ -224,7 +224,7 @@ void CWaterBlurMaterial::addImpulse() {
         std::ceil(reach * 2.F),
     });
 
-    const auto position = g_pInputManager->getMouseCoordsInternal();
+    const auto position = Input::mgr()->getMouseCoordsInternal();
     const auto window   = Desktop::viewState()->hitTest().windowAt(position, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
     if (!window)
         return;

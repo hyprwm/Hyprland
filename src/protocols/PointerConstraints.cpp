@@ -3,7 +3,7 @@
 #include "../desktop/view/window/Window.hpp"
 #include "../managers/SeatManager.hpp"
 #include "core/Compositor.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 
 CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region_, zwpPointerConstraintsV1Lifetime lifetime_) :
     m_resourceLocked(resource_), m_locked(true),
@@ -35,7 +35,7 @@ CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWL
             m_positionHint = PWINDOW->backend().bufferToSurfaceLocal(m_positionHint);
 
         if (isActive())
-            g_pInputManager->pointerConstraints().enforce();
+            Input::mgr()->pointerConstraints().enforce();
     });
 
     sharedConstructions();
@@ -64,7 +64,7 @@ CPointerConstraint::CPointerConstraint(SP<CZwpConfinedPointerV1> resource_, SP<C
 }
 
 CPointerConstraint::~CPointerConstraint() {
-    std::erase_if(g_pInputManager->m_constraints, [this](const auto& c) {
+    std::erase_if(Input::mgr()->m_constraints, [this](const auto& c) {
         const auto SHP = c.lock();
         return !SHP || SHP.get() == this;
     });
@@ -79,7 +79,7 @@ void CPointerConstraint::sharedConstructions() {
             m_hlSurface.reset();
             deactivate();
 
-            std::erase_if(g_pInputManager->m_constraints, [this](const auto& c) {
+            std::erase_if(Input::mgr()->m_constraints, [this](const auto& c) {
                 const auto SHP = c.lock();
                 return !SHP || SHP.get() == this;
             });
@@ -102,7 +102,7 @@ void CPointerConstraint::deactivate() {
 
     if (m_state.exhausted()) {
         // remove from inputmgr
-        std::erase_if(g_pInputManager->m_constraints, [this](const auto& c) {
+        std::erase_if(Input::mgr()->m_constraints, [this](const auto& c) {
             const auto SHP = c.lock();
             return !SHP || SHP.get() == this;
         });
@@ -113,7 +113,7 @@ void CPointerConstraint::activate() {
     if (!m_hlSurface || !m_state.activate())
         return;
 
-    m_cursorPosOnActivate = g_pInputManager->getMouseCoordsInternal();
+    m_cursorPosOnActivate = Input::mgr()->getMouseCoordsInternal();
 
     if (m_locked)
         m_resourceLocked->sendLocked();
@@ -136,7 +136,7 @@ void CPointerConstraint::onSetRegion(wl_resource* wlRegion) {
     m_region.set(REGION);
     m_positionHint = m_region.closestPoint(m_positionHint);
     if (isActive())
-        g_pInputManager->pointerConstraints().enforce();
+        Input::mgr()->pointerConstraints().enforce();
 }
 
 SP<Desktop::View::CWLSurface> CPointerConstraint::owner() {
@@ -193,7 +193,7 @@ void CPointerConstraintsProtocol::onManagerResourceDestroy(wl_resource* res) {
 
 void CPointerConstraintsProtocol::destroyPointerConstraint(CPointerConstraint* hyprlandEgg) {
     std::erase_if(m_constraints, [&](const auto& other) { return other.get() == hyprlandEgg; });
-    g_pInputManager->pointerConstraints().refresh();
+    Input::mgr()->pointerConstraints().refresh();
 }
 
 void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constraint, CZwpPointerConstraintsV1* pMgr) {
@@ -222,11 +222,11 @@ void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constra
 
     OWNER->appendConstraint(constraint);
 
-    g_pInputManager->m_constraints.emplace_back(constraint);
+    Input::mgr()->m_constraints.emplace_back(constraint);
 
-    g_pInputManager->pointerConstraints().refresh(g_pSeatManager->m_state.pointerFocus == OWNER->resource());
+    Input::mgr()->pointerConstraints().refresh(g_pSeatManager->m_state.pointerFocus == OWNER->resource());
     if (constraint->isActive())
-        g_pInputManager->pointerConstraints().enforce();
+        Input::mgr()->pointerConstraints().enforce();
 }
 
 void CPointerConstraintsProtocol::onLockPointer(CZwpPointerConstraintsV1* pMgr, uint32_t id, wl_resource* surface, wl_resource* pointer, wl_resource* region,

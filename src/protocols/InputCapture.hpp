@@ -1,6 +1,6 @@
 #pragma once
 
-#include "managers/input/Eis.hpp"
+#include "input/Eis.hpp"
 #include "helpers/memory/Memory.hpp"
 #include "helpers/signal/Signal.hpp"
 #include "hyprland-input-capture-v1.hpp"

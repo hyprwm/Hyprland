@@ -7,7 +7,7 @@
 #include "../../Compositor.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../managers/SeatManager.hpp"
 #include "animation/WorkspaceAnimationController.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
@@ -131,7 +131,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
             return;
         }
 
-        if (!g_pInputManager->m_exclusiveKeyboardLSes.empty()) {
+        if (!Input::mgr()->m_exclusiveKeyboardLSes.empty()) {
             LOG(Log::DEBUG, "Refusing a keyboard focus to a window because of an exclusive ls");
             return;
         }
@@ -147,7 +147,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
     if (pWindow)
         g_layoutManager->bringTargetToTop(pWindow->windowTarget());
 
-    auto constraintGuard = g_pInputManager->pointerConstraints().suspend();
+    auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     if (!pWindow || !validMapped(pWindow)) {
 
@@ -173,7 +173,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 
         m_focusSurface.reset();
 
-        g_pInputManager->recheckIdleInhibitorStatus();
+        Input::mgr()->recheckIdleInhibitorStatus();
         return;
     }
 
@@ -250,10 +250,10 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 
     Event::bus()->m_events.window.active.emit(pWindow, reason);
 
-    g_pInputManager->recheckIdleInhibitorStatus();
+    Input::mgr()->recheckIdleInhibitorStatus();
 
     if (*PFOLLOWMOUSE == 0)
-        g_pInputManager->sendMotionEventsToFocused();
+        Input::mgr()->sendMotionEventsToFocused();
 
     if (pWindow->grouping().group())
         pWindow->deactivateGroupMembers();
@@ -271,7 +271,7 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
         return;
     }
 
-    auto constraintGuard = g_pInputManager->pointerConstraints().suspend();
+    auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     // Unfocus last surface if should
     if (const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(m_focusSurface.lock()); HLSURFACE && !pWindowOwner)

@@ -7,7 +7,7 @@
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/SessionLock.hpp"
 #include "../managers/SeatManager.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../state/MonitorState.hpp"
 #include <algorithm>
@@ -19,7 +19,7 @@ SSessionLockSurface::SSessionLockSurface(SP<CSessionLockSurface> surface_) : sur
     listeners.map = surface_->m_events.map.listen([this] {
         mapped = true;
 
-        g_pInputManager->simulateMouseMovement();
+        Input::mgr()->simulateMouseMovement();
 
         const auto PMONITOR = State::monitorState()->query().id(iMonitorID).run();
 
@@ -38,7 +38,7 @@ SSessionLockSurface::SSessionLockSurface(SP<CSessionLockSurface> surface_) : sur
         const auto PMONITOR = State::monitorState()->query().id(iMonitorID).run();
 
         if (mapped && !Desktop::focusState()->surface())
-            g_pInputManager->simulateMouseMovement();
+            Input::mgr()->simulateMouseMovement();
 
         if (PMONITOR)
             g_pHyprRenderer->damageMonitor(PMONITOR);
@@ -89,7 +89,7 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
         m_events.unlock.emit();
 
         m_sessionLock.reset();
-        g_pInputManager->refocus();
+        Input::mgr()->refocus();
 
         for (auto const& m : State::monitorState()->monitors())
             g_pHyprRenderer->damageMonitor(m);
@@ -237,7 +237,7 @@ void CSessionLockManager::forceUnlock() {
     for (auto const& m : State::monitorState()->monitors())
         g_pHyprRenderer->damageMonitor(m);
 
-    g_pInputManager->refocus();
+    Input::mgr()->refocus();
 }
 
 void CSessionLockManager::forceLock() {

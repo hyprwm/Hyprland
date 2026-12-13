@@ -58,7 +58,7 @@
 #include "../../../render/Renderer.hpp"
 #include "../../../render/scene/SceneSelection.hpp"
 #include "../../../ipc/s2/S2.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerController.hpp"
 #include "../../../managers/fullscreen/FullscreenController.hpp"
 #include "../../../layout/algorithm/Algorithm.hpp"
@@ -1232,8 +1232,8 @@ void CWindow::mapWindow() {
         }
     }
 
-    if (g_pInputManager->m_lastFocusOnLS) // waybar fix
-        g_pInputManager->releaseAllMouseButtons();
+    if (Input::mgr()->m_lastFocusOnLS) // waybar fix
+        Input::mgr()->releaseAllMouseButtons();
 
     // registers the animated vars and stuff
     onMap();
@@ -1523,11 +1523,11 @@ void CWindow::mapWindow() {
     }
 
     if (!m_ruleApplicator->noFocus().valueOrDefault() && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (!TRAITS.overrideRedirect || TRAITS.wantsFocus) && !workspaceSilent &&
-        !monitorSilent && (!PFORCEFOCUS || PFORCEFOCUS == m_self.lock()) && !g_pInputManager->isConstrained()) {
+        !monitorSilent && (!PFORCEFOCUS || PFORCEFOCUS == m_self.lock()) && !Input::mgr()->isConstrained()) {
 
         // don't steal pointer focus with X11 when buttons are held (e.g., during drags)
         // if the incoming window is an OR
-        if (!m_backend->isX11() || !g_pInputManager->hasHeldButtons() || !TRAITS.overrideRedirect)
+        if (!m_backend->isX11() || !Input::mgr()->hasHeldButtons() || !TRAITS.overrideRedirect)
             Desktop::focusState()->fullWindowFocus(m_self.lock(), FOCUS_REASON_NEW_WINDOW);
 
         m_presentation->alpha(WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PACTIVEALPHA);
@@ -1563,7 +1563,7 @@ void CWindow::mapWindow() {
     }
 
     // recheck idle inhibitors
-    g_pInputManager->recheckIdleInhibitorStatus();
+    Input::mgr()->recheckIdleInhibitorStatus();
 
     updateSurfaceScaleTransformDetails(true);
     m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_ALL);
@@ -1605,8 +1605,8 @@ void CWindow::mapWindow() {
         m_presentation->alpha(WINDOW_ALPHA_FULLSCREEN)->setValueAndWarp(0.f);
     }
 
-    if (g_pSeatManager->m_mouse.expired() || !g_pInputManager->isConstrained())
-        g_pInputManager->sendMotionEventsToFocused();
+    if (g_pSeatManager->m_mouse.expired() || !Input::mgr()->isConstrained())
+        Input::mgr()->sendMotionEventsToFocused();
 
     if (m_workspace)
         m_workspace->updateWindows();
@@ -1709,7 +1709,7 @@ void CWindow::unmapWindow() {
         if (m_self.lock() == Desktop::focusState()->window())
             Desktop::focusState()->resetWindowFocus();
 
-        g_pInputManager->releaseAllMouseButtons();
+        Input::mgr()->releaseAllMouseButtons();
     }
 
     if (layoutTarget() == g_layoutManager->dragController()->target())
@@ -1732,7 +1732,7 @@ void CWindow::unmapWindow() {
 
         if (!candidate) {
             if (*FOCUSONCLOSE == 1)
-                candidate = (Desktop::viewState()->hitTest().windowAt(g_pInputManager->getMouseCoordsInternal(),
+                candidate = (Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
                                                                       Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING));
             else if (m_workspace) {
                 const auto CAND = g_layoutManager->getNextCandidate(m_workspace->space(), layoutTarget());
@@ -1758,9 +1758,9 @@ void CWindow::unmapWindow() {
         }
 
         if (!candidate && m_workspace && (m_workspace->getWindowCount() == 0 || PMONITOR->m_activeSpecialWorkspace))
-            g_pInputManager->refocus();
+            Input::mgr()->refocus();
 
-        g_pInputManager->sendMotionEventsToFocused();
+        Input::mgr()->sendMotionEventsToFocused();
 
         // CWindow::onUnmap will remove this window's active status, but we can't really do it above.
         if (m_self.lock() == Desktop::focusState()->window() || !Desktop::focusState()->window()) {
@@ -1787,7 +1787,7 @@ void CWindow::unmapWindow() {
     Desktop::fadingOutState()->add(CWindowFadeout::create(m_self.lock(), SNAPSHOTS->monitor, FADEOUTALPHA, SNAPSHOTS->workspace));
 
     // recheck idle inhibitors
-    g_pInputManager->recheckIdleInhibitorStatus();
+    Input::mgr()->recheckIdleInhibitorStatus();
 
     // force report all sizes (QT sometimes has an issue with this)
     if (m_workspace)

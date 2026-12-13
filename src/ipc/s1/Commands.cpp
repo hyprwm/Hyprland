@@ -69,7 +69,7 @@ using namespace Hyprutils::String;
 #include "../../version.h"
 
 #include "../../Compositor.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
 #include "../../plugins/PluginSystem.hpp"
 #include "../../animation/AnimationManager.hpp"
@@ -542,7 +542,7 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
             getGroupedData(w, format),
             getTagsData(w, format),
             rc<uintptr_t>(w->swallowing().swallowee().get()),
-            getFocusHistoryID(w), (g_pInputManager->isWindowInhibiting(w, false) ? "true" : "false"),
+            getFocusHistoryID(w), (Input::mgr()->isWindowInhibiting(w, false) ? "true" : "false"),
             escapeJSONStrings(METADATA.tag.value_or("")),
             escapeJSONStrings(METADATA.description.value_or("")),
             escapeJSONStrings(NContentType::toString(w->getContentType())), ((w->m_hints & Desktop::View::WINDOW_HINT_TEAR) ? "true" : "false"),
@@ -589,7 +589,7 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
             getTagsData(w, format),
             rc<uintptr_t>(w->swallowing().swallowee().get()),
             getFocusHistoryID(w),
-            sc<int>(g_pInputManager->isWindowInhibiting(w, false)),
+            sc<int>(Input::mgr()->isWindowInhibiting(w, false)),
             METADATA.tag.value_or(""),
             METADATA.description.value_or(""),
             NContentType::toString(w->getContentType()),
@@ -919,7 +919,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
         result += "{\n";
         result += "\"mice\": [\n";
 
-        for (auto const& m : g_pInputManager->m_pointers) {
+        for (auto const& m : Input::mgr()->m_pointers) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -936,7 +936,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
         result += "\n],\n";
 
         result += "\"keyboards\": [\n";
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             const auto INDEX_OPT = k->getActiveLayoutIndex();
             const auto KI        = INDEX_OPT.has_value() ? std::to_string(INDEX_OPT.value()) : "none";
             const auto KM        = k->getActiveLayout();
@@ -967,7 +967,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\"tablets\": [\n";
 
-        for (auto const& d : g_pInputManager->m_tabletPads) {
+        for (auto const& d : Input::mgr()->m_tabletPads) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -981,7 +981,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
                 rc<uintptr_t>(d.get()), escapeJSONStrings(d->m_sysname), rc<uintptr_t>(d->m_parent.get()), escapeJSONStrings(d->m_parent ? d->m_parent->m_hlName : ""));
         }
 
-        for (auto const& d : g_pInputManager->m_tablets) {
+        for (auto const& d : Input::mgr()->m_tablets) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -991,7 +991,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
                 rc<uintptr_t>(d.get()), escapeJSONStrings(d->m_hlName), escapeJSONStrings(d->m_sysname));
         }
 
-        for (auto const& d : g_pInputManager->m_tabletTools) {
+        for (auto const& d : Input::mgr()->m_tabletTools) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -1005,7 +1005,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\"touch\": [\n";
 
-        for (auto const& d : g_pInputManager->m_touches) {
+        for (auto const& d : Input::mgr()->m_touches) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -1020,7 +1020,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\"switches\": [\n";
 
-        for (auto const& d : g_pInputManager->m_switches) {
+        for (auto const& d : Input::mgr()->m_switches) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -1037,7 +1037,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
     } else {
         result += "mice:\n";
 
-        for (auto const& m : g_pInputManager->m_pointers) {
+        for (auto const& m : Input::mgr()->m_pointers) {
             result += std::format("\tMouse at {:x}:\n\t\t{}\n\t\t\tsysname: {}\n\t\t\tdefault speed: {:.5f}\n\t\t\tscroll factor: {:.2f}\n", rc<uintptr_t>(m.get()), m->m_hlName,
                                   m->m_sysname, (m->aq() && m->aq()->getLibinputHandle() ? libinput_device_config_accel_get_default_speed(m->aq()->getLibinputHandle()) : 0.f),
                                   m->m_scrollFactor.value_or(-1));
@@ -1045,7 +1045,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\n\nKeyboards:\n";
 
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             const auto INDEX_OPT = k->getActiveLayoutIndex();
             const auto KI        = INDEX_OPT.has_value() ? std::to_string(INDEX_OPT.value()) : "none";
             const auto KM        = k->getActiveLayout();
@@ -1060,29 +1060,29 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\n\nTablets:\n";
 
-        for (auto const& d : g_pInputManager->m_tabletPads) {
+        for (auto const& d : Input::mgr()->m_tabletPads) {
             result += std::format("\tTablet Pad at {:x} (belongs to {:x} -> {})\n\t\t\tsysname: {}\n", rc<uintptr_t>(d.get()), rc<uintptr_t>(d->m_parent.get()),
                                   d->m_parent ? d->m_parent->m_hlName : "", d->m_sysname);
         }
 
-        for (auto const& d : g_pInputManager->m_tablets) {
+        for (auto const& d : Input::mgr()->m_tablets) {
             result += std::format("\tTablet at {:x}:\n\t\t{}\n\t\t\tsysname: {}\n\t\t\tsize: {}x{}mm\n", rc<uintptr_t>(d.get()), d->m_hlName, d->m_sysname, d->aq()->physicalSize.x,
                                   d->aq()->physicalSize.y);
         }
 
-        for (auto const& d : g_pInputManager->m_tabletTools) {
+        for (auto const& d : Input::mgr()->m_tabletTools) {
             result += std::format("\tTablet Tool at {:x}\n", rc<uintptr_t>(d.get()));
         }
 
         result += "\n\nTouch:\n";
 
-        for (auto const& d : g_pInputManager->m_touches) {
+        for (auto const& d : Input::mgr()->m_touches) {
             result += std::format("\tTouch Device at {:x}:\n\t\t{}\n\t\t\tsysname: {}\n", rc<uintptr_t>(d.get()), d->m_hlName, d->m_sysname);
         }
 
         result += "\n\nSwitches:\n";
 
-        for (auto const& d : g_pInputManager->m_switches) {
+        for (auto const& d : Input::mgr()->m_switches) {
             result += std::format("\tSwitch Device at {:x}:\n\t\t{}\n", rc<uintptr_t>(&d), d.pDevice ? d.pDevice->getName() : "");
         }
     }
@@ -1412,7 +1412,7 @@ static std::string reloadRequest(eHyprCtlOutputFormat format, std::string reques
 }
 
 static std::string killRequest(eHyprCtlOutputFormat format, std::string request) {
-    g_pInputManager->setClickMode(CLICKMODE_KILL);
+    Input::mgr()->setClickMode(CLICKMODE_KILL);
 
     return "ok";
 }
@@ -1503,7 +1503,7 @@ static std::string switchXKBLayoutRequest(eHyprCtlOutputFormat format, std::stri
     };
 
     if (KB == "main" || KB == "active" || KB == "current") {
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             if (!k->m_active)
                 continue;
 
@@ -1512,16 +1512,16 @@ static std::string switchXKBLayoutRequest(eHyprCtlOutputFormat format, std::stri
         }
     } else if (KB == "all") {
         std::string result = "";
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             auto res = updateKeyboard(k, CMD);
             if (res.has_value())
                 result += std::format("{}\n", *res);
         }
         return result.empty() ? "ok" : result;
     } else {
-        auto k = std::ranges::find_if(g_pInputManager->m_keyboards, [&](const auto& other) { return other->m_hlName == deviceNameToInternalString(KB); });
+        auto k = std::ranges::find_if(Input::mgr()->m_keyboards, [&](const auto& other) { return other->m_hlName == deviceNameToInternalString(KB); });
 
-        if (k == g_pInputManager->m_keyboards.end())
+        if (k == Input::mgr()->m_keyboards.end())
             return "device not found";
 
         pKeyboard = *k;
@@ -2138,10 +2138,10 @@ void IPC::Socket1::refreshState() {
     Config::monitorRuleMgr()->scheduleReload();
     Layout::Supplementary::algoMatcher()->updateWorkspaceLayouts();
 
-    g_pInputManager->setKeyboardLayout();
-    g_pInputManager->setPointerConfigs();
-    g_pInputManager->setTouchDeviceConfigs();
-    g_pInputManager->setTabletConfigs();
+    Input::mgr()->setKeyboardLayout();
+    Input::mgr()->setPointerConfigs();
+    Input::mgr()->setTouchDeviceConfigs();
+    Input::mgr()->setTabletConfigs();
 
     g_pHyprRenderer->m_reloadScreenShader = true;
 

@@ -18,7 +18,7 @@
 #include "../../../layout/algorithm/tiled/dwindle/DwindleAlgorithm.hpp"
 #include "../../../layout/space/Space.hpp"
 #include "../../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../managers/fullscreen/FullscreenController.hpp"
 #include "../../../layout/algorithm/FloatingAlgorithm.hpp"
 
@@ -210,7 +210,7 @@ static int windowIndex(lua_State* L) {
         lua_pushinteger(L, sc<lua_Integer>(getFocusHistoryID(w)));
     else if (key == "inhibiting_idle") {
         if (!w.expired())
-            lua_pushboolean(L, g_pInputManager && g_pInputManager->isWindowInhibiting(w.lock(), false));
+            lua_pushboolean(L, Input::mgr() && Input::mgr()->isWindowInhibiting(w.lock(), false));
         else
             lua_pushnil(L);
     } else if (key == "xdg_tag") {

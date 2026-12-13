@@ -33,7 +33,7 @@
 #include "../managers/screenshare/ScreenshareManager.hpp"
 #include "../animation/AnimationManager.hpp"
 #include "../animation/WorkspaceAnimationController.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../managers/fullscreen/FullscreenController.hpp"
 #include "../errorOverlay/Overlay.hpp"
 #include "../layout/LayoutManager.hpp"
@@ -1350,11 +1350,11 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
     if (pWorkspace == m_activeWorkspace)
         return;
 
-    auto constraintGuard = g_pInputManager->pointerConstraints().suspend();
+    auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     if (!(flag & WORKSPACE_CHANGE_INTERNAL)) {
-        g_pInputManager->m_emptyFocusCursorSet = false;
-        g_pInputManager->releaseAllMouseButtons();
+        Input::mgr()->m_emptyFocusCursorSet = false;
+        Input::mgr()->releaseAllMouseButtons();
     }
 
     const auto POLDWORKSPACE = m_activeWorkspace;
@@ -1390,7 +1390,7 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
 
             if (!pWindow) {
                 if (*PFOLLOWMOUSE == 1)
-                    pWindow = Desktop::viewState()->hitTest().windowAt(g_pInputManager->getMouseCoordsInternal(),
+                    pWindow = Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
                                                                        Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
                 if (!pWindow)
@@ -1404,7 +1404,7 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
         }
 
         if (!(flag & WORKSPACE_CHANGE_NO_MOUSE_MOVE))
-            g_pInputManager->simulateMouseMovement();
+            Input::mgr()->simulateMouseMovement();
 
         g_layoutManager->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_WORKSPACE_CHANGE);
 
@@ -1463,7 +1463,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
 
     g_pHyprRenderer->damageMonitor(m_self.lock());
 
-    auto constraintGuard = g_pInputManager->pointerConstraints().suspend();
+    auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     if (!pWorkspace) {
         // remove special if exists
@@ -1495,7 +1495,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
                         static_cast<Desktop::eFocusReason>(Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE | Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_HARD) :
                         Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
             else
-                g_pInputManager->refocus();
+                Input::mgr()->refocus();
         }
 
         Animation::Workspace::setFullscreenFadeAnimation(
@@ -1531,7 +1531,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
             if (const auto PLAST = PMONITOR->m_activeWorkspace->getLastFocusedWindow(); PLAST)
                 Desktop::focusState()->fullWindowFocus(PLAST, Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
             else
-                g_pInputManager->refocus();
+                Input::mgr()->refocus();
         }
         IPC::Socket2::sock()->postEvent({"activespecial", std::format(",{}", PMONITOR->m_name)});
         IPC::Socket2::sock()->postEvent({"activespecialv2", std::format(",,{}", PMONITOR->m_name)});
@@ -1609,7 +1609,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
                     static_cast<Desktop::eFocusReason>(Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE | Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_HARD) :
                     Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
         else
-            g_pInputManager->refocus();
+            Input::mgr()->refocus();
     }
 
     IPC::Socket2::sock()->postEvent({"activespecial", std::format("{},{}", pWorkspace->addressableName(), m_name)});

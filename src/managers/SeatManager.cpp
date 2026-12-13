@@ -11,7 +11,7 @@
 #include "../desktop/state/FocusState.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../desktop/view/LayerSurface.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../state/MonitorState.hpp"
 #include "devices/IHID.hpp"
 #include "managers/SessionLockManager.hpp"
@@ -241,7 +241,7 @@ void CSeatManager::setKeyboardFocus(SP<CWLSurfaceResource> surf) {
     if (m_state.keyboardFocus == surf)
         return;
 
-    if (!g_pInputManager->anyHidHasCap(HID_INPUT_CAPABILITY_KEYBOARD)) {
+    if (!Input::mgr()->anyHidHasCap(HID_INPUT_CAPABILITY_KEYBOARD)) {
         LOG(Log::ERR, "BUG THIS: setKeyboardFocus without a valid keyboard capability");
         return;
     }
@@ -270,7 +270,7 @@ void CSeatManager::setKeyboardFocus(SP<CWLSurfaceResource> surf) {
     wl_array_init(&keys);
     CScopeGuard x([&keys] { wl_array_release(&keys); });
 
-    const auto& PRESSED = g_pInputManager->getKeysFromAllKBs();
+    const auto& PRESSED = Input::mgr()->getKeysFromAllKBs();
     static_assert(std::is_same_v<std::decay_t<decltype(PRESSED)>::value_type, uint32_t>, "Element type different from keycode type uint32_t");
 
     const auto PRESSEDARRSIZE = PRESSED.size() * sizeof(uint32_t);
@@ -294,8 +294,8 @@ void CSeatManager::setKeyboardFocus(SP<CWLSurfaceResource> surf) {
             uint32_t depressed = m_keyboard->m_modifiersState.depressed;
             uint32_t latched   = m_keyboard->m_modifiersState.latched;
             uint32_t locked    = m_keyboard->m_modifiersState.locked;
-            for (auto const& kb : g_pInputManager->m_keyboards) {
-                if (!kb->m_enabled || !kb->shareStates() || (kb->isVirtual() && g_pInputManager->shouldIgnoreVirtualKeyboard(kb)))
+            for (auto const& kb : Input::mgr()->m_keyboards) {
+                if (!kb->m_enabled || !kb->shareStates() || (kb->isVirtual() && Input::mgr()->shouldIgnoreVirtualKeyboard(kb)))
                     continue;
                 depressed |= kb->m_modifiersState.depressed;
                 latched |= kb->m_modifiersState.latched;
@@ -363,17 +363,17 @@ void CSeatManager::setPointerFocus(SP<CWLSurfaceResource> surf, const Vector2D& 
         return;
     }
 
-    if (!g_pInputManager->anyHidHasCap(HID_INPUT_CAPABILITY_POINTER)) {
+    if (!Input::mgr()->anyHidHasCap(HID_INPUT_CAPABILITY_POINTER)) {
         LOG(Log::ERR, "BUG THIS: setPointerFocus without a valid pointer input");
         return;
     }
 
-    if (g_pInputManager->pointerConstraints().preservesPointerFocus(surf))
+    if (Input::mgr()->pointerConstraints().preservesPointerFocus(surf))
         return;
 
     m_listeners.pointerSurfaceDestroy.reset();
 
-    g_pInputManager->pointerConstraints().release();
+    Input::mgr()->pointerConstraints().release();
 
     for (auto const& p : PROTO::seat->m_pointers) {
         if (!p)
@@ -422,7 +422,7 @@ void CSeatManager::setPointerFocus(SP<CWLSurfaceResource> surf, const Vector2D& 
 }
 
 void CSeatManager::sendPointerMotion(uint32_t timeMs, const Vector2D& local) {
-    if (!m_state.pointerFocusResource || g_pInputManager->pointerConstraints().blocksAbsoluteMotion())
+    if (!m_state.pointerFocusResource || Input::mgr()->pointerConstraints().blocksAbsoluteMotion())
         return;
 
     for (auto const& s : m_seatResources) {
@@ -655,7 +655,7 @@ void CSeatManager::refocusGrab(bool keyboard, bool pointer) {
 
     if (!m_seatGrab->m_surfs.empty()) {
         // try to find a surf in focus first
-        const auto MOUSE = g_pInputManager->getMouseCoordsInternal();
+        const auto MOUSE = Input::mgr()->getMouseCoordsInternal();
         for (auto const& s : m_seatGrab->m_surfs) {
             auto hlSurf = Desktop::View::CWLSurface::fromResource(s.lock());
             if (!hlSurf)
@@ -813,16 +813,16 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
         } else {
             static auto PFOLLOWMOUSE = CConfigValue<Config::INTEGER>("input:follow_mouse");
             if (*PFOLLOWMOUSE == 0 || *PFOLLOWMOUSE == 2 || *PFOLLOWMOUSE == 3) {
-                const auto PMONITOR = State::monitorState()->query().vec(g_pInputManager->getMouseCoordsInternal()).run();
+                const auto PMONITOR = State::monitorState()->query().vec(Input::mgr()->getMouseCoordsInternal()).run();
 
                 // If this was a popup grab, focus its parent window to maintain context
                 if (validMapped(parentWindow)) {
                     Desktop::focusState()->rawWindowFocus(parentWindow, Desktop::FOCUS_REASON_FFM);
                     LOG(Log::DEBUG, "[seatmgr] Refocused popup parent window {} (follow_mouse={})", parentWindow->metadata().title(), *PFOLLOWMOUSE);
                 } else
-                    g_pInputManager->refocusLastWindow(PMONITOR);
+                    Input::mgr()->refocusLastWindow(PMONITOR);
             } else
-                g_pInputManager->refocus();
+                Input::mgr()->refocus();
         }
 
         auto                          currentFocus = m_state.keyboardFocus.lock();
@@ -853,8 +853,8 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
             if (candidate && candidate->m_workspace && candidate->m_workspace->isVisibleNotCovered())
                 Desktop::focusState()->rawWindowFocus(candidate, Desktop::FOCUS_REASON_FFM);
             else {
-                const auto PMONITOR = State::monitorState()->query().vec(g_pInputManager->getMouseCoordsInternal()).run();
-                g_pInputManager->refocusLastWindow(PMONITOR);
+                const auto PMONITOR = State::monitorState()->query().vec(Input::mgr()->getMouseCoordsInternal()).run();
+                Input::mgr()->refocusLastWindow(PMONITOR);
             }
         }
 

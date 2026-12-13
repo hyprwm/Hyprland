@@ -14,14 +14,14 @@
 #include <src/render/Renderer.hpp>
 #include <src/render/SceneResources.hpp>
 #include <src/output/MonitorResources.hpp>
-#include <src/managers/input/InputManager.hpp>
+#include <src/input/InputManager.hpp>
 #include <src/pointer/PointerManager.hpp>
 #include <src/pointer/cursor/CursorManager.hpp>
 #include <src/render/pass/TexPassElement.hpp>
 #include <src/render/Texture.hpp>
 #include <src/pointer/PointerController.hpp>
 #include <src/managers/SeatManager.hpp>
-#include <src/managers/input/trackpad/TrackpadGestures.hpp>
+#include <src/input/trackpad/TrackpadGestures.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/desktop/rule/Engine.hpp>
 #include <src/desktop/rule/windowRule/WindowRule.hpp>
@@ -971,24 +971,24 @@ static SDispatchResult testPinchDeltaScale(float scale) {
     constexpr eTrackpadGestureDirection DIRECTION       = TRACKPAD_GESTURE_DIR_PINCH;
     constexpr bool                      DISABLE_INHIBIT = true;
 
-    if (g_pTrackpadGestures->m_activeGesture)
+    if (Input::Trackpad::gestures()->m_activeGesture)
         return {.success = false, .error = "A trackpad gesture is already active"};
 
-    const auto  OLD_MODS = g_pInputManager->m_lastMods;
-    CScopeGuard RESTORE_MODS([OLD_MODS] { g_pInputManager->m_lastMods = OLD_MODS; });
-    g_pInputManager->m_lastMods = Input::HL_MODIFIER_NONE;
+    const auto  OLD_MODS = Input::mgr()->m_lastMods;
+    CScopeGuard RESTORE_MODS([OLD_MODS] { Input::mgr()->m_lastMods = OLD_MODS; });
+    Input::mgr()->m_lastMods = Input::HL_MODIFIER_NONE;
 
     const auto EVENTS = makeShared<SPinchScaleEvents>();
-    const auto ADDED  = g_pTrackpadGestures->addGesture(makeUnique<CPinchScaleRecorder>(EVENTS), FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
+    const auto ADDED  = Input::Trackpad::gestures()->addGesture(makeUnique<CPinchScaleRecorder>(EVENTS), FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
     if (!ADDED)
         return {.success = false, .error = ADDED.error()};
 
-    g_pTrackpadGestures->gestureBegin(IPointer::SPinchBeginEvent{.fingers = FINGERS});
-    g_pTrackpadGestures->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.2});
-    g_pTrackpadGestures->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.4});
-    g_pTrackpadGestures->gestureEnd(IPointer::SPinchEndEvent{.cancelled = true});
+    Input::Trackpad::gestures()->gestureBegin(IPointer::SPinchBeginEvent{.fingers = FINGERS});
+    Input::Trackpad::gestures()->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.2});
+    Input::Trackpad::gestures()->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.4});
+    Input::Trackpad::gestures()->gestureEnd(IPointer::SPinchEndEvent{.cancelled = true});
 
-    const auto REMOVED = g_pTrackpadGestures->removeGesture(FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
+    const auto REMOVED = Input::Trackpad::gestures()->removeGesture(FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
     if (!REMOVED)
         return {.success = false, .error = REMOVED.error()};
 
@@ -1030,7 +1030,7 @@ static SDispatchResult expectKeyboardEvents(const std::vector<CKeyboardEventReco
 }
 
 static SDispatchResult pressAlt(std::string in) {
-    g_pInputManager->m_lastMods = in == "1" ? Input::HL_MODIFIER_ALT : Input::HL_MODIFIER_NONE;
+    Input::mgr()->m_lastMods = in == "1" ? Input::HL_MODIFIER_ALT : Input::HL_MODIFIER_NONE;
 
     return {.success = true};
 }
@@ -1044,21 +1044,21 @@ static SDispatchResult simulateGesture(std::string in) {
     } catch (...) { return {.success = false}; }
 
     if (data[0] == "down") {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, 300}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, 300}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     } else if (data[0] == "up") {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, -300}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, -300}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     } else if (data[0] == "left") {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {-300, 0}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {-300, 0}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     } else {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {300, 0}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {300, 0}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     }
 
     return {.success = true};
@@ -1105,7 +1105,7 @@ static SDispatchResult pinchUpdate(std::string in) {
             return {.success = false, .error = "invalid input"};
     }
 
-    g_pTrackpadGestures->gestureUpdate(IPointer::SPinchUpdateEvent{
+    Input::Trackpad::gestures()->gestureUpdate(IPointer::SPinchUpdateEvent{
         .fingers  = fingers,
         .delta    = delta,
         .scale    = scale,
@@ -1116,7 +1116,7 @@ static SDispatchResult pinchUpdate(std::string in) {
 }
 
 static SDispatchResult pinchEnd(std::string in) {
-    g_pTrackpadGestures->gestureEnd(IPointer::SPinchEndEvent{});
+    Input::Trackpad::gestures()->gestureEnd(IPointer::SPinchEndEvent{});
 
     return {};
 }
@@ -1159,9 +1159,9 @@ static SDispatchResult vkb(std::string in) {
     auto tkb1 = CTestKeyboard::create(false);
     auto vkb0 = CTestKeyboard::create(true);
 
-    g_pInputManager->newKeyboard(tkb0);
-    g_pInputManager->newKeyboard(tkb1);
-    g_pInputManager->newKeyboard(vkb0);
+    Input::mgr()->newKeyboard(tkb0);
+    Input::mgr()->newKeyboard(tkb1);
+    Input::mgr()->newKeyboard(vkb0);
 
     CScopeGuard    x([&] {
         tkb0->destroy();
@@ -1169,7 +1169,7 @@ static SDispatchResult vkb(std::string in) {
         vkb0->destroy();
     });
 
-    const auto&    PRESSED = g_pInputManager->getKeysFromAllKBs();
+    const auto&    PRESSED = Input::mgr()->getKeysFromAllKBs();
     const uint32_t TESTKEY = 1;
 
     tkb0->sendKey(TESTKEY, true);
@@ -1258,7 +1258,7 @@ static SDispatchResult keybind(std::string in) {
     Input::ModifierMask modifierMask = Input::HL_MODIFIER_NONE;
     if (modifier > 0)
         modifierMask = sc<Input::ModifierMask>(1 << (modifier - 1));
-    g_pInputManager->m_lastMods = modifierMask;
+    Input::mgr()->m_lastMods = modifierMask;
     g_keyboard->sendKey(key, press);
 
     return {};
@@ -1278,7 +1278,7 @@ static SDispatchResult keybind2(std::string in) {
     Input::ModifierMask modifierMask = Input::HL_MODIFIER_NONE;
     if (modifier > 0)
         modifierMask = sc<Input::ModifierMask>(1 << (modifier - 1));
-    g_pInputManager->m_lastMods = modifierMask;
+    Input::mgr()->m_lastMods = modifierMask;
     g_keyboard2->sendKey(key, press);
 
     return {};
@@ -1299,7 +1299,7 @@ static SDispatchResult keybindModmask(std::string in) {
         key          = std::stoul(std::string{data[2]}) - 8; // xkb offset
     } catch (...) { return {.success = false, .error = "invalid input"}; }
 
-    g_pInputManager->m_lastMods = g_pInputManager->xkbModsToHyprland(g_keyboard, modifierMask);
+    Input::mgr()->m_lastMods = Input::mgr()->xkbModsToHyprland(g_keyboard, modifierMask);
     g_keyboard->setMods(modifierMask, 0, 0, 0);
     g_keyboard->sendKey(key, press);
 
@@ -2253,16 +2253,16 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     // init mouse
     g_mouse = CTestMouse::create(false);
-    g_pInputManager->newMouse(g_mouse);
+    Input::mgr()->newMouse(g_mouse);
 
     // init keyboard
     g_keyboard = CTestKeyboard::create(false);
-    g_pInputManager->newKeyboard(g_keyboard);
+    Input::mgr()->newKeyboard(g_keyboard);
 
     // init keyboard2
     g_keyboard2 = CTestKeyboard::create(false);
-    g_pInputManager->newKeyboard(g_keyboard2);
-    g_pInputManager->updateCapabilities();
+    Input::mgr()->newKeyboard(g_keyboard2);
+    Input::mgr()->updateCapabilities();
 
     return {"hyprtestplugin", "hyprtestplugin", "Vaxry", "1.0"};
 }

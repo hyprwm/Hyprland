@@ -11,7 +11,7 @@
 #include <event/EventBus.hpp>
 #include <managers/SeatManager.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <managers/input/InputManager.hpp>
+#include <input/InputManager.hpp>
 
 #include <gtest/gtest.h>
 #include <array>
@@ -399,7 +399,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
         m_previousTextInputV1           = std::move(PROTO::textInputV1);
         m_previousTextInputV3           = std::move(PROTO::textInputV3);
         m_previousIME                   = std::move(PROTO::ime);
-        m_previousInput                 = std::move(g_pInputManager);
+        m_previousInput                 = std::move(Input::mgr());
         m_previousData                  = std::move(PROTO::data);
         m_installedGlobals              = true;
         Event::bus()                    = makeUnique<Event::CEventBus>();
@@ -416,7 +416,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
         PROTO::textInputV1              = makeUnique<CTextInputV1Protocol>(&zwp_text_input_manager_v1_interface, 1, "dnd-test-text-v1");
         PROTO::textInputV3              = makeUnique<CTextInputV3Protocol>(&zwp_text_input_manager_v3_interface, 1, "dnd-test-text-v3");
         PROTO::ime                      = makeUnique<CInputMethodV2Protocol>(&zwp_input_method_manager_v2_interface, 1, "dnd-test-ime");
-        g_pInputManager                 = makeUnique<CInputManager>();
+        Input::mgr()                    = makeUnique<Input::CInputManager>();
         PROTO::data                     = makeUnique<CWLDataDeviceProtocol>(&wl_data_device_manager_interface, 3, "dnd-test-data");
         m_deviceWire                    = makeShared<CWlDataDevice>(m_client, 3, 0);
         m_device                        = makeShared<CWLDataDeviceResource>(m_deviceWire);
@@ -434,7 +434,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
             return;
 
         PROTO::data            = std::move(m_previousData);
-        g_pInputManager        = std::move(m_previousInput);
+        Input::mgr()           = std::move(m_previousInput);
         PROTO::ime             = std::move(m_previousIME);
         PROTO::textInputV3     = std::move(m_previousTextInputV3);
         PROTO::textInputV1     = std::move(m_previousTextInputV1);
@@ -586,7 +586,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
     UP<CTextInputV1Protocol>         m_previousTextInputV1;
     UP<CTextInputV3Protocol>         m_previousTextInputV3;
     UP<CInputMethodV2Protocol>       m_previousIME;
-    UP<CInputManager>                m_previousInput;
+    UP<Input::CInputManager>         m_previousInput;
     UP<CWLDataDeviceProtocol>        m_previousData;
 };
 

@@ -21,7 +21,7 @@
 #include <src/config/ConfigValue.hpp>
 #include <src/desktop/state/WindowState.hpp>
 #include <src/desktop/view/window/Window.hpp>
-#include <src/managers/input/InputManager.hpp>
+#include <src/input/InputManager.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/state/MonitorState.hpp>
 #include <src/xwayland/XSurface.hpp>
@@ -58,7 +58,7 @@ namespace XWaylandPointer {
         if (g_pSeatManager->m_state.pointerFocus.lock() != WINDOW->backend().surface())
             return "the pointer focus is not on the X11 window";
 
-        const auto CURSOR  = g_pInputManager->getMouseCoordsInternal();
+        const auto CURSOR  = Input::mgr()->getMouseCoordsInternal();
         const auto MONITOR = State::monitorState()->query().vec(CURSOR).run();
         if (!MONITOR)
             return std::format("no monitor under the cursor at {}", CURSOR);

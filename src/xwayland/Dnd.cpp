@@ -298,6 +298,6 @@ void CX11DataDevice::forceCleanupDnd() {
     cleanupState();
 
     g_pSeatManager->setPointerFocus(nullptr, {});
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
 #endif
 }

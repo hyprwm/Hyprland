@@ -96,7 +96,7 @@ bool CDragStateController::updateDragWindow() {
     // grab point keeps its relative position: grabbing 80% across the fullscreen surface leaves the
     // cursor 80% across the restored window
     const auto MAPDRAGHOTSPOT = [this](const SP<ITarget>& target, const CBox& oldBox) {
-        const auto MOUSECOORDS = g_pInputManager->getMouseCoordsInternal();
+        const auto MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
         const auto NEWSIZE     = target->position().size();
         const auto OLDSIZE     = oldBox.size();
 
@@ -146,7 +146,7 @@ bool CDragStateController::updateDragWindow() {
 
     const auto DRAG_ORIGINAL_BOX = DRAGGINGTARGET->position();
 
-    m_beginDragXY              = g_pInputManager->getMouseCoordsInternal();
+    m_beginDragXY              = Input::mgr()->getMouseCoordsInternal();
     m_beginDragUntransformedXY = Pointer::mgr()->untransformedPosition();
     m_beginDragPositionXY      = DRAG_ORIGINAL_BOX.pos();
     m_beginDragSizeXY          = DRAG_ORIGINAL_BOX.size();
@@ -297,7 +297,7 @@ bool CDragStateController::dragEnd() {
 
         const auto DRAGGING_WINDOW = draggingTarget->window();
 
-        const auto MOUSECOORDS = g_pInputManager->getMouseCoordsInternal();
+        const auto MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
         PHLWINDOW  pWindow =
             Desktop::viewState()->hitTest().windowAt(MOUSECOORDS, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING, DRAGGING_WINDOW);
 

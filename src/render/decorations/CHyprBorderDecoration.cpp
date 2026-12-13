@@ -175,6 +175,16 @@ void CHyprBorderDecoration::initializeAnimations() {
 }
 
 void CHyprBorderDecoration::updateState() {
+    const auto PWINDOW = m_window.lock();
+    if (!PWINDOW)
+        return;
+
+    invalidateBorderSize();
+
+    m_gradient.setTarget(colorFor(PWINDOW, PWINDOW == Desktop::focusState()->window()));
+}
+
+Config::CGradientValueData CHyprBorderDecoration::colorFor(PHLWINDOW window, bool active) {
     static auto PACTIVECOL              = CConfigValue<Config::IComplexConfigValue>("general:col.active_border");
     static auto PINACTIVECOL            = CConfigValue<Config::IComplexConfigValue>("general:col.inactive_border");
     static auto PNOGROUPACTIVECOL       = CConfigValue<Config::IComplexConfigValue>("general:col.nogroup_border_active");
@@ -183,12 +193,6 @@ void CHyprBorderDecoration::updateState() {
     static auto PGROUPINACTIVECOL       = CConfigValue<Config::IComplexConfigValue>("group:col.border_inactive");
     static auto PGROUPACTIVELOCKEDCOL   = CConfigValue<Config::IComplexConfigValue>("group:col.border_locked_active");
     static auto PGROUPINACTIVELOCKEDCOL = CConfigValue<Config::IComplexConfigValue>("group:col.border_locked_inactive");
-
-    const auto  PWINDOW = m_window.lock();
-    if (!PWINDOW)
-        return;
-
-    invalidateBorderSize();
 
     auto* const ACTIVECOL              = sc<Config::CGradientValueData*>(PACTIVECOL.ptr());
     auto* const INACTIVECOL            = sc<Config::CGradientValueData*>(PINACTIVECOL.ptr());
@@ -199,17 +203,16 @@ void CHyprBorderDecoration::updateState() {
     auto* const GROUPACTIVELOCKEDCOL   = sc<Config::CGradientValueData*>(PGROUPACTIVELOCKEDCOL.ptr());
     auto* const GROUPINACTIVELOCKEDCOL = sc<Config::CGradientValueData*>(PGROUPINACTIVELOCKEDCOL.ptr());
 
-    const bool GROUPLOCKED = PWINDOW->grouping().group() ? PWINDOW->grouping().group()->locked() || Desktop::windowState()->groupsLocked() : Desktop::windowState()->groupsLocked();
-    if (PWINDOW == Desktop::focusState()->window()) {
-        const auto* const ACTIVECOLOR = !PWINDOW->grouping().group() ? (!(PWINDOW->grouping().rules() & Desktop::View::GROUP_DENY) ? ACTIVECOL : NOGROUPACTIVECOL) :
-                                                                       (GROUPLOCKED ? GROUPACTIVELOCKEDCOL : GROUPACTIVECOL);
-        m_gradient.setTarget(PWINDOW->m_ruleApplicator->activeBorderColor().valueOr(*ACTIVECOLOR));
-        return;
+    const bool  GROUPLOCKED = window->grouping().group() ? window->grouping().group()->locked() || Desktop::windowState()->groupsLocked() : Desktop::windowState()->groupsLocked();
+    if (active) {
+        const auto* const ACTIVECOLOR = !window->grouping().group() ? (!(window->grouping().rules() & Desktop::View::GROUP_DENY) ? ACTIVECOL : NOGROUPACTIVECOL) :
+                                                                      (GROUPLOCKED ? GROUPACTIVELOCKEDCOL : GROUPACTIVECOL);
+        return window->m_ruleApplicator->activeBorderColor().valueOr(*ACTIVECOLOR);
     }
 
-    const auto* const INACTIVECOLOR = !PWINDOW->grouping().group() ? (!(PWINDOW->grouping().rules() & Desktop::View::GROUP_DENY) ? INACTIVECOL : NOGROUPINACTIVECOL) :
-                                                                     (GROUPLOCKED ? GROUPINACTIVELOCKEDCOL : GROUPINACTIVECOL);
-    m_gradient.setTarget(PWINDOW->m_ruleApplicator->inactiveBorderColor().valueOr(*INACTIVECOLOR));
+    const auto* const INACTIVECOLOR = !window->grouping().group() ? (!(window->grouping().rules() & Desktop::View::GROUP_DENY) ? INACTIVECOL : NOGROUPINACTIVECOL) :
+                                                                    (GROUPLOCKED ? GROUPINACTIVELOCKEDCOL : GROUPINACTIVECOL);
+    return window->m_ruleApplicator->inactiveBorderColor().valueOr(*INACTIVECOLOR);
 }
 
 void CHyprBorderDecoration::onWindowMap() {

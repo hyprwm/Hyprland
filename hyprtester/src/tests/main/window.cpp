@@ -2574,6 +2574,21 @@ TEST_CASE(windowRuleBorderColors) {
         EXPECT_CONTAINS(str, "ffff0000");
         EXPECT_CONTAINS(str, "90deg");
     }
+
+    Tests::killAllWindows();
+
+    // the global group lock must be reflected in getprop, same as in the drawn border
+    OK(getFromSocket("/eval hl.config({ group = { col = { border_locked_active = { colors = { 'rgba(123456ff)' } } } } })"));
+
+    SPAWN_KITTY("locked_group_kitty");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:locked_group_kitty' })"));
+    OK(getFromSocket("/dispatch hl.dsp.group.toggle()"));
+    OK(getFromSocket("/dispatch hl.dsp.group.lock({ all = true, action = 'enable' })"));
+
+    EXPECT_CONTAINS(getFromSocket("/getprop active active_border_color"), "ff123456");
+
+    OK(getFromSocket("/dispatch hl.dsp.group.lock({ all = true, action = 'disable' })"));
 }
 
 TEST_CASE(windowRuleBorderColorsFocus) {

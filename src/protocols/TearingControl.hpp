@@ -43,7 +43,7 @@ class CTearingControlProtocol : public IWaylandProtocol {
     void onManagerResourceDestroy(wl_resource* res);
     void onControllerDestroy(CTearingControl* control);
     void onGetController(wl_client* client, CWpTearingControlManagerV1* pMgr, uint32_t id, SP<CWLSurfaceResource> surf);
-    void onWindowDestroy(PHLWINDOW pWindow);
+    void onWindowDestroy(PHLWINDOWREF pWindow);
 
     //
     std::vector<UP<CWpTearingControlManagerV1>> m_managers;

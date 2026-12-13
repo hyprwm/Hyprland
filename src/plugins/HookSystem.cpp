@@ -1,7 +1,7 @@
 #include "HookSystem.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../helpers/varlist/VarList.hpp"
-#include "../managers/TokenManager.hpp"
+#include "../token/TokenManager.hpp"
 #include "../helpers/MiscFunctions.hpp"
 
 #define register

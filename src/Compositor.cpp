@@ -14,7 +14,7 @@
 #include "config/shared/inotify/ConfigWatcher.hpp"
 #include "config/shared/monitor/MonitorRuleManager.hpp"
 #include "pointer/cursor/CursorManager.hpp"
-#include "managers/TokenManager.hpp"
+#include "token/TokenManager.hpp"
 #include "pointer/PointerManager.hpp"
 #include "seat/SeatManager.hpp"
 #include "managers/VersionKeeperManager.hpp"
@@ -723,7 +723,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             g_layoutManager = makeUnique<Layout::CLayoutManager>();
 
             LOG(Log::DEBUG, "Creating the TokenManager!");
-            g_pTokenManager = makeUnique<CTokenManager>();
+            Token::mgr() = makeUnique<Token::CTokenManager>();
 
             IPC::Socket2::sock();
 

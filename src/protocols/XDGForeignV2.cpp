@@ -1,5 +1,5 @@
 #include "protocols/XDGForeignV2.hpp"
-#include "managers/TokenManager.hpp"
+#include "token/TokenManager.hpp"
 #include "protocols/XDGShell.hpp"
 #include "xdg-foreign-unstable-v2.hpp"
 #include <hyprutils/memory/SharedPtr.hpp>
@@ -76,7 +76,7 @@ void CXDGForeignExporterProtocolV2::bindManager(wl_client* client, void* data, u
             return;
         }
 
-        const std::string HANDLE = g_pTokenManager->getRandomUUID();
+        const std::string HANDLE = Token::mgr()->getRandomUUID();
         const auto [ELM, EMPLACED] =
             m_exported.emplace(HANDLE, makeShared<CXDGExportedResourceV2>(makeShared<CZxdgExportedV2>(exporter->client(), exporter->version(), id), TOPLEVEL, HANDLE));
 

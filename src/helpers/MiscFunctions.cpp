@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 #include "../Compositor.hpp"
-#include "../managers/TokenManager.hpp"
+#include "../token/TokenManager.hpp"
 #include "fs/FsUtils.hpp"
 #include <optional>
 #include <cstring>
@@ -260,7 +260,7 @@ void throwError(const std::string& err) {
 
 std::pair<CFileDescriptor, std::string> openExclusiveShm() {
     // Only absolute paths can be shared across different shm_open() calls
-    std::string name = std::format("/{}", g_pTokenManager->getRandomUUID());
+    std::string name = std::format("/{}", Token::mgr()->getRandomUUID());
 
     for (size_t i = 0; i < 69; ++i) {
         CFileDescriptor fd{shm_open(name.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600)};

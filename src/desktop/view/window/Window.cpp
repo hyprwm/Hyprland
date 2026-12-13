@@ -44,7 +44,7 @@
 #include "../../../state/WorkspaceState.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/query/Query.hpp"
-#include "../../../managers/TokenManager.hpp"
+#include "../../../token/TokenManager.hpp"
 #include "../../../animation/AnimationManager.hpp"
 #include "../../../managers/ANRManager.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
@@ -438,7 +438,7 @@ void CWindow::syncInitialWorkspaceToken(PHLWORKSPACE pWorkspace) {
     if (*PINITIALWSTRACKING != 2)
         return;
 
-    const auto TOKEN = g_pTokenManager->getToken(m_initialWorkspaceToken);
+    const auto TOKEN = Token::mgr()->getToken(m_initialWorkspaceToken);
     if (!TOKEN)
         return;
 
@@ -495,15 +495,15 @@ void CWindow::onUnmap() {
     static auto PINITIALWSTRACKING  = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
 
     if (!m_initialWorkspaceToken.empty()) {
-        const auto TOKEN = g_pTokenManager->getToken(m_initialWorkspaceToken);
+        const auto TOKEN = Token::mgr()->getToken(m_initialWorkspaceToken);
         if (TOKEN) {
             if (*PINITIALWSTRACKING == 2) {
                 // persistent token, but the first window got removed so the token is gone
                 try {
                     SInitialWorkspaceToken token = std::any_cast<SInitialWorkspaceToken>(TOKEN->m_data);
                     if (token.primaryOwner == m_self)
-                        g_pTokenManager->removeToken(TOKEN);
-                } catch (const std::bad_any_cast& e) { g_pTokenManager->removeToken(TOKEN); }
+                        Token::mgr()->removeToken(TOKEN);
+                } catch (const std::bad_any_cast& e) { Token::mgr()->removeToken(TOKEN); }
             }
         }
     }
@@ -1205,7 +1205,7 @@ void CWindow::mapWindow() {
         if (WINDOWENV.contains("HL_INITIAL_WORKSPACE_TOKEN")) {
             const auto SZTOKEN = WINDOWENV.at("HL_INITIAL_WORKSPACE_TOKEN");
             LOG(Log::DEBUG, "New window contains HL_INITIAL_WORKSPACE_TOKEN: {}", SZTOKEN);
-            const auto TOKEN = g_pTokenManager->getToken(SZTOKEN);
+            const auto TOKEN = Token::mgr()->getToken(SZTOKEN);
             if (TOKEN) {
                 // find workspace and use it
                 Desktop::View::SInitialWorkspaceToken WS = std::any_cast<Desktop::View::SInitialWorkspaceToken>(TOKEN->m_data);
@@ -1219,7 +1219,7 @@ void CWindow::mapWindow() {
                 }
 
                 if (*PINITIALWSTRACKING == 1) // one-shot token
-                    g_pTokenManager->removeToken(TOKEN);
+                    Token::mgr()->removeToken(TOKEN);
                 else if (*PINITIALWSTRACKING == 2) { // persistent
                     if (WS.primaryOwner.expired()) {
                         WS.primaryOwner = m_self.lock();

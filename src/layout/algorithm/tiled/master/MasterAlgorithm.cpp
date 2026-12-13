@@ -55,12 +55,12 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
 
     bool        dragOntoMaster = false;
 
-    const bool  DRAGMOVE = g_layoutManager->dragController()->mode() == MBIND_MOVE;
+    const bool  DRAGMOVE = Layout::mgr()->dragController()->mode() == MBIND_MOVE;
 
     const bool  CENTERED         = getDynamicOrientation() == ORIENTATION_CENTER && getNodesNo() - getMastersNo() >= *PSLAVECOUNTCENTER;
     const bool  CENTERCURSORDROP = *PDROPATCURSOR && DRAGMOVE && CENTERED;
 
-    if (g_layoutManager->dragController()->wasDraggingWindow() && (getNodesNo() > 1 || !*PDROPATCURSOR) && !CENTERCURSORDROP) {
+    if (Layout::mgr()->dragController()->wasDraggingWindow() && (getNodesNo() > 1 || !*PDROPATCURSOR) && !CENTERCURSORDROP) {
         if (const auto n = getClosestNode(Input::mgr()->getMouseCoordsInternal()); n && n->isMaster)
             dragOntoMaster = true;
     }
@@ -222,7 +222,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
         || WINDOWSONWORKSPACE == 1                                                   //
         || (WINDOWSONWORKSPACE > 2 && !firstMap && OPENINGON && OPENINGON->isMaster) //
         || forceDropAsMaster                                                         //
-        || (*PNEWSTATUS == "inherit" && OPENINGON && OPENINGON->isMaster && g_layoutManager->dragController()->mode() != MBIND_MOVE)) {
+        || (*PNEWSTATUS == "inherit" && OPENINGON && OPENINGON->isMaster && Layout::mgr()->dragController()->mode() != MBIND_MOVE)) {
 
         if (BNEWBEFOREACTIVE) {
             for (auto& nd : m_masterNodesData | std::views::reverse) {
@@ -508,7 +508,7 @@ void CMasterAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir
         t->assignToSpace(targetWs->space(), focalPointForDir(t, dir));
     } else if (PWINDOW2) {
         // if same monitor, switch windows
-        g_layoutManager->switchTargets(t, PWINDOW2->layoutTarget());
+        Layout::mgr()->switchTargets(t, PWINDOW2->layoutTarget());
         if (silent)
             Desktop::focusState()->fullWindowFocus(PWINDOW2, Desktop::FOCUS_REASON_KEYBIND);
 
@@ -584,14 +584,14 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
         if (NEWCHILD != PWINDOW->layoutTarget()) {
             const auto& NEWMASTER       = PWINDOW->layoutTarget();
             const bool  newFocusToChild = vars.size() >= 2 && vars[1] == "child";
-            g_layoutManager->switchTargets(NEWMASTER, NEWCHILD);
+            Layout::mgr()->switchTargets(NEWMASTER, NEWCHILD);
             const auto NEWFOCUS = newFocusToChild ? NEWCHILD : NEWMASTER;
             switchToWindow(NEWFOCUS);
         } else if (!IGNORE_IF_MASTER) {
             for (auto const& n : m_masterNodesData) {
                 if (!n->isMaster) {
                     const auto NEWMASTER = n->pTarget.lock();
-                    g_layoutManager->switchTargets(NEWMASTER, NEWCHILD);
+                    Layout::mgr()->switchTargets(NEWMASTER, NEWCHILD);
                     const bool newFocusToMaster = vars.size() >= 2 && vars[1] == "master";
                     const auto NEWFOCUS         = newFocusToMaster ? NEWMASTER : NEWCHILD;
                     switchToWindow(NEWFOCUS);
@@ -677,7 +677,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
 
         if (PWINDOWTOSWAPWITH) {
             Fullscreen::controller()->setFullscreenMode(PWINDOW, Fullscreen::FSMODE_NONE);
-            g_layoutManager->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
+            Layout::mgr()->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
             switchToWindow(PWINDOW->layoutTarget());
         }
     } else if (command == "swapprev") {
@@ -694,7 +694,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
 
         if (PWINDOWTOSWAPWITH) {
             Fullscreen::controller()->setFullscreenMode(PWINDOW, Fullscreen::FSMODE_NONE);
-            g_layoutManager->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
+            Layout::mgr()->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
             switchToWindow(PWINDOW->layoutTarget());
         }
     } else if (command == "addmaster") {

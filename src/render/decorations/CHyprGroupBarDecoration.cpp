@@ -415,7 +415,7 @@ bool CHyprGroupBarDecoration::onBeginWindowDragOnDeco(const Vector2D& pos) {
     GROUP->remove(pWindow);
 
     // start a move drag on it
-    g_layoutManager->dragController()->dragBegin(pWindow->layoutTarget(), MBIND_MOVE);
+    Layout::mgr()->dragController()->dragBegin(pWindow->layoutTarget(), MBIND_MOVE);
 
     if (!Desktop::focusState()->isWindowActive(pWindow))
         Desktop::focusState()->rawWindowFocus(pWindow, Desktop::FOCUS_REASON_CLICK);
@@ -430,7 +430,7 @@ bool CHyprGroupBarDecoration::onEndWindowDragOnDeco(const Vector2D& pos, PHLWIND
     static auto PSTACKED                         = CConfigValue<Config::BOOL>("group:groupbar:stacked");
     static auto POUTERGAP                        = CConfigValue<Config::INTEGER>("group:groupbar:gaps_out");
     static auto PINNERGAP                        = CConfigValue<Config::INTEGER>("group:groupbar:gaps_in");
-    const bool  FLOATEDINTOTILED                 = !m_window->isFloating() && !g_layoutManager->dragController()->draggingTiled();
+    const bool  FLOATEDINTOTILED                 = !m_window->isFloating() && !Layout::mgr()->dragController()->draggingTiled();
 
     if (!pDraggedWindow->grouping().canBeGroupedInto(m_window->grouping().group()) || (*PDRAGINTOGROUP != 1 && *PDRAGINTOGROUP != 2) ||
         (FLOATEDINTOTILED && !*PMERGEFLOATEDINTOTILEDONGROUPBAR) || (!*PMERGEGROUPSONGROUPBAR && pDraggedWindow->grouping().group()))

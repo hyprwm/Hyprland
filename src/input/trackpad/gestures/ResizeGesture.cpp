@@ -17,8 +17,8 @@ void CResizeTrackpadGesture::update(const ITrackpadGesture::STrackpadGestureUpda
 
     Render::renderer()->damageWindow(m_window.lock());
 
-    g_layoutManager->resizeTarget((e.swipe ? e.swipe->delta : e.pinch->delta), m_window->layoutTarget(),
-                                  Layout::cornerFromBox(m_window->getWindowMainSurfaceBox(), Input::mgr()->getMouseCoordsInternal()));
+    Layout::mgr()->resizeTarget((e.swipe ? e.swipe->delta : e.pinch->delta), m_window->layoutTarget(),
+                                Layout::cornerFromBox(m_window->getWindowMainSurfaceBox(), Input::mgr()->getMouseCoordsInternal()));
     m_window->finishAnimation();
 
     Render::renderer()->damageWindow(m_window.lock());

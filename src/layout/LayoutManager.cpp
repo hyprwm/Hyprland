@@ -15,6 +15,11 @@
 
 using namespace Layout;
 
+UP<CLayoutManager>& Layout::mgr() {
+    static UP<CLayoutManager> p;
+    return p;
+}
+
 CLayoutManager::CLayoutManager() = default;
 
 void CLayoutManager::newTarget(SP<ITarget> target, SP<CSpace> space) {

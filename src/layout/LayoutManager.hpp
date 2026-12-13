@@ -106,6 +106,6 @@ namespace Layout {
       private:
         UP<Supplementary::CDragStateController> m_dragStateController = makeUnique<Supplementary::CDragStateController>();
     };
-}
 
-inline UP<Layout::CLayoutManager> g_layoutManager;
+    UP<CLayoutManager>& mgr();
+}

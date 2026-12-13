@@ -665,7 +665,7 @@ void CCompositor::cleanup() {
     Keybinds::mgr().reset();
     Config::mgr().reset();
     Toolkit::decorations().reset();
-    g_layoutManager.reset();
+    Layout::mgr().reset();
     ErrorOverlay::overlay().reset();
 #ifndef NO_XWAYLAND
     unsetenv("DISPLAY");
@@ -720,7 +720,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             ErrorOverlay::overlay();
 
             LOG(Log::DEBUG, "Creating the LayoutManager!");
-            g_layoutManager = makeUnique<Layout::CLayoutManager>();
+            Layout::mgr() = makeUnique<Layout::CLayoutManager>();
 
             LOG(Log::DEBUG, "Creating the TokenManager!");
             Token::mgr() = makeUnique<Token::CTokenManager>();

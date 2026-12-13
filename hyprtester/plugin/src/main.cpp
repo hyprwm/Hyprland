@@ -94,7 +94,7 @@ static SDispatchResult snapMove(std::string in) {
     Vector2D pos  = PLASTWINDOW->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
     Vector2D size = PLASTWINDOW->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
 
-    g_layoutManager->performSnap(pos, size, PLASTWINDOW->layoutTarget(), MBIND_MOVE, -1, size);
+    Layout::mgr()->performSnap(pos, size, PLASTWINDOW->layoutTarget(), MBIND_MOVE, -1, size);
 
     PLASTWINDOW->layoutTarget()->setPositionGlobal(CBox{pos, size});
 
@@ -762,7 +762,7 @@ static SDispatchResult testDragLifecycle(const std::string& cls) {
     if (!TARGET)
         return {.success = false, .error = "Window has no layout target"};
 
-    const auto& CONTROLLER = g_layoutManager->dragController();
+    const auto& CONTROLLER = Layout::mgr()->dragController();
     if (CONTROLLER->target())
         return {.success = false, .error = "A drag is already active"};
 
@@ -780,10 +780,10 @@ static SDispatchResult testDragLifecycle(const std::string& cls) {
 
     const auto               START = TARGET->position().middle();
     Pointer::pointerController()->warpTo(START, true);
-    g_layoutManager->beginDragTarget(TARGET, MBIND_MOVE);
-    g_layoutManager->moveMouse(START + Vector2D{100, 100});
-    const bool ENDED       = g_layoutManager->endDragTarget();
-    const bool ENDED_AGAIN = g_layoutManager->endDragTarget();
+    Layout::mgr()->beginDragTarget(TARGET, MBIND_MOVE);
+    Layout::mgr()->moveMouse(START + Vector2D{100, 100});
+    const bool ENDED       = Layout::mgr()->endDragTarget();
+    const bool ENDED_AGAIN = Layout::mgr()->endDragTarget();
 
     if (!ENDED || ENDED_AGAIN)
         return {.success = false, .error = std::format("Unexpected drag end results: first {}, second {}", ENDED, ENDED_AGAIN)};
@@ -822,8 +822,8 @@ static SDispatchResult dragWindow(std::string in) {
             return {.success = false, .error = "Window has no layout target"};
 
         Pointer::pointerController()->warpTo({x, y}, true);
-        g_layoutManager->beginDragTarget(target, MBIND_MOVE);
-        g_layoutManager->endDragTarget();
+        Layout::mgr()->beginDragTarget(target, MBIND_MOVE);
+        Layout::mgr()->endDragTarget();
 
         return {};
     }
@@ -1938,7 +1938,7 @@ static int luaExpectDragState(lua_State* L) {
     luaL_checktype(L, 2, LUA_TBOOLEAN);
     const bool  ACTIVE     = lua_toboolean(L, 1);
     const bool  REACHED    = lua_toboolean(L, 2);
-    const auto& CONTROLLER = g_layoutManager->dragController();
+    const auto& CONTROLLER = Layout::mgr()->dragController();
     return luaResult(
         L,
         {

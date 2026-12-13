@@ -137,7 +137,7 @@ bool CDragStateController::updateDragWindow() {
         DRAGGINGTARGET->rememberFloatingSize((DRAGGINGTARGET->position().size() * 0.8489).clamp(MINSIZE, Vector2D{}).floor());
 
         if (m_dragThresholdReached) {
-            g_layoutManager->changeFloatingMode(DRAGGINGTARGET);
+            Layout::mgr()->changeFloatingMode(DRAGGINGTARGET);
             m_draggingTiled = true;
 
             MAPDRAGHOTSPOT(DRAGGINGTARGET, PRE_DRAG_BOX);
@@ -329,14 +329,14 @@ bool CDragStateController::dragEnd() {
     if (m_draggingTiled) {
         // make sure to check if we are floating because drag into group could make us tiled already
         if (draggingTarget->floating())
-            g_layoutManager->changeFloatingMode(draggingTarget);
+            Layout::mgr()->changeFloatingMode(draggingTarget);
 
         draggingTarget->rememberFloatingSize(m_draggingWindowOriginalFloatSize);
     }
 
     draggingTarget->damageEntire();
 
-    g_layoutManager->setTargetGeom(draggingTarget->position(), draggingTarget);
+    Layout::mgr()->setTargetGeom(draggingTarget->position(), draggingTarget);
 
     Desktop::focusState()->fullWindowFocus(draggingTarget->window(), Desktop::FOCUS_REASON_DESKTOP_STATE_CHANGE);
 
@@ -422,7 +422,7 @@ void CDragStateController::mouseMove(const Vector2D& mousePos) {
         Vector2D newSize = DRAGGINGTARGET->position().size();
 
         if (*SNAPENABLED && !m_draggingTiled)
-            g_layoutManager->performSnap(newPos, newSize, DRAGGINGTARGET, MBIND_MOVE, -1, m_beginDragSizeXY);
+            Layout::mgr()->performSnap(newPos, newSize, DRAGGINGTARGET, MBIND_MOVE, -1, m_beginDragSizeXY);
 
         newPos = newPos.round();
 
@@ -479,7 +479,7 @@ void CDragStateController::mouseMove(const Vector2D& mousePos) {
                 newPos.y += (m_beginDragSizeXY - newSize).y;
 
             if (*SNAPENABLED) {
-                g_layoutManager->performSnap(newPos, newSize, DRAGGINGTARGET, mode, m_grabbedCorner, m_beginDragSizeXY);
+                Layout::mgr()->performSnap(newPos, newSize, DRAGGINGTARGET, mode, m_grabbedCorner, m_beginDragSizeXY);
                 newSize = newSize.clamp(MINSIZE, MAXSIZE);
             }
 
@@ -489,7 +489,7 @@ void CDragStateController::mouseMove(const Vector2D& mousePos) {
             DRAGGINGTARGET->setPositionGlobal(wb);
             DRAGGINGTARGET->warpPositionSize();
         } else {
-            g_layoutManager->resizeTarget(TICKDELTA, DRAGGINGTARGET, m_grabbedCorner);
+            Layout::mgr()->resizeTarget(TICKDELTA, DRAGGINGTARGET, m_grabbedCorner);
             DRAGGINGTARGET->warpPositionSize();
         }
     }

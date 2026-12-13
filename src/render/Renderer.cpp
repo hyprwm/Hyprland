@@ -3054,7 +3054,7 @@ void IHyprRenderer::arrangeLayersForMonitor(const MONITORID& monitor) {
     // damage the monitor if can
     damageMonitor(PMONITOR);
 
-    g_layoutManager->invalidateMonitorGeometries(PMONITOR);
+    Layout::mgr()->invalidateMonitorGeometries(PMONITOR);
 }
 
 void IHyprRenderer::damageSurface(SP<CWLSurfaceResource> pSurface, double x, double y, double scale) {

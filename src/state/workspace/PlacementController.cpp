@@ -203,8 +203,8 @@ void CPlacementController::swapActiveWorkspaces(PHLMONITOR pMonitorA, PHLMONITOR
     pMonitorA->m_activeWorkspace = PWORKSPACEB;
     pMonitorB->m_activeWorkspace = PWORKSPACEA;
 
-    g_layoutManager->recalculateMonitor(pMonitorA);
-    g_layoutManager->recalculateMonitor(pMonitorB);
+    Layout::mgr()->recalculateMonitor(pMonitorA);
+    Layout::mgr()->recalculateMonitor(pMonitorB);
 
     Render::renderer()->damageMonitor(pMonitorB);
     Render::renderer()->damageMonitor(pMonitorA);
@@ -357,7 +357,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
 
         pWorkspace->m_events.activeChanged.emit();
 
-        g_layoutManager->recalculateMonitor(pMonitor);
+        Layout::mgr()->recalculateMonitor(pMonitor);
         Render::renderer()->damageMonitor(pMonitor);
 
         Animation::Workspace::startAnimation(pWorkspace, Animation::Workspace::ANIMATION_TYPE_IN, true, true);
@@ -371,7 +371,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
 
     // finalize
     if (POLDMON) {
-        g_layoutManager->recalculateMonitor(POLDMON);
+        Layout::mgr()->recalculateMonitor(POLDMON);
         if (POLDMON->m_activeWorkspace)
             Animation::Workspace::setFullscreenFadeAnimation(POLDMON->m_activeWorkspace,
                                                              Fullscreen::controller()->hasFullscreen(POLDMON->m_activeWorkspace) ? Animation::Workspace::ANIMATION_TYPE_IN :

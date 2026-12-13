@@ -271,8 +271,8 @@ void CHyprToolkitDecoration::startPendingDrag() {
     // only on motion, a plain click shouldn't pick up the window. CKeybindManager::onMouseEvent ends it on release.
     m_dragPending = false;
 
-    if (const auto WINDOW = window(); WINDOW && WINDOW->layoutTarget() && !g_layoutManager->dragController()->target())
-        g_layoutManager->beginDragTarget(WINDOW->layoutTarget(), MBIND_MOVE);
+    if (const auto WINDOW = window(); WINDOW && WINDOW->layoutTarget() && !Layout::mgr()->dragController()->target())
+        Layout::mgr()->beginDragTarget(WINDOW->layoutTarget(), MBIND_MOVE);
 }
 
 PHLWINDOW CHyprToolkitDecoration::window() const {

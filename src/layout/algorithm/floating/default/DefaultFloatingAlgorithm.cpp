@@ -139,7 +139,7 @@ void CDefaultFloatingAlgorithm::movedTarget(SP<ITarget> target, std::optional<Ve
     const auto CURRENT_SIZE = target->position().size();
 
     // ignore positioning a dragged target
-    if (g_layoutManager->dragController()->target() == target)
+    if (Layout::mgr()->dragController()->target() == target)
         return;
 
     if (LAST_SIZE.x < 5 || LAST_SIZE.y < 5) {
@@ -221,7 +221,7 @@ void CDefaultFloatingAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> tar
     pos.translate(-Δ / 2.F);
     setPositionGlobal(target, pos);
 
-    if (g_layoutManager->dragController()->target() == target)
+    if (Layout::mgr()->dragController()->target() == target)
         target->warpPositionSize();
 }
 
@@ -230,7 +230,7 @@ void CDefaultFloatingAlgorithm::moveTarget(const Vector2D& Δ, SP<ITarget> targe
     pos.translate(Δ);
     setPositionGlobal(target, pos);
 
-    if (g_layoutManager->dragController()->target() == target)
+    if (Layout::mgr()->dragController()->target() == target)
         target->warpPositionSize();
 }
 

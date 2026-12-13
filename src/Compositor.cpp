@@ -16,7 +16,7 @@
 #include "pointer/cursor/CursorManager.hpp"
 #include "managers/TokenManager.hpp"
 #include "pointer/PointerManager.hpp"
-#include "managers/SeatManager.hpp"
+#include "seat/SeatManager.hpp"
 #include "managers/VersionKeeperManager.hpp"
 #include "managers/DonationNagManager.hpp"
 #include "managers/ANRManager.hpp"
@@ -671,7 +671,7 @@ void CCompositor::cleanup() {
     unsetenv("DISPLAY");
 #endif
     Pointer::mgr().reset();
-    g_pSeatManager.reset();
+    Seat::mgr().reset();
     IPC::Socket1::sock().reset();
     EventLoop::mgr().reset();
     g_pVersionKeeperMgr.reset();
@@ -756,7 +756,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             g_pProtocolManager = makeUnique<CProtocolManager>();
 
             LOG(Log::DEBUG, "Creating the SeatManager!");
-            g_pSeatManager = makeUnique<CSeatManager>();
+            Seat::mgr() = makeUnique<Seat::CSeatManager>();
 
             LOG(Log::DEBUG, "Creating the SessionLockManager!");
             g_pSessionLockManager = makeUnique<CSessionLockManager>();

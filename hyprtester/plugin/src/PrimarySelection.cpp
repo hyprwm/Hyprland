@@ -1,7 +1,7 @@
 #include "PrimarySelection.hpp"
 #include "globals.hpp"
 
-#include <src/managers/SeatManager.hpp>
+#include <src/seat/SeatManager.hpp>
 #include <src/protocols/core/Seat.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -42,24 +42,24 @@ namespace PrimarySelection {
     };
 
     static std::string runTest() {
-        const auto FOCUS = g_pSeatManager->m_state.pointerFocusResource.lock();
+        const auto FOCUS = Seat::mgr()->m_state.pointerFocusResource.lock();
         if (!FOCUS)
             return "Primary selection test requires pointer focus";
 
         if (PROTO::primarySelection->dataDeviceForClient(FOCUS->client()))
             return "Primary selection test requires pointer focus on a client without a primary selection device";
 
-        const auto                    OLD    = g_pSeatManager->m_selection.currentPrimarySelection.lock();
+        const auto                    OLD    = Seat::mgr()->m_selection.currentPrimarySelection.lock();
         const auto                    FIRST  = makeShared<CDataSourceSpy>();
         const auto                    SECOND = makeShared<CDataSourceSpy>();
-        Hyprutils::Utils::CScopeGuard restore([&] { g_pSeatManager->setCurrentPrimarySelection(OLD); });
+        Hyprutils::Utils::CScopeGuard restore([&] { Seat::mgr()->setCurrentPrimarySelection(OLD); });
 
-        g_pSeatManager->setCurrentPrimarySelection(FIRST);
-        if (g_pSeatManager->m_selection.currentPrimarySelection.get() != FIRST.get())
+        Seat::mgr()->setCurrentPrimarySelection(FIRST);
+        if (Seat::mgr()->m_selection.currentPrimarySelection.get() != FIRST.get())
             return "Seat dropped the primary selection when the focused client has no primary selection device";
 
         // A replaced source must be cancelled, or its owner (e.g. wl-copy) lingers forever.
-        g_pSeatManager->setCurrentPrimarySelection(SECOND);
+        Seat::mgr()->setCurrentPrimarySelection(SECOND);
         if (FIRST->m_cancelCalls != 1)
             return std::format("Expected the replaced source to be cancelled once, got {}", FIRST->m_cancelCalls);
 

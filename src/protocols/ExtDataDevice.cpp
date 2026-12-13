@@ -1,6 +1,6 @@
 #include "ExtDataDevice.hpp"
 #include <algorithm>
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "core/Seat.hpp"
 using namespace Hyprutils::OS;
 
@@ -114,7 +114,7 @@ CExtDataDevice::CExtDataDevice(SP<CExtDataControlDeviceV1> resource_) : m_resour
         auto source = sourceR ? CExtDataSource::fromResource(sourceR) : CSharedPointer<CExtDataSource>{};
         if (!source) {
             LOG(Log::DEBUG, "ext reset selection received");
-            g_pSeatManager->setCurrentSelection(nullptr);
+            Seat::mgr()->setCurrentSelection(nullptr);
             return;
         }
 
@@ -124,14 +124,14 @@ CExtDataDevice::CExtDataDevice(SP<CExtDataControlDeviceV1> resource_) : m_resour
         source->markUsed();
 
         LOG(Log::DEBUG, "ext manager requests selection to {:x}", (uintptr_t)source.get());
-        g_pSeatManager->setCurrentSelection(source);
+        Seat::mgr()->setCurrentSelection(source);
     });
 
     m_resource->setSetPrimarySelection([](CExtDataControlDeviceV1* r, wl_resource* sourceR) {
         auto source = sourceR ? CExtDataSource::fromResource(sourceR) : CSharedPointer<CExtDataSource>{};
         if (!source) {
             LOG(Log::DEBUG, "ext reset primary selection received");
-            g_pSeatManager->setCurrentPrimarySelection(nullptr);
+            Seat::mgr()->setCurrentPrimarySelection(nullptr);
             return;
         }
 
@@ -141,7 +141,7 @@ CExtDataDevice::CExtDataDevice(SP<CExtDataControlDeviceV1> resource_) : m_resour
         source->markUsed();
 
         LOG(Log::DEBUG, "ext manager requests primary selection to {:x}", (uintptr_t)source.get());
-        g_pSeatManager->setCurrentPrimarySelection(source);
+        Seat::mgr()->setCurrentPrimarySelection(source);
     });
 }
 
@@ -154,8 +154,8 @@ wl_client* CExtDataDevice::client() {
 }
 
 void CExtDataDevice::sendInitialSelections() {
-    PROTO::extDataDevice->sendSelectionToDevice(self.lock(), g_pSeatManager->m_selection.currentSelection.lock(), false);
-    PROTO::extDataDevice->sendSelectionToDevice(self.lock(), g_pSeatManager->m_selection.currentPrimarySelection.lock(), true);
+    PROTO::extDataDevice->sendSelectionToDevice(self.lock(), Seat::mgr()->m_selection.currentSelection.lock(), false);
+    PROTO::extDataDevice->sendSelectionToDevice(self.lock(), Seat::mgr()->m_selection.currentPrimarySelection.lock(), true);
 }
 
 void CExtDataDevice::sendDataOffer(SP<CExtDataOffer> offer) {

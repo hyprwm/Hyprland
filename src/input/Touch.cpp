@@ -9,7 +9,7 @@
 #include "../state/MonitorState.hpp"
 #include "../devices/ITouch.hpp"
 #include "../event/EventBus.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../protocols/core/DataDevice.hpp"
 #include "debug/log/Logger.hpp"
 #include "UnifiedWorkspaceSwipeGesture.hpp"
@@ -155,7 +155,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     } else
         return; // oops, nothing found.
 
-    g_pSeatManager->sendTouchDown(m_touchData.touchFocusSurface.lock(), e.timeMs, e.touchID, local);
+    Seat::mgr()->sendTouchDown(m_touchData.touchFocusSurface.lock(), e.timeMs, e.touchID, local);
 }
 
 void CInputManager::onTouchUp(ITouch::SUpEvent e, SP<ITouch> device) {
@@ -182,7 +182,7 @@ void CInputManager::onTouchUp(ITouch::SUpEvent e, SP<ITouch> device) {
         return;
 
     if (m_touchData.touchFocusSurface)
-        g_pSeatManager->sendTouchUp(e.timeMs, e.touchID);
+        Seat::mgr()->sendTouchUp(e.timeMs, e.touchID);
 }
 
 void CInputManager::onTouchCancel(ITouch::SCancelEvent e, SP<ITouch> device) {
@@ -245,7 +245,7 @@ void CInputManager::onTouchMove(ITouch::SMotionEvent e, SP<ITouch> device) {
         const auto PMONITOR     = State::monitorState()->query().id(m_touchData.touchFocusLockSurface->iMonitorID).run();
         const auto TOUCH_COORDS = PMONITOR->m_position + (e.pos * PMONITOR->m_size);
         const auto LOCAL        = TOUCH_COORDS - PMONITOR->m_position;
-        g_pSeatManager->sendTouchMotion(e.timeMs, e.touchID, LOCAL);
+        Seat::mgr()->sendTouchMotion(e.timeMs, e.touchID, LOCAL);
     } else if (validMapped(m_touchData.touchFocusWindow)) {
         const auto PMONITOR     = m_touchData.touchFocusWindow->m_monitor.lock();
         const auto TOUCH_COORDS = PMONITOR->m_position + (e.pos * PMONITOR->m_size);
@@ -253,12 +253,12 @@ void CInputManager::onTouchMove(ITouch::SMotionEvent e, SP<ITouch> device) {
         if (m_touchData.touchFocusWindow->backend().isX11())
             local = m_touchData.touchFocusWindow->backend().surfaceLocalToBuffer(local);
 
-        g_pSeatManager->sendTouchMotion(e.timeMs, e.touchID, local);
+        Seat::mgr()->sendTouchMotion(e.timeMs, e.touchID, local);
     } else if (validMapped(m_touchData.touchFocusLS)) {
         const auto PMONITOR     = m_touchData.touchFocusLS->m_monitor.lock();
         const auto TOUCH_COORDS = PMONITOR->m_position + (e.pos * PMONITOR->m_size);
         const auto LOCAL        = TOUCH_COORDS - m_touchData.touchSurfaceOrigin;
 
-        g_pSeatManager->sendTouchMotion(e.timeMs, e.touchID, LOCAL);
+        Seat::mgr()->sendTouchMotion(e.timeMs, e.touchID, LOCAL);
     }
 }

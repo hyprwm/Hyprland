@@ -1,7 +1,7 @@
 #include "ScreenshareManager.hpp"
 #include "WorkspaceCaptureSource.hpp"
 #include "../../pointer/PointerManager.hpp"
-#include "../SeatManager.hpp"
+#include "../../seat/SeatManager.hpp"
 #include "../SessionLockManager.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../../protocols/ColorManagement.hpp"
@@ -370,7 +370,7 @@ void CScreenshareFrame::renderWindow(Render::CRenderContext& ctx) {
     if (!m_overlayCursor)
         return;
 
-    auto pointerSurfaceResource = g_pSeatManager->m_state.pointerFocus.lock();
+    auto pointerSurfaceResource = Seat::mgr()->m_state.pointerFocus.lock();
 
     if (!pointerSurfaceResource)
         return;

@@ -15,7 +15,7 @@
 #include "../devices/IKeyboard.hpp"
 #include "../devices/Tablet.hpp"
 #include "../managers/SessionLockManager.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 
 class CPointerConstraint;
 class CIdleInhibitor;
@@ -148,7 +148,7 @@ namespace Input {
 
         void               setClickMode(eClickBehaviorMode);
         eClickBehaviorMode getClickMode();
-        void               processMouseRequest(const CSeatManager::SSetCursorEvent& event);
+        void               processMouseRequest(const Seat::CSeatManager::SSetCursorEvent& event);
 
         void               onTouchDown(ITouch::SDownEvent);
         void               onTouchUp(ITouch::SUpEvent, SP<ITouch> device);

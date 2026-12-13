@@ -2,7 +2,7 @@
 #include "../Compositor.hpp"
 #include <hyprland-focus-grab-v1.hpp>
 #include "../input/InputManager.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "core/Compositor.hpp"
 #include <cstdint>
@@ -16,7 +16,7 @@ CFocusGrab::CFocusGrab(SP<CHyprlandFocusGrabV1> resource_) : m_resource(resource
     if UNLIKELY (!m_resource->resource())
         return;
 
-    m_grab             = makeShared<CSeatGrab>();
+    m_grab             = makeShared<Seat::CSeatGrab>();
     m_grab->m_keyboard = true;
     m_grab->m_pointer  = true;
     m_grab->setCallback([this]() { finish(true); });
@@ -47,7 +47,7 @@ bool CFocusGrab::isSurfaceCommitted(SP<CWLSurfaceResource> surface) {
 void CFocusGrab::start() {
     if (!m_grabActive) {
         m_grabActive = true;
-        g_pSeatManager->setGrab(m_grab);
+        Seat::mgr()->setGrab(m_grab);
     }
 
     // Ensure new surfaces are focused if under the mouse when committed.
@@ -59,8 +59,8 @@ void CFocusGrab::finish(bool sendCleared) {
     if (m_grabActive) {
         m_grabActive = false;
 
-        if (g_pSeatManager->m_seatGrab == m_grab)
-            g_pSeatManager->setGrab(nullptr);
+        if (Seat::mgr()->m_seatGrab == m_grab)
+            Seat::mgr()->setGrab(nullptr);
 
         m_grab->clear();
         m_surfaces.clear();
@@ -92,7 +92,7 @@ void CFocusGrab::eraseSurface(SP<CWLSurfaceResource> surface) {
 }
 
 void CFocusGrab::refocusKeyboard() {
-    auto keyboardSurface = g_pSeatManager->m_state.keyboardFocus;
+    auto keyboardSurface = Seat::mgr()->m_state.keyboardFocus;
     if (keyboardSurface && isSurfaceCommitted(keyboardSurface.lock()))
         return;
 

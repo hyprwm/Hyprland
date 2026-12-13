@@ -1,7 +1,7 @@
 #include "PointerConstraints.hpp"
 #include "../desktop/view/WLSurface.hpp"
 #include "../desktop/view/window/Window.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "core/Compositor.hpp"
 #include "../input/InputManager.hpp"
 
@@ -224,7 +224,7 @@ void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constra
 
     Input::mgr()->m_constraints.emplace_back(constraint);
 
-    Input::mgr()->pointerConstraints().refresh(g_pSeatManager->m_state.pointerFocus == OWNER->resource());
+    Input::mgr()->pointerConstraints().refresh(Seat::mgr()->m_state.pointerFocus == OWNER->resource());
     if (constraint->isActive())
         Input::mgr()->pointerConstraints().enforce();
 }

@@ -7,6 +7,10 @@
 #include "types/DataDevice.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
+namespace Seat {
+    class CSeatManager;
+}
+
 class CPrimarySelectionOffer;
 class CPrimarySelectionSource;
 class CPrimarySelectionDevice;
@@ -115,7 +119,7 @@ class CPrimarySelectionProtocol : public IWaylandProtocol {
     friend class CPrimarySelectionDevice;
     friend class CPrimarySelectionSource;
     friend class CPrimarySelectionOffer;
-    friend class CSeatManager;
+    friend class Seat::CSeatManager;
 
     struct {
         CHyprSignalListener onPointerFocusChange;

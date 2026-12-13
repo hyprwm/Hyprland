@@ -16,7 +16,7 @@
 // Read the seat's last pointer motion and the X11 surface without adding a production test API.
 // This has to come before any header that pulls those classes in.
 #define private public
-#include <src/managers/SeatManager.hpp>
+#include <src/seat/SeatManager.hpp>
 #include <src/desktop/view/window/X11Backend.hpp>
 #include <src/config/ConfigValue.hpp>
 #include <src/desktop/state/WindowState.hpp>
@@ -55,7 +55,7 @@ namespace XWaylandPointer {
         if (!XSURF)
             return "the X11 window has no xwayland surface";
 
-        if (g_pSeatManager->m_state.pointerFocus.lock() != WINDOW->backend().surface())
+        if (Seat::mgr()->m_state.pointerFocus.lock() != WINDOW->backend().surface())
             return "the pointer focus is not on the X11 window";
 
         const auto CURSOR  = Input::mgr()->getMouseCoordsInternal();
@@ -65,10 +65,10 @@ namespace XWaylandPointer {
 
         const auto SCALE    = *PXWLFORCESCALEZERO ? MONITOR->m_scale : 1.0;
         const auto EXPECTED = MONITOR->m_xwaylandPosition + ((CURSOR - MONITOR->m_position) * SCALE);
-        const auto ACTUAL   = XSURF->m_geometry.pos() + g_pSeatManager->m_lastLocalCoords;
+        const auto ACTUAL   = XSURF->m_geometry.pos() + Seat::mgr()->m_lastLocalCoords;
 
         if (ACTUAL.distance(EXPECTED) > 1.5)
-            return std::format("X11 pointer at {} (window at {} + local {}), expected {} on {} (cursor {})", ACTUAL, XSURF->m_geometry.pos(), g_pSeatManager->m_lastLocalCoords,
+            return std::format("X11 pointer at {} (window at {} + local {}), expected {} on {} (cursor {})", ACTUAL, XSURF->m_geometry.pos(), Seat::mgr()->m_lastLocalCoords,
                                EXPECTED, MONITOR->m_name, CURSOR);
 
         return {};

@@ -18,7 +18,7 @@
 #include "../render/Renderer.hpp"
 #include "../render/OpenGL.hpp"
 #include "../desktop/state/FocusState.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../helpers/time/Time.hpp"
 #include "../helpers/Drm.hpp"
 #include "../event/EventBus.hpp"
@@ -1214,7 +1214,7 @@ void CPointerManager::attachTouch(SP<ITouch> touch) {
 
     listener->cancel = touch->m_touchEvents.cancel.listen([weak = WP<ITouch>(touch)](const ITouch::SCancelEvent& event) { Input::mgr()->onTouchCancel(event, weak.lock()); });
 
-    listener->frame = touch->m_touchEvents.frame.listen([] { g_pSeatManager->sendTouchFrame(); });
+    listener->frame = touch->m_touchEvents.frame.listen([] { Seat::mgr()->sendTouchFrame(); });
 
     LOG(Log::DEBUG, "Attached touch {} to global", touch->m_hlName);
 }

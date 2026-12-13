@@ -15,7 +15,9 @@ class CXDGPositionerResource;
 class CXDGSurfaceResource;
 class CXDGToplevelResource;
 class CXDGPopupResource;
-class CSeatGrab;
+namespace Seat {
+    class CSeatGrab;
+}
 class CWLSeatResource;
 class CWLSurfaceResource;
 class CXDGDialogV1Resource;
@@ -306,7 +308,7 @@ class CXDGShellProtocol : public IWaylandProtocol {
 
     // current popup grab
     WP<CXDGPopupResource>              m_grabOwner;
-    SP<CSeatGrab>                      m_grab;
+    SP<Seat::CSeatGrab>                m_grab;
     std::vector<WP<CXDGPopupResource>> m_grabbed;
 
     void                               addOrStartGrab(SP<CXDGPopupResource> popup);

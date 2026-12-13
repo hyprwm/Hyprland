@@ -16,7 +16,7 @@
 #include "../Compositor.hpp"
 #include "../protocols/core/Seat.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../helpers/env/Env.hpp"
 #include "../helpers/string/StringUtils.hpp"
 #include "../protocols/XWaylandShell.hpp"
@@ -772,7 +772,7 @@ void CXWM::handleSelectionRequest(xcb_selection_request_event_t* e) {
         return;
     }
 
-    if (!g_pSeatManager->m_state.keyboardFocusResource || g_pSeatManager->m_state.keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient) {
+    if (!Seat::mgr()->m_state.keyboardFocusResource || Seat::mgr()->m_state.keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient) {
         LOG(Log::TRACE, "[xwm] Ignoring clipboard access: xwayland not in focus");
         selectionSendNotify(e, false);
         return;
@@ -781,8 +781,8 @@ void CXWM::handleSelectionRequest(xcb_selection_request_event_t* e) {
     if (e->target == HYPRATOMS["TARGETS"]) {
         // send mime types
         std::vector<std::string> mimes;
-        if (sel == &m_clipboard && g_pSeatManager->m_selection.currentSelection)
-            mimes = g_pSeatManager->m_selection.currentSelection->mimes();
+        if (sel == &m_clipboard && Seat::mgr()->m_selection.currentSelection)
+            mimes = Seat::mgr()->m_selection.currentSelection->mimes();
         else if (sel == &m_dndSelection && !m_dndDataOffers.empty() && m_dndDataOffers.at(0)->m_source)
             mimes = m_dndDataOffers.at(0)->m_source->mimes();
 
@@ -826,7 +826,7 @@ void CXWM::handleSelectionRequest(xcb_selection_request_event_t* e) {
 bool CXWM::handleSelectionXFixesNotify(xcb_xfixes_selection_notify_event_t* e) {
     LOG(Log::TRACE, "[xwm] Selection xfixes notify for {}", e->selection);
 
-    // IMPORTANT: mind the g_pSeatManager below
+    // IMPORTANT: mind the Seat::mgr() below
     SXSelection* sel = getSelection(e->selection);
 
     if (!sel) {
@@ -840,9 +840,9 @@ bool CXWM::handleSelectionXFixesNotify(xcb_xfixes_selection_notify_event_t* e) {
     if (e->owner == XCB_WINDOW_NONE) {
         if (sel->owner != sel->window) {
             if (sel == &m_clipboard)
-                g_pSeatManager->setCurrentSelection(nullptr);
+                Seat::mgr()->setCurrentSelection(nullptr);
             else if (sel == &m_primarySelection)
-                g_pSeatManager->setCurrentPrimarySelection(nullptr);
+                Seat::mgr()->setCurrentPrimarySelection(nullptr);
         }
 
         sel->owner = 0;
@@ -1344,12 +1344,12 @@ void CXWM::initSelection() {
 
     createSelectionWindow(m_clipboard.window, "CLIPBOARD_MANAGER");
     createSelectionWindow(m_clipboard.window, "CLIPBOARD");
-    m_clipboard.listeners.setSelection        = g_pSeatManager->m_events.setSelection.listen([this] { m_clipboard.onSelection(); });
-    m_clipboard.listeners.keyboardFocusChange = g_pSeatManager->m_events.keyboardFocusChange.listen([this] { m_clipboard.onKeyboardFocus(); });
+    m_clipboard.listeners.setSelection        = Seat::mgr()->m_events.setSelection.listen([this] { m_clipboard.onSelection(); });
+    m_clipboard.listeners.keyboardFocusChange = Seat::mgr()->m_events.keyboardFocusChange.listen([this] { m_clipboard.onKeyboardFocus(); });
 
     createSelectionWindow(m_primarySelection.window, "PRIMARY");
-    m_primarySelection.listeners.setSelection        = g_pSeatManager->m_events.setPrimarySelection.listen([this] { m_primarySelection.onSelection(); });
-    m_primarySelection.listeners.keyboardFocusChange = g_pSeatManager->m_events.keyboardFocusChange.listen([this] { m_primarySelection.onKeyboardFocus(); });
+    m_primarySelection.listeners.setSelection        = Seat::mgr()->m_events.setPrimarySelection.listen([this] { m_primarySelection.onSelection(); });
+    m_primarySelection.listeners.keyboardFocusChange = Seat::mgr()->m_events.keyboardFocusChange.listen([this] { m_primarySelection.onKeyboardFocus(); });
 
     createSelectionWindow(m_dndSelection.window, "XdndAware", true);
     const uint32_t xdndVersion = XDND_VERSION;
@@ -1368,9 +1368,9 @@ void CXWM::setClipboardToWayland(SXSelection& sel) {
     LOG(Log::DEBUG, "[xwm] X selection at {:x} takes {}", rc<uintptr_t>(sel.dataSource.get()), (&sel == &m_clipboard) ? "clipboard" : "primary selection");
 
     if (&sel == &m_clipboard)
-        g_pSeatManager->setCurrentSelection(sel.dataSource);
+        Seat::mgr()->setCurrentSelection(sel.dataSource);
     else if (&sel == &m_primarySelection)
-        g_pSeatManager->setCurrentPrimarySelection(sel.dataSource);
+        Seat::mgr()->setCurrentPrimarySelection(sel.dataSource);
 }
 
 static int writeDataSource(int fd, uint32_t mask, void* data) {
@@ -1496,8 +1496,8 @@ void SXSelection::onSelection() {
     const bool isClipboard = this == &XWayland::xwayland()->m_wm->m_clipboard;
     const bool isPrimary   = this == &XWayland::xwayland()->m_wm->m_primarySelection;
 
-    auto       currentSel     = g_pSeatManager->m_selection.currentSelection;
-    auto       currentPrimSel = g_pSeatManager->m_selection.currentPrimarySelection;
+    auto       currentSel     = Seat::mgr()->m_selection.currentSelection;
+    auto       currentPrimSel = Seat::mgr()->m_selection.currentPrimarySelection;
 
     const bool isX11Clipboard = isClipboard && currentSel && currentSel->type() == DATA_SOURCE_TYPE_X11;
     const bool isX11Primary   = isPrimary && currentPrimSel && currentPrimSel->type() == DATA_SOURCE_TYPE_X11;
@@ -1519,7 +1519,7 @@ void SXSelection::onSelection() {
 }
 
 void SXSelection::onKeyboardFocus() {
-    if (!g_pSeatManager->m_state.keyboardFocusResource || g_pSeatManager->m_state.keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient)
+    if (!Seat::mgr()->m_state.keyboardFocusResource || Seat::mgr()->m_state.keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient)
         return;
 
     if (this == &XWayland::xwayland()->m_wm->m_clipboard && XWayland::xwayland()->m_wm->m_clipboard.notifyOnFocus) {
@@ -1592,9 +1592,9 @@ static int readDataSource(int fd, uint32_t mask, void* data) {
 bool SXSelection::sendData(xcb_selection_request_event_t* e, std::string mime) {
     WP<IDataSource> selection;
     if (this == &XWayland::xwayland()->m_wm->m_clipboard)
-        selection = g_pSeatManager->m_selection.currentSelection;
+        selection = Seat::mgr()->m_selection.currentSelection;
     else if (this == &XWayland::xwayland()->m_wm->m_primarySelection)
-        selection = g_pSeatManager->m_selection.currentPrimarySelection;
+        selection = Seat::mgr()->m_selection.currentPrimarySelection;
     else if (!XWayland::xwayland()->m_wm->m_dndDataOffers.empty())
         selection = XWayland::xwayland()->m_wm->m_dndDataOffers.at(0)->getSource();
 

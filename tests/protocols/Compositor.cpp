@@ -4,7 +4,7 @@
 #include <config/shared/inotify/ConfigWatcher.hpp>
 #include <config/supplementary/jeremy/Jeremy.hpp>
 #include <event/EventBus.hpp>
-#include <managers/SeatManager.hpp>
+#include <seat/SeatManager.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <pointer/PointerManager.hpp>
 #include <protocols/InputMethodV2.hpp>
@@ -251,12 +251,12 @@ TEST_F(CSurfaceCommitTest, SynchronizedNullBufferUnmapsOnlyOnParentCommit) {
 }
 
 TEST_F(CSurfaceCommitTest, SeatGrabOnlyIncludesDescendantsOfItsRootsWhenRequested) {
-    auto      parent = surface(), popup = surface(), other = surface();
-    auto      parentChild = surface(), popupChild = surface(), grandchild = surface(), otherChild = surface();
-    auto      parentSub = subsurface(parentChild, parent), popupSub = subsurface(popupChild, popup);
-    auto      nestedSub = subsurface(grandchild, popupChild), otherSub = subsurface(otherChild, other);
+    auto            parent = surface(), popup = surface(), other = surface();
+    auto            parentChild = surface(), popupChild = surface(), grandchild = surface(), otherChild = surface();
+    auto            parentSub = subsurface(parentChild, parent), popupSub = subsurface(popupChild, popup);
+    auto            nestedSub = subsurface(grandchild, popupChild), otherSub = subsurface(otherChild, other);
 
-    CSeatGrab grab;
+    Seat::CSeatGrab grab;
     grab.add(parent);
     grab.add(popup);
     EXPECT_TRUE(grab.accepts(parent));

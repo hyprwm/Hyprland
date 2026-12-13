@@ -10,7 +10,7 @@
 #include "../devices/IKeyboard.hpp"
 #include "../errorOverlay/Overlay.hpp"
 #include "../layout/LayoutManager.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../managers/SessionLockManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../input/InputManager.hpp"
@@ -680,7 +680,7 @@ void CKeybindManager::invokeDeferredBinds(const SResolvedKey& key, const SP<IHID
             continue;
 
         if (bind->hasFlag(BIND_FLAG_LONG_PRESS)) {
-            const auto ACTIVE_KEYBOARD = keyboard ? keyboard : g_pSeatManager->m_keyboard.lock();
+            const auto ACTIVE_KEYBOARD = keyboard ? keyboard : Seat::mgr()->m_keyboard.lock();
             const auto ELAPSED         = Config::Actions::state()->m_timeLastMs - PRESSED_AT;
             if (!ACTIVE_KEYBOARD || ELAPSED < sc<uint32_t>(std::max(ACTIVE_KEYBOARD->m_repeatDelay, 0)))
                 continue;
@@ -744,7 +744,7 @@ void CKeybindManager::cancelTimedBinds() {
 }
 
 void CKeybindManager::scheduleLongPress(const std::vector<PBind>& binds, const SBindEventContext& context, const SP<IKeyboard>& keyboard, bool requiresHeldInput) {
-    const auto ACTIVE_KEYBOARD = keyboard ? keyboard : g_pSeatManager->m_keyboard.lock();
+    const auto ACTIVE_KEYBOARD = keyboard ? keyboard : Seat::mgr()->m_keyboard.lock();
     if (!m_timersRegistered || !ACTIVE_KEYBOARD || !context.trigger)
         return;
 
@@ -760,7 +760,7 @@ void CKeybindManager::scheduleLongPress(const std::vector<PBind>& binds, const S
 }
 
 void CKeybindManager::scheduleRepeat(const std::vector<PBind>& binds, const SBindEventContext& context, const SP<IKeyboard>& keyboard, bool requiresHeldInput) {
-    const auto ACTIVE_KEYBOARD = keyboard ? keyboard : g_pSeatManager->m_keyboard.lock();
+    const auto ACTIVE_KEYBOARD = keyboard ? keyboard : Seat::mgr()->m_keyboard.lock();
     if (!m_timersRegistered || !ACTIVE_KEYBOARD || !context.trigger || ACTIVE_KEYBOARD->m_repeatRate <= 0)
         return;
 

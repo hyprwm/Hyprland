@@ -1605,7 +1605,7 @@ void CWindow::mapWindow() {
         m_presentation->alpha(WINDOW_ALPHA_FULLSCREEN)->setValueAndWarp(0.f);
     }
 
-    if (g_pSeatManager->m_mouse.expired() || !Input::mgr()->isConstrained())
+    if (Seat::mgr()->m_mouse.expired() || !Input::mgr()->isConstrained())
         Input::mgr()->sendMotionEventsToFocused();
 
     if (m_workspace)

@@ -1,5 +1,5 @@
 #include "SessionLock.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "FractionalScale.hpp"
 #include "LockNotify.hpp"
 #include "core/Compositor.hpp"
@@ -91,7 +91,7 @@ void CSessionLockSurface::sendConfigure() {
         return;
     }
 
-    const auto SERIAL = g_pSeatManager->nextSerial(g_pSeatManager->seatResourceForClient(m_resource->client()));
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->seatResourceForClient(m_resource->client()));
     m_resource->sendConfigure(SERIAL, m_monitor->m_size.x, m_monitor->m_size.y);
 }
 

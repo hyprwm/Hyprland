@@ -10,7 +10,7 @@
 #include <src/input/UnifiedWorkspaceSwipeGesture.hpp>
 #include <src/input/trackpad/gestures/WorkspaceSwipeGesture.hpp>
 #include <src/input/trackpad/TrackpadGestures.hpp>
-#include <src/managers/SeatManager.hpp>
+#include <src/seat/SeatManager.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/pointer/PointerManager.hpp>
 #include <src/state/MonitorState.hpp>
@@ -347,7 +347,7 @@ namespace WorkspaceGestures {
         if (!g_previous || !g_monitor || g_touches[0] || !Input::mgr()->m_touchData.consumedTouches.empty() || Input::mgr()->m_touchData.workspaceSwipe)
             return luaL_error(L, "Touch setup requires an idle fixture and no outstanding gesture contacts");
         g_touchFocusEvents   = 0;
-        g_touchFocusListener = g_pSeatManager->m_events.touchFocusChange.listen([] { ++g_touchFocusEvents; });
+        g_touchFocusListener = Seat::mgr()->m_events.touchFocusChange.listen([] { ++g_touchFocusEvents; });
         for (size_t i = 0; i < g_touches.size(); ++i) {
             auto& touch          = g_touches[i];
             touch                = makeShared<CTestTouch>();
@@ -416,7 +416,7 @@ namespace WorkspaceGestures {
         lua_newtable(L);
         boolField(L, "consumed", std::ranges::any_of(DATA.consumedTouches, [&](const auto& contact) { return contact.device == g_touches[DEVICE] && contact.id == ID; }));
         boolField(L, "owner", DATA.workspaceSwipe && DATA.workspaceSwipe->device == g_touches[DEVICE] && DATA.workspaceSwipe->id == ID);
-        boolField(L, "client_focus", !g_pSeatManager->m_state.touchFocus.expired());
+        boolField(L, "client_focus", !Seat::mgr()->m_state.touchFocus.expired());
         numberField(L, "focus_events", g_touchFocusEvents);
         return 1;
     }

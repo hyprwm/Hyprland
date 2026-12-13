@@ -14,7 +14,7 @@
 #include "../../../desktop/history/WindowHistoryTracker.hpp"
 #include "../../../desktop/history/WorkspaceHistoryTracker.hpp"
 #include "../../../Compositor.hpp"
-#include "../../../managers/SeatManager.hpp"
+#include "../../../seat/SeatManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../pointer/PointerController.hpp"
 #include "../../../ipc/s2/S2.hpp"
@@ -1136,7 +1136,7 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
 
     if (WARP > 0) {
         auto PLAST     = ws->getLastFocusedWindow();
-        auto HLSurface = Desktop::View::CWLSurface::fromResource(g_pSeatManager->m_state.pointerFocus.lock());
+        auto HLSurface = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.pointerFocus.lock());
 
         if (PLAST && (!HLSurface || HLSurface->view()->type() == Desktop::View::VIEW_TYPE_WINDOW))
             PLAST->warpCursor(WARP == 2);
@@ -1251,7 +1251,7 @@ ActionResult Actions::toggleSpecial(PHLWORKSPACE special) {
 
     if (*PWARPONTOGGLESPECIAL > 0) {
         auto PLAST     = focusedWorkspace->getLastFocusedWindow();
-        auto HLSurface = Desktop::View::CWLSurface::fromResource(g_pSeatManager->m_state.pointerFocus.lock());
+        auto HLSurface = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.pointerFocus.lock());
 
         if (PLAST && (!HLSurface || HLSurface->view()->type() == Desktop::View::VIEW_TYPE_WINDOW))
             PLAST->warpCursor(*PWARPONTOGGLESPECIAL == 2);
@@ -1574,42 +1574,42 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
     if (!window)
         return {};
 
-    if (!g_pSeatManager->m_keyboard)
+    if (!Seat::mgr()->m_keyboard)
         return actionError("No keyboard connected", eActionErrorLevel::INFO, eActionErrorCode::NO_TARGET);
 
     auto        constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     const auto& S             = *Config::Actions::state();
     const auto  XWTOXW        = window->backend().isX11() && Desktop::focusState()->window() && Desktop::focusState()->window()->backend().isX11();
-    const auto  LASTMOUSESURF = g_pSeatManager->m_state.pointerFocus.lock();
-    const auto  LASTKBSURF    = g_pSeatManager->m_state.keyboardFocus.lock();
+    const auto  LASTMOUSESURF = Seat::mgr()->m_state.pointerFocus.lock();
+    const auto  LASTKBSURF    = Seat::mgr()->m_state.keyboardFocus.lock();
 
     if (!XWTOXW) {
         if (S.m_lastCode != 0)
-            g_pSeatManager->setKeyboardFocus(window->wlSurface()->resource());
+            Seat::mgr()->setKeyboardFocus(window->wlSurface()->resource());
         else
-            g_pSeatManager->setPointerFocus(window->wlSurface()->resource(), {1, 1});
+            Seat::mgr()->setPointerFocus(window->wlSurface()->resource(), {1, 1});
     }
 
-    g_pSeatManager->sendKeyboardMods(Input::mgr()->hyprlandModsToXkb(g_pSeatManager->m_keyboard.lock(), Input::mgr()->getModsFromAllKBs()), 0, 0, 0);
+    Seat::mgr()->sendKeyboardMods(Input::mgr()->hyprlandModsToXkb(Seat::mgr()->m_keyboard.lock(), Input::mgr()->getModsFromAllKBs()), 0, 0, 0);
 
     if (S.m_passPressed == 1) {
         if (S.m_lastCode != 0)
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
         else
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
     } else if (S.m_passPressed == 0) {
         if (S.m_lastCode != 0)
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         else
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
     } else {
         if (S.m_lastCode != 0) {
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         } else {
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
         }
     }
 
@@ -1618,20 +1618,20 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
 
     if (window->backend().isX11()) {
         if (S.m_lastCode != 0) {
-            g_pSeatManager->m_state.keyboardFocus.reset();
-            g_pSeatManager->m_state.keyboardFocusResource.reset();
+            Seat::mgr()->m_state.keyboardFocus.reset();
+            Seat::mgr()->m_state.keyboardFocusResource.reset();
         } else {
-            g_pSeatManager->m_state.pointerFocus.reset();
-            g_pSeatManager->m_state.pointerFocusResource.reset();
+            Seat::mgr()->m_state.pointerFocus.reset();
+            Seat::mgr()->m_state.pointerFocusResource.reset();
         }
     }
 
     const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
 
     if (S.m_lastCode != 0)
-        g_pSeatManager->setKeyboardFocus(LASTKBSURF);
+        Seat::mgr()->setKeyboardFocus(LASTKBSURF);
     else
-        g_pSeatManager->setPointerFocus(LASTMOUSESURF, SL);
+        Seat::mgr()->setPointerFocus(LASTMOUSESURF, SL);
 
     return {};
 }
@@ -1641,7 +1641,7 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
 
     const bool isMouse = key >= 272 && key < 0x160; // mouse button range
 
-    if (!g_pSeatManager->m_keyboard && !isMouse)
+    if (!Seat::mgr()->m_keyboard && !isMouse)
         return actionError("No keyboard connected", eActionErrorLevel::INFO, eActionErrorCode::NO_TARGET);
 
     auto        constraintGuard = Input::mgr()->pointerConstraints().suspend();
@@ -1651,9 +1651,9 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
 
     if (window) {
         if (!isMouse)
-            g_pSeatManager->setKeyboardFocus(window->wlSurface()->resource());
+            Seat::mgr()->setKeyboardFocus(window->wlSurface()->resource());
         else
-            g_pSeatManager->setPointerFocus(window->wlSurface()->resource(), {1, 1});
+            Seat::mgr()->setPointerFocus(window->wlSurface()->resource(), {1, 1});
 
         // if wl -> xwl, activate destination
         if (window->backend().isX11() && Desktop::focusState()->window() && !Desktop::focusState()->window()->backend().isX11())
@@ -1663,49 +1663,49 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
             window = nullptr;
     }
 
-    g_pSeatManager->sendKeyboardMods(g_pSeatManager->m_keyboard ? Input::mgr()->hyprlandModsToXkb(g_pSeatManager->m_keyboard.lock(), modMask) : 0, 0, 0, 0);
+    Seat::mgr()->sendKeyboardMods(Seat::mgr()->m_keyboard ? Input::mgr()->hyprlandModsToXkb(Seat::mgr()->m_keyboard.lock(), modMask) : 0, 0, 0, 0);
 
     if (S.m_passPressed == 1) {
         if (!isMouse)
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
         else
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
     } else if (S.m_passPressed == 0) {
         if (!isMouse)
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         else
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
     } else {
         if (!isMouse) {
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
-            g_pSeatManager->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         } else {
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
-            g_pSeatManager->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
+            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
         }
     }
 
-    g_pSeatManager->sendKeyboardMods(0, 0, 0, 0);
+    Seat::mgr()->sendKeyboardMods(0, 0, 0, 0);
 
     if (!window)
         return {};
 
     if (window->backend().isX11()) {
         if (!isMouse) {
-            g_pSeatManager->m_state.keyboardFocus.reset();
-            g_pSeatManager->m_state.keyboardFocusResource.reset();
+            Seat::mgr()->m_state.keyboardFocus.reset();
+            Seat::mgr()->m_state.keyboardFocusResource.reset();
         } else {
-            g_pSeatManager->m_state.pointerFocus.reset();
-            g_pSeatManager->m_state.pointerFocusResource.reset();
+            Seat::mgr()->m_state.pointerFocus.reset();
+            Seat::mgr()->m_state.pointerFocusResource.reset();
         }
     }
 
     const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
 
     if (!isMouse)
-        g_pSeatManager->setKeyboardFocus(LASTSURFACE);
+        Seat::mgr()->setKeyboardFocus(LASTSURFACE);
     else
-        g_pSeatManager->setPointerFocus(LASTSURFACE, SL);
+        Seat::mgr()->setPointerFocus(LASTSURFACE, SL);
 
     return {};
 }

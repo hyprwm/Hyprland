@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <managers/SeatManager.hpp>
+#include <seat/SeatManager.hpp>
 
 class CTestKeyboard : public IKeyboard {
   public:
@@ -13,7 +13,7 @@ class CTestKeyboard : public IKeyboard {
     }
 };
 
-class CTestKeyboardEventHandler : public IKeyboardEventHandler {
+class CTestKeyboardEventHandler : public Seat::IKeyboardEventHandler {
   public:
     struct SEvent {
         uint32_t              keycode = 0;
@@ -38,10 +38,10 @@ static IKeyboard::SKeyEvent keyEvent(uint32_t keycode, wl_keyboard_key_state sta
 }
 
 TEST(KeyboardEventHandlerStack, RoutesNewPressesToTopHandler) {
-    CKeyboardEventHandlerStack stack;
-    const auto                 KEYBOARD = makeShared<CTestKeyboard>();
-    const auto                 FIRST    = makeShared<CTestKeyboardEventHandler>();
-    const auto                 SECOND   = makeShared<CTestKeyboardEventHandler>();
+    Seat::CKeyboardEventHandlerStack stack;
+    const auto                       KEYBOARD = makeShared<CTestKeyboard>();
+    const auto                       FIRST    = makeShared<CTestKeyboardEventHandler>();
+    const auto                       SECOND   = makeShared<CTestKeyboardEventHandler>();
 
     stack.push(FIRST);
     EXPECT_TRUE(stack.dispatch(keyEvent(10, WL_KEYBOARD_KEY_STATE_PRESSED), KEYBOARD, true));
@@ -56,10 +56,10 @@ TEST(KeyboardEventHandlerStack, RoutesNewPressesToTopHandler) {
 }
 
 TEST(KeyboardEventHandlerStack, RoutesReleaseToPressOwner) {
-    CKeyboardEventHandlerStack stack;
-    const auto                 KEYBOARD = makeShared<CTestKeyboard>();
-    const auto                 FIRST    = makeShared<CTestKeyboardEventHandler>();
-    const auto                 SECOND   = makeShared<CTestKeyboardEventHandler>();
+    Seat::CKeyboardEventHandlerStack stack;
+    const auto                       KEYBOARD = makeShared<CTestKeyboard>();
+    const auto                       FIRST    = makeShared<CTestKeyboardEventHandler>();
+    const auto                       SECOND   = makeShared<CTestKeyboardEventHandler>();
 
     stack.push(FIRST);
     ASSERT_TRUE(stack.dispatch(keyEvent(10, WL_KEYBOARD_KEY_STATE_PRESSED), KEYBOARD, true));
@@ -72,10 +72,10 @@ TEST(KeyboardEventHandlerStack, RoutesReleaseToPressOwner) {
 }
 
 TEST(KeyboardEventHandlerStack, RemovingTopRestoresPreviousHandler) {
-    CKeyboardEventHandlerStack stack;
-    const auto                 KEYBOARD = makeShared<CTestKeyboard>();
-    const auto                 FIRST    = makeShared<CTestKeyboardEventHandler>();
-    const auto                 SECOND   = makeShared<CTestKeyboardEventHandler>();
+    Seat::CKeyboardEventHandlerStack stack;
+    const auto                       KEYBOARD = makeShared<CTestKeyboard>();
+    const auto                       FIRST    = makeShared<CTestKeyboardEventHandler>();
+    const auto                       SECOND   = makeShared<CTestKeyboardEventHandler>();
 
     stack.push(FIRST);
     stack.push(SECOND);
@@ -87,9 +87,9 @@ TEST(KeyboardEventHandlerStack, RemovingTopRestoresPreviousHandler) {
 }
 
 TEST(KeyboardEventHandlerStack, ConsumesOwnedReleaseAfterHandlerExpires) {
-    CKeyboardEventHandlerStack stack;
-    const auto                 KEYBOARD = makeShared<CTestKeyboard>();
-    auto                       HANDLER  = makeShared<CTestKeyboardEventHandler>();
+    Seat::CKeyboardEventHandlerStack stack;
+    const auto                       KEYBOARD = makeShared<CTestKeyboard>();
+    auto                             HANDLER  = makeShared<CTestKeyboardEventHandler>();
 
     stack.push(HANDLER);
     ASSERT_TRUE(stack.dispatch(keyEvent(10, WL_KEYBOARD_KEY_STATE_PRESSED), KEYBOARD, true));
@@ -100,9 +100,9 @@ TEST(KeyboardEventHandlerStack, ConsumesOwnedReleaseAfterHandlerExpires) {
 }
 
 TEST(KeyboardEventHandlerStack, DropsOwnershipWithKeyboard) {
-    CKeyboardEventHandlerStack stack;
-    const auto                 KEYBOARD = makeShared<CTestKeyboard>();
-    const auto                 HANDLER  = makeShared<CTestKeyboardEventHandler>();
+    Seat::CKeyboardEventHandlerStack stack;
+    const auto                       KEYBOARD = makeShared<CTestKeyboard>();
+    const auto                       HANDLER  = makeShared<CTestKeyboardEventHandler>();
 
     stack.push(HANDLER);
     ASSERT_TRUE(stack.dispatch(keyEvent(10, WL_KEYBOARD_KEY_STATE_PRESSED), KEYBOARD, true));

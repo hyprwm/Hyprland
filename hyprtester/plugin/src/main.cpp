@@ -20,7 +20,7 @@
 #include <src/render/pass/TexPassElement.hpp>
 #include <src/render/Texture.hpp>
 #include <src/pointer/PointerController.hpp>
-#include <src/managers/SeatManager.hpp>
+#include <src/seat/SeatManager.hpp>
 #include <src/input/trackpad/TrackpadGestures.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/desktop/rule/Engine.hpp>
@@ -900,7 +900,7 @@ class CTestMouse : public IPointer {
     bool m_isVirtual = false;
 };
 
-class CKeyboardEventRecorder : public IKeyboardEventHandler {
+class CKeyboardEventRecorder : public Seat::IKeyboardEventHandler {
   public:
     struct SEvent {
         uint32_t              keycode = 0;
@@ -959,10 +959,10 @@ static SDispatchResult     registerKeyboardEventRecorder(std::string in) {
     if (!g_keyboardEventRecorder)
         g_keyboardEventRecorder = makeShared<CKeyboardEventRecorder>();
     else
-        g_pSeatManager->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
+        Seat::mgr()->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
 
     g_keyboardEventRecorder->m_events.clear();
-    g_pSeatManager->m_keyboardEventHandlers.push(g_keyboardEventRecorder);
+    Seat::mgr()->m_keyboardEventHandlers.push(g_keyboardEventRecorder);
     return {};
 }
 
@@ -1004,7 +1004,7 @@ static SDispatchResult testPinchDeltaScale(float scale) {
 
 static SDispatchResult removeKeyboardEventRecorder(std::string in) {
     if (g_keyboardEventRecorder)
-        g_pSeatManager->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
+        Seat::mgr()->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
 
     return {};
 }
@@ -1323,7 +1323,7 @@ static SDispatchResult setMods(std::string in) {
 }
 
 static SDispatchResult nullfocus(std::string in) {
-    g_pSeatManager->setKeyboardFocus(nullptr);
+    Seat::mgr()->setKeyboardFocus(nullptr);
     return {};
 }
 
@@ -1333,7 +1333,7 @@ static SDispatchResult clearSurfaceFocus(std::string in) {
 }
 
 static SDispatchResult checkKeyboardFocusWindow(std::string in) {
-    const auto KBSURF = g_pSeatManager->m_state.keyboardFocus.lock();
+    const auto KBSURF = Seat::mgr()->m_state.keyboardFocus.lock();
     if (!KBSURF)
         return {.success = false, .error = "No keyboard focus"};
 
@@ -1348,7 +1348,7 @@ static SDispatchResult checkKeyboardFocusWindow(std::string in) {
 }
 
 static SDispatchResult checkKeyboardFocusLayer(std::string in) {
-    const auto KBSURF = g_pSeatManager->m_state.keyboardFocus.lock();
+    const auto KBSURF = Seat::mgr()->m_state.keyboardFocus.lock();
     if (!KBSURF)
         return {.success = false, .error = "No keyboard focus"};
 
@@ -1698,7 +1698,7 @@ static SDispatchResult checkTypedLayerRule(std::string in) {
 }
 
 static SDispatchResult checkPointerFocusWindow(std::string in) {
-    const auto POINTERSURF = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto POINTERSURF = Seat::mgr()->m_state.pointerFocus.lock();
     if (!POINTERSURF)
         return {.success = false, .error = "No pointer focus"};
 
@@ -1713,7 +1713,7 @@ static SDispatchResult checkPointerFocusWindow(std::string in) {
 }
 
 static SDispatchResult checkPointerFocusLayer(std::string in) {
-    const auto POINTERSURF = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto POINTERSURF = Seat::mgr()->m_state.pointerFocus.lock();
 
     if (!POINTERSURF)
         return {.success = false, .error = "No pointer focus"};
@@ -1747,8 +1747,8 @@ static SDispatchResult setPointerFocusLayer(std::string in) {
 
         const auto LOCAL = layer->m_geometry.size() / 2.0;
 
-        g_pSeatManager->setPointerFocus(SURFACE, LOCAL);
-        g_pSeatManager->sendPointerMotion(Time::millis(Time::steadyNow()), LOCAL);
+        Seat::mgr()->setPointerFocus(SURFACE, LOCAL);
+        Seat::mgr()->sendPointerMotion(Time::millis(Time::steadyNow()), LOCAL);
         return {};
     }
 
@@ -2073,11 +2073,11 @@ static int luaCheckKeyboardFocusLayer(lua_State* L) {
 }
 
 static int luaCheckKeyboardFocusNone(lua_State* L) {
-    return luaResult(L, {.success = g_pSeatManager->m_state.keyboardFocus.expired(), .error = "Expected no keyboard focus"});
+    return luaResult(L, {.success = Seat::mgr()->m_state.keyboardFocus.expired(), .error = "Expected no keyboard focus"});
 }
 
 static int luaCheckPointerFocusNone(lua_State* L) {
-    return luaResult(L, {.success = g_pSeatManager->m_state.pointerFocus.expired(), .error = "Expected no pointer focus"});
+    return luaResult(L, {.success = Seat::mgr()->m_state.pointerFocus.expired(), .error = "Expected no pointer focus"});
 }
 
 static int luaAddWindowRule(lua_State* L) {

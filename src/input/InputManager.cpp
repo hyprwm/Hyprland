@@ -38,7 +38,7 @@
 
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/PointerController.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../keybinds/Manager.hpp"
 #include "../keybinds/Resolver.hpp"
 #include "../managers/fullscreen/FullscreenController.hpp"
@@ -74,10 +74,10 @@ UP<CInputManager>& Input::mgr() {
 
 CInputManager::CInputManager() {
     m_listeners.setCursorShape = PROTO::cursorShape->m_events.setShape.listen([this](const CCursorShapeProtocol::SSetShapeEvent& event) {
-        if (!g_pSeatManager->m_state.pointerFocusResource)
+        if (!Seat::mgr()->m_state.pointerFocusResource)
             return;
 
-        if (wl_resource_get_client(event.pMgr->resource()) != g_pSeatManager->m_state.pointerFocusResource->client())
+        if (wl_resource_get_client(event.pMgr->resource()) != Seat::mgr()->m_state.pointerFocusResource->client())
             return;
 
         LOG(Log::DEBUG, "cursorImage request: shape {} -> {}", sc<uint32_t>(event.shape), event.shapeName);
@@ -105,7 +105,7 @@ CInputManager::CInputManager() {
         updateCapabilities();
     });
 
-    m_listeners.setCursor = g_pSeatManager->m_events.setCursor.listen([this](const auto& event) { processMouseRequest(event); });
+    m_listeners.setCursor = Seat::mgr()->m_events.setCursor.listen([this](const auto& event) { processMouseRequest(event); });
 
     m_listeners.overrideChanged = Pointer::Cursor::overrideController->m_events.overrideChanged.listen([this](const std::string& shape) {
         if (shape.empty()) {
@@ -177,7 +177,7 @@ void CInputManager::onMouseMoved(IPointer::SMotionEvent e) {
     if (e.mouse)
         m_lastMousePos = Pointer::mgr()->untransformedPosition();
 
-    g_pSeatManager->sendPointerFrame();
+    Seat::mgr()->sendPointerFrame();
 }
 
 void CInputManager::onMouseWarp(IPointer::SMotionAbsoluteEvent e) {
@@ -196,7 +196,7 @@ void CInputManager::onMouseWarp(IPointer::SMotionAbsoluteEvent e) {
     if (e.mouse)
         m_lastMousePos = Pointer::mgr()->untransformedPosition();
 
-    g_pSeatManager->sendPointerFrame();
+    Seat::mgr()->sendPointerFrame();
 }
 
 void CInputManager::simulateMouseMovement() {
@@ -208,7 +208,7 @@ void CInputManager::sendMotionEventsToFocused() {
     if (!Desktop::focusState()->surface() || isConstrained())
         return;
 
-    const auto POINTERSURF = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto POINTERSURF = Seat::mgr()->m_state.pointerFocus.lock();
     if (POINTERSURF) {
         const auto POINTERHLSURF = Desktop::View::CWLSurface::fromResource(POINTERSURF);
 
@@ -250,7 +250,7 @@ void CInputManager::sendMotionEventsToFocused() {
         }
     }
 
-    g_pSeatManager->setPointerFocus(surface, local);
+    Seat::mgr()->setPointerFocus(surface, local);
 }
 
 void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, std::optional<Vector2D> overridePos, bool pointerOnly) {
@@ -374,9 +374,9 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             m_foundSurfaceToFocus = foundSurface;
         }
 
-        g_pSeatManager->setPointerFocus(foundSurface, surfaceCoords);
+        Seat::mgr()->setPointerFocus(foundSurface, surfaceCoords);
         if (!pointerOnly && !m_pointerConstraints.apply(time, mouseCoords))
-            g_pSeatManager->sendPointerMotion(time, surfaceCoords);
+            Seat::mgr()->sendPointerMotion(time, surfaceCoords);
 
         return;
     }
@@ -399,8 +399,8 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     // if we are holding a pointer button,
     // and we're not dnd-ing, don't refocus. Keep focus on last surface.
     if (!overridePos.has_value() && !PROTO::data->dndActive() && !m_currentlyHeldButtons.empty() && Desktop::focusState()->surface() &&
-        Desktop::focusState()->surface()->m_mapped && g_pSeatManager->m_state.pointerFocus && !m_hardInput) {
-        foundSurface = g_pSeatManager->m_state.pointerFocus.lock();
+        Desktop::focusState()->surface()->m_mapped && Seat::mgr()->m_state.pointerFocus && !m_hardInput) {
+        foundSurface = Seat::mgr()->m_state.pointerFocus.lock();
 
         // IME popups aren't desktop-like elements
         // TODO: make them.
@@ -437,7 +437,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         g_layoutManager->moveMouse(getMouseCoordsInternal());
 
     if (g_layoutManager->dragController()->exclusiveDeviceGrab()) {
-        g_pSeatManager->setPointerFocus(nullptr, {});
+        Seat::mgr()->setPointerFocus(nullptr, {});
         return;
     }
 
@@ -568,13 +568,13 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
     // FIXME: This will be disabled during DnD operations because we do not exactly follow the spec
     // xdg-popup grabs should be keyboard-only, while they are absolute in our case...
-    if (g_pSeatManager->m_seatGrab && !g_pSeatManager->m_seatGrab->accepts(foundSurface) && !PROTO::data->dndActive()) {
+    if (Seat::mgr()->m_seatGrab && !Seat::mgr()->m_seatGrab->accepts(foundSurface) && !PROTO::data->dndActive()) {
         if (!pointerOnly && (m_hardInput || refocus)) {
-            g_pSeatManager->setGrab(nullptr);
+            Seat::mgr()->setGrab(nullptr);
             return; // setGrab will refocus
         } else {
             // we need to grab the last surface.
-            foundSurface       = g_pSeatManager->m_state.pointerFocus.lock();
+            foundSurface       = Seat::mgr()->m_state.pointerFocus.lock();
             pFoundWindow       = nullptr;
             pFoundLayerSurface = nullptr;
 
@@ -595,7 +595,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             m_emptyFocusCursorSet = true;
         }
 
-        g_pSeatManager->setPointerFocus(nullptr, {});
+        Seat::mgr()->setPointerFocus(nullptr, {});
 
         if (!pointerOnly && (refocus || !Desktop::focusState()->window())) // if we are forcing a refocus, and we don't find a surface, clear the kb focus too!
             Desktop::focusState()->rawWindowFocus(nullptr, FOCUS_REASON);
@@ -617,7 +617,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     }
 
     if (pointerOnly) {
-        g_pSeatManager->setPointerFocus(foundSurface, surfaceLocal);
+        Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
         return;
     }
 
@@ -638,7 +638,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     }
 
     if (g_layoutManager->dragController()->target() && (!pFoundWindow || pFoundWindow->layoutTarget() != g_layoutManager->dragController()->target())) {
-        g_pSeatManager->setPointerFocus(foundSurface, surfaceLocal);
+        Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
         return;
     }
 
@@ -665,18 +665,18 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
                 // enter if change floating style
                 if (FOLLOWMOUSE != 3 && allowKeyboardRefocus)
                     Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
-                g_pSeatManager->setPointerFocus(foundSurface, surfaceLocal);
+                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
             } else if (FOLLOWMOUSE == 2 || FOLLOWMOUSE == 3)
-                g_pSeatManager->setPointerFocus(foundSurface, surfaceLocal);
+                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
 
             if (pFoundWindow == Desktop::focusState()->window())
-                g_pSeatManager->setPointerFocus(foundSurface, surfaceLocal);
+                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
 
             if (FOLLOWMOUSE != 0 || pFoundWindow == Desktop::focusState()->window())
-                g_pSeatManager->setPointerFocus(foundSurface, surfaceLocal);
+                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
 
-            if (g_pSeatManager->m_state.pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
-                g_pSeatManager->sendPointerMotion(time, surfaceLocal);
+            if (Seat::mgr()->m_state.pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
+                Seat::mgr()->sendPointerMotion(time, surfaceLocal);
 
             m_lastFocusOnLS = false;
             return; // don't enter any new surfaces
@@ -703,7 +703,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             }
         }
 
-        if (g_pSeatManager->m_state.keyboardFocus == nullptr)
+        if (Seat::mgr()->m_state.keyboardFocus == nullptr)
             Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
 
         m_lastFocusOnLS = false;
@@ -723,9 +723,9 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     }
 
     if (!overridePos.has_value()) {
-        g_pSeatManager->setPointerFocus(foundSurface, surfaceLocal);
+        Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
         if (!m_pointerConstraints.apply(time, mouseCoords))
-            g_pSeatManager->sendPointerMotion(time, surfaceLocal);
+            Seat::mgr()->sendPointerMotion(time, surfaceLocal);
     }
 }
 
@@ -781,10 +781,10 @@ void CInputManager::onMouseButton(IPointer::SButtonEvent e, SP<IPointer> mouse) 
         m_refocusHeldByButtons = false;
     }
 
-    g_pSeatManager->sendPointerFrame();
+    Seat::mgr()->sendPointerFrame();
 }
 
-void CInputManager::processMouseRequest(const CSeatManager::SSetCursorEvent& event) {
+void CInputManager::processMouseRequest(const Seat::CSeatManager::SSetCursorEvent& event) {
     LOG(Log::DEBUG, "cursorImage request: surface {:x}", rc<uintptr_t>(event.surf.get()));
 
     if (event.surf != m_cursorSurfaceInfo.wlSurface->resource()) {
@@ -811,7 +811,7 @@ void CInputManager::processMouseRequest(const CSeatManager::SSetCursorEvent& eve
 }
 
 void CInputManager::restoreCursorIcon() {
-    const auto SURFACE   = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto SURFACE   = Seat::mgr()->m_state.pointerFocus.lock();
     const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(SURFACE);
     const auto WINDOW    = HLSURFACE ? Desktop::View::CWindow::fromView(HLSURFACE->view()) : nullptr;
 
@@ -921,7 +921,7 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
             if (*PFOLLOWMOUSE == 3) // don't refocus on full loose
                 break;
 
-            if ((g_pSeatManager->m_mouse.expired() || !isConstrained()) /* No constraints */
+            if ((Seat::mgr()->m_mouse.expired() || !isConstrained()) /* No constraints */
                 && (w && Desktop::focusState()->window() != w) /* window should change */) {
                 // a bit hacky
                 // if we only pressed one button, allow us to refocus. m_lCurrentlyHeldButtons.size() > 0 will stick the focus
@@ -938,10 +938,10 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
             }
 
             // if clicked on a floating window make it top
-            if (!g_pSeatManager->m_state.pointerFocus)
+            if (!Seat::mgr()->m_state.pointerFocus)
                 break;
 
-            auto HLSurf = Desktop::View::CWLSurface::fromResource(g_pSeatManager->m_state.pointerFocus.lock());
+            auto HLSurf = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.pointerFocus.lock());
 
             // pointerFocus can target a surface without a Desktop::View (e.g. IME popups), so view() may be null.
             const auto PVIEW = HLSurf ? HLSurf->view() : nullptr;
@@ -961,13 +961,13 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
 
     if (!swallowed) {
         // notify app if we didn't handle it
-        g_pSeatManager->sendPointerButton(e.timeMs, e.button, e.state);
+        Seat::mgr()->sendPointerButton(e.timeMs, e.button, e.state);
     }
 
     if (const auto PMON = State::monitorState()->query().vec(mouseCoords).run(); PMON != Desktop::focusState()->monitor() && PMON)
         Desktop::focusState()->rawMonitorFocus(PMON);
 
-    if (g_pSeatManager->m_seatGrab && e.state == WL_POINTER_BUTTON_STATE_PRESSED) {
+    if (Seat::mgr()->m_seatGrab && e.state == WL_POINTER_BUTTON_STATE_PRESSED) {
         m_hardInput = true;
         simulateMouseMovement();
         m_hardInput = false;
@@ -1064,13 +1064,13 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
                     if (*POFFWINDOWAXIS == 3)
                         Pointer::pointerController()->warpTo({TEMPCURX, TEMPCURY}, true);
 
-                    g_pSeatManager->sendPointerMotion(e.timeMs, Vector2D{TEMPCURX, TEMPCURY} - BOX.pos());
-                    g_pSeatManager->sendPointerFrame();
+                    Seat::mgr()->sendPointerMotion(e.timeMs, Vector2D{TEMPCURX, TEMPCURY} - BOX.pos());
+                    Seat::mgr()->sendPointerFrame();
                 }
             }
 
-            if (g_pSeatManager->m_state.pointerFocus) {
-                const auto PCURRWINDOW = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_WINDOW).surface(g_pSeatManager->m_state.pointerFocus.lock()).runWindow();
+            if (Seat::mgr()->m_state.pointerFocus) {
+                const auto PCURRWINDOW = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_WINDOW).surface(Seat::mgr()->m_state.pointerFocus.lock()).runWindow();
 
                 if (*PFOLLOWMOUSE == 1 && PCURRWINDOW && PWINDOW != PCURRWINDOW)
                     simulateMouseMovement();
@@ -1125,7 +1125,7 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
         relativeDirection =
             relativeDirection == WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL ? WL_POINTER_AXIS_RELATIVE_DIRECTION_INVERTED : WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL;
 
-    g_pSeatManager->sendPointerAxis(e.timeMs, e.axis, delta, deltaDiscrete, value120, e.source, relativeDirection);
+    Seat::mgr()->sendPointerAxis(e.timeMs, e.axis, delta, deltaDiscrete, value120, e.source, relativeDirection);
 
     const bool deferPointerFrame = e.source == WL_POINTER_AXIS_SOURCE_FINGER || e.source == WL_POINTER_AXIS_SOURCE_CONTINUOUS;
     if (deferPointerFrame) {
@@ -1134,7 +1134,7 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
     }
 
     m_pointerAxisFramePending = false;
-    g_pSeatManager->sendPointerFrame();
+    Seat::mgr()->sendPointerFrame();
 }
 
 void CInputManager::onPointerFrame() {
@@ -1147,7 +1147,7 @@ void CInputManager::onPointerFrame() {
         return;
 
     m_pointerAxisFramePending = false;
-    g_pSeatManager->sendPointerFrame();
+    Seat::mgr()->sendPointerFrame();
 }
 
 Vector2D CInputManager::getMouseCoordsInternal() {
@@ -1227,8 +1227,8 @@ void CInputManager::setupKeyboard(SP<IKeyboard> keeb) {
         auto       PKEEB  = keeb->m_self.lock();
         const auto LAYOUT = PKEEB->getActiveLayout();
 
-        if (PKEEB == g_pSeatManager->m_keyboard) {
-            g_pSeatManager->updateActiveKeyboardData();
+        if (PKEEB == Seat::mgr()->m_keyboard) {
+            Seat::mgr()->updateActiveKeyboardData();
             Keybinds::resolver()->clearKeycodeCache();
         }
 
@@ -1240,13 +1240,13 @@ void CInputManager::setupKeyboard(SP<IKeyboard> keeb) {
 
     applyConfigToKeyboard(keeb);
 
-    g_pSeatManager->setKeyboard(keeb);
+    Seat::mgr()->setKeyboard(keeb);
 
     keeb->updateLEDs();
 
     // in case m_lastFocus was set without a keyboard
     if (m_keyboards.size() == 1 && Desktop::focusState()->surface())
-        g_pSeatManager->setKeyboardFocus(Desktop::focusState()->surface());
+        Seat::mgr()->setKeyboardFocus(Desktop::focusState()->surface());
 }
 
 void CInputManager::setKeyboardLayout() {
@@ -1390,7 +1390,7 @@ void CInputManager::setupMouse(SP<IPointer> mauz) {
 
     mauz->m_events.destroy.listenStatic([this, PMOUSE = mauz.get()] { destroyPointer(PMOUSE->m_self.lock()); });
 
-    g_pSeatManager->setMouse(mauz);
+    Seat::mgr()->setMouse(mauz);
 
     m_lastCursorMovement.reset();
 }
@@ -1589,7 +1589,7 @@ void CInputManager::destroyKeyboard(SP<IKeyboard> pKeyboard) {
     LOG(Log::DEBUG, "Keyboard at {:x} removed", rc<uintptr_t>(pKeyboard.get()));
 
     Keybinds::mgr()->onDeviceRemoved(pKeyboard);
-    g_pSeatManager->m_keyboardEventHandlers.onKeyboardRemoved(pKeyboard);
+    Seat::mgr()->m_keyboardEventHandlers.onKeyboardRemoved(pKeyboard);
     std::erase_if(m_keyboards, [pKeyboard](const auto& other) { return other == pKeyboard; });
 
     if (!m_keyboards.empty()) {
@@ -1598,15 +1598,15 @@ void CInputManager::destroyKeyboard(SP<IKeyboard> pKeyboard) {
             if (!k)
                 continue;
 
-            g_pSeatManager->setKeyboard(k);
+            Seat::mgr()->setKeyboard(k);
             found = true;
             break;
         }
 
         if (!found)
-            g_pSeatManager->setKeyboard(nullptr);
+            Seat::mgr()->setKeyboard(nullptr);
     } else
-        g_pSeatManager->setKeyboard(nullptr);
+        Seat::mgr()->setKeyboard(nullptr);
 
     removeFromHIDs(pKeyboard);
 }
@@ -1621,15 +1621,15 @@ void CInputManager::destroyPointer(SP<IPointer> mouse) {
             continue;
         }
 
-        g_pSeatManager->sendPointerButton(Time::millis(Time::steadyNow()), it->button, WL_POINTER_BUTTON_STATE_RELEASED);
+        Seat::mgr()->sendPointerButton(Time::millis(Time::steadyNow()), it->button, WL_POINTER_BUTTON_STATE_RELEASED);
         it = m_currentlyHeldButtons.erase(it);
     }
     std::erase_if(m_pointers, [mouse](const auto& other) { return other == mouse; });
     std::erase_if(m_swallowedFocusButtons, [mouse](const auto& b) { return b.pointer == mouse; });
 
-    g_pSeatManager->setMouse(!m_pointers.empty() ? m_pointers.front() : nullptr);
+    Seat::mgr()->setMouse(!m_pointers.empty() ? m_pointers.front() : nullptr);
 
-    if (!g_pSeatManager->m_mouse.expired())
+    if (!Seat::mgr()->m_mouse.expired())
         unconstrainMouse();
 
     removeFromHIDs(mouse);
@@ -1768,7 +1768,7 @@ void CInputManager::onKeyboardKey(const IKeyboard::SKeyEvent& event, SP<IKeyboar
         passEvent                  = Keybinds::mgr()->onKeyEvent(event, pKeyboard) && !HOTKEY_CONSUMED && !PROTO::inputCapture->isCaptured();
     }
 
-    if (g_pSeatManager->m_keyboardEventHandlers.dispatch(event, pKeyboard, passEvent))
+    if (Seat::mgr()->m_keyboardEventHandlers.dispatch(event, pKeyboard, passEvent))
         return;
 
     if (!passEvent)
@@ -1809,8 +1809,8 @@ void CInputManager::onKeyboardKey(const IKeyboard::SKeyEvent& event, SP<IKeyboar
         else
             m_pressed.emplace_back(event.keycode);
 
-        g_pSeatManager->setKeyboard(pKeyboard);
-        g_pSeatManager->sendKeyboardKey(event.timeMs, event.keycode, state);
+        Seat::mgr()->setKeyboard(pKeyboard);
+        Seat::mgr()->sendKeyboardKey(event.timeMs, event.keycode, state);
     }
 
     updateKeyboardsLeds(pKeyboard);
@@ -1850,8 +1850,8 @@ void CInputManager::onKeyboardMod(SP<IKeyboard> pKeyboard) {
         IME->setKeyboard(pKeyboard);
         IME->sendMods(MODS.depressed, MODS.latched, MODS.locked, MODS.group);
     } else {
-        g_pSeatManager->setKeyboard(pKeyboard);
-        g_pSeatManager->sendKeyboardMods(MODS.depressed, MODS.latched, MODS.locked, MODS.group);
+        Seat::mgr()->setKeyboard(pKeyboard);
+        Seat::mgr()->sendKeyboardMods(MODS.depressed, MODS.latched, MODS.locked, MODS.group);
     }
 
     updateKeyboardsLeds(pKeyboard);
@@ -1981,7 +1981,7 @@ void CInputManager::updateCapabilities() {
         caps |= h->getCapabilities();
     }
 
-    g_pSeatManager->updateCapabilities(caps);
+    Seat::mgr()->updateCapabilities(caps);
     m_capabilities = caps;
 }
 
@@ -2245,7 +2245,7 @@ void CInputManager::releaseAllMouseButtons() {
         return;
 
     for (auto const& mb : buttonsCopy) {
-        g_pSeatManager->sendPointerButton(Time::millis(Time::steadyNow()), mb.button, WL_POINTER_BUTTON_STATE_RELEASED);
+        Seat::mgr()->sendPointerButton(Time::millis(Time::steadyNow()), mb.button, WL_POINTER_BUTTON_STATE_RELEASED);
     }
 
     m_currentlyHeldButtons.clear();

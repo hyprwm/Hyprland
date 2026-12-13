@@ -9,7 +9,9 @@
 #include "../helpers/signal/Signal.hpp"
 
 class CFocusGrab;
-class CSeatGrab;
+namespace Seat {
+    class CSeatGrab;
+}
 class CWLSurfaceResource;
 
 class CFocusGrabSurfaceState {
@@ -49,7 +51,7 @@ class CFocusGrab {
 
     SP<CHyprlandFocusGrabV1>                                               m_resource;
     std::unordered_map<WP<CWLSurfaceResource>, UP<CFocusGrabSurfaceState>> m_surfaces;
-    SP<CSeatGrab>                                                          m_grab;
+    SP<Seat::CSeatGrab>                                                    m_grab;
 
     bool                                                                   m_grabActive = false;
 

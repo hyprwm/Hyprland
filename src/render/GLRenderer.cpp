@@ -168,6 +168,7 @@ void CHyprGLRenderer::submitBufferUses(std::vector<SSurfaceBufferUse> uses, PHLM
         LOG(Log::TRACE, "renderer: Explicit sync unsupported, falling back to implicit in endRender");
 
         submitImplicitSync();
+        Render::GL::gl()->checkResetStatus();
 
         uses.clear(); // release all buffer refs and hope implicit sync works
         if (renderingDoneCallback)
@@ -177,6 +178,8 @@ void CHyprGLRenderer::submitBufferUses(std::vector<SSurfaceBufferUse> uses, PHLM
     }
 
     auto eglSync = createSyncFDManager();
+    Render::GL::gl()->checkResetStatus();
+
     if LIKELY (eglSync && eglSync->isValid()) {
         auto       completionFD      = eglSync->fd().duplicate();
         const bool asyncReleaseReady = completionFD.isValid() && attachSurfaceBufferReleaseFences(uses, eglSync->fd());

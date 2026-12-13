@@ -751,21 +751,26 @@ EGLImageKHR CHyprOpenGLImpl::createEGLImage(const Aquamarine::SDMABUFAttrs& attr
     return image;
 }
 
+// glGetGraphicsResetStatus drains the GL command queues on some drivers (e.g. mesa's glthread + threaded context),
+// so only call this right after a submission, when the queues are already empty.
+void CHyprOpenGLImpl::checkResetStatus() {
+    const GLenum RESETSTATUS = glGetGraphicsResetStatus();
+    if (RESETSTATUS == GL_NO_ERROR)
+        return;
+
+    std::string errStr = "";
+    switch (RESETSTATUS) {
+        case GL_GUILTY_CONTEXT_RESET: errStr = "GL_GUILTY_CONTEXT_RESET"; break;
+        case GL_INNOCENT_CONTEXT_RESET: errStr = "GL_INNOCENT_CONTEXT_RESET"; break;
+        case GL_UNKNOWN_CONTEXT_RESET: errStr = "GL_UNKNOWN_CONTEXT_RESET"; break;
+        default: errStr = "UNKNOWN??"; break;
+    }
+
+    RASSERT(false, "Aborting, glGetGraphicsResetStatus returned {}. Cannot continue until proper GPU reset handling is implemented.", errStr);
+}
+
 void CHyprOpenGLImpl::beginSimple(CRenderContext& ctx, PHLMONITOR pMonitor, const CRegion& damage, SP<IRenderbuffer> rb, SP<IFramebuffer> fb) {
     ctx.m_data.pMonitor = pMonitor;
-
-    const GLenum RESETSTATUS = glGetGraphicsResetStatus();
-    if (RESETSTATUS != GL_NO_ERROR) {
-        std::string errStr = "";
-        switch (RESETSTATUS) {
-            case GL_GUILTY_CONTEXT_RESET: errStr = "GL_GUILTY_CONTEXT_RESET"; break;
-            case GL_INNOCENT_CONTEXT_RESET: errStr = "GL_INNOCENT_CONTEXT_RESET"; break;
-            case GL_UNKNOWN_CONTEXT_RESET: errStr = "GL_UNKNOWN_CONTEXT_RESET"; break;
-            default: errStr = "UNKNOWN??"; break;
-        }
-        RASSERT(false, "Aborting, glGetGraphicsResetStatus returned {}. Cannot continue until proper GPU reset handling is implemented.", errStr);
-        return;
-    }
 
     TRACY_GPU_ZONE("RenderBeginSimple");
 
@@ -799,19 +804,6 @@ void CHyprOpenGLImpl::makeEGLCurrent() {
 
 bool CHyprOpenGLImpl::begin(CRenderContext& ctx, PHLMONITOR pMonitor, const CRegion& damage_, SP<IFramebuffer> fb, std::optional<CRegion> finalDamage) {
     ctx.m_data.pMonitor = pMonitor;
-
-    const GLenum RESETSTATUS = glGetGraphicsResetStatus();
-    if (RESETSTATUS != GL_NO_ERROR) {
-        std::string errStr = "";
-        switch (RESETSTATUS) {
-            case GL_GUILTY_CONTEXT_RESET: errStr = "GL_GUILTY_CONTEXT_RESET"; break;
-            case GL_INNOCENT_CONTEXT_RESET: errStr = "GL_INNOCENT_CONTEXT_RESET"; break;
-            case GL_UNKNOWN_CONTEXT_RESET: errStr = "GL_UNKNOWN_CONTEXT_RESET"; break;
-            default: errStr = "UNKNOWN??"; break;
-        }
-        RASSERT(false, "Aborting, glGetGraphicsResetStatus returned {}. Cannot continue until proper GPU reset handling is implemented.", errStr);
-        return false;
-    }
 
     TRACY_GPU_ZONE("RenderBegin");
 

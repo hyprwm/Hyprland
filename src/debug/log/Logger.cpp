@@ -7,6 +7,11 @@
 
 using namespace Log;
 
+UP<CLogger>& Log::logger() {
+    static UP<CLogger> p = makeUnique<CLogger>();
+    return p;
+}
+
 CLogger::CLogger() : m_isTrace(Env::isTrace()) {
     m_logger.setLogLevel(m_isTrace ? Hyprutils::CLI::LOG_TRACE : Hyprutils::CLI::LOG_DEBUG);
 }

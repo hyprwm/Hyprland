@@ -734,6 +734,10 @@ void CWindow::updateSuspended() {
     setSuspended(isHidden() || !m_workspace || !m_workspace->visible());
 }
 
+bool CWindow::isSuspended() const {
+    return m_suspended;
+}
+
 bool CWindow::clampWindowSize(const std::optional<Vector2D> minSize, const std::optional<Vector2D> maxSize) {
     return m_target->clampWindowSize(minSize, maxSize);
 }

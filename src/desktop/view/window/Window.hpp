@@ -237,6 +237,7 @@ namespace Desktop::View {
         bool                       canBeTorn();
         void                       setSuspended(bool suspend);
         void                       updateSuspended();
+        bool                       isSuspended() const;
         MONITORID                  monitorID();
         bool                       onSpecialWorkspace();
         const std::string&         workspaceAddress() const;

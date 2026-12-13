@@ -31,7 +31,7 @@ void CHost::init() {
     }
 
     // the backend borrows the current context
-    Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
 
     Hyprtoolkit::IBackend::SBackendCreationData common;
     common.pLogConnection = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger->hu());
@@ -58,8 +58,8 @@ void CHost::destroy() {
 
     m_events.destroy.emit();
 
-    if (Render::GL::g_pHyprOpenGL)
-        Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    if (Render::GL::gl())
+        Render::GL::gl()->makeEGLCurrent();
 
     m_backend->destroy();
     m_backend.reset();

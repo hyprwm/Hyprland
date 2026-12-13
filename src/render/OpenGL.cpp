@@ -69,6 +69,11 @@ using namespace Desktop::View;
 using namespace Render;
 using namespace Render::GL;
 
+UP<CHyprOpenGLImpl>& Render::GL::gl() {
+    static UP<CHyprOpenGLImpl> p;
+    return p;
+}
+
 CBox Render::GL::resolveBlurUV(const CBox& destinationBox, const Vector2D& textureSize) {
     if (textureSize.x <= 0.0 || textureSize.y <= 0.0)
         return {};
@@ -785,11 +790,11 @@ void CHyprOpenGLImpl::beginSimple(CRenderContext& ctx, PHLMONITOR pMonitor, cons
 }
 
 void CHyprOpenGLImpl::makeEGLCurrent() {
-    if (!g_pCompositor || !g_pHyprOpenGL)
+    if (!g_pCompositor || !Render::GL::gl())
         return;
 
-    if (eglGetCurrentContext() != g_pHyprOpenGL->m_eglContext)
-        eglMakeCurrent(g_pHyprOpenGL->m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, g_pHyprOpenGL->m_eglContext);
+    if (eglGetCurrentContext() != Render::GL::gl()->m_eglContext)
+        eglMakeCurrent(Render::GL::gl()->m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, Render::GL::gl()->m_eglContext);
 }
 
 bool CHyprOpenGLImpl::begin(CRenderContext& ctx, PHLMONITOR pMonitor, const CRegion& damage_, SP<IFramebuffer> fb, std::optional<CRegion> finalDamage) {
@@ -2531,13 +2536,13 @@ WP<CShader> CHyprOpenGLImpl::useShader(WP<CShader> prog) {
 void CHyprOpenGLImpl::destroyMonitorResources(PHLMONITORREF pMonitor) {
     makeEGLCurrent();
 
-    if (!g_pHyprOpenGL)
+    if (!Render::GL::gl())
         return;
 
-    auto TEXIT = g_pHyprOpenGL->m_monitorBGFBs.find(pMonitor);
-    if (TEXIT != g_pHyprOpenGL->m_monitorBGFBs.end()) {
+    auto TEXIT = Render::GL::gl()->m_monitorBGFBs.find(pMonitor);
+    if (TEXIT != Render::GL::gl()->m_monitorBGFBs.end()) {
         TEXIT->second.reset();
-        g_pHyprOpenGL->m_monitorBGFBs.erase(TEXIT);
+        Render::GL::gl()->m_monitorBGFBs.erase(TEXIT);
     }
 
     if (pMonitor)
@@ -2790,9 +2795,9 @@ float SRenderModifData::combinedScale() {
 }
 
 UP<CEGLSync> CEGLSync::create() {
-    RASSERT(g_pHyprOpenGL->m_exts.EGL_ANDROID_native_fence_sync_ext, "Tried to create an EGL sync when syncs are not supported on the gpu");
+    RASSERT(Render::GL::gl()->m_exts.EGL_ANDROID_native_fence_sync_ext, "Tried to create an EGL sync when syncs are not supported on the gpu");
 
-    EGLSyncKHR sync = g_pHyprOpenGL->m_proc.eglCreateSyncKHR(g_pHyprOpenGL->m_eglDisplay, EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
+    EGLSyncKHR sync = Render::GL::gl()->m_proc.eglCreateSyncKHR(Render::GL::gl()->m_eglDisplay, EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
 
     if UNLIKELY (sync == EGL_NO_SYNC_KHR) {
         LOG(Log::ERR, "eglCreateSyncKHR failed");
@@ -2802,12 +2807,12 @@ UP<CEGLSync> CEGLSync::create() {
     // we need to flush otherwise we might not get a valid fd
     glFlush();
 
-    int fd = g_pHyprOpenGL->m_proc.eglDupNativeFenceFDANDROID(g_pHyprOpenGL->m_eglDisplay, sync);
+    int fd = Render::GL::gl()->m_proc.eglDupNativeFenceFDANDROID(Render::GL::gl()->m_eglDisplay, sync);
     if UNLIKELY (fd == EGL_NO_NATIVE_FENCE_FD_ANDROID) {
         const auto ERR = eglGetError();
         LOG(Log::ERR, "eglDupNativeFenceFDANDROID failed: 0x{:x}", sc<int>(ERR));
 
-        if (g_pHyprOpenGL->m_proc.eglDestroySyncKHR(g_pHyprOpenGL->m_eglDisplay, sync) != EGL_TRUE)
+        if (Render::GL::gl()->m_proc.eglDestroySyncKHR(Render::GL::gl()->m_eglDisplay, sync) != EGL_TRUE)
             LOG(Log::ERR, "eglDestroySyncKHR failed after eglDupNativeFenceFDANDROID failure");
 
         return nullptr;
@@ -2825,7 +2830,7 @@ CEGLSync::~CEGLSync() {
     if UNLIKELY (m_sync == EGL_NO_SYNC_KHR)
         return;
 
-    if UNLIKELY (g_pHyprOpenGL && g_pHyprOpenGL->m_proc.eglDestroySyncKHR(g_pHyprOpenGL->m_eglDisplay, m_sync) != EGL_TRUE)
+    if UNLIKELY (Render::GL::gl() && Render::GL::gl()->m_proc.eglDestroySyncKHR(Render::GL::gl()->m_eglDisplay, m_sync) != EGL_TRUE)
         LOG(Log::ERR, "eglDestroySyncKHR failed");
 }
 

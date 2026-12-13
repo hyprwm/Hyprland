@@ -2073,7 +2073,7 @@ static std::string reloadShaders(eHyprCtlOutputFormat format, std::string reques
     if (vars.size() > 2)
         return "too many args";
 
-    if (g_pHyprOpenGL && Render::renderer()->reloadShaders(vars.size() == 2 ? vars[1] : ""))
+    if (Render::GL::gl() && Render::renderer()->reloadShaders(vars.size() == 2 ? vars[1] : ""))
         return format == FORMAT_JSON ? "{\"ok\": true}" : "ok";
     else
         return format == FORMAT_JSON ? "{\"ok\": false}" : "error";

@@ -635,7 +635,7 @@ void CCompositor::cleanup() {
     Desktop::otherViewState()->clear();
 
     for (auto const& m : State::monitorState()->monitors()) {
-        g_pHyprOpenGL->destroyMonitorResources(m);
+        Render::GL::gl()->destroyMonitorResources(m);
     }
 
     XWayland::xwayland().reset();
@@ -660,7 +660,7 @@ void CCompositor::cleanup() {
     Toolkit::host().reset();
     Render::renderer().reset();
     PROTO::mgr().reset();
-    g_pHyprOpenGL.reset();
+    Render::GL::gl().reset();
     Render::g_pShaderLoader.reset();
     Keybinds::mgr().reset();
     Config::mgr().reset();
@@ -744,7 +744,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
         } break;
         case STAGE_BASICINIT: {
             LOG(Log::DEBUG, "Creating the CHyprOpenGLImpl!");
-            g_pHyprOpenGL = makeUnique<CHyprOpenGLImpl>();
+            Render::GL::gl() = makeUnique<CHyprOpenGLImpl>();
 
             LOG(Log::DEBUG, "Creating the HyprRenderer!");
             Render::renderer() = makeUnique<CHyprGLRenderer>();

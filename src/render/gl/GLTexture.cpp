@@ -14,17 +14,17 @@ CGLTexture::CGLTexture(bool opaque) {
 }
 
 CGLTexture::~CGLTexture() {
-    if (!g_pCompositor || g_pCompositor->m_isShuttingDown || !Render::renderer() || !g_pHyprOpenGL)
+    if (!g_pCompositor || g_pCompositor->m_isShuttingDown || !Render::renderer() || !Render::GL::gl())
         return;
 
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     if (m_texID) {
         GLCALL(glDeleteTextures(1, &m_texID));
         m_texID = 0;
     }
 
     if (m_eglImage)
-        g_pHyprOpenGL->m_proc.eglDestroyImageKHR(g_pHyprOpenGL->m_eglDisplay, m_eglImage);
+        Render::GL::gl()->m_proc.eglDestroyImageKHR(Render::GL::gl()->m_eglDisplay, m_eglImage);
     m_eglImage = nullptr;
     m_cachedStates.fill(std::nullopt);
 }
@@ -32,7 +32,7 @@ CGLTexture::~CGLTexture() {
 CGLTexture::CGLTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size_, bool keepDataCopy, bool opaque) :
     ITexture(drmFormat, pixels, stride, size_, keepDataCopy, opaque) {
 
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
 
     const auto format = getPixelFormatFromDRM(drmFormat);
     ASSERT(format);
@@ -67,7 +67,7 @@ CGLTexture::CGLTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, con
 
 CGLTexture::CGLTexture(const Aquamarine::SDMABUFAttrs& attrs, void* image, bool opaque) {
     m_opaque = opaque;
-    if (!g_pHyprOpenGL->m_proc.glEGLImageTargetTexture2DOES) {
+    if (!Render::GL::gl()->m_proc.glEGLImageTargetTexture2DOES) {
         LOG(Log::ERR, "Cannot create a dmabuf texture: no glEGLImageTargetTexture2DOES");
         return;
     }
@@ -89,7 +89,7 @@ CGLTexture::CGLTexture(const Aquamarine::SDMABUFAttrs& attrs, void* image, bool 
     bind();
     setTexParameter(GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     setTexParameter(GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    GLCALL(g_pHyprOpenGL->m_proc.glEGLImageTargetTexture2DOES(m_target, image));
+    GLCALL(Render::GL::gl()->m_proc.glEGLImageTargetTexture2DOES(m_target, image));
     unbind();
 }
 
@@ -123,7 +123,7 @@ void CGLTexture::update(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, co
     if (damage.empty())
         return;
 
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
 
     const auto format = getPixelFormatFromDRM(drmFormat);
     ASSERT(format);

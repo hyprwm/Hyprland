@@ -389,5 +389,5 @@ namespace Render::GL {
         friend class CDualKawaseBlurProvider;
     };
 
-    inline UP<CHyprOpenGLImpl> g_pHyprOpenGL;
+    UP<CHyprOpenGLImpl>& gl();
 }

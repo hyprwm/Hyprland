@@ -6,6 +6,7 @@
 #include "objects/LuaMonitor.hpp"
 #include "objects/LuaLayerSurface.hpp"
 
+#include "../supplementary/executor/Executor.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../desktop/view/window/WindowStateTracker.hpp"
@@ -173,7 +174,11 @@ CLuaEventHandler::CLuaEventHandler(CLuaCaller& caller) : m_caller(caller) {
         });
     }));
 
-    m_listeners.push_back(bus()->m_events.start.listen([this]() { dispatch("hyprland.start", 0, [](lua_State* L) {}); }));
+    m_listeners.push_back(bus()->m_events.start.listen([this]() {
+        Config::Supplementary::executor()->setStartup(true);
+        dispatch("hyprland.start", 0, [](lua_State* L) {});
+        Config::Supplementary::executor()->setStartup(false);
+    }));
     m_listeners.push_back(bus()->m_events.exit.listen([this]() {
         dispatch("config.unload", 0, [](lua_State* L) {});
         dispatch("hyprland.shutdown", 0, [](lua_State* L) {});

@@ -25,7 +25,7 @@ CExecutor::CExecutor() {
         if (m_firstExecDispatched)
             return;
 
-        m_isLaunchingExecOnce = true;
+        m_isStartup = true;
 
         // update dbus env
         if (Core::compositor()->shouldManageSdEnv())
@@ -45,7 +45,7 @@ CExecutor::CExecutor() {
 
         m_execOnce.clear(); // free some kb of memory :P
 
-        m_isLaunchingExecOnce = false;
+        m_isStartup = false;
 
         // set input, fixes some certain issues
         Input::mgr()->setKeyboardLayout();
@@ -79,6 +79,10 @@ void CExecutor::addExecOnce(SExecRequest&& cmd) {
 
 void CExecutor::addExecShutdown(SExecRequest&& cmd) {
     m_execShutdown.emplace_back(std::move(cmd));
+}
+
+void CExecutor::setStartup(bool starting) {
+    m_isStartup = starting;
 }
 
 std::optional<uint64_t> CExecutor::spawn(const std::string& args) {
@@ -148,7 +152,7 @@ std::vector<std::pair<std::string, std::string>> CExecutor::getHyprlandLaunchEnv
     static auto PINITIALWSTRACKING        = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
     static auto PINITIALWSTRACKINGTIMEOUT = CConfigValue<Config::INTEGER>("misc:initial_workspace_token_timeout");
 
-    if (!*PINITIALWSTRACKING || m_isLaunchingExecOnce)
+    if (!*PINITIALWSTRACKING || m_isStartup)
         return {};
 
     const auto PMONITOR = Desktop::focusState()->monitor();

@@ -33,6 +33,7 @@ namespace Config::Supplementary {
 
         void                    addExecOnce(SExecRequest&& cmd);
         void                    addExecShutdown(SExecRequest&& cmd);
+        void                    setStartup(bool starting);
 
         std::optional<uint64_t> spawn(const std::string& args);
         std::optional<uint64_t> spawn(const SExecRequest& args);
@@ -55,7 +56,7 @@ namespace Config::Supplementary {
         } m_listeners;
 
         bool m_firstExecDispatched = false;
-        bool m_isLaunchingExecOnce = false;
+        bool m_isStartup           = false;
     };
 
     UP<CExecutor>& executor();

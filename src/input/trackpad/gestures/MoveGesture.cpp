@@ -20,7 +20,7 @@ void CMoveTrackpadGesture::update(const ITrackpadGesture::STrackpadGestureUpdate
     const auto DELTA = e.swipe ? e.swipe->delta : e.pinch->delta;
 
     if (m_window->isFloating()) {
-        g_layoutManager->moveTarget(DELTA, m_window->layoutTarget());
+        Layout::mgr()->moveTarget(DELTA, m_window->layoutTarget());
         m_window->finishAnimation();
         return;
     }
@@ -52,10 +52,10 @@ void CMoveTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd& e) {
 
     if (std::abs(m_lastDelta.x) > std::abs(m_lastDelta.y)) {
         // horizontal
-        g_layoutManager->moveInDirection(m_window->layoutTarget(), m_lastDelta.x > 0 ? "r" : "l");
+        Layout::mgr()->moveInDirection(m_window->layoutTarget(), m_lastDelta.x > 0 ? "r" : "l");
     } else {
         // vertical
-        g_layoutManager->moveInDirection(m_window->layoutTarget(), m_lastDelta.y > 0 ? "b" : "t");
+        Layout::mgr()->moveInDirection(m_window->layoutTarget(), m_lastDelta.y > 0 ? "b" : "t");
     }
 
     const auto GOAL = m_window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);

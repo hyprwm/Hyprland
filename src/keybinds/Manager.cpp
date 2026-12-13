@@ -220,7 +220,7 @@ bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
     Config::Actions::state()->m_lastCode      = KEYCODE;
     Config::Actions::state()->m_lastMouseCode = 0;
 
-    const bool DRAG_WAS_ACTIVE = g_layoutManager->endDragTarget();
+    const bool DRAG_WAS_ACTIVE = Layout::mgr()->endDragTarget();
     cancelTimedBinds();
 
     const auto KEY_AS_MOD = modifierFromXkb(KEYSYM);
@@ -353,7 +353,7 @@ bool CKeybindManager::onMouseEvent(const IPointer::SButtonEvent& event, SP<IPoin
     Config::Actions::state()->m_lastCode      = 0;
     Config::Actions::state()->m_timeLastMs    = event.timeMs;
 
-    const bool DRAG_WAS_ACTIVE = captured ? false : g_layoutManager->endDragTarget();
+    const bool DRAG_WAS_ACTIVE = captured ? false : Layout::mgr()->endDragTarget();
     cancelTimedBinds();
 
     if (event.state == WL_POINTER_BUTTON_STATE_PRESSED) {
@@ -514,9 +514,9 @@ SBindResult CKeybindManager::processEvent(const SBindEventContext& context, cons
 
         if (MATCH == BIND_MATCH_FULL && !context.pressed && pressedInput) {
             const bool THRESHOLD_REACHED = pressedInput->positionAtPress.distanceSq(Pointer::mgr()->untransformedPosition()) > std::pow(*PDRAGTHRESHOLD, 2);
-            if (bind->hasFlag(BIND_FLAG_CLICK) && (g_layoutManager->dragController()->dragThresholdReached() || THRESHOLD_REACHED))
+            if (bind->hasFlag(BIND_FLAG_CLICK) && (Layout::mgr()->dragController()->dragThresholdReached() || THRESHOLD_REACHED))
                 continue;
-            if (bind->hasFlag(BIND_FLAG_DRAG) && !g_layoutManager->dragController()->dragThresholdReached() && !THRESHOLD_REACHED)
+            if (bind->hasFlag(BIND_FLAG_DRAG) && !Layout::mgr()->dragController()->dragThresholdReached() && !THRESHOLD_REACHED)
                 continue;
         }
 
@@ -596,8 +596,8 @@ SBindResult CKeybindManager::processEvent(const SBindEventContext& context, cons
     if (!repeatHits.empty())
         scheduleRepeat(repeatHits, context, keyboard, pressedInput != nullptr);
 
-    if (!PROTO::inputCapture->isCaptured() && !g_layoutManager->dragController()->target())
-        g_layoutManager->dragController()->resetDragThresholdReached();
+    if (!PROTO::inputCapture->isCaptured() && !Layout::mgr()->dragController()->target())
+        Layout::mgr()->dragController()->resetDragThresholdReached();
     aggregate.passEvent = !claimed;
     if (!claimed && INHIBITED) {
         aggregate.success = false;

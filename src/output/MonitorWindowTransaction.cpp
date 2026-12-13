@@ -225,7 +225,7 @@ bool CMonitorWindowTransaction::ready() const {
         return true;
 
     // Do not make transactions when we are dragging, this is terrible UX.
-    if (g_layoutManager && g_layoutManager->dragController()->target())
+    if (Layout::mgr() && Layout::mgr()->dragController()->target())
         return true;
 
     bool hasResize = false;

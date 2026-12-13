@@ -53,7 +53,7 @@ void CGroup::init() {
         m_groupPolicyFlags |= w->grouping().rules();
     }
 
-    g_layoutManager->switchTargets(m_windows.at(0)->windowTarget(), m_target);
+    Layout::mgr()->switchTargets(m_windows.at(0)->windowTarget(), m_target);
 
     for (const auto& w : m_windows) {
         w->windowTarget()->setSpaceGhost(m_target->space());
@@ -128,7 +128,7 @@ void CGroup::add(PHLWINDOW w, std::optional<size_t> index) {
 
     if (w->layoutTarget()->space()) {
         // remove the target from a space if it is in one
-        g_layoutManager->removeTarget(w->layoutTarget());
+        Layout::mgr()->removeTarget(w->layoutTarget());
     }
 
     w->grouping().attach(m_self.lock());
@@ -203,7 +203,7 @@ void CGroup::replaceMember(PHLWINDOW oldWindow, PHLWINDOW newWindow, std::option
                                                     Fullscreen::FULLSCREEN_MUTATION_TRANSFER);
 
     if (newWindow->layoutTarget()->space())
-        g_layoutManager->removeTarget(newWindow->layoutTarget());
+        Layout::mgr()->removeTarget(newWindow->layoutTarget());
 
     oldWindow->setInputBlocked(FOCUS_BLOCK_GROUP_INACTIVE, false);
     *oldWindow->presentation().alpha(WINDOW_ALPHA_LAYOUT) = 1.F;
@@ -258,7 +258,7 @@ void CGroup::remove(PHLWINDOW w, Math::eDirection dir, eRemoveFromGroupReason re
 
     if (REMOVING_GROUP) {
         w->windowTarget()->assignToSpace(nullptr);
-        g_layoutManager->switchTargets(m_target, w->windowTarget());
+        Layout::mgr()->switchTargets(m_target, w->windowTarget());
     }
 
     // we do it after the above because switchTargets expects this to be a valid group

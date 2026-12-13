@@ -74,7 +74,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
 
     if (!validMapped(m_window)) {
         if (m_window)
-            g_layoutManager->removeTarget(m_window->layoutTarget());
+            Layout::mgr()->removeTarget(m_window->layoutTarget());
         return;
     }
 

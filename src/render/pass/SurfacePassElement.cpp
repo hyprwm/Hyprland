@@ -25,7 +25,7 @@ CBox CSurfacePassElement::getTexBox() {
 
     const double outputX = -m_data.pMonitor->m_position.x, outputY = -m_data.pMonitor->m_position.y;
 
-    const auto   INTERACTIVERESIZEINPROGRESS = m_data.pWindow && g_layoutManager->dragController()->target() && g_layoutManager->dragController()->mode() == MBIND_RESIZE;
+    const auto   INTERACTIVERESIZEINPROGRESS = m_data.pWindow && Layout::mgr()->dragController()->target() && Layout::mgr()->dragController()->mode() == MBIND_RESIZE;
     auto         PSURFACE                    = Desktop::View::CWLSurface::fromResource(m_data.surface);
 
     CBox         windowBox;

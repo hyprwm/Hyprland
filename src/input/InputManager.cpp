@@ -160,7 +160,7 @@ void CInputManager::onMouseMoved(IPointer::SMotionEvent e) {
 
     // an interactive move or resize is an exclusive grab, so don't feed relative motion to the window being
     // dragged. a pointer-locked game would otherwise pan its camera from the drag itself.
-    if (!g_layoutManager->dragController()->target())
+    if (!Layout::mgr()->dragController()->target())
         PROTO::relativePointer->sendRelativeMotion(sc<uint64_t>(e.timeMs) * 1000, delta, unaccel);
     Pointer::mgr()->move(DELTA);
 
@@ -434,9 +434,9 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     }
 
     if (!pointerOnly)
-        g_layoutManager->moveMouse(getMouseCoordsInternal());
+        Layout::mgr()->moveMouse(getMouseCoordsInternal());
 
-    if (g_layoutManager->dragController()->exclusiveDeviceGrab()) {
+    if (Layout::mgr()->dragController()->exclusiveDeviceGrab()) {
         Seat::mgr()->setPointerFocus(nullptr, {});
         return;
     }
@@ -637,7 +637,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         m_foundSurfaceToFocus = foundSurface;
     }
 
-    if (g_layoutManager->dragController()->target() && (!pFoundWindow || pFoundWindow->layoutTarget() != g_layoutManager->dragController()->target())) {
+    if (Layout::mgr()->dragController()->target() && (!pFoundWindow || pFoundWindow->layoutTarget() != Layout::mgr()->dragController()->target())) {
         Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
         return;
     }
@@ -909,8 +909,8 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
 
             if ((grab.containsPoint(mouseCoords) && (!real.containsPoint(mouseCoords) || w->presentation().isInCurvedCorner(mouseCoords.x, mouseCoords.y))) &&
                 !w->hasPopupAt(mouseCoords)) {
-                if (!g_layoutManager->dragController()->target())
-                    g_layoutManager->beginDragTarget(w->layoutTarget(), MBIND_RESIZE);
+                if (!Layout::mgr()->dragController()->target())
+                    Layout::mgr()->beginDragTarget(w->layoutTarget(), MBIND_RESIZE);
                 return;
             }
         }
@@ -2271,7 +2271,7 @@ void CInputManager::setCursorIconOnBorder(PHLWINDOW w) {
 
     if (w->hasPopupAt(mouseCoords))
         direction = BORDERICON_NONE;
-    else if (!boxFullGrabInput.containsPoint(mouseCoords) || (!m_currentlyHeldButtons.empty() && !g_layoutManager->dragController()->target()))
+    else if (!boxFullGrabInput.containsPoint(mouseCoords) || (!m_currentlyHeldButtons.empty() && !Layout::mgr()->dragController()->target()))
         direction = BORDERICON_NONE;
     else {
 

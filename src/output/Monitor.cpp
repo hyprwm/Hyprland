@@ -356,7 +356,7 @@ void CMonitor::onConnect(bool noRule) {
         Desktop::focusState()->rawMonitorFocus(m_self.lock());
 
     Render::renderer()->arrangeLayersForMonitor(m_id);
-    g_layoutManager->recalculateMonitor(m_self.lock());
+    Layout::mgr()->recalculateMonitor(m_self.lock());
 
     // ensure VRR (will enable if necessary)
     Config::monitorRuleMgr()->ensureVRR(m_self.lock());
@@ -1406,7 +1406,7 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
         if (!(flag & WORKSPACE_CHANGE_NO_MOUSE_MOVE))
             Input::mgr()->simulateMouseMovement();
 
-        g_layoutManager->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_WORKSPACE_CHANGE);
+        Layout::mgr()->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_WORKSPACE_CHANGE);
 
         if (!(flag & WORKSPACE_CHANGE_NO_FOCUS)) {
             IPC::Socket2::sock()->postEvent({"workspace", pWorkspace->addressableName()});
@@ -1484,7 +1484,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
         if (POLDSPECIAL)
             POLDSPECIAL->m_events.activeChanged.emit();
 
-        g_layoutManager->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
+        Layout::mgr()->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
 
         if (!((flag & WORKSPACE_CHANGE_NO_FOCUS) && Desktop::focusState()->monitor() != m_self) &&
             !(Desktop::focusState()->window() && (Desktop::focusState()->window()->m_state & WINDOW_STATE_PINNED) && Desktop::focusState()->window()->m_monitor == m_self)) {
@@ -1522,7 +1522,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
     if (PMONITOR && PMONITOR->m_activeSpecialWorkspace == pWorkspace) {
         PMONITOR->setSpecialWorkspaceVisualState(false);
         PMONITOR->m_activeSpecialWorkspace.reset();
-        g_layoutManager->recalculateMonitor(PMONITOR, Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
+        Layout::mgr()->recalculateMonitor(PMONITOR, Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
         Render::renderer()->damageMonitor(PMONITOR);
         if ((flag & WORKSPACE_CHANGE_NO_FOCUS) &&
             (Desktop::focusState()->monitor() == PMONITOR &&
@@ -1596,7 +1596,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
         }
     }
 
-    g_layoutManager->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
+    Layout::mgr()->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
 
     if (!(flag & WORKSPACE_CHANGE_NO_FOCUS) ||
         (Desktop::focusState()->monitor() == m_self &&

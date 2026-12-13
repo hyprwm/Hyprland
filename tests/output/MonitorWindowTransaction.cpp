@@ -299,7 +299,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         m_previousCompositorProtocol = std::move(PROTO::compositor);
         m_previousPresentation       = std::move(PROTO::presentation);
         m_previousXDG                = std::move(PROTO::xdgShell);
-        m_previousLayout             = std::move(g_layoutManager);
+        m_previousLayout             = std::move(Layout::mgr());
 
         Event::bus()              = makeUnique<Event::CEventBus>();
         Desktop::windowState()    = makeUnique<Desktop::CWindowState>();
@@ -314,7 +314,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         Animation::mgr()               = makeUnique<Animation::CHyprAnimationManager>();
         Config::animationTree()        = makeUnique<Config::CAnimationTreeController>();
         Render::decorationPositioner() = makeUnique<Render::CDecorationPositioner>();
-        g_layoutManager                = makeUnique<Layout::CLayoutManager>();
+        Layout::mgr()                  = makeUnique<Layout::CLayoutManager>();
 
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
@@ -371,7 +371,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         Event::bus()              = std::move(m_previousBus);
         Desktop::windowState()    = std::move(m_previousWindows);
         Desktop::fadingOutState() = std::move(m_previousFadeouts);
-        g_layoutManager           = std::move(m_previousLayout);
+        Layout::mgr()             = std::move(m_previousLayout);
     }
 
     PHLMONITOR makeMonitor() {
@@ -453,7 +453,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
     void stageDrag(SP<Layout::ITarget> target) {
         // Exercise the real release boundary without pointer input, hit testing, or layout setup.
         // The default invalid mode skips the input-specific drop hooks.
-        g_layoutManager->dragController()->m_target = target;
+        Layout::mgr()->dragController()->m_target = target;
     }
 
     SP<CGroup> makeDragGroup(PHLWINDOW first, PHLWINDOW second) {
@@ -1679,8 +1679,8 @@ TEST_F(CMonitorWindowTransactionTest, DragReleaseConsumesMotionWarpBeforeDropGeo
             const auto peerBefore = appliedGoal(peer);
             transaction.queue(peer, drop);
 
-            ASSERT_TRUE(g_layoutManager->endDragTarget());
-            EXPECT_FALSE(g_layoutManager->dragController()->target());
+            ASSERT_TRUE(Layout::mgr()->endDragTarget());
+            EXPECT_FALSE(Layout::mgr()->dragController()->target());
             for (const auto& window : windows) {
                 EXPECT_FALSE(pending(window));
                 EXPECT_FALSE(ownedBy(window, m_monitor));
@@ -1715,15 +1715,15 @@ TEST_F(CMonitorWindowTransactionTest, ReentrantDragReleaseDoesNotFlushNewDropGeo
     group->target()->warpPositionSize();
 
     int  ended    = 0;
-    auto listener = g_layoutManager->dragController()->m_events.ended.listen([&] { ++ended; });
+    auto listener = Layout::mgr()->dragController()->m_events.ended.listen([&] { ++ended; });
     first->positionAnimation()->setCallbackOnEnd([&](auto) {
-        EXPECT_TRUE(g_layoutManager->endDragTarget());
+        EXPECT_TRUE(Layout::mgr()->endDragTarget());
         transaction.queue(second, drop);
     });
 
-    EXPECT_TRUE(g_layoutManager->endDragTarget());
+    EXPECT_TRUE(Layout::mgr()->endDragTarget());
     EXPECT_EQ(ended, 1);
-    EXPECT_FALSE(g_layoutManager->dragController()->target());
+    EXPECT_FALSE(Layout::mgr()->dragController()->target());
     EXPECT_TRUE(pending(second));
     EXPECT_EQ(appliedGoal(second), motion);
     EXPECT_EQ(second->geometricBox(IGeometric::GEOMETRIC_CURRENT), motion);

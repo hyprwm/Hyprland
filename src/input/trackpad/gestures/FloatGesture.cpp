@@ -45,7 +45,7 @@ void CFloatTrackpadGesture::begin(const ITrackpadGesture::STrackpadGestureBegin&
     m_posFrom  = m_window->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
     m_sizeFrom = m_window->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
 
-    g_layoutManager->changeFloatingMode(m_window->layoutTarget());
+    Layout::mgr()->changeFloatingMode(m_window->layoutTarget());
     m_window->flushPendingGeometry();
 
     m_posTo  = m_window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
@@ -81,7 +81,7 @@ void CFloatTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd& e) 
     if (COMPLETION < 0.2F) {
         // revert the animation
         Render::renderer()->damageWindow(m_window.lock());
-        g_layoutManager->changeFloatingMode(m_window->layoutTarget());
+        Layout::mgr()->changeFloatingMode(m_window->layoutTarget());
         return;
     }
 

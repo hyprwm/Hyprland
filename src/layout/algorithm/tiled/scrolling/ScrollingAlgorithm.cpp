@@ -733,7 +733,7 @@ void CScrollingAlgorithm::newTarget(SP<ITarget> target) {
         col->add(target);
         m_scrollingData->fitCol(col);
     } else {
-        if (g_layoutManager->dragController()->wasDraggingWindow() && g_layoutManager->dragController()->draggingTiled()) {
+        if (Layout::mgr()->dragController()->wasDraggingWindow() && Layout::mgr()->dragController()->draggingTiled()) {
             // we are dropping a DnD on a different target.
             // for scrolling, if we are close to the edge (30%, because I said so)
             // make a new column, otherwise add.

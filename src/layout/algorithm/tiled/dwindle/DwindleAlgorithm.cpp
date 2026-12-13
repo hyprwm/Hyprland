@@ -179,7 +179,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
         // whether or not the override persists after opening one window
         if (*PERMANENTDIRECTIONOVERRIDE == 0)
             m_overrideDirection = Math::DIRECTION_DEFAULT;
-    } else if (*PSMARTSPLIT == 1 || (*PPRECISEMOUSEMOVE == 1 && g_layoutManager->dragController()->wasDraggingWindow())) {
+    } else if (*PSMARTSPLIT == 1 || (*PPRECISEMOUSEMOVE == 1 && Layout::mgr()->dragController()->wasDraggingWindow())) {
         const auto PARENT_CENTER      = NEWPARENT->box.pos() + NEWPARENT->box.size() / 2;
         const auto PARENT_PROPORTIONS = NEWPARENT->box.h / NEWPARENT->box.w;
         const auto DELTA              = MOUSECOORDS - PARENT_CENTER;
@@ -210,7 +210,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
                 NEWPARENT->children[1] = OPENINGON;
             }
         }
-    } else if (*PFORCESPLIT == 0 || m_overrideFocalPoint || g_layoutManager->dragController()->wasDraggingWindow()) {
+    } else if (*PFORCESPLIT == 0 || m_overrideFocalPoint || Layout::mgr()->dragController()->wasDraggingWindow()) {
         if ((SIDEBYSIDE && MOUSECOORDS.x < NEWPARENT->box.x + (NEWPARENT->box.w / 2.F)) || (!SIDEBYSIDE && MOUSECOORDS.y < NEWPARENT->box.y + (NEWPARENT->box.h / 2.F))) {
             // we are hovering over the first node, make PNODE first.
             NEWPARENT->children[1] = OPENINGON;
@@ -410,7 +410,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
 
         Hyprutils::Utils::CScopeGuard x([target, this] {
             // snap all windows, don't animate resizes if they are manual
-            if (target == g_layoutManager->dragController()->target()) {
+            if (target == Layout::mgr()->dragController()->target()) {
                 for (const auto& w : m_dwindleNodesData) {
                     if (w->isNode)
                         continue;
@@ -468,7 +468,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
     }
 
     // snap all windows, don't animate resizes if they are manual
-    if (target == g_layoutManager->dragController()->target()) {
+    if (target == Layout::mgr()->dragController()->target()) {
         for (const auto& w : m_dwindleNodesData) {
             if (w->isNode)
                 continue;

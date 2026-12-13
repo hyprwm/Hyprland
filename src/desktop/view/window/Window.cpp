@@ -859,7 +859,7 @@ void CWindow::onUpdateState(const SBackendStateRequest& request) {
 void CWindow::requestClientFullscreen(const SClientFullscreenRequest& request) {
     // a client re-asserting fullscreen every frame (notably gamescope) would snap the window back the instant
     // the drag handler pulls it out of fullscreen, so ignore the request while this window is being dragged.
-    const auto  DRAGTARGET         = g_layoutManager->dragController()->target();
+    const auto  DRAGTARGET         = Layout::mgr()->dragController()->target();
     const bool  DRAGGINGTHISWINDOW = DRAGTARGET && DRAGTARGET->window() == m_self.lock();
     const bool  BACKEND_REQUEST    = request.origin == SClientFullscreenRequest::ORIGIN_BACKEND;
     const auto& SUPPRESSION        = m_fullscreenPolicy->requestSuppression();
@@ -977,7 +977,7 @@ void CWindow::onConfigureRequest(const CBox& box) {
 
     Render::renderer()->damageWindow(m_self.lock());
 
-    if (!m_target->floating() || Fullscreen::controller()->isFullscreen(m_self.lock()) || g_layoutManager->dragController()->target() == layoutTarget() ||
+    if (!m_target->floating() || Fullscreen::controller()->isFullscreen(m_self.lock()) || Layout::mgr()->dragController()->target() == layoutTarget() ||
         m_requestSuppression.x11ConfigureRequest) {
         sendWindowSize(true);
         Render::renderer()->damageWindow(m_self.lock());
@@ -1462,7 +1462,7 @@ void CWindow::mapWindow() {
         // add to group if we are focused on one
         Desktop::focusState()->window()->grouping().group()->add(m_self.lock());
     } else
-        g_layoutManager->newTarget(m_target, m_workspace->space());
+        Layout::mgr()->newTarget(m_target, m_workspace->space());
 
     if (!m_grouping->group() && (m_grouping->rules() & GROUP_SET))
         CGroup::create({m_self});
@@ -1712,13 +1712,13 @@ void CWindow::unmapWindow() {
         Input::mgr()->releaseAllMouseButtons();
     }
 
-    if (layoutTarget() == g_layoutManager->dragController()->target())
-        g_layoutManager->endDragTarget();
+    if (layoutTarget() == Layout::mgr()->dragController()->target())
+        Layout::mgr()->endDragTarget();
 
     if (m_grouping->group())
         m_grouping->group()->remove(m_self.lock(), Math::DIRECTION_DEFAULT, CGroup::REMOVE_FROM_GROUP_REASON_UNMAP_WINDOW);
 
-    g_layoutManager->removeTarget(m_target);
+    Layout::mgr()->removeTarget(m_target);
 
     Render::renderer()->damageWindow(m_self.lock());
 
@@ -1735,7 +1735,7 @@ void CWindow::unmapWindow() {
                 candidate = (Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
                                                                       Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING));
             else if (m_workspace) {
-                const auto CAND = g_layoutManager->getNextCandidate(m_workspace->space(), layoutTarget());
+                const auto CAND = Layout::mgr()->getNextCandidate(m_workspace->space(), layoutTarget());
                 if (CAND)
                     candidate = CAND->window();
             }
@@ -1810,7 +1810,7 @@ void CWindow::commitWindow(bool initialCommit) {
                 && !m_backend->parent()                                               // no parents
                 && !suggestsFloat(true)                                               // should not be floated
             ?
-            g_layoutManager->predictSizeForNewTiledTarget().value_or(Vector2D{}) :
+            Layout::mgr()->predictSizeForNewTiledTarget().value_or(Vector2D{}) :
             Vector2D{};
 
         LOG(Log::DEBUG, "Layout predicts size {} for {}", predSize, m_self.lock());
@@ -1879,7 +1879,7 @@ void CWindow::destroyWindow() {
 
     m_backendListeners = {};
 
-    g_layoutManager->removeTarget(m_target);
+    Layout::mgr()->removeTarget(m_target);
 
     Desktop::windowState()->removeSafe(m_self.lock());
 }
@@ -1909,23 +1909,23 @@ void CWindow::onActivationRequest() {
 }
 
 void CWindow::onMoveRequest() {
-    if (!m_isMapped || isHidden() || g_layoutManager->dragController()->target())
+    if (!m_isMapped || isHidden() || Layout::mgr()->dragController()->target())
         return;
 
     if (m_ruleApplicator->noXdgDrags().valueOrDefault())
         return;
 
-    g_layoutManager->beginDragTarget(layoutTarget(), MBIND_MOVE, std::nullopt, true);
+    Layout::mgr()->beginDragTarget(layoutTarget(), MBIND_MOVE, std::nullopt, true);
 }
 
 void CWindow::onResizeRequest(eBackendResizeEdge edge) {
-    if (!m_isMapped || isHidden() || g_layoutManager->dragController()->target())
+    if (!m_isMapped || isHidden() || Layout::mgr()->dragController()->target())
         return;
 
     if (m_ruleApplicator->noXdgDrags().valueOrDefault())
         return;
 
-    g_layoutManager->beginDragTarget(layoutTarget(), MBIND_RESIZE, backendResizeEdgeToCorner(edge), true);
+    Layout::mgr()->beginDragTarget(layoutTarget(), MBIND_RESIZE, backendResizeEdgeToCorner(edge), true);
 }
 
 void CWindow::onGeometryChanged(const CBox& box) {
@@ -2004,7 +2004,7 @@ bool CWindow::isFloating() const {
 bool CWindow::cantLockCursor() const {
     // a window being interactively moved or resized ignores its pointer lock. the lock would otherwise warp
     // the cursor back to the constraint hint every frame, so the window could never be dragged (e.g. gamescope).
-    if (const auto DRAG = g_layoutManager->dragController()->target(); DRAG && DRAG->window() == m_self)
+    if (const auto DRAG = Layout::mgr()->dragController()->target(); DRAG && DRAG->window() == m_self)
         return true;
 
     return m_target->cantLockCursor();

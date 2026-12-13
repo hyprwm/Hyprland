@@ -239,10 +239,10 @@ ActionResult Actions::floatWindow(eTogglableAction action, std::optional<PHLWIND
     if (wantFloat == window->isFloating())
         return {};
 
-    if (g_layoutManager->dragController()->target())
-        g_layoutManager->endDragTarget();
+    if (Layout::mgr()->dragController()->target())
+        Layout::mgr()->endDragTarget();
 
-    g_layoutManager->changeFloatingMode(window->layoutTarget());
+    Layout::mgr()->changeFloatingMode(window->layoutTarget());
 
     if (window->isFloating())
         Desktop::windowState()->raise(window);
@@ -603,7 +603,7 @@ ActionResult Actions::moveInDirection(Math::eDirection dir, std::optional<PHLWIN
 
     updateRelativeCursorCoords();
 
-    g_layoutManager->moveInDirection(window->layoutTarget(), dirToString(dir));
+    Layout::mgr()->moveInDirection(window->layoutTarget(), dirToString(dir));
     window->warpCursor();
 
     return {};
@@ -626,7 +626,7 @@ ActionResult Actions::swapInDirection(Math::eDirection dir, std::optional<PHLWIN
         return actionError("Can't swap with a fullscreen window", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
     updateRelativeCursorCoords();
-    g_layoutManager->switchTargets(window->layoutTarget(), PWINDOWTOCHANGETO->layoutTarget(), true);
+    Layout::mgr()->switchTargets(window->layoutTarget(), PWINDOWTOCHANGETO->layoutTarget(), true);
     window->warpCursor();
 
     return {};
@@ -647,7 +647,7 @@ ActionResult Actions::swapWith(PHLWINDOW other, std::optional<PHLWINDOW> w) {
         return actionError("Can't swap fullscreen window", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
     updateRelativeCursorCoords();
-    g_layoutManager->switchTargets(window->layoutTarget(), other->layoutTarget(), true);
+    Layout::mgr()->switchTargets(window->layoutTarget(), other->layoutTarget(), true);
     window->warpCursor();
 
     return {};
@@ -689,7 +689,7 @@ ActionResult Actions::center(std::optional<PHLWINDOW> w) {
 
     const auto PMONITOR = window->m_monitor.lock();
 
-    g_layoutManager->setTargetGeom(
+    Layout::mgr()->setTargetGeom(
         CBox{PMONITOR->logicalBoxMinusReserved().middle() - window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL) / 2.F, window->layoutTarget()->position().size()},
         window->layoutTarget());
 
@@ -730,7 +730,7 @@ ActionResult Actions::resize(const Vector2D& size, bool relative, std::optional<
 
     const auto delta = relative ? size : size - window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
 
-    g_layoutManager->resizeTarget(delta, window->layoutTarget());
+    Layout::mgr()->resizeTarget(delta, window->layoutTarget());
 
     if (window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL).x > 1 && window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL).y > 1)
         window->setHidden(false);
@@ -748,7 +748,7 @@ ActionResult Actions::move(const Vector2D& pos, bool relative, std::optional<PHL
 
     const auto delta = relative ? pos : pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
 
-    g_layoutManager->moveTarget(delta, window->layoutTarget());
+    Layout::mgr()->moveTarget(delta, window->layoutTarget());
 
     return {};
 }
@@ -795,7 +795,7 @@ ActionResult Actions::swapNext(const bool next, std::optional<PHLWINDOW> w) {
     if (!toSwap)
         return actionError("No window to swap with", eActionErrorLevel::INFO, eActionErrorCode::NOT_FOUND);
 
-    g_layoutManager->switchTargets(window->layoutTarget(), toSwap->layoutTarget(), false);
+    Layout::mgr()->switchTargets(window->layoutTarget(), toSwap->layoutTarget(), false);
     window->m_lastCycledWindow = toSwap;
     Desktop::focusState()->fullWindowFocus(window, Desktop::FOCUS_REASON_KEYBIND);
 
@@ -1282,7 +1282,7 @@ ActionResult Actions::swapActiveWorkspaces(PHLMONITOR mon1, PHLMONITOR mon2) {
 }
 
 ActionResult Actions::layoutMessage(const std::string& msg) {
-    auto ret = g_layoutManager->layoutMsg(msg);
+    auto ret = Layout::mgr()->layoutMsg(msg);
     if (!ret)
         return std::unexpected(ret.error());
     return {};
@@ -1516,7 +1516,7 @@ ActionResult Actions::moveWindowOrGroup(Math::eDirection direction, std::optiona
         return {};
 
     if (!*PIGNOREGROUPLOCK && Desktop::windowState()->groupsLocked()) {
-        g_layoutManager->moveInDirection(window->layoutTarget(), dirToString(direction));
+        Layout::mgr()->moveInDirection(window->layoutTarget(), dirToString(direction));
         return {};
     }
 
@@ -1531,20 +1531,20 @@ ActionResult Actions::moveWindowOrGroup(Math::eDirection direction, std::optiona
 
     if (PWINDOWINDIR && PWINDOWINDIR->grouping().group()) {
         if (!*PIGNOREGROUPLOCK && (PWINDOWINDIR->grouping().group()->locked() || ISWINDOWGROUPLOCKED || ISWINDOWGROUPDENIED)) {
-            g_layoutManager->moveInDirection(window->layoutTarget(), dirToString(direction));
+            Layout::mgr()->moveInDirection(window->layoutTarget(), dirToString(direction));
             window->warpCursor();
         } else
             moveWindowIntoGroupHelper(window, PWINDOWINDIR);
     } else if (PWINDOWINDIR) {
         if ((!*PIGNOREGROUPLOCK && ISWINDOWGROUPLOCKED) || !ISWINDOWGROUP || (ISWINDOWGROUPSINGLE && window->grouping().rules() & Desktop::View::GROUP_SET_ALWAYS)) {
-            g_layoutManager->moveInDirection(window->layoutTarget(), dirToString(direction));
+            Layout::mgr()->moveInDirection(window->layoutTarget(), dirToString(direction));
             window->warpCursor();
         } else
             moveWindowOutOfGroupHelper(window, direction);
     } else if ((*PIGNOREGROUPLOCK || !ISWINDOWGROUPLOCKED) && ISWINDOWGROUP) {
         moveWindowOutOfGroupHelper(window, direction);
     } else if (!PWINDOWINDIR && !ISWINDOWGROUP) {
-        g_layoutManager->moveInDirection(window->layoutTarget(), dirToString(direction));
+        Layout::mgr()->moveInDirection(window->layoutTarget(), dirToString(direction));
         window->warpCursor();
     }
 
@@ -1756,12 +1756,12 @@ ActionResult Actions::mouse(const std::string& action) {
     const bool PRESSED = Config::Actions::state()->m_passPressed == 1;
 
     if (!PRESSED) {
-        if (g_layoutManager->dragController()->target())
-            g_layoutManager->endDragTarget();
+        if (Layout::mgr()->dragController()->target())
+            Layout::mgr()->endDragTarget();
         return {};
     }
 
-    if (g_layoutManager->dragController()->target())
+    if (Layout::mgr()->dragController()->target())
         return {};
 
     eMouseBindMode mode = MBIND_RESIZE;
@@ -1793,7 +1793,7 @@ ActionResult Actions::mouse(const std::string& action) {
     if (!Fullscreen::controller()->isFullscreen(PWINDOW) && mode == MBIND_MOVE && PWINDOW->presentation().checkInputOnDecorations(INPUT_TYPE_DRAG_START, MOUSECOORDS))
         return {};
 
-    g_layoutManager->beginDragTarget(PWINDOW->layoutTarget(), mode);
+    Layout::mgr()->beginDragTarget(PWINDOW->layoutTarget(), mode);
     return {};
 }
 

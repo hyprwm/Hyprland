@@ -129,7 +129,7 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
             if (!m)
                 continue;
 
-            g_layoutManager->recalculateMonitor(m);
+            Layout::mgr()->recalculateMonitor(m);
         }
 
         State::Workspace::placementController()->ensurePersistentWorkspacesPresent(
@@ -140,7 +140,7 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
         Layout::Supplementary::algoMatcher()->updateWorkspaceLayouts();
 
         for (auto const& m : State::monitorState()->monitors()) {
-            g_layoutManager->recalculateMonitor(m);
+            Layout::mgr()->recalculateMonitor(m);
             Render::renderer()->damageMonitor(m);
         }
     }

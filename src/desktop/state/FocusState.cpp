@@ -145,7 +145,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 
     // m_target on purpose, this avoids the group
     if (pWindow)
-        g_layoutManager->bringTargetToTop(pWindow->windowTarget());
+        Layout::mgr()->bringTargetToTop(pWindow->windowTarget());
 
     auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 

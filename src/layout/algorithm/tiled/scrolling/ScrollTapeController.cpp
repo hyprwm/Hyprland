@@ -344,7 +344,7 @@ bool CScrollTapeController::isBeingDragged() const {
             continue;
 
         for (const auto& d : s.userData->targetDatas) {
-            if (d->target == g_layoutManager->dragController()->target())
+            if (d->target == Layout::mgr()->dragController()->target())
                 return true;
         }
     }

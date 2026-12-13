@@ -296,6 +296,7 @@ class CInputManager {
     struct SIdleInhibitor {
         SP<CIdleInhibitor>  inhibitor;
         bool                nonDesktop = false;
+        CHyprSignalListener resourceDestroyListener;
         CHyprSignalListener surfaceDestroyListener;
     };
     std::vector<UP<SIdleInhibitor>> m_idleInhibitors;

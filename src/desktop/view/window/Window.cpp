@@ -1962,7 +1962,12 @@ void CWindow::unmanagedSetGeometry(const CBox& box) {
         // animated effects, like shadows, briefly at the old geometry as phantoms.
         layoutTarget()->warpPositionSize();
 
-        m_workspace = State::monitorState()->query().vec(m_realPosition->value() + m_realSize->value() / 2.f).run()->m_activeWorkspace;
+        // The monitor list can be empty while outputs reconnect (e.g. DP monitors dropping their
+        // link in deep sleep and coming back on wake). Keep the current workspace in that case.
+        if (const auto PMONITOR = State::monitorState()->query().vec(m_realPosition->value() + m_realSize->value() / 2.f).run())
+            m_workspace = PMONITOR->m_activeWorkspace;
+        else
+            LOG(Log::WARN, "Unmanaged window {} moved while no monitor was available, keeping its workspace", m_self.lock());
 
         Desktop::windowState()->raise(m_self.lock());
         m_presentation->updateDecorations();

@@ -8,7 +8,7 @@
 #include "../target/WindowTarget.hpp"
 
 #include "../../Compositor.hpp"
-#include "../../managers/SeatManager.hpp"
+#include "../../seat/SeatManager.hpp"
 #include "../../pointer/PointerManager.hpp"
 #include "../../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
@@ -235,7 +235,7 @@ void CDragStateController::dragBegin(SP<ITarget> target, eMouseBindMode mode, st
         Pointer::Cursor::overrideController->setOverride("grabbing", Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
 
     if (m_exclusiveDeviceGrab)
-        g_pSeatManager->setPointerFocus(nullptr, {});
+        Seat::mgr()->setPointerFocus(nullptr, {});
 
     DRAGGINGTARGET->damageEntire();
 

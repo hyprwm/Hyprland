@@ -173,6 +173,6 @@ bool CInputPopup::shouldBeRendered() {
     if (!OWNER)
         return false;
 
-    const auto KB_FOCUS = g_pSeatManager->m_state.keyboardFocus;
+    const auto KB_FOCUS = Seat::mgr()->m_state.keyboardFocus;
     return KB_FOCUS && KB_FOCUS == OWNER->resource();
 }

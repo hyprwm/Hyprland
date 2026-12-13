@@ -7,7 +7,7 @@
 #include "../state/PopupFadeout.hpp"
 #include "../../../protocols/wlr-layer-shell-unstable-v1.hpp"
 #include "../../protocols/core/Compositor.hpp"
-#include "../../managers/SeatManager.hpp"
+#include "../../seat/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "LayerSurface.hpp"
 #include "../../input/InputManager.hpp"
@@ -297,7 +297,7 @@ void CPopup::onUnmap() {
         },
         nullptr);
 
-    if (g_pSeatManager->pointerFocusInTree(m_wlSurface->resource()))
+    if (Seat::mgr()->pointerFocusInTree(m_wlSurface->resource()))
         Input::mgr()->refocusPointer();
 }
 

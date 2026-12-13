@@ -8,7 +8,7 @@
 #include "../../render/Renderer.hpp"
 #include "../../ipc/s2/S2.hpp"
 #include "../../input/InputManager.hpp"
-#include "../../managers/SeatManager.hpp"
+#include "../../seat/SeatManager.hpp"
 #include "animation/WorkspaceAnimationController.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"
 #include "../../layout/LayoutManager.hpp"
@@ -164,7 +164,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
             activateWindow(PLASTWINDOW, false);
         }
 
-        g_pSeatManager->setKeyboardFocus(nullptr);
+        Seat::mgr()->setKeyboardFocus(nullptr);
 
         IPC::Socket2::sock()->postEvent({"activewindow", ","});
         IPC::Socket2::sock()->postEvent({"activewindowv2", ""});
@@ -182,7 +182,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         return;
     }
 
-    if (m_focusWindow.lock() == pWindow && g_pSeatManager->m_state.keyboardFocus == surface && g_pSeatManager->m_state.keyboardFocus)
+    if (m_focusWindow.lock() == pWindow && Seat::mgr()->m_state.keyboardFocus == surface && Seat::mgr()->m_state.keyboardFocus)
         return;
 
     const auto PMONITOR = pWindow->m_monitor.lock();
@@ -260,13 +260,13 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 }
 
 void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWindowOwner) {
-    if (g_pSeatManager->m_state.keyboardFocus == pSurface || (pWindowOwner && g_pSeatManager->m_state.keyboardFocus == pWindowOwner->wlSurface()->resource()))
+    if (Seat::mgr()->m_state.keyboardFocus == pSurface || (pWindowOwner && Seat::mgr()->m_state.keyboardFocus == pWindowOwner->wlSurface()->resource()))
         return; // Don't focus when already focused on this.
 
     if (g_pSessionLockManager->isSessionLocked() && pSurface && !g_pSessionLockManager->isSurfaceSessionLock(pSurface))
         return;
 
-    if (g_pSeatManager->m_seatGrab && !g_pSeatManager->m_seatGrab->accepts(pSurface)) {
+    if (Seat::mgr()->m_seatGrab && !Seat::mgr()->m_seatGrab->accepts(pSurface)) {
         LOG(Log::DEBUG, "surface {:x} won't receive kb focus because grab rejected it", rc<uintptr_t>(pSurface.get()));
         return;
     }
@@ -278,7 +278,7 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
         HLSURFACE->activate(false);
 
     if (!pSurface) {
-        g_pSeatManager->setKeyboardFocus(nullptr);
+        Seat::mgr()->setKeyboardFocus(nullptr);
         IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = ","});
         IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = ""});
         Event::bus()->m_events.input.keyboard.focus.emit(nullptr);
@@ -286,8 +286,8 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
         return;
     }
 
-    if (g_pSeatManager->m_keyboard)
-        g_pSeatManager->setKeyboardFocus(pSurface);
+    if (Seat::mgr()->m_keyboard)
+        Seat::mgr()->setKeyboardFocus(pSurface);
 
     if (pWindowOwner)
         LOG(Log::DEBUG, "Set keyboard focus to surface {:x}, with {}", rc<uintptr_t>(pSurface.get()), pWindowOwner);

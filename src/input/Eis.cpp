@@ -2,7 +2,7 @@
 
 #include "Compositor.hpp"
 #include "devices/IKeyboard.hpp"
-#include "managers/SeatManager.hpp"
+#include "seat/SeatManager.hpp"
 #include "state/MonitorState.hpp"
 #include "output/Monitor.hpp"
 
@@ -221,7 +221,7 @@ void CEis::ensureKeyboard() {
 CEis::SKeymap CEis::getKeymap() {
     SKeymap       _keymap = {.m_fd = -1, .m_size = -1};
 
-    SP<IKeyboard> keyboard = g_pSeatManager->m_keyboard.lock();
+    SP<IKeyboard> keyboard = Seat::mgr()->m_keyboard.lock();
     if (!keyboard)
         return _keymap;
 

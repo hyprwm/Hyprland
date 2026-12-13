@@ -24,6 +24,10 @@ namespace Render {
 #include "../types/DataDevice.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
+namespace Seat {
+    class CSeatManager;
+}
+
 class CWLDataDeviceResource;
 class CWLDataDeviceManagerResource;
 class CWLDataSourceResource;
@@ -213,7 +217,7 @@ class CWLDataDeviceProtocol : public IWaylandProtocol {
     SP<IDataDevice> dataDeviceForClient(wl_client*);
 
     friend class CDataDeviceDragTest;
-    friend class CSeatManager;
+    friend class Seat::CSeatManager;
     friend class CWLDataDeviceManagerResource;
     friend class CWLDataDeviceResource;
     friend class CWLDataSourceResource;

@@ -7,7 +7,7 @@
 #include "event/EventBus.hpp"
 #include "hyprland-input-capture-v1.hpp"
 #include "pointer/PointerManager.hpp"
-#include "managers/SeatManager.hpp"
+#include "seat/SeatManager.hpp"
 #include "eventLoop/EventLoopManager.hpp"
 #include "managers/permissions/DynamicPermissionManager.hpp"
 #include "protocols/WaylandProtocol.hpp"
@@ -464,7 +464,7 @@ void CInputCaptureResource::updateKeymap() {
 }
 
 bool CInputCaptureResource::keyRepeats(uint32_t key) {
-    const auto KEYBOARD = g_pSeatManager->m_keyboard.lock();
+    const auto KEYBOARD = Seat::mgr()->m_keyboard.lock();
     if (!KEYBOARD || !KEYBOARD->m_xkbKeymap || KEYBOARD->m_repeatRate <= 0)
         return false;
 
@@ -472,7 +472,7 @@ bool CInputCaptureResource::keyRepeats(uint32_t key) {
 }
 
 void CInputCaptureResource::startKeyRepeat(uint32_t key) {
-    const auto KEYBOARD = g_pSeatManager->m_keyboard.lock();
+    const auto KEYBOARD = Seat::mgr()->m_keyboard.lock();
     if (!KEYBOARD || KEYBOARD->m_repeatRate <= 0) {
         stopKeyRepeat();
         return;

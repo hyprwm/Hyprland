@@ -21,6 +21,12 @@
 #include <ranges>
 
 using namespace Hyprutils::Utils;
+using namespace Seat;
+
+UP<CSeatManager>& Seat::mgr() {
+    static UP<CSeatManager> p;
+    return p;
+}
 
 static bool surfaceInTree(SP<CWLSurfaceResource> root, SP<CWLSurfaceResource> surface) {
     if (!root || !surface)
@@ -93,8 +99,8 @@ CSeatManager::CSeatManager() {
 }
 
 CSeatManager::SSeatResourceContainer::SSeatResourceContainer(SP<CWLSeatResource> res) : resource(res) {
-    listeners.destroy = res->m_events.destroy.listen(
-        [this] { std::erase_if(g_pSeatManager->m_seatResources, [this](const auto& e) { return e->resource.expired() || e->resource == resource; }); });
+    listeners.destroy =
+        res->m_events.destroy.listen([this] { std::erase_if(Seat::mgr()->m_seatResources, [this](const auto& e) { return e->resource.expired() || e->resource == resource; }); });
 }
 
 void CSeatManager::onNewSeatResource(SP<CWLSeatResource> resource) {
@@ -895,7 +901,7 @@ void CSeatGrab::add(SP<CWLSurfaceResource> surf) {
 }
 
 void CSeatGrab::remove(SP<CWLSurfaceResource> surf) {
-    if (!std::erase(m_surfs, surf) || g_pSeatManager->m_seatGrab.get() != this)
+    if (!std::erase(m_surfs, surf) || Seat::mgr()->m_seatGrab.get() != this)
         return;
 
     const auto lostFocus = [&](SP<CWLSurfaceResource> focus) {
@@ -903,8 +909,8 @@ void CSeatGrab::remove(SP<CWLSurfaceResource> surf) {
             return focus && focus == surf;
         return surfaceInTree(surf, focus) && !accepts(focus);
     };
-    const auto& state = g_pSeatManager->m_state;
-    g_pSeatManager->refocusGrab(m_keyboard && lostFocus(state.keyboardFocus.lock()), m_pointer && lostFocus(state.pointerFocus.lock()));
+    const auto& state = Seat::mgr()->m_state;
+    Seat::mgr()->refocusGrab(m_keyboard && lostFocus(state.keyboardFocus.lock()), m_pointer && lostFocus(state.pointerFocus.lock()));
 }
 
 void CSeatGrab::setCallback(std::function<void()> onEnd_) {

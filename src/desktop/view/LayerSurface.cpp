@@ -6,7 +6,7 @@
 #include "../../Compositor.hpp"
 #include "../../protocols/LayerShell.hpp"
 #include "../../protocols/core/Compositor.hpp"
-#include "../../managers/SeatManager.hpp"
+#include "../../seat/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../config/shared/animation/AnimationTree.hpp"
@@ -217,12 +217,12 @@ void CLayerSurface::onMap() {
     const bool GRABS_KEYBOARD = KEYBOARD_EXCLUSIVE ||
         (m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE &&
          // don't focus if constrained
-         (g_pSeatManager->m_mouse.expired() || !Input::mgr()->isConstrained()));
+         (Seat::mgr()->m_mouse.expired() || !Input::mgr()->isConstrained()));
 
     if (GRABS_KEYBOARD) {
         // TODO: use the new superb really very cool grab
-        if (g_pSeatManager->m_seatGrab && !g_pSeatManager->m_seatGrab->accepts(m_wlSurface->resource()))
-            g_pSeatManager->setGrab(nullptr);
+        if (Seat::mgr()->m_seatGrab && !Seat::mgr()->m_seatGrab->accepts(m_wlSurface->resource()))
+            Seat::mgr()->setGrab(nullptr);
 
         takeKeyboardFocus();
     }
@@ -288,7 +288,7 @@ void CLayerSurface::onUnmap() {
 
     const auto PMONITOR = m_monitor.lock();
 
-    const bool WASLASTFOCUS = g_pSeatManager->m_state.keyboardFocus == m_wlSurface->resource() || g_pSeatManager->m_state.pointerFocus == m_wlSurface->resource();
+    const bool WASLASTFOCUS = Seat::mgr()->m_state.keyboardFocus == m_wlSurface->resource() || Seat::mgr()->m_state.pointerFocus == m_wlSurface->resource();
 
     if (!PMONITOR)
         return;
@@ -300,7 +300,7 @@ void CLayerSurface::onUnmap() {
         if (!Input::mgr()->refocusLastWindow(PMONITOR))
             Input::mgr()->refocus();
     } else if (Desktop::focusState()->surface() && Desktop::focusState()->surface() != m_wlSurface->resource())
-        g_pSeatManager->setKeyboardFocus(Desktop::focusState()->surface());
+        Seat::mgr()->setKeyboardFocus(Desktop::focusState()->surface());
 
     CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
     g_pHyprRenderer->damageBox(geomFixed);
@@ -369,7 +369,7 @@ void CLayerSurface::onCommit() {
             if (m_layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND || m_layer == ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM)
                 PMONITOR->m_blurFBDirty = true; // so that blur is recalc'd
 
-            if (g_pSeatManager->m_state.pointerFocus == m_wlSurface->resource())
+            if (Seat::mgr()->m_state.pointerFocus == m_wlSurface->resource())
                 Input::mgr()->simulateMouseMovement();
         }
 
@@ -405,12 +405,12 @@ void CLayerSurface::onCommit() {
     if (m_mapped && (m_layerSurface->m_current.committed & CLayerShellResource::eCommittedState::STATE_KEYBOARD_INTERACTIVITY)) {
         bool WASLASTFOCUS = false;
         m_layerSurface->m_surface->breadthfirst(
-            [&WASLASTFOCUS](SP<CWLSurfaceResource> surf, const Vector2D& offset, void* data) { WASLASTFOCUS = WASLASTFOCUS || g_pSeatManager->m_state.keyboardFocus == surf; },
+            [&WASLASTFOCUS](SP<CWLSurfaceResource> surf, const Vector2D& offset, void* data) { WASLASTFOCUS = WASLASTFOCUS || Seat::mgr()->m_state.keyboardFocus == surf; },
             nullptr);
         if (!WASLASTFOCUS && popupHead()) {
             popupHead()->breadthfirst(
                 [&WASLASTFOCUS](WP<Desktop::View::CPopup> popup, void* data) {
-                    WASLASTFOCUS = WASLASTFOCUS || (popup->wlSurface() && g_pSeatManager->m_state.keyboardFocus == popup->wlSurface()->resource());
+                    WASLASTFOCUS = WASLASTFOCUS || (popup->wlSurface() && Seat::mgr()->m_state.keyboardFocus == popup->wlSurface()->resource());
                 },
                 nullptr);
         }
@@ -432,7 +432,7 @@ void CLayerSurface::onCommit() {
             Input::mgr()->simulateMouseMovement();
         } else if (!WAS_KEYBOARD_EXCLUSIVE && KEYBOARD_EXCLUSIVE) {
             // if now exclusive and not previously
-            g_pSeatManager->setGrab(nullptr);
+            Seat::mgr()->setGrab(nullptr);
             takeKeyboardFocus();
             Input::mgr()->simulateMouseMovement();
         }
@@ -451,8 +451,8 @@ void CLayerSurface::takeKeyboardFocus() {
 
     // Release the old pointer focus so native constraints and confine_pointer rules cannot
     // prevent the subsequent mouse movement from hit-testing the layer.
-    if (g_pSeatManager->m_state.keyboardFocus == m_wlSurface->resource() && g_pSeatManager->m_state.pointerFocus != m_wlSurface->resource())
-        g_pSeatManager->setPointerFocus(nullptr, {});
+    if (Seat::mgr()->m_state.keyboardFocus == m_wlSurface->resource() && Seat::mgr()->m_state.pointerFocus != m_wlSurface->resource())
+        Seat::mgr()->setPointerFocus(nullptr, {});
 }
 
 MONITORID CLayerSurface::monitorID() {

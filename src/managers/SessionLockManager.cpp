@@ -6,7 +6,7 @@
 #include "../render/Renderer.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/SessionLock.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../input/InputManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../state/MonitorState.hpp"
@@ -106,7 +106,7 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
     m_events.lock.emit();
 
     Desktop::focusState()->rawSurfaceFocus(nullptr);
-    g_pSeatManager->setGrab(nullptr);
+    Seat::mgr()->setGrab(nullptr);
 
     const bool NOACTIVEMONS = std::ranges::all_of(State::monitorState()->monitors(), [](const auto& m) { return !m->m_enabled || !m->m_dpmsStatus; });
 

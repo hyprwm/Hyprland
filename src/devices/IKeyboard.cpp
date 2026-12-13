@@ -2,7 +2,7 @@
 #include "../defines.hpp"
 #include "../config/ConfigManager.hpp"
 #include "../input/InputManager.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include "../errorOverlay/Overlay.hpp"
 #include "../keybinds/Key.hpp"
@@ -145,7 +145,7 @@ void IKeyboard::setKeymap(const SStringRuleNames& rules) {
 
     xkb_context_unref(CONTEXT);
 
-    g_pSeatManager->updateActiveKeyboardData();
+    Seat::mgr()->updateActiveKeyboardData();
 }
 
 void IKeyboard::updateKeymapFD() {

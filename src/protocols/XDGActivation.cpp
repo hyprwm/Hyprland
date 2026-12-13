@@ -1,7 +1,7 @@
 #include "XDGActivation.hpp"
 #include "../managers/TokenManager.hpp"
 #include "../Compositor.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "core/Compositor.hpp"
 #include <algorithm>
 
@@ -56,7 +56,7 @@ CXDGActivationToken::CXDGActivationToken(SP<CXdgActivationTokenV1> resource_) : 
 
         m_committed = true;
 
-        const bool CAN_ACTIVATE = m_serial && g_pSeatManager->serialValid(g_pSeatManager->seatResourceForClient(m_resource->client()), m_serial);
+        const bool CAN_ACTIVATE = m_serial && Seat::mgr()->serialValid(Seat::mgr()->seatResourceForClient(m_resource->client()), m_serial);
 
         // send done with a new token
         const auto& TOKEN = PROTO::activation->m_sentTokens.emplace_back(makeUnique<CHyprlandActivationToken>(m_resource->client(), CAN_ACTIVATE));

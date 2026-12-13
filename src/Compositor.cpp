@@ -19,7 +19,7 @@
 #include "seat/SeatManager.hpp"
 #include "managers/VersionKeeperManager.hpp"
 #include "managers/DonationNagManager.hpp"
-#include "managers/ANRManager.hpp"
+#include "anr/ANRManager.hpp"
 #include "eventLoop/EventLoopManager.hpp"
 #include "managers/permissions/DynamicPermissionManager.hpp"
 #include "state/FallbackState.hpp"
@@ -677,7 +677,7 @@ void CCompositor::cleanup() {
     g_pVersionKeeperMgr.reset();
     g_pDonationNagManager.reset();
     g_pWelcomeManager.reset();
-    g_pANRManager.reset();
+    ANR::mgr().reset();
     Config::watcher().reset();
     g_pAsyncResourceGatherer.reset();
 
@@ -803,7 +803,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             g_pWelcomeManager = makeUnique<CWelcomeManager>();
 
             LOG(Log::DEBUG, "Creating the ANRManager!");
-            g_pANRManager = makeUnique<CANRManager>();
+            ANR::mgr() = makeUnique<ANR::CANRManager>();
 
             LOG(Log::DEBUG, "Starting XWayland");
             XWayland::xwayland() = makeUnique<XWayland::CXWayland>(g_pCompositor->m_wantsXwayland);

@@ -34,7 +34,7 @@ void CHost::init() {
     Render::GL::gl()->makeEGLCurrent();
 
     Hyprtoolkit::IBackend::SBackendCreationData common;
-    common.pLogConnection = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger->hu());
+    common.pLogConnection = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger()->hu());
     common.pLogConnection->setLogLevel(Log::DEBUG);
     common.pLogConnection->setName("hyprtoolkit");
 

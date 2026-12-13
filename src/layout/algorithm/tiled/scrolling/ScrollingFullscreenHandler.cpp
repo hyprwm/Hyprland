@@ -556,7 +556,7 @@ void CScrollingFullscreenHandler::removeFsTarget(SP<Layout::ITarget> target) {
     // iterator in the list; which would corrupt the map if that next iter is also nullptr. We let this go through on the offchance that there is Ǝ! expired entries or the erase hits the right expired target but it is
     // non-deterministic
     if (!target)
-        Log::logger->log(
+        Log::logger()->log(
             Log::CRIT,
             "IFullscreenHandler::removeFsTarget() called with target = nullptr. This is possibly non-deterministic and should NOT happen. This is a bug and should be reported!");
 

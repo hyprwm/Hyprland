@@ -372,5 +372,5 @@ void CrashReporter::createAndSaveCrash(int sig, const void* sigReturnAddr) {
 
     finalCrashReport += "\n\nLog tail:\n";
 
-    finalCrashReport += Log::logger->rolling();
+    finalCrashReport += Log::logger()->rolling();
 }

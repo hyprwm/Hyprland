@@ -255,7 +255,7 @@ CCompositor::CCompositor(bool onlyConfig) : m_onlyConfigVerification(onlyConfig)
         throw std::runtime_error("CCompositor() failed");
     }
 
-    Log::logger->initIS(m_instancePath);
+    Log::logger()->initIS(m_instancePath);
 
     setRandomSplash();
     bumpNofile();
@@ -325,13 +325,13 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     initManagers(STAGE_PRIORITY);
 
-    Log::logger->initCallbacks();
+    Log::logger()->initCallbacks();
 
     // set the buffer size to 1MB to avoid disconnects due to an app hanging for a short while
     wl_display_set_default_max_buffer_size(m_wlDisplay, 1_MB);
 
     Aquamarine::SBackendOptions           options{};
-    SP<Hyprutils::CLI::CLoggerConnection> conn = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger->hu());
+    SP<Hyprutils::CLI::CLoggerConnection> conn = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger()->hu());
     conn->setLogLevel(Log::DEBUG);
     conn->setName("aquamarine");
     options.logConnection = std::move(conn);

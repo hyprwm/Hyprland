@@ -1155,10 +1155,10 @@ static std::string rollinglogRequest(eHyprCtlOutputFormat format, std::string re
 
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
         result += "[\n\"log\":\"";
-        result += escapeJSONStrings(Log::logger->rolling());
+        result += escapeJSONStrings(Log::logger()->rolling());
         result += "\"]";
     } else
-        result = Log::logger->rolling();
+        result = Log::logger()->rolling();
 
     return result;
 }

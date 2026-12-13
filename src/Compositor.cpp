@@ -638,7 +638,7 @@ void CCompositor::cleanup() {
         g_pHyprOpenGL->destroyMonitorResources(m);
     }
 
-    g_pXWayland.reset();
+    XWayland::xwayland().reset();
 
     wl_display_destroy_clients(g_pCompositor->m_wlDisplay);
 
@@ -806,7 +806,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             g_pANRManager = makeUnique<CANRManager>();
 
             LOG(Log::DEBUG, "Starting XWayland");
-            g_pXWayland = makeUnique<CXWayland>(g_pCompositor->m_wantsXwayland);
+            XWayland::xwayland() = makeUnique<XWayland::CXWayland>(g_pCompositor->m_wantsXwayland);
         } break;
         default: UNREACHABLE();
     }

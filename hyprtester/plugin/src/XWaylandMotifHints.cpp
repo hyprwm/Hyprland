@@ -34,7 +34,7 @@ namespace XWaylandMotifHints {
 #ifdef NO_XWAYLAND
         return "motif hints test requires XWayland support";
 #else
-        if (!g_pXWayland || !g_pXWayland->enabled() || !g_pXWayland->m_wm)
+        if (!XWayland::xwayland() || !XWayland::xwayland()->enabled() || !XWayland::xwayland()->m_wm)
             return "motif hints test requires a ready XWM";
 
         const auto WINDOWS = Desktop::windowState()->windows();
@@ -46,9 +46,9 @@ namespace XWaylandMotifHints {
         if (!BACKEND.isX11())
             return std::format("'{}' is not an X11 window", cls);
 
-        const auto CONNECTION = g_pXWayland->m_wm->getConnection();
+        const auto CONNECTION = XWayland::xwayland()->m_wm->getConnection();
         const auto XID        = sc<xcb_window_t>(BACKEND.clientID().id);
-        const auto ATOM       = HYPRATOMS["_MOTIF_WM_HINTS"];
+        const auto ATOM       = XWayland::HYPRATOMS["_MOTIF_WM_HINTS"];
 
         if (hints) {
             const std::array<uint32_t, 5> DATA = {hints->flags, 0, hints->decorations, 0, 0};

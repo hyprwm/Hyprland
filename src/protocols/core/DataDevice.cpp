@@ -170,7 +170,7 @@ SP<CWLDataOfferResource> CWLDataOfferResource::getWayland() {
     return m_self.lock();
 }
 
-SP<CX11DataOffer> CWLDataOfferResource::getX11() {
+SP<XWayland::CX11DataOffer> CWLDataOfferResource::getX11() {
     return nullptr;
 }
 
@@ -390,7 +390,7 @@ SP<CWLDataDeviceResource> CWLDataDeviceResource::getWayland() {
     return m_self.lock();
 }
 
-SP<CX11DataDevice> CWLDataDeviceResource::getX11() {
+SP<XWayland::CX11DataDevice> CWLDataDeviceResource::getX11() {
     return nullptr;
 }
 
@@ -497,8 +497,8 @@ void CWLDataDeviceProtocol::destroyResource(CWLDataOfferResource* resource) {
 
 SP<IDataDevice> CWLDataDeviceProtocol::dataDeviceForClient(wl_client* c) {
 #ifndef NO_XWAYLAND
-    if (g_pXWayland && g_pXWayland->m_server && c == g_pXWayland->m_server->m_xwaylandClient)
-        return g_pXWayland->m_wm->getDataDevice();
+    if (XWayland::xwayland() && XWayland::xwayland()->m_server && c == XWayland::xwayland()->m_server->m_xwaylandClient)
+        return XWayland::xwayland()->m_wm->getDataDevice();
 #endif
 
     auto it = std::ranges::find_if(m_devices, [c](const auto& e) { return e->client() == c; });
@@ -528,7 +528,7 @@ void CWLDataDeviceProtocol::sendSelectionToDevice(SP<IDataDevice> dev, SP<IDataS
     }
 #ifndef NO_XWAYLAND
     else if (const auto X11 = dev->getX11(); X11)
-        offer = g_pXWayland->m_wm->createX11DataOffer(g_pSeatManager->m_state.keyboardFocus.lock(), sel);
+        offer = XWayland::xwayland()->m_wm->createX11DataOffer(g_pSeatManager->m_state.keyboardFocus.lock(), sel);
 #endif
 
     if UNLIKELY (!offer) {
@@ -767,7 +767,7 @@ void CWLDataDeviceProtocol::updateDrag() {
     }
 #ifndef NO_XWAYLAND
     else if (const auto X11 = m_dnd.focusedDevice->getX11(); X11)
-        offer = g_pXWayland->m_wm->createX11DataOffer(g_pSeatManager->m_state.keyboardFocus.lock(), m_dnd.currentSource.lock());
+        offer = XWayland::xwayland()->m_wm->createX11DataOffer(g_pSeatManager->m_state.keyboardFocus.lock(), m_dnd.currentSource.lock());
 #endif
 
     if (!offer) {

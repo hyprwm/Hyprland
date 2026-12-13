@@ -32,7 +32,7 @@ static void expectXWaylandSocketsClosed() {
     g_pCompositor->m_wlDisplay   = display.get();
     g_pCompositor->m_wlEventLoop = wl_display_get_event_loop(display.get());
 
-    CXWaylandServer server;
+    XWayland::CXWaylandServer server;
     // No X11 listen sockets: the real forked child exits in runXWayland before exec.
     // This exercises start() without launching Xwayland or touching a desktop session.
     ASSERT_TRUE(server.start());

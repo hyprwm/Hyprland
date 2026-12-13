@@ -26,6 +26,7 @@
 #include "../Compositor.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
 using namespace Hyprutils::OS;
+using namespace XWayland;
 
 // Constants
 constexpr int          SOCKET_DIR_PERMISSIONS = 0755;
@@ -177,12 +178,12 @@ static bool openSockets(std::array<CFileDescriptor, 2>& sockets, int display) {
 }
 
 static void startServer(void* data) {
-    if (!g_pXWayland->m_server->start())
+    if (!XWayland::xwayland()->m_server->start())
         LOG(Log::ERR, "The XWayland server could not start! XWayland will not work...");
 }
 
 static int xwaylandReady(int fd, uint32_t mask, void* data) {
-    return g_pXWayland->m_server->ready(fd, mask);
+    return XWayland::xwayland()->m_server->ready(fd, mask);
 }
 
 static bool safeRemove(const std::string& path) {
@@ -441,7 +442,7 @@ int CXWaylandServer::ready(int fd, uint32_t mask) {
     // if we don't have readable here, it failed
     if (!(mask & WL_EVENT_READABLE)) {
         LOG(Log::ERR, "Xwayland: startup failed, not setting up xwm");
-        g_pXWayland->m_server.reset();
+        XWayland::xwayland()->m_server.reset();
         return 1;
     }
 
@@ -452,8 +453,8 @@ int CXWaylandServer::ready(int fd, uint32_t mask) {
     m_pipeSource = nullptr;
 
     // start the wm
-    if (!g_pXWayland->m_wm)
-        g_pXWayland->m_wm = makeUnique<CXWM>();
+    if (!XWayland::xwayland()->m_wm)
+        XWayland::xwayland()->m_wm = makeUnique<CXWM>();
 
     Pointer::Cursor::mgr()->setXWaylandCursor();
 

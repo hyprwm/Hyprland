@@ -2,7 +2,7 @@
 #include "WorkspaceCaptureSource.hpp"
 #include "../../pointer/PointerManager.hpp"
 #include "../../seat/SeatManager.hpp"
-#include "../SessionLockManager.hpp"
+#include "../../sessionLock/SessionLockManager.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../../protocols/ColorManagement.hpp"
 #include "../../Compositor.hpp"
@@ -396,7 +396,7 @@ void CScreenshareFrame::renderWindow(Render::CRenderContext& ctx) {
 void CScreenshareFrame::renderWorkspace(Render::CRenderContext& ctx) {
     const auto WORKSPACE = m_session->m_workspace->workspace();
     const auto MONITOR   = ctx.m_data.pMonitor.lock();
-    if (!WORKSPACE || WORKSPACE->m_monitor != MONITOR || g_pSessionLockManager->isSessionLocked())
+    if (!WORKSPACE || WORKSPACE->m_monitor != MONITOR || SessionLock::mgr()->isSessionLocked())
         return;
 
     const auto MODE = m_session->m_workspace->mode() == HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_WINDOWS_ONLY ? Render::eSceneMode::WORKSPACE_WINDOWS :

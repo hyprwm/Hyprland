@@ -1039,7 +1039,7 @@ void IHyprRenderer::renderLayer(CRenderContext& ctx, PHLLS pLayer, PHLMONITOR pM
         return;
 
     // skip rendering based on abovelock rule and make sure to not render abovelock layers twice
-    if ((pLayer->m_ruleApplicator->aboveLock().valueOrDefault() && !lockscreen && g_pSessionLockManager->isSessionLocked()) ||
+    if ((pLayer->m_ruleApplicator->aboveLock().valueOrDefault() && !lockscreen && SessionLock::mgr()->isSessionLocked()) ||
         (lockscreen && !pLayer->m_ruleApplicator->aboveLock().valueOrDefault()))
         return;
 
@@ -1168,7 +1168,7 @@ void IHyprRenderer::renderIMEPopup(CRenderContext& ctx, CInputPopup* pPopup, PHL
         &renderdata);
 }
 
-void IHyprRenderer::renderSessionLockSurface(CRenderContext& ctx, WP<SSessionLockSurface> pSurface, PHLMONITOR pMonitor, const Time::steady_tp& time) {
+void IHyprRenderer::renderSessionLockSurface(CRenderContext& ctx, WP<SessionLock::SSessionLockSurface> pSurface, PHLMONITOR pMonitor, const Time::steady_tp& time) {
     static auto                      PSESSIONLOCKXRAY = CConfigValue<Config::BOOL>("misc:session_lock_xray");
     static auto                      PSESSIONLOCKBLUR = CConfigValue<Config::BOOL>("misc:session_lock_blur");
 
@@ -1223,10 +1223,10 @@ void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR
     if (mode != eSceneMode::MONITOR && !pWorkspace)
         return;
 
-    if UNLIKELY (g_pSessionLockManager->isSessionLocked() && !*PSESSIONLOCKXRAY) {
+    if UNLIKELY (SessionLock::mgr()->isSessionLocked() && !*PSESSIONLOCKXRAY) {
         // We stop to render workspaces as soon as the lockscreen was sent the "locked" event.
         // In addition we make sure to stop rendering workspaces after misc:lockdead_screen_delay has passed.
-        if (g_pSessionLockManager->shallConsiderLockMissing() || g_pSessionLockManager->clientLocked())
+        if (SessionLock::mgr()->shallConsiderLockMissing() || SessionLock::mgr()->clientLocked())
             return;
     }
 
@@ -1796,18 +1796,18 @@ void IHyprRenderer::ensureLockTexturesRendered(bool load) {
 void IHyprRenderer::renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry) {
     TRACY_GPU_ZONE("RenderLockscreen");
 
-    const bool LOCKED = g_pSessionLockManager->isSessionLocked();
+    const bool LOCKED = SessionLock::mgr()->isSessionLocked();
     if (!LOCKED) {
         ensureLockTexturesRendered(false);
         return;
     }
 
-    const bool RENDERPRIMER = g_pSessionLockManager->shallConsiderLockMissing() || g_pSessionLockManager->clientLocked();
+    const bool RENDERPRIMER = SessionLock::mgr()->shallConsiderLockMissing() || SessionLock::mgr()->clientLocked();
     if (RENDERPRIMER)
         renderSessionLockPrimer(ctx, pMonitor);
 
-    const auto PSLS              = g_pSessionLockManager->getSessionLockSurfaceForMonitor(pMonitor->m_id);
-    const bool RENDERLOCKMISSING = PSLS.expired() && g_pSessionLockManager->shallConsiderLockMissing();
+    const auto PSLS              = SessionLock::mgr()->getSessionLockSurfaceForMonitor(pMonitor->m_id);
+    const bool RENDERLOCKMISSING = PSLS.expired() && SessionLock::mgr()->shallConsiderLockMissing();
 
     ensureLockTexturesRendered(RENDERLOCKMISSING);
 
@@ -1815,7 +1815,7 @@ void IHyprRenderer::renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, c
         renderSessionLockMissing(ctx, pMonitor);
     else if (PSLS) {
         renderSessionLockSurface(ctx, PSLS, pMonitor, now);
-        g_pSessionLockManager->onLockscreenRenderedOnMonitor(pMonitor->m_id);
+        SessionLock::mgr()->onLockscreenRenderedOnMonitor(pMonitor->m_id);
 
         // render layers and then their popups for abovelock rule
         for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
@@ -1847,7 +1847,7 @@ void IHyprRenderer::renderSessionLockMissing(CRenderContext& ctx, PHLMONITOR pMo
     if (g_pCompositor->m_startLocked && !g_pCompositor->m_startLockedCommand.empty())
         return;
 
-    const bool ANY_PRESENT = g_pSessionLockManager->anySessionLockSurfacesPresent();
+    const bool ANY_PRESENT = SessionLock::mgr()->anySessionLockSurfacesPresent();
 
     // ANY_PRESENT: render image2, without instructions. Lock still "alive", unless texture dead
     // else: render image, with instructions. Lock is gone.

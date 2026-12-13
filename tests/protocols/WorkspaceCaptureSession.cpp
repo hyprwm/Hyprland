@@ -16,7 +16,7 @@
 #include <ipc/s2/S2.hpp>
 #include <layout/target/WindowTarget.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <managers/SessionLockManager.hpp>
+#include <sessionLock/SessionLockManager.hpp>
 #include <managers/permissions/DynamicPermissionManager.hpp>
 #include <managers/screenshare/ScreenshareManager.hpp>
 #include <managers/screenshare/WorkspaceCaptureSource.hpp>
@@ -721,14 +721,14 @@ class CWorkspaceCaptureFrameTest : public CWorkspaceCaptureSessionTest {
 
         m_previousMonitors          = std::move(State::monitorState());
         m_previousPermissions       = std::move(g_pDynamicPermissionManager);
-        m_previousSessionLock       = std::move(g_pSessionLockManager);
+        m_previousSessionLock       = std::move(SessionLock::mgr());
         m_previousLockProtocol      = std::move(PROTO::sessionLock);
         m_previousFadeouts          = std::move(Desktop::fadingOutState());
         m_installedFrameGlobals     = true;
         State::monitorState()       = makeUnique<CSessionTestMonitorState>(m_monitor);
         g_pDynamicPermissionManager = makeUnique<CDynamicPermissionManager>();
         PROTO::sessionLock          = makeUnique<CSessionLockProtocol>(&ext_session_lock_manager_v1_interface, 1, "workspace-capture-lock-test");
-        g_pSessionLockManager       = makeUnique<CSessionLockManager>();
+        SessionLock::mgr()          = makeUnique<SessionLock::CSessionLockManager>();
         Desktop::fadingOutState()   = makeUnique<Desktop::CFadingOutState>();
 
         *CConfigValue<Config::BOOL>("ecosystem:enforce_permissions").ptr() = false;
@@ -754,7 +754,7 @@ class CWorkspaceCaptureFrameTest : public CWorkspaceCaptureSessionTest {
             wl_display_destroy_clients(m_display.get());
         if (m_installedFrameGlobals) {
             Desktop::fadingOutState()   = std::move(m_previousFadeouts);
-            g_pSessionLockManager       = std::move(m_previousSessionLock);
+            SessionLock::mgr()          = std::move(m_previousSessionLock);
             PROTO::sessionLock          = std::move(m_previousLockProtocol);
             g_pDynamicPermissionManager = std::move(m_previousPermissions);
             State::monitorState()       = std::move(m_previousMonitors);
@@ -813,13 +813,13 @@ class CWorkspaceCaptureFrameTest : public CWorkspaceCaptureSessionTest {
     uint32_t   m_nextID = 2;
 
   private:
-    bool                            m_installedFrameGlobals = false;
-    Hyprutils::OS::CFileDescriptor  m_socket;
-    UP<State::CMonitorStateTracker> m_previousMonitors;
-    UP<CDynamicPermissionManager>   m_previousPermissions;
-    UP<CSessionLockManager>         m_previousSessionLock;
-    UP<CSessionLockProtocol>        m_previousLockProtocol;
-    UP<Desktop::CFadingOutState>    m_previousFadeouts;
+    bool                                 m_installedFrameGlobals = false;
+    Hyprutils::OS::CFileDescriptor       m_socket;
+    UP<State::CMonitorStateTracker>      m_previousMonitors;
+    UP<CDynamicPermissionManager>        m_previousPermissions;
+    UP<SessionLock::CSessionLockManager> m_previousSessionLock;
+    UP<CSessionLockProtocol>             m_previousLockProtocol;
+    UP<Desktop::CFadingOutState>         m_previousFadeouts;
 };
 
 TEST_F(CWorkspaceCaptureFrameTest, EmptyAndRemovedFramesClearTransparentWithoutCopyFB) {

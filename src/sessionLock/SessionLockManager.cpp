@@ -13,6 +13,13 @@
 #include <algorithm>
 #include <ranges>
 
+using namespace SessionLock;
+
+UP<CSessionLockManager>& SessionLock::mgr() {
+    static UP<CSessionLockManager> p;
+    return p;
+}
+
 SSessionLockSurface::SSessionLockSurface(SP<CSessionLockSurface> surface_) : surface(surface_) {
     pWlrSurface = surface->surface();
 
@@ -31,7 +38,7 @@ SSessionLockSurface::SSessionLockSurface(SP<CSessionLockSurface> surface_) : sur
         if (pWlrSurface == Desktop::focusState()->surface())
             Desktop::focusState()->surface().reset();
 
-        g_pSessionLockManager->removeSessionLockSurface(this);
+        SessionLock::mgr()->removeSessionLockSurface(this);
     });
 
     listeners.commit = surface_->m_events.commit.listen([this] {
@@ -124,16 +131,16 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
         // Previously we sent denied after this timeout, but that forcefully makes the client exit and the protocol doesn't require that anyways.
         std::chrono::seconds(5),
         [](auto, auto) {
-            if (!g_pSessionLockManager || g_pSessionLockManager->clientLocked())
+            if (!SessionLock::mgr() || SessionLock::mgr()->clientLocked())
                 return;
 
-            if (!g_pSessionLockManager->m_sessionLock || !g_pSessionLockManager->m_sessionLock->lock)
+            if (!SessionLock::mgr()->m_sessionLock || !SessionLock::mgr()->m_sessionLock->lock)
                 return;
 
             LOG(Log::WARN,
                 "Sending locked after a 5 second timeout. This happens when we failed to render a lock frame from the client for every output. Lockdead frames may be shown.");
-            g_pSessionLockManager->m_sessionLock->lock->sendLocked();
-            g_pSessionLockManager->m_sessionLock->hasSentLocked = true;
+            SessionLock::mgr()->m_sessionLock->lock->sendLocked();
+            SessionLock::mgr()->m_sessionLock->hasSentLocked = true;
         },
         nullptr);
 

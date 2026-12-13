@@ -67,7 +67,7 @@ void CFloatTrackpadGesture::update(const ITrackpadGesture::STrackpadGestureUpdat
     m_window->positionAnimation()->setValueAndWarp(lerpVal(m_posFrom, m_posTo, FADEPERCENT));
     m_window->sizeAnimation()->setValueAndWarp(lerpVal(m_sizeFrom, m_sizeTo, FADEPERCENT));
 
-    g_pDecorationPositioner->onWindowUpdate(m_window.lock());
+    Render::decorationPositioner()->onWindowUpdate(m_window.lock());
 
     Render::renderer()->damageWindow(m_window.lock());
 }

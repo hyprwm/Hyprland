@@ -119,7 +119,7 @@ void CHyprDropShadowDecoration::updateWindow(PHLWINDOW pWindow) {
     m_lastWindowSize = PWINDOW->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
 
     m_lastWindowBox          = {m_lastWindowPos.x, m_lastWindowPos.y, m_lastWindowSize.x, m_lastWindowSize.y};
-    m_lastWindowBoxWithDecos = g_pDecorationPositioner->getBoxWithIncludedDecos(pWindow);
+    m_lastWindowBoxWithDecos = Render::decorationPositioner()->getBoxWithIncludedDecos(pWindow);
 }
 
 void CHyprDropShadowDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor, float const& a, const Render::SWindowRenderPresentation& presentation) {
@@ -199,7 +199,7 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
 
     // Build the rendered box in device pixels from the window box, so it lines up with the surface and border.
     const auto WINDOWORIGIN = m_lastWindowPos + WORKSPACEOFFSET + presentation.floatingOffset - pMonitor->m_position;
-    const auto DECOEXTENTS  = g_pDecorationPositioner->getLocalBoxWithIncludedDecos(PWINDOW).extentsFrom({{}, m_lastWindowSize});
+    const auto DECOEXTENTS  = Render::decorationPositioner()->getLocalBoxWithIncludedDecos(PWINDOW).extentsFrom({{}, m_lastWindowSize});
     CBox       renderBox    = CBox{WINDOWORIGIN, m_lastWindowSize}.scale(pMonitor->m_scale).round();
     renderBox.addExtents((DECOEXTENTS * pMonitor->m_scale).round());
     renderBox.expand(std::round(*PSHADOWSIZE * pMonitor->m_scale));
@@ -235,7 +235,7 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
 
 void CHyprDropShadowDecoration::reposition(Render::CRenderContext& ctx) {
     if (m_extents != m_reportedExtents)
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
 
     ctx.m_data.currentWindow.reset();
 }

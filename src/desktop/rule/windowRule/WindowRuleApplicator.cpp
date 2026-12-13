@@ -658,7 +658,7 @@ void CWindowRuleApplicator::propertiesChanged(std::underlying_type_t<eRuleProper
     m_window->presentation().refreshValues();
 
     if (needsRelayout)
-        g_pDecorationPositioner->forceRecalcFor(m_window.lock());
+        Render::decorationPositioner()->forceRecalcFor(m_window.lock());
 
     // for plugins
     Event::bus()->m_events.window.updateRules.emit(m_window.lock());

@@ -58,58 +58,62 @@ struct SDecorationPositioningReply {
     bool ephemeral = false; // if true, means it's a result of an animation and will change soon.
 };
 
-class CDecorationPositioner {
-    friend class CWindowGeometryTest;
+class CWindowGeometryTest;
 
-  public:
-    CDecorationPositioner();
+namespace Render {
+    class CDecorationPositioner {
+        friend class ::CWindowGeometryTest;
 
-    Vector2D getEdgeDefinedPoint(uint32_t edges, PHLWINDOWREF pWindow);
+      public:
+        CDecorationPositioner();
 
-    // called on resize, or insert/removal of a new deco
-    void        onWindowUpdate(PHLWINDOW pWindow);
-    void        uncacheDecoration(IHyprWindowDecoration* deco);
-    SBoxExtents getWindowDecorationReserved(PHLWINDOWREF pWindow);
-    SBoxExtents getWindowDecorationExtents(PHLWINDOWREF pWindow, bool inputOnly = false);
-    CBox        getBoxWithIncludedDecos(PHLWINDOW pWindow);
-    CBox        getLocalBoxWithIncludedDecos(PHLWINDOW pWindow);
-    void        repositionDeco(IHyprWindowDecoration* deco);
-    CBox        getWindowDecorationBox(IHyprWindowDecoration* deco);
-    void        forceRecalcFor(PHLWINDOW pWindow);
+        Vector2D getEdgeDefinedPoint(uint32_t edges, PHLWINDOWREF pWindow);
 
-  private:
-    struct SWindowPositioningData {
-        PHLWINDOWREF                pWindow;
-        IHyprWindowDecoration*      pDecoration = nullptr;
-        SDecorationPositioningInfo  positioningInfo;
-        SDecorationPositioningReply lastReply;
-        bool                        needsReposition = true;
+        // called on resize, or insert/removal of a new deco
+        void        onWindowUpdate(PHLWINDOW pWindow);
+        void        uncacheDecoration(IHyprWindowDecoration* deco);
+        SBoxExtents getWindowDecorationReserved(PHLWINDOWREF pWindow);
+        SBoxExtents getWindowDecorationExtents(PHLWINDOWREF pWindow, bool inputOnly = false);
+        CBox        getBoxWithIncludedDecos(PHLWINDOW pWindow);
+        CBox        getLocalBoxWithIncludedDecos(PHLWINDOW pWindow);
+        void        repositionDeco(IHyprWindowDecoration* deco);
+        CBox        getWindowDecorationBox(IHyprWindowDecoration* deco);
+        void        forceRecalcFor(PHLWINDOW pWindow);
+
+      private:
+        struct SWindowPositioningData {
+            PHLWINDOWREF                pWindow;
+            IHyprWindowDecoration*      pDecoration = nullptr;
+            SDecorationPositioningInfo  positioningInfo;
+            SDecorationPositioningReply lastReply;
+            bool                        needsReposition = true;
+        };
+
+        struct SWindowData {
+            Vector2D                                lastWindowSize         = {};
+            SBoxExtents                             reserved               = {};
+            SBoxExtents                             extents                = {};
+            SBoxExtents                             decorationExtents      = {};
+            SBoxExtents                             decorationInputExtents = {};
+            bool                                    needsRecalc            = false;
+            bool                                    needsDamageExtents     = true;
+            std::vector<UP<SWindowPositioningData>> positioningDatas;
+        };
+
+        std::map<PHLWINDOWREF, SWindowData> m_windowDatas;
+        bool                                m_needsSanitize = false;
+
+        SWindowPositioningData*             getDataFor(IHyprWindowDecoration* pDecoration, PHLWINDOW pWindow);
+        SBoxExtents                         computeWindowDecorationExtents(PHLWINDOWREF pWindow, bool inputOnly);
+        void                                onWindowUnmap(PHLWINDOW pWindow);
+        void                                onWindowMap(PHLWINDOW pWindow);
+        void                                sanitizeDatas();
+
+        struct {
+            CHyprSignalListener windowClose;
+            CHyprSignalListener windowOpen;
+        } m_listeners;
     };
 
-    struct SWindowData {
-        Vector2D                                lastWindowSize         = {};
-        SBoxExtents                             reserved               = {};
-        SBoxExtents                             extents                = {};
-        SBoxExtents                             decorationExtents      = {};
-        SBoxExtents                             decorationInputExtents = {};
-        bool                                    needsRecalc            = false;
-        bool                                    needsDamageExtents     = true;
-        std::vector<UP<SWindowPositioningData>> positioningDatas;
-    };
-
-    std::map<PHLWINDOWREF, SWindowData> m_windowDatas;
-    bool                                m_needsSanitize = false;
-
-    SWindowPositioningData*             getDataFor(IHyprWindowDecoration* pDecoration, PHLWINDOW pWindow);
-    SBoxExtents                         computeWindowDecorationExtents(PHLWINDOWREF pWindow, bool inputOnly);
-    void                                onWindowUnmap(PHLWINDOW pWindow);
-    void                                onWindowMap(PHLWINDOW pWindow);
-    void                                sanitizeDatas();
-
-    struct {
-        CHyprSignalListener windowClose;
-        CHyprSignalListener windowOpen;
-    } m_listeners;
-};
-
-inline UP<CDecorationPositioner> g_pDecorationPositioner;
+    UP<CDecorationPositioner>& decorationPositioner();
+}

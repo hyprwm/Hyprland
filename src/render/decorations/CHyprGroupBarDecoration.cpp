@@ -106,7 +106,7 @@ void CHyprGroupBarDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMoni
     const bool VISIBLE = visible();
 
     if (!m_bLastVisibilityStatus.has_value() || VISIBLE != *m_bLastVisibilityStatus) {
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
         m_bLastVisibilityStatus = VISIBLE;
     }
 
@@ -149,7 +149,7 @@ void CHyprGroupBarDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMoni
 
     const auto DESIREDHEIGHT = *PSTACKED ? (ONEBARHEIGHT * m_dwGroupMembers.size()) + (*POUTERGAP * *PKEEPUPPERGAP) : (*POUTERGAP * (1 + *PKEEPUPPERGAP)) + ONEBARHEIGHT;
     if (DESIREDHEIGHT != ASSIGNEDBOX.h)
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
 
     float xoff = 0;
     float yoff = 0;
@@ -549,7 +549,7 @@ CBox CHyprGroupBarDecoration::assignedBoxGlobal() {
 
 CBox CHyprGroupBarDecoration::assignedBoxGlobal(const Render::SWindowRenderPresentation& presentation) {
     CBox box = m_assignedBox;
-    box.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_TOP, m_window));
+    box.translate(Render::decorationPositioner()->getEdgeDefinedPoint(DECORATION_EDGE_TOP, m_window));
 
     box.translate(presentation.workspaceOffset);
 

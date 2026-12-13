@@ -975,12 +975,12 @@ void CWindow::onConfigureRequest(const CBox& box) {
         return;
     }
 
-    g_pHyprRenderer->damageWindow(m_self.lock());
+    Render::renderer()->damageWindow(m_self.lock());
 
     if (!m_target->floating() || Fullscreen::controller()->isFullscreen(m_self.lock()) || g_layoutManager->dragController()->target() == layoutTarget() ||
         m_requestSuppression.x11ConfigureRequest) {
         sendWindowSize(true);
-        g_pHyprRenderer->damageWindow(m_self.lock());
+        Render::renderer()->damageWindow(m_self.lock());
         return;
     }
 
@@ -1019,7 +1019,7 @@ void CWindow::onConfigureRequest(const CBox& box) {
 
     m_fullscreenPolicy->setAllowedOverFullscreen(true);
 
-    g_pHyprRenderer->damageWindow(m_self.lock());
+    Render::renderer()->damageWindow(m_self.lock());
 }
 
 void CWindow::warpCursor(bool force) {
@@ -1626,8 +1626,8 @@ void CWindow::captureCloseSnapshots() {
     const bool FOR_TRANSACTION = !m_target->floating() && m_monitor && m_monitor->m_windowTransaction && (*PTIMEOUT > 0 || m_monitor->m_windowTransaction->hasPendingChanges());
     const bool WANT_SNAPSHOT   = FOR_TRANSACTION || !m_ruleApplicator->noAnim().valueOrDefault();
     m_closeSnapshots           = SCloseSnapshots{
-        .monitor   = WANT_SNAPSHOT && g_pHyprRenderer->shouldRenderWindow(m_self.lock()) ? g_pHyprRenderer->makeSnapshotFB(m_self.lock()) : nullptr,
-        .workspace = WANT_SNAPSHOT ? g_pHyprRenderer->makeSnapshotFB(m_self.lock(), Render::eSceneMode::WORKSPACE_WINDOWS) : nullptr,
+        .monitor   = WANT_SNAPSHOT && Render::renderer()->shouldRenderWindow(m_self.lock()) ? Render::renderer()->makeSnapshotFB(m_self.lock()) : nullptr,
+        .workspace = WANT_SNAPSHOT ? Render::renderer()->makeSnapshotFB(m_self.lock(), Render::eSceneMode::WORKSPACE_WINDOWS) : nullptr,
     };
 }
 
@@ -1720,7 +1720,7 @@ void CWindow::unmapWindow() {
 
     g_layoutManager->removeTarget(m_target);
 
-    g_pHyprRenderer->damageWindow(m_self.lock());
+    Render::renderer()->damageWindow(m_self.lock());
 
     // do this after onWindowRemoved because otherwise it'll think the window is invalid
     m_isMapped = false;
@@ -1828,7 +1828,7 @@ void CWindow::commitWindow(bool initialCommit) {
     if (!m_backend->isX11() && !Fullscreen::controller()->isFullscreen(m_self.lock()) && m_target->floating()) {
         const auto HINTS = m_backend->geometryHints(eBackendState::BACKEND_STATE_CURRENT);
         if (clampWindowSize(HINTS.minSize, HINTS.maxSize))
-            g_pHyprRenderer->damageWindow(m_self.lock());
+            Render::renderer()->damageWindow(m_self.lock());
     }
 
     if (!m_workspace->visible())
@@ -1838,7 +1838,7 @@ void CWindow::commitWindow(bool initialCommit) {
     const bool HADDAMAGE = !wlSurface()->resource()->m_current.damage.empty() || !wlSurface()->resource()->m_current.bufferDamage.empty();
 
     const auto POSITION = position(GEOMETRIC_CURRENT);
-    g_pHyprRenderer->damageSurface(wlSurface()->resource(), POSITION.x, POSITION.y, 1.0 / m_backend->surfaceScale());
+    Render::renderer()->damageSurface(wlSurface()->resource(), POSITION.x, POSITION.y, 1.0 / m_backend->surfaceScale());
 
     if (!m_backend->isX11()) {
         subsurfaceHead()->recheckDamageForSubsurfaces();
@@ -1860,7 +1860,7 @@ void CWindow::tearOnSurfaceCommit(SP<CWLSurfaceResource> surface, bool hadDamage
         PMONITOR->m_tearingState.frameScheduledWhileBusy = true;
     else {
         PMONITOR->m_tearingState.nextRenderTorn = true;
-        g_pHyprRenderer->renderMonitor(PMONITOR);
+        Render::renderer()->renderMonitor(PMONITOR);
     }
 }
 
@@ -1947,14 +1947,14 @@ void CWindow::unmanagedSetGeometry(const CBox& box) {
 
     if (Fullscreen::controller()->isFullscreen(m_self.lock()) || !m_target->floating()) {
         sendWindowSize(true);
-        g_pHyprRenderer->damageWindow(m_self.lock());
+        Render::renderer()->damageWindow(m_self.lock());
         return;
     }
 
     if (abs(std::floor(POS.x) - box.x) > 2 || abs(std::floor(POS.y) - box.y) > 2 || abs(std::floor(SIZ.x) - box.w) > 2 || abs(std::floor(SIZ.y) - box.h) > 2) {
         LOG(Log::DEBUG, "Unmanaged window {} requests geometry update to {:j} {:j}", m_self.lock(), box.pos(), box.size());
 
-        g_pHyprRenderer->damageWindow(m_self.lock());
+        Render::renderer()->damageWindow(m_self.lock());
 
         acknowledgeClientGeometry(box);
         layoutTarget()->setPositionGlobal(box, Layout::TARGET_UPDATE_NO_CLIENT_CONFIGURE);
@@ -1966,7 +1966,7 @@ void CWindow::unmanagedSetGeometry(const CBox& box) {
 
         Desktop::windowState()->raise(m_self.lock());
         m_presentation->updateDecorations();
-        g_pHyprRenderer->damageWindow(m_self.lock());
+        Render::renderer()->damageWindow(m_self.lock());
     }
 }
 

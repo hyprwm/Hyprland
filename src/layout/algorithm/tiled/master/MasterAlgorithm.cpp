@@ -1042,7 +1042,7 @@ void CMasterAlgorithm::calculateWorkspace() {
         return;
 
     Hyprutils::Utils::CScopeGuard x([this] {
-        g_pHyprRenderer->damageMonitor(m_parent->space()->workspace()->m_monitor.lock());
+        Render::renderer()->damageMonitor(m_parent->space()->workspace()->m_monitor.lock());
 
         if (!m_forceWarps)
             return;

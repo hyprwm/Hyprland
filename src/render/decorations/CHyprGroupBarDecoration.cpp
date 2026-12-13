@@ -96,7 +96,7 @@ void CHyprGroupBarDecoration::updateWindow(PHLWINDOW pWindow) {
 void CHyprGroupBarDecoration::damageEntire() {
     auto box = assignedBoxGlobal();
     box.translate(m_window->presentation().floatingOffset());
-    g_pHyprRenderer->damageBox(box);
+    Render::renderer()->damageBox(box);
 }
 
 void CHyprGroupBarDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor, float const& a, const Render::SWindowRenderPresentation& presentation) {
@@ -311,7 +311,8 @@ CTitleTex::CTitleTex(PHLWINDOW pWindow, const Vector2D& bufferSize, const float 
 
     const auto       FONTFAMILY = *PTITLEFONTFAMILY != STRVAL_EMPTY ? *PTITLEFONTFAMILY : *FALLBACKFONT;
 
-#define RENDER_TEXT(color, weight) g_pHyprRenderer->renderText(pWindow->metadata().title(), (color), *PTITLEFONTSIZE* monitorScale, false, FONTFAMILY, bufferSize.x - 2, (weight));
+#define RENDER_TEXT(color, weight)                                                                                                                                                 \
+    Render::renderer()->renderText(pWindow->metadata().title(), (color), *PTITLEFONTSIZE* monitorScale, false, FONTFAMILY, bufferSize.x - 2, (weight));
     m_texActive         = RENDER_TEXT(COLORACTIVE, FONTWEIGHTACTIVE->m_value);
     m_texInactive       = RENDER_TEXT(COLORINACTIVE, FONTWEIGHTINACTIVE->m_value);
     m_texLockedActive   = RENDER_TEXT(COLORLOCKEDACTIVE, FONTWEIGHTACTIVE->m_value);
@@ -351,7 +352,7 @@ static SP<ITexture> renderGradient(Config::CGradientValueData* grad) {
     cairo_surface_flush(CAIROSURFACE);
 
     // copy the data to an OpenGL texture we have
-    auto tex = g_pHyprRenderer->createTexture(CAIROSURFACE);
+    auto tex = Render::renderer()->createTexture(CAIROSURFACE);
 
     // delete cairo
     cairo_destroy(CAIRO);

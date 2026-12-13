@@ -173,7 +173,7 @@ eFullscreenRequestResult CScrollingFullscreenHandler::requestFullscreen(const SF
         if (*PDIRECTSCANOUT == 1 || (*PDIRECTSCANOUT == 2 && WINDOW->getContentType() == NContentType::CONTENT_TYPE_GAME)) {
             auto surf = WINDOW->getSolitaryResource();
             if (surf)
-                g_pHyprRenderer->setSurfaceScanoutMode(surf, nullptr);
+                Render::renderer()->setSurfaceScanoutMode(surf, nullptr);
         }
         Config::monitorRuleMgr()->ensureVRR(MONITOR);
     }
@@ -651,7 +651,7 @@ void CScrollingFullscreenHandler::sScrollingDataRecalculateHelper(const SP<Layou
         if ((*PDIRECTSCANOUT == 1 || (*PDIRECTSCANOUT == 2 && LAST_FS_LAYOUT_HANDLED_TILED_WINDOW->getContentType() == NContentType::CONTENT_TYPE_GAME))) {
             auto surf = LAST_FS_LAYOUT_HANDLED_TILED_WINDOW->getSolitaryResource();
             if (surf)
-                g_pHyprRenderer->setSurfaceScanoutMode(surf, nullptr);
+                Render::renderer()->setSurfaceScanoutMode(surf, nullptr);
         }
     }
     // If we are scrolling onto, or have newly FSed a window
@@ -663,7 +663,7 @@ void CScrollingFullscreenHandler::sScrollingDataRecalculateHelper(const SP<Layou
             // ignore if DS is disabled.
             auto surf = CURRENT_LAYOUT_HANDLED_FS_WINDOW->getSolitaryResource();
             if (surf)
-                g_pHyprRenderer->setSurfaceScanoutMode(surf, MONITOR->m_self.lock());
+                Render::renderer()->setSurfaceScanoutMode(surf, MONITOR->m_self.lock());
         }
     }
     Config::monitorRuleMgr()->ensureVRR(MONITOR);

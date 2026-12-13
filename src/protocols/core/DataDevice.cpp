@@ -872,7 +872,7 @@ void CWLDataDeviceProtocol::renderDND(Render::CRenderContext& ctx, PHLMONITOR pM
     Render::IHyprRenderer::addPassElement(ctx, makeUnique<CTexPassElement>(std::move(data)));
 
     CBox damageBox = CBox{surfacePos, m_dnd.dndSurface->m_current.size}.expand(5);
-    g_pHyprRenderer->damageBox(damageBox);
+    Render::renderer()->damageBox(damageBox);
 
     m_dnd.dndSurface->frame(when);
 }

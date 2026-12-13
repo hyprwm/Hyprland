@@ -181,7 +181,7 @@ void CMonitorOverlay::frameData(PHLMONITOR pMonitor) {
     }
 
     // anim data too
-    const auto PMONITORFORTICKS = g_pHyprRenderer->m_mostHzMonitor ? g_pHyprRenderer->m_mostHzMonitor.lock() : Desktop::focusState()->monitor();
+    const auto PMONITORFORTICKS = Render::renderer()->m_mostHzMonitor ? Render::renderer()->m_mostHzMonitor.lock() : Desktop::focusState()->monitor();
     if (PMONITORFORTICKS && PMONITORFORTICKS == pMonitor) {
         const auto TICKLIMIT = std::max<size_t>(1, sc<size_t>(std::ceil(std::max(1.F, PMONITORFORTICKS->m_refreshRate))));
 
@@ -207,7 +207,7 @@ void CMonitorOverlay::updateLine(size_t idx, const std::string& text, const CHyp
     line.text     = text;
     line.color    = color;
     line.fontSize = fontSize;
-    line.texture  = g_pHyprRenderer->renderText(text, color, fontSize, false, fontFamily);
+    line.texture  = Render::renderer()->renderText(text, color, fontSize, false, fontFamily);
 }
 
 void CMonitorOverlay::rebuildCache() {
@@ -365,7 +365,7 @@ void COverlay::createWarningTexture(float maxW) {
 
     static auto FONT = CConfigValue<Config::STRING>("misc:font_family");
 
-    m_warningTexture = g_pHyprRenderer->renderText(Hyprgraphics::CTextResource::STextResourceData{
+    m_warningTexture = Render::renderer()->renderText(Hyprgraphics::CTextResource::STextResourceData{
         .text     = "[!] FPS might be below your monitor's refresh rate if there are no content updates",
         .font     = *FONT,
         .fontSize = 8,
@@ -489,10 +489,10 @@ void COverlay::draw(Render::CRenderContext& ctx) {
 
     if (cacheUpdated || newDrawnBox != m_lastDrawnBox) {
         if (m_lastDrawnBox.width > 0 && m_lastDrawnBox.height > 0)
-            g_pHyprRenderer->damageBox(m_lastDrawnBox);
+            Render::renderer()->damageBox(m_lastDrawnBox);
 
         if (newDrawnBox.width > 0 && newDrawnBox.height > 0)
-            g_pHyprRenderer->damageBox(newDrawnBox);
+            Render::renderer()->damageBox(newDrawnBox);
 
         m_lastDrawnBox = newDrawnBox;
     }

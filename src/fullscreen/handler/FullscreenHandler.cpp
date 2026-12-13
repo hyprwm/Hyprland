@@ -120,7 +120,7 @@ eFullscreenRequestResult IFullscreenHandler::requestFullscreen(const SFullscreen
     if (*PDIRECTSCANOUT == 1 || (*PDIRECTSCANOUT == 2 && WINDOW->getContentType() == NContentType::CONTENT_TYPE_GAME)) {
         auto surf = WINDOW->getSolitaryResource();
         if (surf)
-            g_pHyprRenderer->setSurfaceScanoutMode(surf, request.mode != FSMODE_NONE ? MONITOR : nullptr);
+            Render::renderer()->setSurfaceScanoutMode(surf, request.mode != FSMODE_NONE ? MONITOR : nullptr);
     }
     Config::monitorRuleMgr()->ensureVRR(MONITOR);
 

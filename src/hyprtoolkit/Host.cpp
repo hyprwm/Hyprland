@@ -25,7 +25,7 @@ void CHost::init() {
     if (m_backend)
         return;
 
-    if (!g_pHyprRenderer || g_pHyprRenderer->type() != Render::IHyprRenderer::RT_GL) {
+    if (!Render::renderer() || Render::renderer()->type() != Render::IHyprRenderer::RT_GL) {
         LOG(Log::WARN, "[hyprtoolkit] the embedded backend requires the GL renderer, toolkit decorations are unavailable");
         return;
     }

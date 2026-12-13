@@ -74,7 +74,7 @@ SWindowTransformBuffer CWobbleTransformer::transform(CRenderContext& ctx, const 
     if (OUTPUTCANVAS.empty())
         return in;
 
-    const auto OUT = g_pHyprRenderer->getWorkBuffer(ctx, OUTPUTCANVAS.size());
+    const auto OUT = Render::renderer()->getWorkBuffer(ctx, OUTPUTCANVAS.size());
     if (!OUT)
         return {
             .framebuffer = in.framebuffer,
@@ -98,15 +98,15 @@ SWindowTransformBuffer CWobbleTransformer::transform(CRenderContext& ctx, const 
             .success     = false,
         };
 
-    GL::CFramebufferBindingGuard bindings{g_pHyprRenderer->glBackend()};
+    GL::CFramebufferBindingGuard bindings{Render::renderer()->glBackend()};
     auto                         state      = ctx.saveDrawState();
     auto&                        renderData = ctx.m_data;
-    g_pHyprRenderer->bindFB(ctx, OUT);
+    Render::renderer()->bindFB(ctx, OUT);
     renderData.damage = CRegion{0, 0, sc<int>(OUTPUTCANVAS.w), sc<int>(OUTPUTCANVAS.h)};
     renderData.fbSize = OUTPUTCANVAS.size();
-    g_pHyprRenderer->setProjectionType(ctx, RPT_EXPORT);
+    Render::renderer()->setProjectionType(ctx, RPT_EXPORT);
 
-    g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
+    Render::renderer()->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
     GL::g_pHyprOpenGL->renderTextureMesh(ctx, in.framebuffer->getTexture(), LOCALOUTPUTBOX, VERTICES,
                                          GL::CHyprOpenGLImpl::STextureRenderData{
                                              .damage        = &renderData.damage,
@@ -227,7 +227,7 @@ bool CWobbleTransformer::tick() {
 void CWobbleTransformer::damageCurrent() const {
     const auto PWINDOW = m_window.lock();
     if (PWINDOW)
-        g_pHyprRenderer->damageWindow(PWINDOW);
+        Render::renderer()->damageWindow(PWINDOW);
 }
 
 void CWobbleTransformer::scheduleFrame() const {

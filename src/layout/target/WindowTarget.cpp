@@ -58,8 +58,8 @@ void CWindowTarget::updatePos(uint8_t flags) {
         return window()->grouping().group() ? window()->grouping().group()->current() : window();
     };
 
-    g_pHyprRenderer->damageWindow(m_window.lock());
-    CScopeGuard x([this] { g_pHyprRenderer->damageWindow(m_window.lock()); });
+    Render::renderer()->damageWindow(m_window.lock());
+    CScopeGuard x([this] { Render::renderer()->damageWindow(m_window.lock()); });
 
     if (!m_space || !m_space->workspace())
         return;
@@ -143,7 +143,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
 
     /* Non-Fs Tiled Windows */
 
-    g_pHyprRenderer->damageWindow(window());
+    Render::renderer()->damageWindow(window());
 
     const auto VISUAL_BOX = visualAllocation(m_window.lock());
     auto       calcPos    = VISUAL_BOX.pos();
@@ -477,7 +477,7 @@ void CWindowTarget::sendWindowSize(bool force) {
 }
 
 void CWindowTarget::damageEntire() {
-    g_pHyprRenderer->damageWindow(m_window.lock());
+    Render::renderer()->damageWindow(m_window.lock());
 }
 
 void CWindowTarget::warpPositionSize() {

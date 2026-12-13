@@ -76,7 +76,7 @@ class CSurfacePassElementTest : public ::testing::Test {
 
         m_previousCompositor   = std::move(g_pCompositor);
         m_previousEventLoop    = std::move(EventLoop::mgr());
-        m_previousRenderer     = std::move(g_pHyprRenderer);
+        m_previousRenderer     = std::move(Render::renderer());
         m_previousEventBus     = std::move(Event::bus());
         m_previousPresentation = std::move(PROTO::presentation);
         m_previousConfig       = std::move(Config::mgr());
@@ -126,10 +126,10 @@ class CSurfacePassElementTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor    = std::move(m_previousCompositor);
-        EventLoop::mgr() = std::move(m_previousEventLoop);
-        g_pHyprRenderer  = std::move(m_previousRenderer);
-        Event::bus()     = std::move(m_previousEventBus);
+        g_pCompositor      = std::move(m_previousCompositor);
+        EventLoop::mgr()   = std::move(m_previousEventLoop);
+        Render::renderer() = std::move(m_previousRenderer);
+        Event::bus()       = std::move(m_previousEventBus);
         Config::Supplementary::Jeremy::flushCachedCfgPath();
     }
 

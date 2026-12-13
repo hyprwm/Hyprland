@@ -68,17 +68,17 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
     }
 
     if (m_propsTripped & REFRESH_SCREEN_SHADER) {
-        g_pHyprRenderer->m_reloadScreenShader = true;
+        Render::renderer()->m_reloadScreenShader = true;
         for (auto const& m : State::monitorState()->monitors()) {
             if (!m)
                 continue;
 
-            g_pHyprRenderer->damageMonitor(m);
+            Render::renderer()->damageMonitor(m);
         }
     }
 
     if (m_propsTripped & REFRESH_BLUR_FB) {
-        g_pHyprRenderer->refreshBlurProvider();
+        Render::renderer()->refreshBlurProvider();
 
         for (auto const& m : State::monitorState()->monitors()) {
             if (!m || m->m_transformedSize.x <= 0 || m->m_transformedSize.y <= 0)
@@ -116,7 +116,7 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
                 continue;
 
             m->m_forceFullFrames = std::max(m->m_forceFullFrames, 2);
-            g_pHyprRenderer->damageMonitor(m);
+            Render::renderer()->damageMonitor(m);
             m->scheduleFrame();
         }
     }
@@ -141,14 +141,14 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
 
         for (auto const& m : State::monitorState()->monitors()) {
             g_layoutManager->recalculateMonitor(m);
-            g_pHyprRenderer->damageMonitor(m);
+            Render::renderer()->damageMonitor(m);
         }
     }
 
     if (m_propsTripped & REFRESH_CURSOR_ZOOMS) {
         for (auto const& m : State::monitorState()->monitors()) {
             *(m->m_cursorZoom) = *PZOOMFACTOR;
-            g_pHyprRenderer->damageMonitor(m);
+            Render::renderer()->damageMonitor(m);
         }
     }
 

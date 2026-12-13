@@ -156,7 +156,7 @@ void CGammaControl::applyToMonitor() {
         m_monitor->m_output->state->setGammaLut({});
     }
 
-    g_pHyprRenderer->damageMonitor(m_monitor.lock());
+    Render::renderer()->damageMonitor(m_monitor.lock());
 }
 
 PHLMONITOR CGammaControl::getMonitor() {

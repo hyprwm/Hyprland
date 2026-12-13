@@ -22,12 +22,12 @@ CDMABuffer::CDMABuffer(uint32_t id, wl_client* client, const Aquamarine::SDMABUF
         return;
 
     m_opaque  = NFormatUtils::isFormatOpaque(m_attrs.format);
-    m_texture = g_pHyprRenderer->createTexture(m_attrs, m_opaque); // texture takes ownership of the eglImage
+    m_texture = Render::renderer()->createTexture(m_attrs, m_opaque); // texture takes ownership of the eglImage
 
     if UNLIKELY (!m_texture) {
         LOG(Log::ERR, "CDMABuffer: failed to import EGLImage, retrying as implicit");
         m_attrs.modifier = DRM_FORMAT_MOD_INVALID;
-        m_texture        = g_pHyprRenderer->createTexture(m_attrs, m_opaque);
+        m_texture        = Render::renderer()->createTexture(m_attrs, m_opaque);
 
         if UNLIKELY (!m_texture) {
             LOG(Log::ERR, "CDMABuffer: failed to import EGLImage");
@@ -84,7 +84,7 @@ SP<Render::ITexture> CDMABuffer::textureFor(const NColorManagement::SColorRepres
     if (m_representedTexture && m_representation == representation)
         return m_representedTexture;
 
-    auto texture = g_pHyprRenderer->createTexture(m_attrs, m_opaque, representation);
+    auto texture = Render::renderer()->createTexture(m_attrs, m_opaque, representation);
     if UNLIKELY (!texture || !texture->ok()) {
         LOG(Log::ERR, "CDMABuffer: failed to import with a color representation, using driver defaults");
         return m_texture;
@@ -123,7 +123,7 @@ std::vector<CFileDescriptor> CDMABuffer::exportSyncFiles() {
 
         // buffer readability checks are rather slow on some Intel laptops
         // see https://gitlab.freedesktop.org/drm/intel/-/issues/9415
-        if (g_pHyprRenderer && !g_pHyprRenderer->isIntel()) {
+        if (Render::renderer() && !Render::renderer()->isIntel()) {
             if (CFileDescriptor::isReadable(fd))
                 continue;
         }

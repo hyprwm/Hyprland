@@ -368,15 +368,15 @@ void CWindowPresentation::discardPendingState() {
         return;
 
     const auto SELF = m_window.m_self.lock();
-    if (g_pHyprRenderer && SELF)
-        g_pHyprRenderer->damageWindow(SELF);
+    if (Render::renderer() && SELF)
+        Render::renderer()->damageWindow(SELF);
     const auto WORKSPACE = std::exchange(m_heldWorkspace, std::nullopt);
     m_heldFullscreen.reset();
     const auto ALPHA = std::exchange(m_pendingFullscreenAlpha, std::nullopt);
     if (ALPHA)
         applyFullscreenAlpha(*ALPHA);
-    if (g_pHyprRenderer && SELF)
-        g_pHyprRenderer->damageWindow(SELF);
+    if (Render::renderer() && SELF)
+        Render::renderer()->damageWindow(SELF);
 }
 
 void CWindowPresentation::animateWorkspaceMove(PHLWORKSPACE source, bool wasVisible) {

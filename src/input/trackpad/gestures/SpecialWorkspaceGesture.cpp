@@ -129,7 +129,7 @@ void CSpecialWorkspaceGesture::update(const ITrackpadGesture::STrackpadGestureUp
         return;
     }
 
-    g_pHyprRenderer->damageMonitor(m_monitor.lock());
+    Render::renderer()->damageMonitor(m_monitor.lock());
 
     m_lastDelta += distance(e);
 
@@ -190,7 +190,7 @@ void CSpecialWorkspaceGesture::finish(bool close) {
             resumed                    = true;
         }
         if (resumed && isActiveSpecialOnMonitor(WORKSPACE, OWNER))
-            g_pHyprRenderer->damageMonitor(OWNER);
+            Render::renderer()->damageMonitor(OWNER);
         return;
     }
 

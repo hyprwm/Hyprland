@@ -367,4 +367,6 @@ namespace Render {
 
 }
 
-inline UP<Render::IHyprRenderer> g_pHyprRenderer;
+namespace Render {
+    UP<IHyprRenderer>& renderer();
+}

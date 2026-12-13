@@ -84,13 +84,13 @@ SP<CSpace> CAlgorithm::space() const {
 void CAlgorithm::setFloating(SP<ITarget> target, bool floating, bool reposition) {
     removeTarget(target);
 
-    g_pHyprRenderer->damageWindow(target->window());
+    Render::renderer()->damageWindow(target->window());
 
     target->setFloating(floating);
 
     moveTarget(target, std::nullopt, reposition);
 
-    g_pHyprRenderer->damageWindow(target->window());
+    Render::renderer()->damageWindow(target->window());
 }
 
 size_t CAlgorithm::tiledTargets() const {

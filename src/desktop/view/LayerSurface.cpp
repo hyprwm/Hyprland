@@ -72,7 +72,7 @@ PHLLS CLayerSurface::fromView(SP<IView> v) {
 void CLayerSurface::registerCallbacks() {
     m_alpha.get(LS_ALPHA_FADE)->setUpdateCallback([this](auto) {
         if (m_ruleApplicator->dimAround().valueOrDefault() && m_monitor)
-            g_pHyprRenderer->damageMonitor(m_monitor.lock());
+            Render::renderer()->damageMonitor(m_monitor.lock());
     });
 }
 
@@ -151,12 +151,12 @@ void CLayerSurface::onDestroy() {
 
     // rearrange to fix the reserved areas
     if (PMONITOR) {
-        g_pHyprRenderer->arrangeLayersForMonitor(PMONITOR->m_id);
+        Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
         PMONITOR->m_scheduledRecalc = true;
 
         // and damage
         CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-        g_pHyprRenderer->damageBox(geomFixed);
+        Render::renderer()->damageBox(geomFixed);
     }
 
     m_layerSurface.reset();
@@ -205,7 +205,7 @@ void CLayerSurface::onMap() {
 
     PMONITOR->m_scheduledRecalc = true;
 
-    g_pHyprRenderer->arrangeLayersForMonitor(PMONITOR->m_id);
+    Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
 
     m_wlSurface->resource()->enter(PMONITOR->m_self.lock());
 
@@ -233,7 +233,7 @@ void CLayerSurface::onMap() {
     m_position = Vector2D(m_geometry.x, m_geometry.y);
 
     CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    g_pHyprRenderer->damageBox(geomFixed);
+    Render::renderer()->damageBox(geomFixed);
 
     m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
     m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
@@ -272,7 +272,7 @@ void CLayerSurface::onUnmap() {
     m_realSize->warp();
 
     // make a snapshot and start fade
-    const auto SNAPSHOT    = !m_ruleApplicator->noanim().valueOrDefault() ? g_pHyprRenderer->makeSnapshotFB(m_self.lock()) : nullptr;
+    const auto SNAPSHOT    = !m_ruleApplicator->noanim().valueOrDefault() ? Render::renderer()->makeSnapshotFB(m_self.lock()) : nullptr;
     const auto SOURCEALPHA = m_alpha.getTotal();
 
     // FIXME: this shouldn't be needed but it is because style is decided by the fuckin anim from this
@@ -303,15 +303,15 @@ void CLayerSurface::onUnmap() {
         Seat::mgr()->setKeyboardFocus(Desktop::focusState()->surface());
 
     CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    g_pHyprRenderer->damageBox(geomFixed);
+    Render::renderer()->damageBox(geomFixed);
 
     geomFixed = {m_geometry.x + sc<int>(PMONITOR->m_position.x), m_geometry.y + sc<int>(PMONITOR->m_position.y), sc<int>(m_layerSurface->m_surface->m_current.size.x),
                  sc<int>(m_layerSurface->m_surface->m_current.size.y)};
-    g_pHyprRenderer->damageBox(geomFixed);
+    Render::renderer()->damageBox(geomFixed);
 
     Input::mgr()->simulateMouseMovement();
 
-    g_pHyprRenderer->arrangeLayersForMonitor(PMONITOR->m_id);
+    Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
 }
 
 void CLayerSurface::onCommit() {
@@ -322,7 +322,7 @@ void CLayerSurface::onCommit() {
         // we're re-mapping if this is the case
         if (m_layerSurface->m_surface && !m_layerSurface->m_surface->m_current.texture) {
             m_geometry = {};
-            g_pHyprRenderer->arrangeLayersForMonitor(monitorID());
+            Render::renderer()->arrangeLayersForMonitor(monitorID());
         }
 
         return;
@@ -337,7 +337,7 @@ void CLayerSurface::onCommit() {
         PMONITOR->m_blurFBDirty = true;
 
     CBox geomFixed = {m_geometry.x, m_geometry.y, m_geometry.width, m_geometry.height};
-    g_pHyprRenderer->damageBox(geomFixed);
+    Render::renderer()->damageBox(geomFixed);
 
     if (m_layerSurface->m_current.committed != 0) {
         if (m_layerSurface->m_current.committed & CLayerShellResource::eCommittedState::STATE_LAYER && m_layerSurface->m_current.layer != m_layer) {
@@ -373,7 +373,7 @@ void CLayerSurface::onCommit() {
                 Input::mgr()->simulateMouseMovement();
         }
 
-        g_pHyprRenderer->arrangeLayersForMonitor(PMONITOR->m_id);
+        Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
 
         PMONITOR->m_scheduledRecalc = true;
     } else {
@@ -440,7 +440,7 @@ void CLayerSurface::onCommit() {
 
     m_keyboardInteractivity = m_layerSurface->m_current.keyboardInteractivity;
 
-    g_pHyprRenderer->damageSurface(m_wlSurface->resource(), m_position.x, m_position.y);
+    Render::renderer()->damageSurface(m_wlSurface->resource(), m_position.x, m_position.y);
 
     updateSurfaceScaleTransformDetails();
 }

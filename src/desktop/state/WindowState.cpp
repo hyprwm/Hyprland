@@ -66,7 +66,7 @@ void CWindowState::moveToZ(PHLWINDOW w, bool top) {
             moveToBottom(pw);
 
         if (pw->mapped())
-            g_pHyprRenderer->damageMonitor(pw->m_monitor.lock());
+            Render::renderer()->damageMonitor(pw->m_monitor.lock());
     };
 
     if (!w->backend().isX11()) {

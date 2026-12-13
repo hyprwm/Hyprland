@@ -91,7 +91,7 @@ static SAnimationContext& getContext(Hyprutils::Animation::CBaseAnimatedVariable
 
 static void damageWindowForPolicies(PHLWINDOW pWindow, bool entire, const std::vector<SP<IHyprWindowDecoration>>& decorations) {
     if (entire)
-        g_pHyprRenderer->damageWindow(pWindow); // damageWindow already damages all decorations
+        Render::renderer()->damageWindow(pWindow); // damageWindow already damages all decorations
     else
         for (const auto& decoration : decorations)
             decoration->damageEntire();
@@ -100,7 +100,7 @@ static void damageWindowForPolicies(PHLWINDOW pWindow, bool entire, const std::v
 static void preDamageWorkspace(PHLWORKSPACE pWorkspace, PHLMONITOR pMonitor) {
     // don't damage the whole monitor on workspace change, unless it's a special workspace, because dim/blur etc
     if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL)
-        g_pHyprRenderer->damageMonitor(pMonitor);
+        Render::renderer()->damageMonitor(pMonitor);
 
     // TODO: just make this into a damn callback already vax...
     for (auto const& w : Desktop::windowState()->windows()) {
@@ -113,11 +113,11 @@ static void preDamageWorkspace(PHLWORKSPACE pWorkspace, PHLMONITOR pMonitor) {
             const CBox windowBoxNoOffset = w->getFullWindowBoundingBox();
             const CBox monitorBox        = {pMonitor->m_position, pMonitor->m_size};
             if (windowBoxNoOffset.intersection(monitorBox) != windowBoxNoOffset) // on edges between multiple monitors
-                g_pHyprRenderer->damageWindow(w, true);
+                Render::renderer()->damageWindow(w, true);
         }
 
         if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL)
-            g_pHyprRenderer->damageWindow(w, true); // hack for special too because it can cross multiple monitors
+            Render::renderer()->damageWindow(w, true); // hack for special too because it can cross multiple monitors
     }
 
     // damage any workspace window that is on any monitor
@@ -125,7 +125,7 @@ static void preDamageWorkspace(PHLWORKSPACE pWorkspace, PHLMONITOR pMonitor) {
         if (!validMapped(w) || w->presentation().workspace() != pWorkspace || (w->m_state & Desktop::View::WINDOW_STATE_PINNED))
             continue;
 
-        g_pHyprRenderer->damageWindow(w);
+        Render::renderer()->damageWindow(w);
     }
 }
 
@@ -278,7 +278,7 @@ void CHyprAnimationManager::tick() {
         else if (owner.layer) {
             CBox expandBox = owner.layer->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
             expandBox.expand(5);
-            g_pHyprRenderer->damageBox(expandBox);
+            Render::renderer()->damageBox(expandBox);
         }
     }
 
@@ -326,7 +326,7 @@ void CHyprAnimationManager::tick() {
                     if (!validMapped(w) || w->presentation().workspace() != owner.workspace || (w->m_state & Desktop::View::WINDOW_STATE_PINNED))
                         continue;
 
-                    g_pHyprRenderer->damageWindow(w);
+                    Render::renderer()->damageWindow(w);
                 }
             }
         } else if (owner.layer) {
@@ -336,7 +336,7 @@ void CHyprAnimationManager::tick() {
 
                 CBox expandBox = owner.layer->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
                 expandBox.expand(5);
-                g_pHyprRenderer->damageBox(expandBox);
+                Render::renderer()->damageBox(expandBox);
             }
         }
 

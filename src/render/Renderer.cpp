@@ -88,13 +88,18 @@ using namespace NColorManagement;
 using namespace Desktop::View;
 using namespace Render;
 
+UP<IHyprRenderer>& Render::renderer() {
+    static UP<IHyprRenderer> p;
+    return p;
+}
+
 extern "C" {
 #include <xf86drm.h>
 }
 
 static int cursorTicker(void* data) {
-    g_pHyprRenderer->ensureCursorRenderingMode();
-    wl_event_source_timer_update(g_pHyprRenderer->m_cursorTicker, 500);
+    Render::renderer()->ensureCursorRenderingMode();
+    wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 500);
     return 0;
 }
 
@@ -610,7 +615,7 @@ static bool popupInputAllowsRendering(WP<Desktop::View::CPopup> popup) {
     if (Fullscreen::controller()->getPresentedFullscreenWindow(WINDOW->presentation().workspace()) && !Fullscreen::controller()->isAllowedOverPresentedFullscreen(WINDOW))
         return false;
 
-    return g_pHyprRenderer->shouldRenderWindow(WINDOW);
+    return Render::renderer()->shouldRenderWindow(WINDOW);
 }
 
 static bool shouldRenderPopup(WP<Desktop::View::CPopup> popup, bool workspaceScene) {
@@ -3346,14 +3351,14 @@ std::tuple<float, float, float> IHyprRenderer::getRenderTimes(PHLMONITOR pMonito
 
 static int handleCrashLoop(void* data) {
 
-    Notification::overlay()->addNotification(std::format("Hyprland will crash in {}s.", 10 - sc<int>(g_pHyprRenderer->m_crashingDistort * 2.f)), CHyprColor(0), 5000, ICON_INFO);
+    Notification::overlay()->addNotification(std::format("Hyprland will crash in {}s.", 10 - sc<int>(Render::renderer()->m_crashingDistort * 2.f)), CHyprColor(0), 5000, ICON_INFO);
 
-    g_pHyprRenderer->m_crashingDistort += 0.5f;
+    Render::renderer()->m_crashingDistort += 0.5f;
 
-    if (g_pHyprRenderer->m_crashingDistort >= 5.5f)
+    if (Render::renderer()->m_crashingDistort >= 5.5f)
         raise(SIGABRT);
 
-    wl_event_source_timer_update(g_pHyprRenderer->m_crashingLoop, 1000);
+    wl_event_source_timer_update(Render::renderer()->m_crashingLoop, 1000);
 
     return 1;
 }

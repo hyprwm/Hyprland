@@ -150,12 +150,12 @@ bool CPointerManager::isCursorOn(const SP<SMonitorPointerState>& state) {
 
 bool CPointerManager::softwareLockedFor(PHLMONITOR mon) {
     auto const state = stateFor(mon);
-    return state->softwareLocks > 0 || (state->hardwareFailed && isCursorOn(state) && g_pHyprRenderer->shouldRenderCursor());
+    return state->softwareLocks > 0 || (state->hardwareFailed && isCursorOn(state) && Render::renderer()->shouldRenderCursor());
 }
 
 bool CPointerManager::hasVisibleHWCursor(PHLMONITOR pMonitor) {
     auto const state = stateFor(pMonitor);
-    return state->softwareLocks == 0 && !state->hardwareFailed && hasCursor() && g_pHyprRenderer->shouldRenderCursor();
+    return state->softwareLocks == 0 && !state->hardwareFailed && hasCursor() && Render::renderer()->shouldRenderCursor();
 }
 
 Vector2D CPointerManager::position() {
@@ -548,7 +548,7 @@ bool CPointerManager::setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquam
 }
 
 SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager::SMonitorPointerState> state, SP<Render::ITexture> texture) {
-    if (g_pHyprRenderer->context().active())
+    if (Render::renderer()->context().active())
         return nullptr;
 
     auto        maxSize    = state->monitor->m_output->cursorPlaneSize();
@@ -557,7 +557,7 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
 
     static auto PCPUBUFFER = CConfigValue<Config::INTEGER>("cursor:use_cpu_buffer");
 
-    const bool  shouldUseCpuBuffer = *PCPUBUFFER == 1 || (*PCPUBUFFER != 0 && g_pHyprRenderer->isNvidia());
+    const bool  shouldUseCpuBuffer = *PCPUBUFFER == 1 || (*PCPUBUFFER != 0 && Render::renderer()->isNvidia());
 
     // CPU buffers aren't color managed, and sRGB values are blinding on a PQ output
     if (shouldUseCpuBuffer && state->monitor->m_imageDescription->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ) {
@@ -708,7 +708,7 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
         return buf;
     }
 
-    auto RBO = g_pHyprRenderer->getOrCreateRenderbuffer(buf, state->monitor->m_cursorSwapchain->currentOptions().format);
+    auto RBO = Render::renderer()->getOrCreateRenderbuffer(buf, state->monitor->m_cursorSwapchain->currentOptions().format);
     if (!RBO) {
         LOG(Log::TRACE, "Failed to create cursor RB with format {}, mod {}", buf->dmabuf().format, buf->dmabuf().modifier);
         return nullptr;
@@ -720,33 +720,33 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
     FB->setImageDescription(state->monitor->m_imageDescription);
 
     CRegion damageRegion = {0, 0, INT_MAX, INT_MAX};
-    if (!g_pHyprRenderer->beginFullFakeRender(state->monitor.lock(), damageRegion, FB))
+    if (!Render::renderer()->beginFullFakeRender(state->monitor.lock(), damageRegion, FB))
         return nullptr;
     bool                      finishing = false;
     const Render::CScopeGuard cleanup([&] {
         if (!finishing)
-            g_pHyprRenderer->abortRender();
+            Render::renderer()->abortRender();
     });
-    auto&                     ctx = g_pHyprRenderer->context();
+    auto&                     ctx = Render::renderer()->context();
     ctx.m_data.fbSize             = FB->m_size;
-    g_pHyprRenderer->setProjectionType(ctx, Render::RPT_FB);
+    Render::renderer()->setProjectionType(ctx, Render::RPT_FB);
     ctx.m_data.transformDamage = true;
-    g_pHyprRenderer->startRenderPass(ctx);
-    g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{{0.F, 0.F, 0.F, 0.F}});
+    Render::renderer()->startRenderPass(ctx);
+    Render::renderer()->draw(ctx, CClearPassElement::SClearData{{0.F, 0.F, 0.F, 0.F}});
 
     CBox xbox = {{}, image.outputSize(state->monitor->m_scale)};
     LOG(Log::TRACE, "[pointer] monitor: {}, size: {}, hw buf: {}, scale: {:.2f}, monscale: {:.2f}, xbox: {}", state->monitor->m_name, image.size, cursorSize, image.scale,
         state->monitor->m_scale, xbox.size());
 
-    g_pHyprRenderer->draw(ctx, CTexPassElement::SRenderData{.tex = texture, .box = xbox}, damageRegion);
+    Render::renderer()->draw(ctx, CTexPassElement::SRenderData{.tex = texture, .box = xbox}, damageRegion);
 
     finishing = true;
-    g_pHyprRenderer->endRender();
+    Render::renderer()->endRender();
 
     // a nested backend hands the buffer to its host right away, which samples it only once.
     // without submitting, the host finds no fence to wait on and is left with the previous image.
     if (state->monitor->m_output->getBackend()->type() == Aquamarine::AQ_BACKEND_WAYLAND)
-        g_pHyprRenderer->submitImplicitSync();
+        Render::renderer()->submitImplicitSync();
 
     return buf;
 }
@@ -1079,7 +1079,7 @@ CPointerManager::SCursorImageData& CPointerManager::cursorImageForMonitor(PHLMON
 SP<Render::ITexture> CPointerManager::cursorTextureForImage(SCursorImageData& image) {
     if (image.pBuffer) {
         if (!image.bufferTex)
-            image.bufferTex = g_pHyprRenderer->createTexture(image.pBuffer, true);
+            image.bufferTex = Render::renderer()->createTexture(image.pBuffer, true);
         return image.bufferTex;
     }
 
@@ -1300,7 +1300,7 @@ void CPointerManager::damageCursor(PHLMONITOR pMonitor, bool skipFrameSchedule) 
         if (b.empty())
             return;
 
-        g_pHyprRenderer->damageBox(b, skipFrameSchedule);
+        Render::renderer()->damageBox(b, skipFrameSchedule);
 
         return;
     }

@@ -323,7 +323,7 @@ ActionResult Actions::pinWindow(eTogglableAction action, std::optional<PHLWINDOW
     IPC::Socket2::sock()->postEvent({.event = "pin", .data = std::format("{:x},{}", rc<uintptr_t>(window.get()), sc<int>(wantPin))});
     Event::bus()->m_events.window.pin.emit(window);
 
-    g_pHyprRenderer->damageWindow(window, true);
+    Render::renderer()->damageWindow(window, true);
 
     return {};
 }
@@ -422,7 +422,7 @@ ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optiona
     const auto POLDWS = window->m_workspace;
 
     updateRelativeCursorCoords();
-    g_pHyprRenderer->damageWindow(window);
+    Render::renderer()->damageWindow(window);
 
     if (silent) {
         const auto OLDMIDDLE = window->middle();

@@ -274,7 +274,7 @@ namespace Screenshare {
 
     inline UP<CScreenshareManager>& mgr() {
         static UP<CScreenshareManager> manager = nullptr;
-        if (!manager && g_pHyprRenderer) {
+        if (!manager && Render::renderer()) {
             LOG(Log::DEBUG, "Starting ScreenshareManager");
             manager = makeUnique<CScreenshareManager>();
         }

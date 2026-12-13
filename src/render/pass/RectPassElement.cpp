@@ -7,11 +7,11 @@ CRectPassElement::CRectPassElement(const CRectPassElement::SRectData& data_) : m
 }
 
 bool CRectPassElement::needsLiveBlur(Render::CRenderContext& ctx) {
-    return m_data.color.a < 1.F && m_data.blur && (!m_data.xray || g_pHyprRenderer->blurProviderRequiresLiveBlur());
+    return m_data.color.a < 1.F && m_data.blur && (!m_data.xray || Render::renderer()->blurProviderRequiresLiveBlur());
 }
 
 bool CRectPassElement::needsPrecomputeBlur(Render::CRenderContext& ctx) {
-    return m_data.color.a < 1.F && m_data.xray && m_data.blur && !g_pHyprRenderer->blurProviderRequiresLiveBlur();
+    return m_data.color.a < 1.F && m_data.xray && m_data.blur && !Render::renderer()->blurProviderRequiresLiveBlur();
 }
 
 std::optional<CBox> CRectPassElement::boundingBox(Render::CRenderContext& ctx) {

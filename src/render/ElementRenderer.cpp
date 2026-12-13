@@ -225,7 +225,7 @@ void IElementRenderer::drawPreBlur(CRenderContext& ctx, WP<CPreBlurElement> elem
 }
 
 void IElementRenderer::drawClear(CRenderContext& ctx, WP<CClearPassElement> element, const CRegion& damage) {
-    element->m_data.color = g_pHyprRenderer->getConvertedColor(ctx, element->m_data.color); // FIXME create element copy?
+    element->m_data.color = Render::renderer()->getConvertedColor(ctx, element->m_data.color); // FIXME create element copy?
     draw(ctx, element, damage);
 }
 
@@ -323,9 +323,9 @@ void IElementRenderer::drawSurface(CRenderContext& ctx, WP<CSurfacePassElement> 
     const bool CANDISABLEBLEND = ALPHA >= 1.f && OVERALL_ALPHA >= 1.f && !rounding.isRounded() && WINDOWOPAQUE;
 
     if (CANDISABLEBLEND)
-        g_pHyprRenderer->blend(false);
+        Render::renderer()->blend(false);
     else
-        g_pHyprRenderer->blend(true);
+        Render::renderer()->blend(true);
 
     // FIXME: This is wrong and will bug the blur out as shit if the first surface
     // is a subsurface that does NOT cover the entire frame. In such cases, we probably should fall back
@@ -426,7 +426,7 @@ void IElementRenderer::drawSurface(CRenderContext& ctx, WP<CSurfacePassElement> 
                         surfaceDamage());
     }
 
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
 
     if (!ctx.m_blockSurfaceFeedback)
         element->m_data.surface->presentFeedback(element->m_data.when, element->m_data.pMonitor->m_self.lock());
@@ -528,12 +528,12 @@ void IElementRenderer::drawTex(CRenderContext& ctx, WP<CTexPassElement> element,
                         .roundingPower = element->m_data.roundingPower,
                     };
             }
-            blurredFB = g_pHyprRenderer->blurMainFramebuffer(
+            blurredFB = Render::renderer()->blurMainFramebuffer(
                 ctx, element->m_data.a, inverseOpaque,
                 {.patternBox = patternBox, .owner = element->m_data.blurOwner, .shape = shape, .workspacePresentation = element->m_data.workspacePresentation});
             element->m_data.blurredBG = blurredFB ? blurredFB->getTexture() : nullptr;
         } else
-            element->m_data.blurredBG = g_pHyprRenderer->getBlurTexture(ctx);
+            element->m_data.blurredBG = Render::renderer()->getBlurTexture(ctx);
 
         transformClipRegion();
         draw(ctx, element, damage);
@@ -664,7 +664,7 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
         plan.outputBox = plan.sourceBox;
     }
 
-    GL::CFramebufferBindingGuard bindings{g_pHyprRenderer->glBackend()};
+    GL::CFramebufferBindingGuard bindings{Render::renderer()->glBackend()};
     auto                         state              = ctx.saveDrawState();
     const auto                   renderNestedDirect = [&] {
         renderData.currentWindow = element->m_data.window;
@@ -692,8 +692,8 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
 
     const double CANVASPADDING = 1.0 / pMonitor->m_scale;
     CBox         SOURCECANVAS  = pixelBoxForLogical(plan.sourceBox.copy().expand(CANVASPADDING), pMonitor->m_scale);
-    auto         fb            = g_pHyprRenderer->getWorkBuffer(ctx, SOURCECANVAS.size());
-    auto         matteFB       = element->m_data.blur ? g_pHyprRenderer->getWorkBuffer(ctx, SOURCECANVAS.size()) : nullptr;
+    auto         fb            = Render::renderer()->getWorkBuffer(ctx, SOURCECANVAS.size());
+    auto         matteFB       = element->m_data.blur ? Render::renderer()->getWorkBuffer(ctx, SOURCECANVAS.size()) : nullptr;
     if (!fb || (element->m_data.blur && !matteFB)) {
         fb.reset();
         matteFB.reset();
@@ -704,8 +704,8 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
         plan.sourceBox    = MONITORBOX;
         plan.outputBox    = MONITORBOX;
         SOURCECANVAS      = {0, 0, pMonitor->m_transformedSize.x, pMonitor->m_transformedSize.y};
-        fb                = g_pHyprRenderer->getWorkBuffer(ctx);
-        matteFB           = element->m_data.blur ? g_pHyprRenderer->getWorkBuffer(ctx) : nullptr;
+        fb                = Render::renderer()->getWorkBuffer(ctx);
+        matteFB           = element->m_data.blur ? Render::renderer()->getWorkBuffer(ctx) : nullptr;
         if (!fb || (element->m_data.blur && !matteFB)) {
             renderNestedDirect();
             return;
@@ -731,9 +731,9 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
 
     SWindowTransformBuffer last;
     {
-        GL::CFramebufferBindingGuard bindings{g_pHyprRenderer->glBackend()};
+        GL::CFramebufferBindingGuard bindings{Render::renderer()->glBackend()};
         auto                         state = ctx.saveDrawState();
-        g_pHyprRenderer->bindFB(ctx, fb);
+        Render::renderer()->bindFB(ctx, fb);
 
         renderData.currentWindow = element->m_data.window;
         renderData.surface.reset();
@@ -741,9 +741,9 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
         renderData.damage          = CANVASDAMAGE;
         renderData.transformDamage = false;
         renderData.fbSize          = SOURCECANVAS.size();
-        g_pHyprRenderer->setProjectionType(ctx, RPT_EXPORT);
+        Render::renderer()->setProjectionType(ctx, RPT_EXPORT);
 
-        g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
+        Render::renderer()->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
 
         renderData.renderModif = {};
         renderData.renderModif.modifs.emplace_back(std::make_pair<>(SRenderModifData::eRenderModifType::RMOD_TYPE_TRANSLATE, CANVASTRANSLATION));
@@ -760,9 +760,9 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
     if (matteFB) {
         SWindowTransformBuffer matteLast;
         {
-            GL::CFramebufferBindingGuard bindings{g_pHyprRenderer->glBackend()};
+            GL::CFramebufferBindingGuard bindings{Render::renderer()->glBackend()};
             auto                         state = ctx.saveDrawState();
-            g_pHyprRenderer->bindFB(ctx, matteFB);
+            Render::renderer()->bindFB(ctx, matteFB);
 
             renderData.currentWindow = element->m_data.window;
             renderData.surface.reset();
@@ -770,9 +770,9 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
             renderData.damage          = CANVASDAMAGE;
             renderData.transformDamage = false;
             renderData.fbSize          = SOURCECANVAS.size();
-            g_pHyprRenderer->setProjectionType(ctx, RPT_EXPORT);
+            Render::renderer()->setProjectionType(ctx, RPT_EXPORT);
 
-            g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 1)});
+            Render::renderer()->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 1)});
 
             renderData.renderModif = {};
             renderData.renderModif.modifs.emplace_back(std::make_pair<>(SRenderModifData::eRenderModifType::RMOD_TYPE_TRANSLATE, CANVASTRANSLATION));
@@ -780,14 +780,14 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
             renderData.noSimplify                 = true;
             renderData.renderingTransformedSource = true;
 
-            g_pHyprRenderer->draw(ctx,
-                                  CRectPassElement::SRectData{
-                                      .box           = element->m_data.blurBox,
-                                      .color         = CHyprColor(1, 1, 1, 1),
-                                      .round         = element->m_data.blurRound,
-                                      .roundingPower = element->m_data.blurRoundingPower,
-                                  },
-                                  CANVASDAMAGE);
+            Render::renderer()->draw(ctx,
+                                     CRectPassElement::SRectData{
+                                         .box           = element->m_data.blurBox,
+                                         .color         = CHyprColor(1, 1, 1, 1),
+                                         .round         = element->m_data.blurRound,
+                                         .roundingPower = element->m_data.blurRoundingPower,
+                                     },
+                                     CANVASDAMAGE);
 
             renderData.renderModif = {};
             matteLast              = transformWindowFB({.framebuffer = matteFB, .box = SOURCECANVAS});
@@ -843,7 +843,7 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
     }
 
     (void)blurAlphaMatteFB;
-    g_pHyprRenderer->draw(ctx, data, drawDamage);
+    Render::renderer()->draw(ctx, data, drawDamage);
 }
 
 void IElementRenderer::drawCustom(CRenderContext& ctx, WP<IPassElement> element, const CRegion& damage) {

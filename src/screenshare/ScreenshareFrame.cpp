@@ -139,7 +139,7 @@ eScreenshareError CScreenshareFrame::share(SP<IHLBuffer> buffer, const CRegion& 
         const auto PMONITOR = m_session->monitor();
         if (PMONITOR)
             PMONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_NEEDS_FRAME);
-        g_pHyprRenderer->damageMonitor(PMONITOR);
+        Render::renderer()->damageMonitor(PMONITOR);
     }
 
     // TODO: add a damage ring for output damage since last shared frame
@@ -157,14 +157,14 @@ eScreenshareError CScreenshareFrame::share(SP<IHLBuffer> buffer, const CRegion& 
 }
 
 void CScreenshareFrame::copy() {
-    if (g_pHyprRenderer->context().active() || done() || m_copyInFlight)
+    if (Render::renderer()->context().active() || done() || m_copyInFlight)
         return;
 
     // tell client to send presented timestamp
     // TODO: is this right? this is right after we commit to aq, not when page flip happens..
     m_callback(RESULT_TIMESTAMP);
 
-    if (g_pHyprRenderer->context().active())
+    if (Render::renderer()->context().active())
         return;
 
     // store a snapshot before the permission popup so we don't break screenshots
@@ -224,28 +224,29 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
 
     const bool IS_CM_AWARE = PROTO::colorManagement && PROTO::colorManagement->isClientCMAware(m_session->m_client);
     ctx.m_data.fbSize      = m_bufferSize;
-    g_pHyprRenderer->setProjectionType(ctx, Render::RPT_EXPORT);
+    Render::renderer()->setProjectionType(ctx, Render::RPT_EXPORT);
     ctx.m_data.transformDamage = false;
     ctx.m_data.noSimplify      = true;
-    g_pHyprRenderer->setViewport(0, 0, m_bufferSize.x, m_bufferSize.y);
+    Render::renderer()->setViewport(0, 0, m_bufferSize.x, m_bufferSize.y);
 
     const auto OLD                 = ctx.m_data.renderModif.enabled;
     ctx.m_data.renderModif.enabled = false;
-    g_pHyprRenderer->startRenderPass(ctx);
+    Render::renderer()->startRenderPass(ctx);
     if (SCANOUT) {
         ctx.m_blockSurfaceFeedback = true; // ds already sent feedback for this buffer
         ctx.m_clipTonemap          = true;
-        g_pHyprRenderer->renderWindow(ctx, SCANOUT, PMONITOR, SCANOUT->presentation().renderPresentation(nullptr), Time::steadyNow(), false, Render::RENDER_PASS_ALL, true, true);
+        Render::renderer()->renderWindow(ctx, SCANOUT, PMONITOR, SCANOUT->presentation().renderPresentation(nullptr), Time::steadyNow(), false, Render::RENDER_PASS_ALL, true,
+                                         true);
     } else {
         // render monitor texture
         CBox monbox = CBox{{}, PMONITOR->m_transformedSize}.translate(-m_session->m_captureBox.pos());
-        g_pHyprRenderer->draw(ctx,
-                              CTexPassElement::SRenderData{
-                                  .tex          = TEXTURE,
-                                  .box          = monbox,
-                                  .cmBackToSRGB = !IS_CM_AWARE,
-                              },
-                              {0, 0, m_bufferSize.x, m_bufferSize.y});
+        Render::renderer()->draw(ctx,
+                                 CTexPassElement::SRenderData{
+                                     .tex          = TEXTURE,
+                                     .box          = monbox,
+                                     .cmBackToSRGB = !IS_CM_AWARE,
+                                 },
+                                 {0, 0, m_bufferSize.x, m_bufferSize.y});
     }
     ctx.m_data.renderModif.enabled = OLD;
 
@@ -266,7 +267,7 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
                                              .translate(-m_session->m_captureBox.pos());
 
                     if LIKELY (surfBox.w > 0 && surfBox.h > 0)
-                        g_pHyprRenderer->draw(ctx, CRectPassElement::SRectData{.box = surfBox, .color = Colors::BLACK}, surfBox);
+                        Render::renderer()->draw(ctx, CRectPassElement::SRectData{.box = surfBox, .color = Colors::BLACK}, surfBox);
                 },
                 nullptr);
         };
@@ -286,7 +287,7 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
             ZOOM.applyLastZoom(CBox{REALPOS.x, REALPOS.y, std::max(REALSIZE.x, 5.0), std::max(REALSIZE.y, 5.0)}.translate(-PMONITOR->m_position).scale(PMONITOR->m_scale))
                 .translate(-m_session->m_captureBox.pos());
 
-        g_pHyprRenderer->draw(ctx, CRectPassElement::SRectData{.box = noScreenShareBox, .color = Colors::BLACK}, noScreenShareBox);
+        Render::renderer()->draw(ctx, CRectPassElement::SRectData{.box = noScreenShareBox, .color = Colors::BLACK}, noScreenShareBox);
 
         const auto     geom            = l->m_geometry;
         const Vector2D popupBaseOffset = REALPOS - Vector2D{geom.pos().x, geom.pos().y};
@@ -298,7 +299,7 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
         if (!w->m_ruleApplicator->noScreenShare().valueOrDefault())
             continue;
 
-        if (!g_pHyprRenderer->shouldRenderWindow(w, PMONITOR))
+        if (!Render::renderer()->shouldRenderWindow(w, PMONITOR))
             continue;
 
         if (w->isHidden())
@@ -322,14 +323,14 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
         const auto rounding      = dontRound ? Math::SCornerRadii{} : w->presentation().surfaceRounding() * PMONITOR->m_scale;
         const auto roundingPower = dontRound ? 2.0f : w->presentation().roundingPower();
 
-        g_pHyprRenderer->draw(ctx,
-                              CRectPassElement::SRectData{
-                                  .box           = noScreenShareBox,
-                                  .color         = Colors::BLACK,
-                                  .round         = rounding,
-                                  .roundingPower = roundingPower,
-                              },
-                              noScreenShareBox);
+        Render::renderer()->draw(ctx,
+                                 CRectPassElement::SRectData{
+                                     .box           = noScreenShareBox,
+                                     .color         = Colors::BLACK,
+                                     .round         = rounding,
+                                     .roundingPower = roundingPower,
+                                 },
+                                 noScreenShareBox);
 
         if (w->backend().isX11() || !w->popupHead())
             continue;
@@ -360,12 +361,12 @@ void CScreenshareFrame::renderWindow(Render::CRenderContext& ctx) {
 
     // TODO: implement a monitor independent render mode to buffer that does this in CHyprRenderer::begin() or something like that
     ctx.m_data.fbSize = m_bufferSize;
-    g_pHyprRenderer->setProjectionType(ctx, Render::RPT_EXPORT);
+    Render::renderer()->setProjectionType(ctx, Render::RPT_EXPORT);
     ctx.m_data.transformDamage = false;
-    g_pHyprRenderer->setViewport(0, 0, m_bufferSize.x, m_bufferSize.y);
+    Render::renderer()->setViewport(0, 0, m_bufferSize.x, m_bufferSize.y);
 
-    ctx.m_blockSurfaceFeedback = g_pHyprRenderer->shouldRenderWindow(PWINDOW); // block the feedback to avoid spamming the surface if it's visible
-    g_pHyprRenderer->renderWindow(ctx, PWINDOW, PMONITOR, PWINDOW->presentation().renderPresentation(nullptr), NOW, false, Render::RENDER_PASS_ALL, true, true);
+    ctx.m_blockSurfaceFeedback = Render::renderer()->shouldRenderWindow(PWINDOW); // block the feedback to avoid spamming the surface if it's visible
+    Render::renderer()->renderWindow(ctx, PWINDOW, PMONITOR, PWINDOW->presentation().renderPresentation(nullptr), NOW, false, Render::RENDER_PASS_ALL, true, true);
 
     if (!m_overlayCursor)
         return;
@@ -402,8 +403,8 @@ void CScreenshareFrame::renderWorkspace(Render::CRenderContext& ctx) {
     const auto MODE = m_session->m_workspace->mode() == HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_WINDOWS_ONLY ? Render::eSceneMode::WORKSPACE_WINDOWS :
                                                                                                                                        Render::eSceneMode::WORKSPACE_WITH_SHELL;
     const auto NOW  = Time::steadyNow();
-    g_pHyprRenderer->startRenderPass(ctx);
-    g_pHyprRenderer->renderWorkspace(ctx, WORKSPACE, NOW, MODE);
+    Render::renderer()->startRenderPass(ctx);
+    Render::renderer()->renderWorkspace(ctx, WORKSPACE, NOW, MODE);
 
     if (!m_overlayCursor || (MONITOR->m_activeWorkspace != WORKSPACE && MONITOR->m_activeSpecialWorkspace != WORKSPACE))
         return;
@@ -419,7 +420,7 @@ void CScreenshareFrame::render(Render::CRenderContext& ctx) {
     // Clear all scene scratch, not just the frozen export rectangle.
     const auto CLEAR_SIZE  = m_session->m_type == SHARE_WORKSPACE ? ctx.m_data.currentFB->m_size : m_bufferSize;
     CRegion    frameRegion = {0, 0, CLEAR_SIZE.x, CLEAR_SIZE.y};
-    g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{{0, 0, 0, 0}}, frameRegion);
+    Render::renderer()->draw(ctx, CClearPassElement::SClearData{{0, 0, 0, 0}}, frameRegion);
 
     if (m_session->m_type == SHARE_WORKSPACE) {
         if (PERM == PERMISSION_RULE_ALLOW_MODE_ALLOW)
@@ -431,16 +432,16 @@ void CScreenshareFrame::render(Render::CRenderContext& ctx) {
         return;
 
     bool windowShareDenied = m_session->m_type == SHARE_WINDOW && m_session->m_window->m_ruleApplicator && m_session->m_window->m_ruleApplicator->noScreenShare().valueOrDefault();
-    g_pHyprRenderer->startRenderPass(ctx);
+    Render::renderer()->startRenderPass(ctx);
     if (PERM == PERMISSION_RULE_ALLOW_MODE_DENY || windowShareDenied) {
-        CBox texbox = CBox{m_bufferSize / 2.F, g_pHyprRenderer->m_screencopyDeniedTexture->m_size}.translate(-g_pHyprRenderer->m_screencopyDeniedTexture->m_size / 2.F);
-        g_pHyprRenderer->draw(ctx, CTexPassElement::SRenderData{.tex = g_pHyprRenderer->m_screencopyDeniedTexture, .box = texbox}, texbox);
+        CBox texbox = CBox{m_bufferSize / 2.F, Render::renderer()->m_screencopyDeniedTexture->m_size}.translate(-Render::renderer()->m_screencopyDeniedTexture->m_size / 2.F);
+        Render::renderer()->draw(ctx, CTexPassElement::SRenderData{.tex = Render::renderer()->m_screencopyDeniedTexture, .box = texbox}, texbox);
         return;
     }
 
     if (m_session->m_tempFB && m_session->m_tempFB->isAllocated()) {
         CBox texbox = {{}, m_bufferSize};
-        g_pHyprRenderer->draw(ctx, CTexPassElement::SRenderData{.tex = m_session->m_tempFB->getTexture(), .box = texbox}, texbox);
+        Render::renderer()->draw(ctx, CTexPassElement::SRenderData{.tex = m_session->m_tempFB->getTexture(), .box = texbox}, texbox);
         m_session->m_tempFB->release();
         return;
     }
@@ -459,7 +460,7 @@ bool CScreenshareFrame::beginCopy(SP<Render::IFramebuffer> framebuffer) {
     Render::SRenderOptions options;
     if (WORKSPACE) {
         if (!m_session->m_sceneResources)
-            m_session->m_sceneResources = makeShared<Render::CSceneResources>(g_pHyprRenderer->createFB("workspace capture blur"),
+            m_session->m_sceneResources = makeShared<Render::CSceneResources>(Render::renderer()->createFB("workspace capture blur"),
                                                                               Render::SSceneBufferDescription{
                                                                                   .format           = DRM_FORMAT_ARGB8888,
                                                                                   .imageDescription = NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION,
@@ -469,11 +470,11 @@ bool CScreenshareFrame::beginCopy(SP<Render::IFramebuffer> framebuffer) {
 
     // beginRender may replace scene damage. Preserve the client's export damage.
     CRegion damage = m_damage;
-    if (!g_pHyprRenderer->beginRender(m_session->monitor(), damage, framebuffer ? Render::RENDER_MODE_FULL_FAKE : Render::RENDER_MODE_TO_BUFFER, framebuffer ? nullptr : m_buffer,
-                                      framebuffer, !WORKSPACE, options))
+    if (!Render::renderer()->beginRender(m_session->monitor(), damage, framebuffer ? Render::RENDER_MODE_FULL_FAKE : Render::RENDER_MODE_TO_BUFFER,
+                                         framebuffer ? nullptr : m_buffer, framebuffer, !WORKSPACE, options))
         return false;
 
-    auto& ctx = g_pHyprRenderer->context();
+    auto& ctx = Render::renderer()->context();
     ctx.m_data.outFB->setImageDescription(NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION);
     ctx.m_data.blockScreenShader = true;
     ctx.m_renderingCapture       = WORKSPACE;
@@ -482,7 +483,7 @@ bool CScreenshareFrame::beginCopy(SP<Render::IFramebuffer> framebuffer) {
 }
 
 bool CScreenshareFrame::copyDmabuf() {
-    if (g_pHyprRenderer->context().active() || done())
+    if (Render::renderer()->context().active() || done())
         return false;
 
     if (!beginCopy()) {
@@ -492,15 +493,15 @@ bool CScreenshareFrame::copyDmabuf() {
     bool                      finishing = false;
     const Render::CScopeGuard cleanup([&] {
         if (!finishing)
-            g_pHyprRenderer->abortRender();
+            Render::renderer()->abortRender();
     });
-    auto&                     ctx = g_pHyprRenderer->context();
+    auto&                     ctx = Render::renderer()->context();
     render(ctx);
 
     m_copyInFlight = true;
 
     finishing = true;
-    g_pHyprRenderer->endRender([self = m_self]() {
+    Render::renderer()->endRender([self = m_self]() {
         if (!self || self.expired())
             return;
 
@@ -518,7 +519,7 @@ bool CScreenshareFrame::copyDmabuf() {
 }
 
 bool CScreenshareFrame::copyShm() {
-    if (g_pHyprRenderer->context().active() || done())
+    if (Render::renderer()->context().active() || done())
         return false;
 
     auto       shm = m_buffer->shm();
@@ -529,7 +530,7 @@ bool CScreenshareFrame::copyShm() {
         return false;
     }
 
-    auto outFB = g_pHyprRenderer->createFB();
+    auto outFB = Render::renderer()->createFB();
     if (!outFB || !outFB->alloc(m_bufferSize.x, m_bufferSize.y, shm.format))
         return false;
     outFB->setImageDescription(NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION);
@@ -541,15 +542,15 @@ bool CScreenshareFrame::copyShm() {
     bool                      finishing = false;
     const Render::CScopeGuard cleanup([&] {
         if (!finishing)
-            g_pHyprRenderer->abortRender();
+            Render::renderer()->abortRender();
     });
 
-    auto&                     ctx = g_pHyprRenderer->context();
+    auto&                     ctx = Render::renderer()->context();
     render(ctx);
 
     finishing = true;
-    g_pHyprRenderer->endRender();
-    g_pHyprRenderer->syncPendingBufferUses();
+    Render::renderer()->endRender();
+    Render::renderer()->syncPendingBufferUses();
 
     bool readSucceeded = true;
     m_damage.forEachRect([&](const auto& rect) {
@@ -577,27 +578,27 @@ bool CScreenshareFrame::copyShm() {
 }
 
 void CScreenshareFrame::storeTempFB() {
-    if (g_pHyprRenderer->context().active())
+    if (Render::renderer()->context().active())
         return;
 
     if (!m_session->m_tempFB)
-        m_session->m_tempFB = g_pHyprRenderer->createFB();
+        m_session->m_tempFB = Render::renderer()->createFB();
     m_session->m_tempFB->alloc(m_bufferSize.x, m_bufferSize.y);
     m_session->m_tempFB->setImageDescription(NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION);
 
     CRegion fakeDamage = {0, 0, m_bufferSize.x, m_bufferSize.y};
 
-    if (!g_pHyprRenderer->beginFullFakeRender(m_session->monitor(), fakeDamage, m_session->m_tempFB)) {
+    if (!Render::renderer()->beginFullFakeRender(m_session->monitor(), fakeDamage, m_session->m_tempFB)) {
         LOG(Log::ERR, "Can't copy: failed to begin rendering to temp fb");
         return;
     }
     bool                      finishing = false;
     const Render::CScopeGuard cleanup([&] {
         if (!finishing)
-            g_pHyprRenderer->abortRender();
+            Render::renderer()->abortRender();
     });
 
-    auto&                     ctx = g_pHyprRenderer->context();
+    auto&                     ctx = Render::renderer()->context();
     switch (m_session->m_type) {
         case SHARE_REGION: // TODO: could this be better? this is how screencopy works
         case SHARE_MONITOR: renderMonitor(ctx); break;
@@ -607,8 +608,8 @@ void CScreenshareFrame::storeTempFB() {
     }
 
     finishing = true;
-    g_pHyprRenderer->endRender();
-    g_pHyprRenderer->syncPendingBufferUses();
+    Render::renderer()->endRender();
+    Render::renderer()->syncPendingBufferUses();
 }
 
 PHLWINDOW CScreenshareFrame::scanoutSource() const {

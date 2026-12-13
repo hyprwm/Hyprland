@@ -65,7 +65,7 @@ CMesaDRMResource::CMesaDRMResource(SP<CWlDrm> resource_) : m_resource(resource_)
 
             uint64_t mod = DRM_FORMAT_MOD_INVALID;
 
-            auto     fmts = g_pHyprRenderer->getDRMFormats();
+            auto     fmts = Render::renderer()->getDRMFormats();
             for (auto const& f : fmts) {
                 if (f.drmFormat != fmt)
                     continue;
@@ -105,7 +105,7 @@ CMesaDRMResource::CMesaDRMResource(SP<CWlDrm> resource_) : m_resource(resource_)
     m_resource->sendDevice(PROTO::mesaDRM->m_nodeName.c_str());
     m_resource->sendCapabilities(WL_DRM_CAPABILITY_PRIME);
 
-    auto fmts = g_pHyprRenderer->getDRMFormats();
+    auto fmts = Render::renderer()->getDRMFormats();
     for (auto const& fmt : fmts) {
         m_resource->sendFormat(fmt.drmFormat);
     }

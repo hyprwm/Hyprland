@@ -828,7 +828,7 @@ void CConfigManager::postConfigReload() {
                                                  ICON_INFO);
     } else if (m_manualCrashInitiated && !*PMANUALCRASH) {
         // cowabunga it is
-        g_pHyprRenderer->initiateManualCrash();
+        Render::renderer()->initiateManualCrash();
     }
 
     auto disableStdout = !*PENABLESTDOUT;

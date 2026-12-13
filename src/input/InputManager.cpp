@@ -90,7 +90,7 @@ CInputManager::CInputManager() {
         if (!cursorImageUnlocked())
             return;
 
-        g_pHyprRenderer->setCursorFromName(m_cursorSurfaceInfo.name);
+        Render::renderer()->setCursorFromName(m_cursorSurfaceInfo.name);
     });
 
     m_listeners.newIdleInhibitor = PROTO::idleInhibit->m_events.newIdleInhibitor.listen([this](const auto& data) { newIdleInhibitor(data); });
@@ -115,7 +115,7 @@ CInputManager::CInputManager() {
         }
 
         m_cursorImageOverridden = true;
-        g_pHyprRenderer->setCursorFromName(shape);
+        Render::renderer()->setCursorFromName(shape);
     });
 
     m_cursorSurfaceInfo.wlSurface = Desktop::View::CWLSurface::create();
@@ -317,9 +317,9 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     const auto CURSOR_MONITOR_REF         = CURSOR_MONITOR ? CURSOR_MONITOR->m_self.lock() : nullptr;
 
     if (CURSOR_MONITOR && CURSOR_MONITOR->m_cursorZoom->value() != 1.f)
-        g_pHyprRenderer->damageMonitor(CURSOR_MONITOR);
+        Render::renderer()->damageMonitor(CURSOR_MONITOR);
 
-    if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && g_pHyprRenderer->shouldRenderCursor() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
+    if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && Render::renderer()->shouldRenderCursor() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
         !SKIP_CURSOR_FRAME_SCHEDULE)
         CURSOR_MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_MOVE);
 
@@ -591,7 +591,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
     if (!foundSurface) {
         if (!m_emptyFocusCursorSet) {
-            g_pHyprRenderer->setCursorFromName("left_ptr");
+            Render::renderer()->setCursorFromName("left_ptr");
             m_emptyFocusCursorSet = true;
         }
 
@@ -807,7 +807,7 @@ void CInputManager::processMouseRequest(const Seat::CSeatManager::SSetCursorEven
     if (!cursorImageUnlocked())
         return;
 
-    g_pHyprRenderer->setCursorSurface(m_cursorSurfaceInfo.wlSurface, event.hotspot.x, event.hotspot.y);
+    Render::renderer()->setCursorSurface(m_cursorSurfaceInfo.wlSurface, event.hotspot.x, event.hotspot.y);
 }
 
 void CInputManager::restoreCursorIcon() {
@@ -829,22 +829,22 @@ void CInputManager::restoreCursorIconFor(PHLWINDOW window, const Vector2D& coord
 
     // the app doesn't own the cursor over decorations
     if (VECNOTINRECT(coords, BOX.x, BOX.y, BOX.x + BOX.width, BOX.y + BOX.height))
-        g_pHyprRenderer->setCursorFromName("left_ptr");
+        Render::renderer()->setCursorFromName("left_ptr");
     else
         restoreCursorIconToApp();
 }
 
 void CInputManager::restoreCursorIconToApp() {
     if (m_cursorSurfaceInfo.hidden) {
-        g_pHyprRenderer->setCursorSurface(nullptr, 0, 0);
+        Render::renderer()->setCursorSurface(nullptr, 0, 0);
         return;
     }
 
     if (m_cursorSurfaceInfo.name.empty()) {
         if (m_cursorSurfaceInfo.wlSurface->exists())
-            g_pHyprRenderer->setCursorSurface(m_cursorSurfaceInfo.wlSurface, m_cursorSurfaceInfo.vHotspot.x, m_cursorSurfaceInfo.vHotspot.y);
+            Render::renderer()->setCursorSurface(m_cursorSurfaceInfo.wlSurface, m_cursorSurfaceInfo.vHotspot.x, m_cursorSurfaceInfo.vHotspot.y);
     } else
-        g_pHyprRenderer->setCursorFromName(m_cursorSurfaceInfo.name);
+        Render::renderer()->setCursorFromName(m_cursorSurfaceInfo.name);
 }
 
 bool CInputManager::cursorImageUnlocked() {
@@ -860,7 +860,7 @@ void CInputManager::setClickMode(eClickBehaviorMode mode) {
         case CLICKMODE_DEFAULT:
             LOG(Log::DEBUG, "SetClickMode: DEFAULT");
             m_clickBehavior = CLICKMODE_DEFAULT;
-            g_pHyprRenderer->setCursorFromName("left_ptr", true);
+            Render::renderer()->setCursorFromName("left_ptr", true);
             break;
 
         case CLICKMODE_KILL:

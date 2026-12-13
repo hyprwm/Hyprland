@@ -471,7 +471,7 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
     if (!hasWindows)
         return;
 
-    g_pHyprRenderer->damageMonitor(pMonitor);
+    Render::renderer()->damageMonitor(pMonitor);
     pMonitor->m_blurFBShouldRender = true;
 }
 

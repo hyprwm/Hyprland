@@ -72,7 +72,7 @@ void CMonitorLayoutController::arrange() const {
     State::monitorPositionController()->arrange(arrangeableMonitors, *PXWLFORCESCALEZERO);
 
     for (const auto& m : State::monitorState()->monitors()) {
-        g_pHyprRenderer->arrangeLayersForMonitor(m->m_id);
+        Render::renderer()->arrangeLayersForMonitor(m->m_id);
     }
 
     PROTO::xdgOutput->updateAllOutputs();

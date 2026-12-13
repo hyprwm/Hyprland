@@ -104,5 +104,5 @@ namespace Render {
         std::string                           m_overrideDefines;
     };
 
-    inline UP<CShaderLoader> g_pShaderLoader;
+    UP<CShaderLoader>& shaderLoader();
 }

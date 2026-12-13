@@ -15,6 +15,11 @@
 
 using namespace Render;
 
+UP<CShaderLoader>& Render::shaderLoader() {
+    static UP<CShaderLoader> p;
+    return p;
+}
+
 // guards against include cycles, which can't be detected without evaluating #ifndef guards
 static constexpr size_t MAX_INCLUDE_DEPTH = 16;
 

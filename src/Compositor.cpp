@@ -17,8 +17,8 @@
 #include "token/TokenManager.hpp"
 #include "pointer/PointerManager.hpp"
 #include "seat/SeatManager.hpp"
-#include "managers/VersionKeeperManager.hpp"
-#include "managers/DonationNagManager.hpp"
+#include "nag/VersionKeeperManager.hpp"
+#include "nag/DonationNagManager.hpp"
 #include "anr/ANRManager.hpp"
 #include "eventLoop/EventLoopManager.hpp"
 #include "permissions/DynamicPermissionManager.hpp"
@@ -56,7 +56,7 @@
 #include "animation/AnimationManager.hpp"
 #include "ipc/s2/S2.hpp"
 #include "protocols/ProtocolManager.hpp"
-#include "managers/WelcomeManager.hpp"
+#include "nag/WelcomeManager.hpp"
 #include "render/AsyncResourceGatherer.hpp"
 #include "plugins/PluginSystem.hpp"
 #include "errorOverlay/Overlay.hpp"
@@ -674,9 +674,9 @@ void CCompositor::cleanup() {
     Seat::mgr().reset();
     IPC::Socket1::sock().reset();
     EventLoop::mgr().reset();
-    g_pVersionKeeperMgr.reset();
-    g_pDonationNagManager.reset();
-    g_pWelcomeManager.reset();
+    Nag::versionKeeper().reset();
+    Nag::donation().reset();
+    Nag::welcome().reset();
     ANR::mgr().reset();
     Config::watcher().reset();
     g_pAsyncResourceGatherer.reset();
@@ -794,13 +794,13 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             Pointer::Cursor::mgr();
 
             LOG(Log::DEBUG, "Creating the VersionKeeper!");
-            g_pVersionKeeperMgr = makeUnique<CVersionKeeperManager>();
+            Nag::versionKeeper() = makeUnique<Nag::CVersionKeeperManager>();
 
             LOG(Log::DEBUG, "Creating the DonationNag!");
-            g_pDonationNagManager = makeUnique<CDonationNagManager>();
+            Nag::donation() = makeUnique<Nag::CDonationNagManager>();
 
             LOG(Log::DEBUG, "Creating the WelcomeManager!");
-            g_pWelcomeManager = makeUnique<CWelcomeManager>();
+            Nag::welcome() = makeUnique<Nag::CWelcomeManager>();
 
             LOG(Log::DEBUG, "Creating the ANRManager!");
             ANR::mgr() = makeUnique<ANR::CANRManager>();

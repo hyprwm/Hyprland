@@ -84,7 +84,7 @@ void CHyprInnerGlowDecoration::damageEntire() {
         windowBox.translate(PWORKSPACE->m_renderOffset->value());
     windowBox.translate(PWINDOW->presentation().floatingOffset());
 
-    g_pHyprRenderer->damageRegion(CRegion(windowBox));
+    Render::renderer()->damageRegion(CRegion(windowBox));
 }
 
 void CHyprInnerGlowDecoration::updateWindow(PHLWINDOW pWindow) {
@@ -132,7 +132,7 @@ void CHyprInnerGlowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR pM
 
     ctx.m_data.currentWindow = m_window;
 
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
 
     if (GRADIENT.transitioning)
         drawGlowInternal(ctx, windowBox, ROUNDING * pMonitor->m_scale, ROUNDINGPOWER, GLOWSIZE * pMonitor->m_scale, GRADIENT.previous, GRADIENT.current, GRADIENT.progress, a);
@@ -146,9 +146,9 @@ void CHyprInnerGlowDecoration::drawGlowInternal(Render::CRenderContext& ctx, con
                                                 const Config::CGradientValueData& grad, float a) {
     if (box.w < 1 || box.h < 1)
         return;
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
     ctx.m_data.currentWindow = m_window;
-    g_pHyprRenderer->drawGlow(ctx, box, round, roundingPower, range, grad, a);
+    Render::renderer()->drawGlow(ctx, box, round, roundingPower, range, grad, a);
     ctx.m_data.currentWindow.reset();
 }
 
@@ -156,9 +156,9 @@ void CHyprInnerGlowDecoration::drawGlowInternal(Render::CRenderContext& ctx, con
                                                 const Config::CGradientValueData& grad1, const Config::CGradientValueData& grad2, float lerp, float a) {
     if (box.w < 1 || box.h < 1)
         return;
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
     ctx.m_data.currentWindow = m_window;
-    g_pHyprRenderer->drawGlow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a);
+    Render::renderer()->drawGlow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a);
     ctx.m_data.currentWindow.reset();
 }
 

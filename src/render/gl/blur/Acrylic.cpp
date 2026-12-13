@@ -29,7 +29,7 @@ static float srgbToLinear(float value) {
 
 static float acrylicLuminanceScale(CRenderContext& ctx) {
     const auto INTERMEDIATE = getDefaultImageDescription();
-    const auto WORKBUFFER   = g_pHyprRenderer->workBufferImageDescription(ctx);
+    const auto WORKBUFFER   = Render::renderer()->workBufferImageDescription(ctx);
     if (!WORKBUFFER)
         return 1.F;
 

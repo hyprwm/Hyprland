@@ -93,7 +93,7 @@ CFifoResource::CFifoResource(UP<CWpFifoV1>&& resource_, SP<CWLSurfaceResource> s
                         const auto  alphaModifier = dynamicPointerCast<Desktop::View::IAlphaModifiable>(view);
                         const bool  isVisible     = (view->mapped() && view->acceptsInput() && (!alphaModifier || alphaModifier->alphaNonZero()) && //
                                                      (!window || std::ranges::any_of(State::monitorState()->monitors(), [window](const auto& mon) {
-                                                    return g_pHyprRenderer->shouldRenderWindow(window, mon);
+                                                    return Render::renderer()->shouldRenderWindow(window, mon);
                                                      })));
                         if (isVisible)
                             shouldLock = true;

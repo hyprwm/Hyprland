@@ -119,30 +119,30 @@ void CCursorshareSession::render(Render::CRenderContext& ctx) {
 
     // TODO: implement a monitor independent render mode to buffer that does this in CHyprRenderer::begin() or something like that
     ctx.m_data.transformDamage = false;
-    g_pHyprRenderer->setViewport(0, 0, m_bufferSize.x, m_bufferSize.y);
+    Render::renderer()->setViewport(0, 0, m_bufferSize.x, m_bufferSize.y);
 
     bool overlaps = Pointer::mgr()->getCursorBoxGlobal().overlaps(m_pendingFrame.sourceBoxCallback());
-    g_pHyprRenderer->startRenderPass(ctx);
+    Render::renderer()->startRenderPass(ctx);
     if (PERM != PERMISSION_RULE_ALLOW_MODE_ALLOW || !overlaps) {
         // render black when not allowed
-        g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{Colors::BLACK});
+        Render::renderer()->draw(ctx, CClearPassElement::SClearData{Colors::BLACK});
     } else if (!cursorImage.pBuffer || !cursorImage.surface || !cursorImage.bufferTex) {
         // render clear when cursor is probably hidden
-        g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{{0, 0, 0, 0}});
+        Render::renderer()->draw(ctx, CClearPassElement::SClearData{{0, 0, 0, 0}});
     } else {
         // render cursor
-        g_pHyprRenderer->draw(ctx,
-                              CTexPassElement::SRenderData{
-                                  .tex = cursorImage.bufferTex,
-                                  .box = {{}, cursorImage.bufferTex->m_size},
-                              });
+        Render::renderer()->draw(ctx,
+                                 CTexPassElement::SRenderData{
+                                     .tex = cursorImage.bufferTex,
+                                     .box = {{}, cursorImage.bufferTex->m_size},
+                                 });
     }
 
     ctx.m_data.blockScreenShader = true;
 }
 
 bool CCursorshareSession::copy() {
-    if (g_pHyprRenderer->context().active())
+    if (Render::renderer()->context().active())
         return false;
 
     if (!m_pendingFrame.callback || !m_pendingFrame.monitor || !m_pendingFrame.monitor->m_enabled || !m_pendingFrame.callback || !m_pendingFrame.sourceBoxCallback)
@@ -151,7 +151,7 @@ bool CCursorshareSession::copy() {
     // FIXME: this doesn't really make sense but just to be safe
     m_pendingFrame.callback(RESULT_TIMESTAMP);
 
-    if (g_pHyprRenderer->context().active())
+    if (Render::renderer()->context().active())
         return false;
 
     CRegion fakeDamage = {0, 0, INT16_MAX, INT16_MAX};
@@ -161,20 +161,20 @@ bool CCursorshareSession::copy() {
             return false;
         }
 
-        if (!g_pHyprRenderer->beginRenderToBuffer(m_pendingFrame.monitor, fakeDamage, m_pendingFrame.buffer, true)) {
+        if (!Render::renderer()->beginRenderToBuffer(m_pendingFrame.monitor, fakeDamage, m_pendingFrame.buffer, true)) {
             LOG(Log::ERR, "Can't copy: failed to begin rendering to dmabuf");
             return false;
         }
         bool                      finishing = false;
         const Render::CScopeGuard cleanup([&] {
             if (!finishing)
-                g_pHyprRenderer->abortRender();
+                Render::renderer()->abortRender();
         });
 
-        render(g_pHyprRenderer->context());
+        render(Render::renderer()->context());
 
         finishing = true;
-        g_pHyprRenderer->endRender([callback = m_pendingFrame.callback]() {
+        Render::renderer()->endRender([callback = m_pendingFrame.callback]() {
             if (callback)
                 callback(RESULT_COPIED);
         });
@@ -186,23 +186,23 @@ bool CCursorshareSession::copy() {
             return false;
         }
 
-        auto outFB = g_pHyprRenderer->createFB();
+        auto outFB = Render::renderer()->createFB();
         outFB->alloc(m_bufferSize.x, m_bufferSize.y, m_format);
 
-        if (!g_pHyprRenderer->beginFullFakeRender(m_pendingFrame.monitor, fakeDamage, outFB)) {
+        if (!Render::renderer()->beginFullFakeRender(m_pendingFrame.monitor, fakeDamage, outFB)) {
             LOG(Log::ERR, "Can't copy: failed to begin rendering to shm");
             return false;
         }
         bool                      finishing = false;
         const Render::CScopeGuard cleanup([&] {
             if (!finishing)
-                g_pHyprRenderer->abortRender();
+                Render::renderer()->abortRender();
         });
 
-        render(g_pHyprRenderer->context());
+        render(Render::renderer()->context());
 
         finishing = true;
-        g_pHyprRenderer->endRender();
+        Render::renderer()->endRender();
 
         int glFormat = PFORMAT->glFormat;
 

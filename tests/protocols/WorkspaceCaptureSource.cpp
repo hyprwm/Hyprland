@@ -80,7 +80,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
 
         m_previousCompositor = std::move(g_pCompositor);
         m_previousEventLoop  = std::move(EventLoop::mgr());
-        m_previousRenderer   = std::move(g_pHyprRenderer);
+        m_previousRenderer   = std::move(Render::renderer());
         m_previousWindows    = std::move(Desktop::windowState());
         m_previousEventBus   = std::move(Event::bus());
         m_previousWatcher    = std::move(Config::watcher());
@@ -132,7 +132,7 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
             CConfigValueBase::flushCaches();
         EventLoop::mgr()       = std::move(m_previousEventLoop);
         g_pCompositor          = std::move(m_previousCompositor);
-        g_pHyprRenderer        = std::move(m_previousRenderer);
+        Render::renderer()     = std::move(m_previousRenderer);
         Desktop::windowState() = std::move(m_previousWindows);
         Event::bus()           = std::move(m_previousEventBus);
     }

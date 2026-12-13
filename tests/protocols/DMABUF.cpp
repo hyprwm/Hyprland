@@ -430,7 +430,7 @@ void CDMABUFBufferTest::SetUp() {
 
     m_previousCompositor = std::move(g_pCompositor);
     m_previousEventLoop  = std::move(EventLoop::mgr());
-    m_previousRenderer   = std::move(g_pHyprRenderer);
+    m_previousRenderer   = std::move(Render::renderer());
     m_previousEventBus   = std::move(Event::bus());
     m_previousLinuxDma   = std::move(PROTO::linuxDma);
     m_previousMesa       = std::move(PROTO::mesaDRM);
@@ -447,9 +447,9 @@ void CDMABUFBufferTest::SetUp() {
     backend.backendType        = Aquamarine::AQ_BACKEND_NULL;
     g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
     ASSERT_TRUE(g_pCompositor->m_aqBackend);
-    EventLoop::mgr() = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-    g_pHyprRenderer  = makeRenderer();
-    wl_event_source_timer_update(g_pHyprRenderer->m_cursorTicker, 0);
+    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
+    Render::renderer() = makeRenderer();
+    wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 0);
 
     // Do not emit ready: it would initialize real DRM format tables/devices.
     PROTO::linuxDma = makeUnique<CLinuxDMABufV1Protocol>(&zwp_linux_dmabuf_v1_interface, 5, "dmabuf-test");
@@ -461,16 +461,16 @@ void CDMABUFBufferTest::TearDown() {
     if (!m_installedGlobals)
         return;
 
-    PROTO::linuxDma  = std::move(m_previousLinuxDma);
-    PROTO::mesaDRM   = std::move(m_previousMesa);
-    g_pHyprRenderer  = std::move(m_previousRenderer);
-    EventLoop::mgr() = std::move(m_previousEventLoop);
-    g_pCompositor    = std::move(m_previousCompositor);
-    Event::bus()     = std::move(m_previousEventBus);
+    PROTO::linuxDma    = std::move(m_previousLinuxDma);
+    PROTO::mesaDRM     = std::move(m_previousMesa);
+    Render::renderer() = std::move(m_previousRenderer);
+    EventLoop::mgr()   = std::move(m_previousEventLoop);
+    g_pCompositor      = std::move(m_previousCompositor);
+    Event::bus()       = std::move(m_previousEventBus);
 }
 
 CDMABUFTestRenderer& CDMABUFBufferTest::renderer() {
-    return sc<CDMABUFTestRenderer&>(*g_pHyprRenderer);
+    return sc<CDMABUFTestRenderer&>(*Render::renderer());
 }
 
 SP<IHLBuffer> CDMABUFBufferTest::createdBuffer() {
@@ -753,7 +753,7 @@ class CRenderLifecycleTest : public CDMABUFBufferTest {
         return makeUnique<CLifecycleRenderer>();
     }
     CLifecycleRenderer& renderer() {
-        return sc<CLifecycleRenderer&>(*g_pHyprRenderer);
+        return sc<CLifecycleRenderer&>(*Render::renderer());
     }
     void expectClean() {
         auto& ctx = renderer().context();

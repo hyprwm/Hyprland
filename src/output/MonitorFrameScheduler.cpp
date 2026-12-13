@@ -15,7 +15,7 @@ CMonitorFrameScheduler::CMonitorFrameScheduler(PHLMONITOR m) : m_monitor(m) {
 bool CMonitorFrameScheduler::newSchedulingEnabled() {
     static auto PENABLENEW = CConfigValue<Config::BOOL>("render:new_render_scheduling");
 
-    return *PENABLENEW && g_pHyprRenderer->explicitSyncSupported() && m_monitor && !m_monitor->m_directScanoutIsActive && (!m_monitor->m_commitCoordinator->asyncEnabled());
+    return *PENABLENEW && Render::renderer()->explicitSyncSupported() && m_monitor && !m_monitor->m_directScanoutIsActive && (!m_monitor->m_commitCoordinator->asyncEnabled());
 }
 
 void CMonitorFrameScheduler::onSyncFired() {
@@ -45,7 +45,7 @@ void CMonitorFrameScheduler::onSyncFired() {
     // FIXME: this is horrible. "renderMonitor" should not be able to do that.
     auto self = m_self;
 
-    g_pHyprRenderer->renderMonitor(PMONITOR, false);
+    Render::renderer()->renderMonitor(PMONITOR, false);
 
     if (!self)
         return;
@@ -73,7 +73,7 @@ void CMonitorFrameScheduler::onPresented() {
 
         auto ml = m.lock();
 
-        g_pHyprRenderer->commitPendingAndDoExplicitSync(ml); // commit the pending frame. If it didn't fire yet (is not rendered) it doesn't matter. Syncs will wait.
+        Render::renderer()->commitPendingAndDoExplicitSync(ml); // commit the pending frame. If it didn't fire yet (is not rendered) it doesn't matter. Syncs will wait.
 
         // schedule a frame: we might have some missed damage, which got cleared due to the above commit.
         // TODO: this is not always necessary, but doesn't hurt in general. We likely won't hit this if nothing's happening anyways.
@@ -103,7 +103,7 @@ void CMonitorFrameScheduler::onFrame() {
     if (!newSchedulingEnabled()) {
         PMONITOR->m_lastPresentationTimer.reset();
 
-        g_pHyprRenderer->renderMonitor(PMONITOR);
+        Render::renderer()->renderMonitor(PMONITOR);
         return;
     }
 
@@ -120,7 +120,7 @@ void CMonitorFrameScheduler::onFrame() {
     // FIXME: this is horrible. "renderMonitor" should not be able to do that.
     auto self = m_self;
 
-    g_pHyprRenderer->renderMonitor(PMONITOR);
+    Render::renderer()->renderMonitor(PMONITOR);
 
     if (!self)
         return;
@@ -129,7 +129,7 @@ void CMonitorFrameScheduler::onFrame() {
 }
 
 void CMonitorFrameScheduler::onFinishRender() {
-    m_sync = g_pHyprRenderer->createSyncFDManager(); // this destroys the old sync
+    m_sync = Render::renderer()->createSyncFDManager(); // this destroys the old sync
     if (!m_sync || !m_sync->isValid()) {
         LOG(Log::ERR, "CMonitorFrameScheduler: explicit sync failed, falling back to frame events");
         m_sync.reset();

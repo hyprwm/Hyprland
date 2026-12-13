@@ -52,7 +52,7 @@ CForeignToplevelHandleWlr::CForeignToplevelHandleWlr(SP<CZwlrForeignToplevelHand
 
         PWINDOW->requestClientFullscreen({.fullscreen = true, .fullscreenMonitor = monitorID, .origin = Desktop::View::SClientFullscreenRequest::ORIGIN_FOREIGN_TOPLEVEL});
         if (PWINDOW->mapped())
-            g_pHyprRenderer->damageWindow(PWINDOW);
+            Render::renderer()->damageWindow(PWINDOW);
     });
 
     m_resource->setUnsetFullscreen([this](CZwlrForeignToplevelHandleV1* p) {

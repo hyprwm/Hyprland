@@ -43,7 +43,7 @@ void CGLElementRenderer::draw(CRenderContext& ctx, WP<CFramebufferElement> eleme
 
 void CGLElementRenderer::draw(CRenderContext& ctx, WP<CPreBlurElement> element, const CRegion& damage) {
     auto dmg = damage;
-    g_pHyprRenderer->preBlurForCurrentMonitor(ctx, dmg);
+    Render::renderer()->preBlurForCurrentMonitor(ctx, dmg);
 };
 
 void CGLElementRenderer::draw(CRenderContext& ctx, WP<CRectPassElement> element, const CRegion& damage) {

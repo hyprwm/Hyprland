@@ -201,7 +201,7 @@ void CInputCaptureResource::onRelease(uint32_t activationId_, double x, double y
 
     if (x != -1 && y != -1)
         Pointer::mgr()->warpTo({x, y});
-    g_pHyprRenderer->ensureCursorRenderingMode();
+    Render::renderer()->ensureCursorRenderingMode();
 }
 
 void CInputCaptureResource::onClearBarriers() {
@@ -220,7 +220,7 @@ bool CInputCaptureResource::activate(double x, double y, uint32_t borderId) {
     m_status = CLIENT_STATUS_ACTIVATED;
     LOG(Log::INFO, "[input-capture]({}) Input captured, activationId: {}, borderId: {}, x: {}, y: {}", m_sessionId.c_str(), m_activationId, borderId, x, y);
     m_eis->startEmulating(m_activationId);
-    g_pHyprRenderer->ensureCursorRenderingMode();
+    Render::renderer()->ensureCursorRenderingMode();
     m_resource->sendActivated(m_activationId, x, y, borderId);
 
     return true;

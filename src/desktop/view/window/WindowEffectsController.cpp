@@ -47,7 +47,7 @@ void CWindowEffectsController::damageMotionBlur(bool allowStale) const {
 
     CBox damage = STATE->extents();
     damage.expand(4.F);
-    g_pHyprRenderer->damageBox(damage);
+    Render::renderer()->damageBox(damage);
 }
 
 void CWindowEffectsController::recordMotionBlur(const CBox& previous, const CBox& current) {

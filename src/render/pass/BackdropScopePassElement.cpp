@@ -36,9 +36,9 @@ std::vector<UP<IPassElement>> CBackdropScopePassElement::draw(Render::CRenderCon
         return {};
 
     if (m_action == eAction::BEGIN)
-        g_pHyprRenderer->beginBackdropScope(ctx, m_scope);
+        Render::renderer()->beginBackdropScope(ctx, m_scope);
     else
-        g_pHyprRenderer->endBackdropScope(ctx, m_scope);
+        Render::renderer()->endBackdropScope(ctx, m_scope);
 
     return {};
 }

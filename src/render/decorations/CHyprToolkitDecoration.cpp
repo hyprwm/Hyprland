@@ -120,7 +120,7 @@ void CHyprToolkitDecoration::draw(CRenderContext& ctx, PHLMONITOR pMonitor, floa
     data.box                   = box;
     data.a                     = a;
     data.workspacePresentation = presentation;
-    g_pHyprRenderer->addPassElement(ctx, makeUnique<CTexPassElement>(std::move(data)));
+    Render::renderer()->addPassElement(ctx, makeUnique<CTexPassElement>(std::move(data)));
 }
 
 eDecorationType CHyprToolkitDecoration::getDecorationType() {
@@ -143,7 +143,7 @@ void CHyprToolkitDecoration::damageEntire() {
     if (!WINDOW)
         return;
 
-    g_pHyprRenderer->damageBox(renderBox(WINDOW->presentation().renderPresentation()));
+    Render::renderer()->damageBox(renderBox(WINDOW->presentation().renderPresentation()));
 }
 
 bool CHyprToolkitDecoration::onInputOnDeco(const eInputType type, const Vector2D& coords, std::any data) {
@@ -201,7 +201,7 @@ void CHyprToolkitDecoration::renderIfNeeded() {
         return;
 
     if (!m_framebuffer)
-        m_framebuffer = g_pHyprRenderer->createFB("toolkit decoration");
+        m_framebuffer = Render::renderer()->createFB("toolkit decoration");
 
     const bool REALLOCATED = !m_framebuffer->isAllocated() || m_framebuffer->m_size != m_pixelSize;
     if (!m_framebuffer->alloc(m_pixelSize.x, m_pixelSize.y))
@@ -210,7 +210,7 @@ void CHyprToolkitDecoration::renderIfNeeded() {
     // before rendering: animations request their next frame while rendering
     m_needsRender = false;
 
-    GL::CFramebufferBindingGuard guard(g_pHyprRenderer->glBackend());
+    GL::CFramebufferBindingGuard guard(Render::renderer()->glBackend());
     m_framebuffer->bind();
 
     try {
@@ -345,7 +345,7 @@ void CHyprToolkitDecoration::onDamage(const CRegion& damage) {
 
     CRegion global = damage.copy();
     global.translate(renderBox(WINDOW->presentation().renderPresentation()).pos());
-    g_pHyprRenderer->damageRegion(global);
+    Render::renderer()->damageRegion(global);
 }
 
 void CHyprToolkitDecoration::onCursorChanged(Hyprtoolkit::ePointerShape shape) {

@@ -64,7 +64,7 @@ void SSurfaceState::updateSynchronousTexture(SP<Render::ITexture> lastTexture) {
             texture = lastTexture;
             texture->update(drmFmt, dataPtr, stride, accumulateBufferDamage());
         } else
-            texture = g_pHyprRenderer->createTexture(drmFmt, dataPtr, stride, bufferSize);
+            texture = Render::renderer()->createTexture(drmFmt, dataPtr, stride, bufferSize);
     }
     buffer->endDataPtr();
 }

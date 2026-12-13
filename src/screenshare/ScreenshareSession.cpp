@@ -71,7 +71,7 @@ CScreenshareSession::CScreenshareSession(SP<CWorkspaceCaptureSource> workspace, 
             m_events.constraintsChanged.emit();
 
         PMONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_NEEDS_FRAME);
-        g_pHyprRenderer->damageMonitor(PMONITOR);
+        Render::renderer()->damageMonitor(PMONITOR);
     });
 
     init();

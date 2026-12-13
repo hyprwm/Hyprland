@@ -243,8 +243,8 @@ class CSessionTestRenderbuffer : public Render::IRenderbuffer {
         ;
     }
     void unbind() override {
-        EXPECT_TRUE(g_pHyprRenderer->context().m_renderingCapture);
-        EXPECT_TRUE(g_pHyprRenderer->context().m_blockSurfaceFeedback);
+        EXPECT_TRUE(Render::renderer()->context().m_renderingCapture);
+        EXPECT_TRUE(Render::renderer()->context().m_blockSurfaceFeedback);
         ++m_unbinds;
     }
 
@@ -447,7 +447,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
 
         m_previousCompositor  = std::move(g_pCompositor);
         m_previousEventLoop   = std::move(EventLoop::mgr());
-        m_previousRenderer    = std::move(g_pHyprRenderer);
+        m_previousRenderer    = std::move(Render::renderer());
         m_previousScreenshare = std::move(Screenshare::mgr());
         m_previousWindows     = std::move(Desktop::windowState());
         m_previousEventBus    = std::move(Event::bus());
@@ -480,8 +480,8 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         CConfigValueBase::flushCaches();
         Animation::mgr()        = makeUnique<Animation::CHyprAnimationManager>();
         Config::animationTree() = makeUnique<Config::CAnimationTreeController>();
-        g_pHyprRenderer         = makeUnique<CSessionTestRenderer>();
-        wl_event_source_timer_update(g_pHyprRenderer->m_cursorTicker, 0);
+        Render::renderer()      = makeUnique<CSessionTestRenderer>();
+        wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 0);
         Screenshare::mgr() = makeUnique<Screenshare::CScreenshareManager>();
 
         m_monitor              = makeMonitor({1080, 1920});
@@ -501,7 +501,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         m_workspace.reset();
         m_monitor.reset();
         IPC::Socket2::sock()    = std::move(m_previousSocket2);
-        g_pHyprRenderer         = std::move(m_previousRenderer);
+        Render::renderer()      = std::move(m_previousRenderer);
         Animation::mgr()        = std::move(m_previousAnimations);
         Config::animationTree() = std::move(m_previousTree);
         Config::mgr()           = std::move(m_previousConfig);
@@ -774,7 +774,7 @@ class CWorkspaceCaptureFrameTest : public CWorkspaceCaptureSessionTest {
     }
 
     CSessionTestRenderer& renderer() {
-        return sc<CSessionTestRenderer&>(*g_pHyprRenderer);
+        return sc<CSessionTestRenderer&>(*Render::renderer());
     }
 
     void capture(Screenshare::CScreenshareSession& session, bool dma = false, bool overlayCursor = false) {

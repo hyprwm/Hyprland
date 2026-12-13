@@ -147,13 +147,13 @@ void CHyprBorderDecoration::damageEntire() {
         if (borderExtents.intersection(monitorBox).empty())
             continue;
 
-        if (!g_pHyprRenderer->shouldRenderWindow(m_window.lock(), m)) {
+        if (!Render::renderer()->shouldRenderWindow(m_window.lock(), m)) {
             const CRegion monitorRegion(monitorBox);
             borderRegion.subtract(monitorRegion);
         }
     }
 
-    g_pHyprRenderer->damageRegion(borderRegion);
+    Render::renderer()->damageRegion(borderRegion);
 }
 
 eDecorationLayer CHyprBorderDecoration::getDecorationLayer() {

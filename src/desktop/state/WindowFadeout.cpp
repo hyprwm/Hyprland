@@ -42,7 +42,7 @@ static bool shouldBlurWindow(PHLWINDOW window) {
 
 static void damageFadeoutMonitor(PHLMONITORREF monitor) {
     if (const auto MONITOR = monitor.lock(); MONITOR)
-        g_pHyprRenderer->damageMonitor(MONITOR);
+        Render::renderer()->damageMonitor(MONITOR);
 }
 
 template <typename T>

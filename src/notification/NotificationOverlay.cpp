@@ -52,7 +52,7 @@ CNotificationOverlay::CNotificationOverlay() {
         if (m_notifications.empty())
             return;
 
-        g_pHyprRenderer->damageBox(m_lastDamage);
+        Render::renderer()->damageBox(m_lastDamage);
     });
 }
 
@@ -100,7 +100,7 @@ void CNotificationOverlay::ensureNotificationCache(CNotification& notif, PHLMONI
     notif.m_cache.fontSizePx  = fontSizePx;
     notif.m_cache.iconBackend = iconBackend;
 
-    notif.m_cache.textTex = g_pHyprRenderer->renderText(notif.text(), CHyprColor{1.F, 1.F, 1.F, 1.F}, fontSizePx, false, fontFamily);
+    notif.m_cache.textTex = Render::renderer()->renderText(notif.text(), CHyprColor{1.F, 1.F, 1.F, 1.F}, fontSizePx, false, fontFamily);
     if (notif.m_cache.textTex)
         notif.m_cache.textSize = notif.m_cache.textTex->m_size;
 
@@ -108,7 +108,7 @@ void CNotificationOverlay::ensureNotificationCache(CNotification& notif, PHLMONI
         const auto iconGlyph  = ICONS_ARRAY[iconBackend][notif.icon()];
         const auto iconSizePx = std::max(8, sc<int>(std::round(fontSizePx * ICON_SCALE)));
 
-        notif.m_cache.iconTex = g_pHyprRenderer->renderText(iconGlyph, CHyprColor{1.F, 1.F, 1.F, 1.F}, iconSizePx, false, fontFamily);
+        notif.m_cache.iconTex = Render::renderer()->renderText(iconGlyph, CHyprColor{1.F, 1.F, 1.F, 1.F}, iconSizePx, false, fontFamily);
         if (notif.m_cache.iconTex)
             notif.m_cache.iconSize = notif.m_cache.iconTex->m_size;
     }
@@ -162,10 +162,10 @@ SP<CNotification> CNotificationOverlay::addNotification(const std::string& text,
         const auto damage = notificationDamageForMonitor(focusedMonitor);
 
         if (damage.width > 0 && damage.height > 0)
-            g_pHyprRenderer->damageBox(damage);
+            Render::renderer()->damageBox(damage);
 
         if (m_lastDamage.width > 0 && m_lastDamage.height > 0)
-            g_pHyprRenderer->damageBox(m_lastDamage);
+            Render::renderer()->damageBox(m_lastDamage);
     }
 
     scheduleFrames();
@@ -298,15 +298,15 @@ void CNotificationOverlay::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor
     // Draw the notifications
     if (m_notifications.empty()) {
         if (m_lastDamage.width > 0 && m_lastDamage.height > 0)
-            g_pHyprRenderer->damageBox(m_lastDamage);
+            Render::renderer()->damageBox(m_lastDamage);
         m_lastDamage = {};
         return;
     }
 
     CBox damage = drawNotifications(ctx, pMonitor);
 
-    g_pHyprRenderer->damageBox(damage);
-    g_pHyprRenderer->damageBox(m_lastDamage);
+    Render::renderer()->damageBox(damage);
+    Render::renderer()->damageBox(m_lastDamage);
 
     pMonitor->scheduleFrame();
 

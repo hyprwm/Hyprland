@@ -113,7 +113,7 @@ void CWindow::applyPendingGeometry() {
     }
 
     const auto SELF = m_self.lock();
-    g_pHyprRenderer->damageWindow(SELF);
+    Render::renderer()->damageWindow(SELF);
 
     setOpeningAnimToMove(m_realPosition, PENDING->box.pos());
     setOpeningAnimToMove(m_realSize, PENDING->box.size());
@@ -131,7 +131,7 @@ void CWindow::applyPendingGeometry() {
     if (!m_pendingGeometry)
         presentation().applyPendingState();
     presentation().updateDecorations();
-    g_pHyprRenderer->damageWindow(SELF);
+    Render::renderer()->damageWindow(SELF);
 }
 
 void CWindow::discardPendingGeometry() {

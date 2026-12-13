@@ -219,7 +219,7 @@ static SDispatchResult startCursorFixture(const std::string& theme) {
 
 static SDispatchResult probeCursorRender(Render::CRenderContext& ctx, PHLMONITOR monitor, int pixels) {
     auto&       pointer = *Pointer::mgr();
-    auto&       entries = g_pHyprRenderer->currentPass(ctx).m_passElements;
+    auto&       entries = Render::renderer()->currentPass(ctx).m_passElements;
     const auto  BEGIN   = entries.size();
     CScopeGuard restore([&] { entries.resize(BEGIN); });
     CRegion     damage{CBox{{}, monitor->m_transformedSize}};
@@ -289,7 +289,7 @@ static SDispatchResult armCursorRender(const std::string& name, int pixels) {
         RECORDING->complete = true;
         RECORDING->result   = probeCursorRender(event.context->get(), MONITOR, pixels);
     });
-    g_pHyprRenderer->damageMonitor(MONITOR);
+    Render::renderer()->damageMonitor(MONITOR);
     MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
     return {};
 }
@@ -360,7 +360,7 @@ static std::string describeRenderStages(const std::vector<eRenderStage>& stages)
 
 static SDispatchResult probeSceneResources(Render::CRenderContext& ctx, PHLMONITOR monitor) {
     using namespace Render;
-    auto&                        renderer  = *g_pHyprRenderer;
+    auto&                        renderer  = *Render::renderer();
     const auto                   resources = monitor->resources();
     GL::CFramebufferBindingGuard bindings{renderer.glBackend()}; // Outlive every allocation and release below.
     if (!monitor->m_mirrors.empty() && !resources->hasMirrorFB())
@@ -447,7 +447,7 @@ static SDispatchResult probeWorkspaceBackground(Render::CRenderContext& ctx, PHL
     if (const auto RESULT = probeSceneResources(ctx, monitor); !RESULT.success)
         return RESULT;
 
-    auto&                     renderer  = *g_pHyprRenderer;
+    auto&                     renderer  = *Render::renderer();
     auto&                     entries   = ctx.m_pass.m_passElements;
     const auto                BEGIN     = entries.size();
     const auto                OLD_DATA  = ctx.m_data;
@@ -592,7 +592,7 @@ static SDispatchResult           probePopupOpacity(Render::CRenderContext& ctx, 
     const auto          OLD_OFFSET          = workspaceOffset.value();
     const bool          OLD_OFFSET_ANIMATED = workspaceOffset.isBeingAnimated();
 
-    auto&               renderer    = *g_pHyprRenderer;
+    auto&               renderer    = *Render::renderer();
     auto&               rootEntries = ctx.m_pass.m_passElements;
     const auto          BEGIN       = rootEntries.size();
     const auto          OLD_DATA    = ctx.m_data;
@@ -745,11 +745,11 @@ static SDispatchResult armPopupOpacity(const std::string& cls, float parentFade,
                 probePopupOpacity(event.context->get(), WINDOW, parentFade, popupOnly ? Render::RENDER_PASS_POPUP : Render::RENDER_PASS_ALL, redirected, presentationMode, ready);
             RECORDING->complete = ready;
             if (const auto MONITOR = WINDOW->m_monitor.lock(); !ready && MONITOR) {
-                g_pHyprRenderer->damageMonitor(MONITOR);
+                Render::renderer()->damageMonitor(MONITOR);
                 MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
             }
         });
-    g_pHyprRenderer->damageMonitor(WINDOW->m_monitor.lock());
+    Render::renderer()->damageMonitor(WINDOW->m_monitor.lock());
     return {};
 }
 

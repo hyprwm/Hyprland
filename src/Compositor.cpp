@@ -537,7 +537,7 @@ void CCompositor::initAllSignals() {
 
                 for (auto const& m : State::monitorState()->monitors()) {
                     m->m_activeMonitorRule = {}; // rules were lost
-                    g_pHyprRenderer->damageMonitor(m);
+                    Render::renderer()->damageMonitor(m);
                 }
 
                 Config::monitorRuleMgr()->scheduleReload();
@@ -621,8 +621,8 @@ void CCompositor::cleanup() {
 
     cleanEnvironment();
 
-    if (g_pHyprRenderer)
-        g_pHyprRenderer->context().m_pass.clear();
+    if (Render::renderer())
+        Render::renderer()->context().m_pass.clear();
 
     // unload all remaining plugins while the compositor is
     // still in a normal working state.
@@ -658,7 +658,7 @@ void CCompositor::cleanup() {
     IPC::Socket2::sock().reset();
     SessionLock::mgr().reset();
     Toolkit::host().reset();
-    g_pHyprRenderer.reset();
+    Render::renderer().reset();
     PROTO::mgr().reset();
     g_pHyprOpenGL.reset();
     Render::g_pShaderLoader.reset();
@@ -747,7 +747,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
             g_pHyprOpenGL = makeUnique<CHyprOpenGLImpl>();
 
             LOG(Log::DEBUG, "Creating the HyprRenderer!");
-            g_pHyprRenderer = makeUnique<CHyprGLRenderer>();
+            Render::renderer() = makeUnique<CHyprGLRenderer>();
 
             LOG(Log::DEBUG, "Creating the hyprtoolkit host!");
             Toolkit::host()->init();
@@ -853,7 +853,7 @@ void CCompositor::startCompositor() {
 
     LOG(Log::DEBUG, "Running on WAYLAND_DISPLAY: {}", m_wlDisplaySocket);
 
-    g_pHyprRenderer->setCursorFromName("left_ptr");
+    Render::renderer()->setCursorFromName("left_ptr");
 
 #ifdef USES_SYSTEMD
     if (NSystemd::sdBooted() > 0) {
@@ -897,8 +897,8 @@ void CCompositor::performUserChecks() {
             Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_NO_GUIUTILS), CHyprColor{}, 15000, ICON_WARNING);
     }
 
-    if (g_pHyprRenderer->m_failedAssetsNo > 0) {
-        Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_FAILED_ASSETS, {{"count", std::to_string(g_pHyprRenderer->m_failedAssetsNo)}}),
+    if (Render::renderer()->m_failedAssetsNo > 0) {
+        Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_FAILED_ASSETS, {{"count", std::to_string(Render::renderer()->m_failedAssetsNo)}}),
                                                  CHyprColor{1.0, 0.1, 0.1, 1.0}, 15000, ICON_ERROR);
     }
 
@@ -910,7 +910,7 @@ void CCompositor::performUserChecks() {
     if (!m_watchdogWriteFd.isValid() && !*PNOWATCHDOG)
         Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_NO_WATCHDOG), CHyprColor{1.0, 0.1, 0.1, 1.0}, 15000, ICON_WARNING);
 
-    if (!g_pHyprRenderer->fp16Supported())
+    if (!Render::renderer()->fp16Supported())
         Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_NO_FP16), CHyprColor{}, 12000, ICON_WARNING);
 
     if (m_safeMode)

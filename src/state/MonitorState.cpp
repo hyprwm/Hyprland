@@ -121,8 +121,8 @@ void CMonitorStateTracker::add(PHLMONITOR mon) {
 
     // ready to process if we have a real monitor
 
-    if ((!g_pHyprRenderer->m_mostHzMonitor || mon->m_refreshRate > g_pHyprRenderer->m_mostHzMonitor->m_refreshRate) && mon->m_enabled)
-        g_pHyprRenderer->m_mostHzMonitor = mon;
+    if ((!Render::renderer()->m_mostHzMonitor || mon->m_refreshRate > Render::renderer()->m_mostHzMonitor->m_refreshRate) && mon->m_enabled)
+        Render::renderer()->m_mostHzMonitor = mon;
 
     Config::monitorRuleMgr()->scheduleReload();
 
@@ -132,7 +132,7 @@ void CMonitorStateTracker::add(PHLMONITOR mon) {
 
     mon->updateSurfaceScaleTransformDetails();
 
-    g_pHyprRenderer->damageMonitor(mon);
+    Render::renderer()->damageMonitor(mon);
     mon->m_frameScheduler->onFrame();
 
     if (PROTO::colorManagement && g_pCompositor->shouldChangePreferredImageDescription()) {

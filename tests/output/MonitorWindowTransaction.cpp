@@ -286,7 +286,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
     void SetUp() override {
         m_previousCompositor         = std::move(g_pCompositor);
         m_previousEventLoop          = std::move(EventLoop::mgr());
-        m_previousRenderer           = std::move(g_pHyprRenderer);
+        m_previousRenderer           = std::move(Render::renderer());
         m_previousMonitors           = std::move(State::monitorState());
         m_previousWindows            = std::move(Desktop::windowState());
         m_previousFadeouts           = std::move(Desktop::fadingOutState());
@@ -330,8 +330,8 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         ASSERT_TRUE(g_pCompositor->m_aqBackend);
         g_pCompositor->m_sessionActive = false;
         EventLoop::mgr()               = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-        g_pHyprRenderer                = makeUnique<CTransactionTestRenderer>();
-        wl_event_source_timer_update(g_pHyprRenderer->m_cursorTicker, 0);
+        Render::renderer()             = makeUnique<CTransactionTestRenderer>();
+        wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 0);
 
         std::array<int, 2> sockets{-1, -1};
         ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets.data()), 0);
@@ -357,7 +357,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         PROTO::xdgShell         = std::move(m_previousXDG);
         PROTO::presentation     = std::move(m_previousPresentation);
         PROTO::compositor       = std::move(m_previousCompositorProtocol);
-        g_pHyprRenderer         = std::move(m_previousRenderer);
+        Render::renderer()      = std::move(m_previousRenderer);
         g_pDecorationPositioner = std::move(m_previousPositioner);
         State::monitorState()   = std::move(m_previousMonitors);
         Animation::mgr()        = std::move(m_previousAnimations);
@@ -2018,7 +2018,7 @@ TEST_F(CMonitorWindowTransactionTest, IncomingWorkspaceAndBothTileSizesPublishTo
         commit(order == 1 ? second : first, {200, 300}, {200, 300});
         transaction.onPreRender();
         EXPECT_EQ(second->m_workspace, active);
-        EXPECT_FALSE(g_pHyprRenderer->shouldRenderWindow(second, m_monitor));
+        EXPECT_FALSE(Render::renderer()->shouldRenderWindow(second, m_monitor));
         EXPECT_EQ(first->size(IGeometric::GEOMETRIC_CURRENT), Vector2D(400, 300));
         transaction.onPostRender();
 
@@ -2027,7 +2027,7 @@ TEST_F(CMonitorWindowTransactionTest, IncomingWorkspaceAndBothTileSizesPublishTo
         else
             commit(order == 1 ? first : second, {200, 300}, {200, 300});
         transaction.onPreRender();
-        EXPECT_TRUE(g_pHyprRenderer->shouldRenderWindow(second, m_monitor));
+        EXPECT_TRUE(Render::renderer()->shouldRenderWindow(second, m_monitor));
         EXPECT_EQ(first->geometricBox(IGeometric::GEOMETRIC_CURRENT), firstGoal);
         EXPECT_EQ(second->geometricBox(IGeometric::GEOMETRIC_CURRENT), secondGoal);
         EXPECT_FLOAT_EQ(second->presentation().alphaValue(WINDOW_ALPHA_MOVE_FROM_WORKSPACE), 1.F);
@@ -2582,7 +2582,7 @@ TEST_F(CMonitorWindowTransactionTest, AnimatedCloseHoldsCapturedGeometryBeforeSt
 }
 
 TEST_F(CMonitorWindowTransactionTest, CloseSnapshotAllocationRespectsTransactionEligibility) {
-    auto& renderer                        = sc<CTransactionTestRenderer&>(*g_pHyprRenderer);
+    auto& renderer                        = sc<CTransactionTestRenderer&>(*Render::renderer());
     renderer.m_observeSnapshotAllocations = true;
     m_monitor->m_size = m_monitor->m_pixelSize = m_monitor->m_transformedSize = {400, 300};
     const auto workspace                                                      = makeWorkspace(true);
@@ -2641,7 +2641,7 @@ TEST_F(CMonitorWindowTransactionTest, CloseSnapshotAllocationRespectsTransaction
 }
 
 TEST_F(CMonitorWindowTransactionTest, CloseSnapshotStillCapturesDuringDetachedBatchPublication) {
-    auto& renderer                        = sc<CTransactionTestRenderer&>(*g_pHyprRenderer);
+    auto& renderer                        = sc<CTransactionTestRenderer&>(*Render::renderer());
     renderer.m_observeSnapshotAllocations = true;
     m_monitor->m_size = m_monitor->m_pixelSize = m_monitor->m_transformedSize = {400, 300};
     const auto workspace                                                      = makeWorkspace(true);

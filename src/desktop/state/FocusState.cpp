@@ -66,7 +66,7 @@ static SFullscreenWorkspaceFocusResult onFullscreenWorkspaceFocusWindow(PHLWINDO
         pWindow->fullscreenPolicy().setAllowedOverFullscreen(true);
         pWindow->updateFullscreenInputState();
         Animation::Workspace::setFullscreenFloatingFade(pWindow, 1.F);
-        g_pHyprRenderer->damageWindow(pWindow);
+        Render::renderer()->damageWindow(pWindow);
         return {};
     }
 

@@ -2073,7 +2073,7 @@ static std::string reloadShaders(eHyprCtlOutputFormat format, std::string reques
     if (vars.size() > 2)
         return "too many args";
 
-    if (g_pHyprOpenGL && g_pHyprRenderer->reloadShaders(vars.size() == 2 ? vars[1] : ""))
+    if (g_pHyprOpenGL && Render::renderer()->reloadShaders(vars.size() == 2 ? vars[1] : ""))
         return format == FORMAT_JSON ? "{\"ok\": true}" : "ok";
     else
         return format == FORMAT_JSON ? "{\"ok\": false}" : "error";
@@ -2143,7 +2143,7 @@ void IPC::Socket1::refreshState() {
     Input::mgr()->setTouchDeviceConfigs();
     Input::mgr()->setTabletConfigs();
 
-    g_pHyprRenderer->m_reloadScreenShader = true;
+    Render::renderer()->m_reloadScreenShader = true;
 
     for (const auto& monitor : State::monitorState()->monitors()) {
         if (monitor)
@@ -2162,5 +2162,5 @@ void IPC::Socket1::refreshState() {
     }
 
     for (const auto& monitor : State::monitorState()->monitors())
-        g_pHyprRenderer->damageMonitor(monitor);
+        Render::renderer()->damageMonitor(monitor);
 }

@@ -230,7 +230,7 @@ static std::expected<void, std::string> buildIcc3DLut(cmsHPROFILE profile, SImag
     LOG(Log::DEBUG, "3D LUT constructed, size {}", image.icc.lutDataPacked.size());
 
     // upload
-    image.icc.lutTexture = g_pHyprRenderer->createTexture(image.icc.lutDataPacked, image.icc.lutSize);
+    image.icc.lutTexture = Render::renderer()->createTexture(image.icc.lutDataPacked, image.icc.lutSize);
 
     return {};
 }

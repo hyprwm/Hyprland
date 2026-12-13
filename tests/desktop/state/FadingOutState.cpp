@@ -152,7 +152,7 @@ class CFadingOutStateTest : public ::testing::Test {
 void CFadingOutStateTest::SetUp() {
     m_previousCompositor = std::move(g_pCompositor);
     m_previousEventLoop  = std::move(EventLoop::mgr());
-    m_previousRenderer   = std::move(g_pHyprRenderer);
+    m_previousRenderer   = std::move(Render::renderer());
     m_previousMonitors   = std::move(State::monitorState());
     m_previousEventBus   = std::move(Event::bus());
     m_previousConfig     = std::move(Config::mgr());
@@ -193,7 +193,7 @@ void CFadingOutStateTest::TearDown() {
         CConfigValueBase::flushCaches();
     g_pCompositor         = std::move(m_previousCompositor);
     EventLoop::mgr()      = std::move(m_previousEventLoop);
-    g_pHyprRenderer       = std::move(m_previousRenderer);
+    Render::renderer()    = std::move(m_previousRenderer);
     Event::bus()          = std::move(m_previousEventBus);
     State::monitorState() = std::move(m_previousMonitors);
     Config::Supplementary::Jeremy::flushCachedCfgPath();
@@ -482,7 +482,7 @@ TEST_F(CFadingOutStateTest, FrameTickReleasesSnapshotsAfterFinalAnimationUpdateO
     // Unlike tracker.add(), this only publishes metadata and never connects the output.
     Event::bus()->m_events.monitor.added.emit(m_monitor);
     ASSERT_TRUE(m_monitor->m_enabled);
-    ASSERT_FALSE(g_pHyprRenderer);
+    ASSERT_FALSE(Render::renderer());
     Config::animationTree()->setConfigForNode("fadeOut", false, 1.F, "linear");
 
     std::vector<std::string> events;

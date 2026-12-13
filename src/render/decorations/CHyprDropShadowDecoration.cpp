@@ -103,13 +103,13 @@ void CHyprDropShadowDecoration::damageEntire() {
     CRegion shadowRegion(shadowBox);
 
     for (auto const& m : State::monitorState()->monitors()) {
-        if (!g_pHyprRenderer->shouldRenderWindow(PWINDOW, m)) {
+        if (!Render::renderer()->shouldRenderWindow(PWINDOW, m)) {
             const CRegion monitorRegion({m->m_position, m->m_size});
             shadowRegion.subtract(monitorRegion);
         }
     }
 
-    g_pHyprRenderer->damageRegion(shadowRegion);
+    Render::renderer()->damageRegion(shadowRegion);
 }
 
 void CHyprDropShadowDecoration::updateWindow(PHLWINDOW pWindow) {
@@ -248,7 +248,7 @@ void CHyprDropShadowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR p
 
     const auto PWINDOW = m_window.lock();
 
-    g_pHyprRenderer->disableScissor();
+    Render::renderer()->disableScissor();
 
     const auto GRADIENT = m_gradient.renderState();
 
@@ -272,21 +272,21 @@ void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, 
     if (box.w < 1 || box.h < 1)
         return;
 
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
 
     if (*PSHADOWSHARP) {
         CHyprColor flatColor = grad.m_colors.empty() ? CHyprColor(0, 0, 0, 0) : grad.m_colors[0];
         flatColor.a *= a;
-        g_pHyprRenderer->draw(ctx,
-                              CRectPassElement::SRectData{
-                                  .box           = box,
-                                  .color         = flatColor,
-                                  .round         = round,
-                                  .roundingPower = roundingPower,
-                              },
-                              box);
+        Render::renderer()->draw(ctx,
+                                 CRectPassElement::SRectData{
+                                     .box           = box,
+                                     .color         = flatColor,
+                                     .round         = round,
+                                     .roundingPower = roundingPower,
+                                 },
+                                 box);
     } else
-        g_pHyprRenderer->drawShadow(ctx, box, round, roundingPower, range, grad, a, presentation);
+        Render::renderer()->drawShadow(ctx, box, round, roundingPower, range, grad, a, presentation);
 }
 
 void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range,
@@ -297,7 +297,7 @@ void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, 
     if (box.w < 1 || box.h < 1)
         return;
 
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
 
     if (*PSHADOWSHARP) {
         CHyprColor col1 = grad1.m_colors.empty() ? CHyprColor(0, 0, 0, 0) : grad1.m_colors[0];
@@ -305,14 +305,14 @@ void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, 
         CHyprColor flatColor =
             CHyprColor(col1.r + (col2.r - col1.r) * lerp, col1.g + (col2.g - col1.g) * lerp, col1.b + (col2.b - col1.b) * lerp, col1.a + (col2.a - col1.a) * lerp);
         flatColor.a *= a;
-        g_pHyprRenderer->draw(ctx,
-                              CRectPassElement::SRectData{
-                                  .box           = box,
-                                  .color         = flatColor,
-                                  .round         = round,
-                                  .roundingPower = roundingPower,
-                              },
-                              box);
+        Render::renderer()->draw(ctx,
+                                 CRectPassElement::SRectData{
+                                     .box           = box,
+                                     .color         = flatColor,
+                                     .round         = round,
+                                     .roundingPower = roundingPower,
+                                 },
+                                 box);
     } else
-        g_pHyprRenderer->drawShadow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a, presentation);
+        Render::renderer()->drawShadow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a, presentation);
 }

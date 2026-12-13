@@ -35,8 +35,8 @@ static void releaseFullscreen(std::vector<SP<Fullscreen::SFullscreenPresentation
 
         WORKSPACE->m_fullscreenPresentation.reset();
         Animation::Workspace::applyFullscreenFade(WORKSPACE);
-        if (g_pHyprRenderer && WORKSPACE->m_monitor)
-            g_pHyprRenderer->damageMonitor(WORKSPACE->m_monitor.lock());
+        if (Render::renderer() && WORKSPACE->m_monitor)
+            Render::renderer()->damageMonitor(WORKSPACE->m_monitor.lock());
     }
 }
 

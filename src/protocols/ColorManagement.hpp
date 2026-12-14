@@ -55,6 +55,7 @@ class CColorManagementSurface {
     WP<CWLSurfaceResource>                     m_surface;
 
     const NColorManagement::SImageDescription& imageDescription();
+    NColorManagement::PImageDescription        imageDescriptionPtr();
     bool                                       hasImageDescription();
     void                                       setHasImageDescription(bool has);
     const hdr_output_metadata&                 hdrMetadata();

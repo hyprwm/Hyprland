@@ -75,8 +75,10 @@ namespace Render::GL {
         friend class CHyprOpenGLImpl;
     };
 
-    CBox resolveBlurUV(const CBox& destinationBox, const Vector2D& textureSize);
-    CBox resolveBorderGradientUV(const CBox& borderBox, const Vector2D& monitorSize, bool wholeMonitor, const Vector2D& monitorOffset = {});
+    CBox                   resolveBlurUV(const CBox& destinationBox, const Vector2D& textureSize);
+    CBox                   resolveBorderGradientUV(const CBox& borderBox, const Vector2D& monitorSize, bool wholeMonitor, const Vector2D& monitorOffset = {});
+    std::optional<CRegion> resolveProtocolBlurClip(const CRegion& baseClipRegion, const CRegion& protocolBlurRegion, const CBox& box, float monitorScale,
+                                                   SRenderModifData& renderModif);
 
     struct SVertex {
         float x, y; // position

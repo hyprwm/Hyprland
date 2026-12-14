@@ -160,7 +160,7 @@ NColorManagement::PImageDescription CMonitorResources::getMirrorTexImageDescript
     if (TF == CM_TRANSFER_FUNCTION_GAMMA22 || TF == CM_TRANSFER_FUNCTION_SRGB)
         return m_imageDescription;
 
-    return DEFAULT_SRGB_IMAGE_DESCRIPTION;
+    return getDefaultImageDescription();
 }
 
 Vector2D CMonitorResources::mirrorFBDamageSize() const {

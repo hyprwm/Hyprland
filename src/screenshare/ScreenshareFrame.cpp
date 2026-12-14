@@ -465,7 +465,7 @@ bool CScreenshareFrame::beginCopy(SP<Render::IFramebuffer> framebuffer) {
             m_session->m_sceneResources = makeShared<Render::CSceneResources>(Render::renderer()->createFB("workspace capture blur"),
                                                                               Render::SSceneBufferDescription{
                                                                                   .format           = DRM_FORMAT_ARGB8888,
-                                                                                  .imageDescription = NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION,
+                                                                                  .imageDescription = NColorManagement::getDefaultImageDescription(),
                                                                               });
         options.sceneResources = m_session->m_sceneResources;
     }

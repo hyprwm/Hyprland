@@ -49,7 +49,7 @@ namespace Config {
         std::string                  m_mirrorOf      = "";
         bool                         m_enable10bit   = false;
         NCMType::eCMType             m_cmType        = NCMType::CM_SRGB;
-        NTransferFunction::eTF       m_sdrEotf       = NTransferFunction::TF_DEFAULT;
+        NTransferFunction::eTF       m_sdrEotf       = NTransferFunction::TF_AUTO;
         float                        m_sdrSaturation = 1.F; // SDR -> HDR
         float                        m_sdrBrightness = 1.F; // SDR -> HDR
         Desktop::CReservedArea       m_reservedArea;

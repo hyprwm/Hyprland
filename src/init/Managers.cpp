@@ -209,9 +209,9 @@ void Managers::create(eManagersInitStage stage) {
     registerExitHandler();
 
     switch (stage) {
-        case STAGE_PRIORITY: PriorityStage::createAll(); break;
-        case STAGE_BASICINIT: BasicStage::createAll(); break;
-        case STAGE_LATE: LateStage::createAll(); break;
+        case eManagersInitStage::STAGE_PRIORITY: PriorityStage::createAll(); break;
+        case eManagersInitStage::STAGE_BASICINIT: BasicStage::createAll(); break;
+        case eManagersInitStage::STAGE_LATE: LateStage::createAll(); break;
     }
 }
 

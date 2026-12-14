@@ -63,6 +63,9 @@ void CTextInput::onEnabled(SP<CWLSurfaceResource> surfV1) {
         enter(surfV1);
     }
 
+    if (!focusedSurface())
+        return;
+
     Input::mgr()->m_relay.activateIME(this);
 }
 
@@ -113,6 +116,9 @@ void CTextInput::onCommit() {
         LOG(Log::WARN, "Disabled TextInput commit?");
         return;
     }
+
+    if (!focusedSurface())
+        return;
 
     Input::mgr()->m_relay.commitIMEState(this);
 }

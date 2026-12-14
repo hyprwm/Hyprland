@@ -269,7 +269,7 @@ namespace NColorManagement {
 
         bool     operator==(const SImageDescription& d2) const {
             if (icc.present || d2.icc.present)
-                return false;
+                return icc.present == d2.icc.present && rawICC == d2.rawICC;
 
             return isWindows == d2.isWindows && transferFunction == d2.transferFunction && transferFunctionPower == d2.transferFunctionPower &&
                 (primariesNameSet == d2.primariesNameSet && (primariesNameSet ? primariesNamed == d2.primariesNamed : primaries == d2.primaries)) &&

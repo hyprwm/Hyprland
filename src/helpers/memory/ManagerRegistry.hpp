@@ -3,6 +3,7 @@
 #include "Memory.hpp"
 
 #include <array>
+#include <tuple>
 #include <cstddef>
 #include <typeinfo>
 #include <type_traits>
@@ -69,6 +70,11 @@ namespace Core {
             logManagerDestroy(typeid(Type));
             Getter().reset();
         }
+
+        // constructs the getter's static storage without creating the manager
+        static void ensureStorage() {
+            std::ignore = Getter();
+        }
     };
 
     struct SEmptyManagerStage {
@@ -100,6 +106,10 @@ namespace Core {
 
         static void destroyAll() {
             [&]<size_t... I>(std::index_sequence<I...>) { (Entries...[ORDER[COUNT - 1 - I]] ::destroy(), ...); }(std::index_sequence_for<Entries...>{});
+        }
+
+        static void ensureStorage() {
+            (Entries::ensureStorage(), ...);
         }
 
         // Creates T and everything it depends on, across stages, if not created yet.

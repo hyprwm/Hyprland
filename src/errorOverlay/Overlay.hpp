@@ -11,6 +11,17 @@ namespace Render {
 #include "../helpers/AnimatedVariable.hpp"
 #include "../config/shared/complex/ComplexDataTypes.hpp"
 #include "../helpers/signal/Signal.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Animation {
+    class CHyprAnimationManager;
+}
+namespace Config {
+    class CAnimationTreeController;
+}
+namespace Event {
+    class CEventBus;
+}
 
 namespace ErrorOverlay {
 
@@ -21,7 +32,7 @@ namespace ErrorOverlay {
         static const Config::CGradientValueData WARNING = Config::CGradientValueData{std::vector<CHyprColor>{0xffffdb4d, 0xff665200}, ANGLE_30};
     };
 
-    class COverlay {
+    class COverlay : public Core::Manager<Animation::CHyprAnimationManager, Config::CAnimationTreeController, Event::CEventBus> {
       public:
         COverlay();
         ~COverlay() = default;

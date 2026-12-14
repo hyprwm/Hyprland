@@ -6,6 +6,7 @@
 
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/time/Time.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Token {
     class CUUIDToken {
@@ -23,7 +24,7 @@ namespace Token {
         friend class CTokenManager;
     };
 
-    class CTokenManager {
+    class CTokenManager : public Core::Manager<> {
       public:
         std::string    registerNewToken(std::any data, std::chrono::steady_clock::duration expires);
         std::string    getRandomUUID();

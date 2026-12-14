@@ -7,6 +7,7 @@
 #include <wayland-server-core.h>
 #include <sys/types.h>
 #include "../helpers/defer/Promise.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 // NOLINTNEXTLINE
 namespace re2 {
@@ -87,7 +88,7 @@ namespace Permissions {
         friend class CDynamicPermissionManager;
     };
 
-    class CDynamicPermissionManager {
+    class CDynamicPermissionManager : public Core::Manager<> {
       public:
         void clearConfigPermissions();
         void addConfigPermissionRule(const std::string& binaryPath, eDynamicPermissionType type, eDynamicPermissionAllowMode mode);

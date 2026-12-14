@@ -11,6 +11,17 @@ namespace Render {
 #include "../render/Framebuffer.hpp"
 #include "../eventLoop/EventLoopTimer.hpp"
 #include "../render/Renderer.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Render {
+    class IHyprRenderer;
+}
+namespace IPC::Socket2 {
+    class CSocket2;
+}
+namespace Event {
+    class CEventBus;
+}
 
 // TODO: do screenshare damage
 
@@ -212,7 +223,7 @@ namespace Screenshare {
         friend class CScreenshareSession;
     };
 
-    class CScreenshareManager {
+    class CScreenshareManager : public Core::Manager<Render::IHyprRenderer, IPC::Socket2::CSocket2, Event::CEventBus> {
       public:
         CScreenshareManager();
 

@@ -9,6 +9,7 @@
 #include "../../../input/Keys.hpp"
 #include "../../../helpers/math/Direction.hpp"
 #include "../ConfigErrors.hpp"
+#include "../../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Fullscreen {
     enum eFullscreenMode : int8_t;
@@ -113,7 +114,7 @@ namespace Config::Actions {
 
     ActionResult releaseInputCapture();
 
-    class CActionState {
+    class CActionState : public Core::Manager<> {
       public:
         CActionState()  = default;
         ~CActionState() = default;

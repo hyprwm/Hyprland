@@ -3,6 +3,7 @@
 #include <string>
 
 #include "../../helpers/memory/Memory.hpp"
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace IPC::Socket2 {
     struct SEvent {
@@ -12,7 +13,7 @@ namespace IPC::Socket2 {
 
     class IImplementation;
 
-    class CSocket2 {
+    class CSocket2 : public Core::Manager<> {
       public:
         CSocket2();
         ~CSocket2() = default;

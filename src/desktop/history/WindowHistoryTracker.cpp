@@ -6,8 +6,8 @@
 using namespace Desktop;
 using namespace Desktop::History;
 
-SP<CWindowHistoryTracker> History::windowTracker() {
-    static SP<CWindowHistoryTracker> tracker = makeShared<CWindowHistoryTracker>();
+UP<CWindowHistoryTracker>& History::windowTracker() {
+    static UP<CWindowHistoryTracker> tracker = makeUnique<CWindowHistoryTracker>();
     return tracker;
 }
 

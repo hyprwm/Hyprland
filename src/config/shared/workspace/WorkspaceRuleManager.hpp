@@ -7,13 +7,14 @@
 #include "../../../desktop/DesktopTypes.hpp"
 #include "../../../helpers/memory/Memory.hpp"
 #include "../../../workspace/AbstractWorkspace.hpp"
+#include "../../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Monitor {
     class IMonitorAddressable;
 }
 
 namespace Config {
-    class CWorkspaceRuleManager {
+    class CWorkspaceRuleManager : public Core::Manager<> {
       public:
         CWorkspaceRuleManager()  = default;
         ~CWorkspaceRuleManager() = default;

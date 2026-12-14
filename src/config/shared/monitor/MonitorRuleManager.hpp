@@ -7,9 +7,14 @@
 #include "../../../desktop/DesktopTypes.hpp"
 #include "../../../helpers/memory/Memory.hpp"
 #include "../../../helpers/signal/Signal.hpp"
+#include "../../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Config {
-    class CMonitorRuleManager {
+    class CMonitorRuleManager : public Core::Manager<Event::CEventBus> {
       public:
         CMonitorRuleManager();
         ~CMonitorRuleManager() = default;

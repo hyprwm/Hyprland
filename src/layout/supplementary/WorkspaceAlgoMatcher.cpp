@@ -21,7 +21,7 @@ using namespace Layout::Supplementary;
 constexpr const char*            DEFAULT_FLOATING_ALGO = "default";
 constexpr const char*            DEFAULT_TILED_ALGO    = "dwindle";
 
-const UP<CWorkspaceAlgoMatcher>& Supplementary::algoMatcher() {
+UP<CWorkspaceAlgoMatcher>& Supplementary::algoMatcher() {
     static UP<CWorkspaceAlgoMatcher> m = makeUnique<CWorkspaceAlgoMatcher>();
     return m;
 }

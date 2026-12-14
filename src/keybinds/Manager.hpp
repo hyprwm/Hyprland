@@ -9,12 +9,17 @@
 
 #include <any>
 #include <unordered_set>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace EventLoop {
+    class CEventLoopManager;
+}
 
 class IKeyboard;
 
 namespace Keybinds {
 
-    class CKeybindManager {
+    class CKeybindManager : public Core::Manager<EventLoop::CEventLoopManager> {
       public:
         CKeybindManager();
         ~CKeybindManager();

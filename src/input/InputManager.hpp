@@ -16,6 +16,20 @@
 #include "../devices/Tablet.hpp"
 #include "../sessionLock/SessionLockManager.hpp"
 #include "../seat/SeatManager.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace NProtocols {
+    class CProtocolManager;
+}
+namespace Seat {
+    class CSeatManager;
+}
+namespace Pointer::Cursor {
+    class CShapeOverrideController;
+}
+namespace Event {
+    class CEventBus;
+}
 
 class CPointerConstraint;
 class CIdleInhibitor;
@@ -91,7 +105,7 @@ static const float MATRICES[8][6] = {{// normal
 class CWorkspaceSwipeGesture;
 
 namespace Input {
-    class CInputManager {
+    class CInputManager : public Core::Manager<NProtocols::CProtocolManager, Seat::CSeatManager, Pointer::Cursor::CShapeOverrideController, Event::CEventBus> {
       public:
         CInputManager();
         ~CInputManager();

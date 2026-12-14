@@ -9,6 +9,7 @@
 
 #include <optional>
 #include <expected>
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Layout {
     class ITarget;
@@ -58,7 +59,7 @@ namespace Layout {
         SNAP_RIGHT   = (1 << 3),
     };
 
-    class CLayoutManager {
+    class CLayoutManager : public Core::Manager<> {
       public:
         CLayoutManager();
         ~CLayoutManager() = default;

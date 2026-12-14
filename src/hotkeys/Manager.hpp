@@ -5,11 +5,16 @@
 #include "../devices/IPointer.hpp"
 
 #include <vector>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Hotkeys {
 
     // shared backend for the client-managed global hotkey protocols (vicinae-hotkey-v1, xx-hotkey-v1)
-    class CHotkeyManager {
+    class CHotkeyManager : public Core::Manager<Event::CEventBus> {
       public:
         CHotkeyManager();
 

@@ -5,6 +5,11 @@
 
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/signal/Signal.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Render {
     class CRenderContext;
@@ -12,7 +17,7 @@ namespace Render {
 
 namespace Notification {
 
-    class CNotificationOverlay {
+    class CNotificationOverlay : public Core::Manager<Event::CEventBus> {
       public:
         CNotificationOverlay();
         ~CNotificationOverlay();

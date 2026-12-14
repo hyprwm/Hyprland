@@ -1,9 +1,14 @@
 #pragma once
 
 #include "../helpers/memory/Memory.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class IConfigManager;
+}
 
 namespace Nag {
-    class CWelcomeManager {
+    class CWelcomeManager : public Core::Manager<Config::IConfigManager> {
       public:
         CWelcomeManager();
 

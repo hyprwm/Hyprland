@@ -5,9 +5,14 @@
 #include "../DesktopTypes.hpp"
 
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop {
-    class CLayerState {
+    class CLayerState : public Core::Manager<Event::CEventBus> {
       public:
         CLayerState();
         ~CLayerState() = default;

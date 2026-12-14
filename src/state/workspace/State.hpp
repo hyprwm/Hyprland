@@ -5,9 +5,14 @@
 
 #include <ranges>
 #include <string>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace State::Workspace {
-    class CState final : public IStateTracker {
+    class CMonitorLifecyclePolicy;
+}
+
+namespace State::Workspace {
+    class CState final : public IStateTracker, public Core::Manager<State::Workspace::CMonitorLifecyclePolicy> {
       public:
         const std::vector<PHLWORKSPACEREF>& workspaceRefs() const override;
 

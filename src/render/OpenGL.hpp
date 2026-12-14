@@ -42,6 +42,17 @@
 #include "gl/GLRenderbuffer.hpp"
 #include "pass/TexPassElement.hpp"
 #include "WindowRenderPresentation.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class IConfigManager;
+}
+namespace Event {
+    class CEventBus;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
 
 #define GLFB(ifb) dc<CGLFramebuffer*>(ifb.get())
 
@@ -135,7 +146,7 @@ namespace Render::GL {
         friend class CHyprOpenGLImpl;
     };
 
-    class CHyprOpenGLImpl {
+    class CHyprOpenGLImpl : public Core::Manager<Config::IConfigManager, Event::CEventBus, EventLoop::CEventLoopManager> {
       public:
         CHyprOpenGLImpl();
         ~CHyprOpenGLImpl();

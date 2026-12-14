@@ -74,10 +74,10 @@ const Hyprgraphics::CMatrix3& CPrimaries::toXYZ() const {
 
 const Hyprgraphics::CMatrix3& CPrimaries::convertMatrix(const WP<const CPrimaries> dst) const {
     const auto cacheKey = std::pair{m_id, dst->m_id};
-    if (!primariesConversion.contains(cacheKey))
-        primariesConversion.emplace(cacheKey, m_primaries.convertMatrix(dst->m_primaries));
+    if (const auto cached = primariesConversion.find(cacheKey); cached != primariesConversion.end())
+        return cached->second;
 
-    return primariesConversion[cacheKey];
+    return primariesConversion.emplace(cacheKey, m_primaries.convertMatrix(dst->m_primaries)).first->second;
 }
 
 CImageDescription::CImageDescription(const SImageDescription& imageDescription, const uint64_t imageDescriptionId) :
@@ -125,7 +125,7 @@ bool CImageDescription::needsCM(WP<const CImageDescription> target) const {
     return m_imageDescription.icc.present || target->m_imageDescription.icc.present           // TODO compare ICC
         || m_imageDescription.transferFunction != target->m_imageDescription.transferFunction //
         //|| m_imageDescription.transferFunctionPower != target->m_imageDescription.transferFunctionPower // TODO unsupported
-        || m_imageDescription.getPrimaries() != target->m_imageDescription.getPrimaries() //
+        || m_primariesId != target->m_primariesId //
         // || m_imageDescription.masteringPrimaries != target->m_imageDescription.masteringPrimaries // TODO unused
         || m_imageDescription.luminances != target->m_imageDescription.luminances                   //
         || m_imageDescription.getTFMinLuminance() != target->m_imageDescription.getTFMinLuminance() //
@@ -565,7 +565,7 @@ bool NColorManagement::isNoOpConversion(PImageDescription srcDesc, PImageDescrip
     if (srcDesc->value().icc.present || dstDesc->value().icc.present)
         return false;
 
-    return settings.sourceTF == settings.targetTF && srcDesc->value().getPrimaries() == dstDesc->value().getPrimaries() && !settings.needsTonemap && !settings.needsSDRmod //
+    return settings.sourceTF == settings.targetTF && srcDesc->getPrimaries()->id() == dstDesc->getPrimaries()->id() && !settings.needsTonemap && !settings.needsSDRmod //
         && luminanceNear(settings.srcTFRange.min, settings.dstTFRange.min) && luminanceNear(settings.srcTFRange.max, settings.dstTFRange.max);
 }
 

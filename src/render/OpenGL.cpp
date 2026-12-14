@@ -1364,8 +1364,9 @@ void CHyprOpenGLImpl::passCMUniforms(WP<CShader> shader, const NColorManagement:
     shader->setUniformFloat(SHADER_SDR_BRIGHTNESS, settings.sdrBrightnessMultiplier);
 
     if (!targetImageDescription->value().icc.present) {
-        const auto cacheKey = std::pair{imageDescription->id(), targetImageDescription->id()};
-        if (!primariesConversionCache.contains(cacheKey)) {
+        const auto cacheKey = std::pair{imageDescription->getPrimaries()->id(), targetImageDescription->getPrimaries()->id()};
+        auto       cached   = primariesConversionCache.find(cacheKey);
+        if (cached == primariesConversionCache.end()) {
             const auto& mat = settings.convertMatrix;
             // clang-format off
             const std::array<GLfloat, 9> glConvertMatrix = {
@@ -1374,9 +1375,9 @@ void CHyprOpenGLImpl::passCMUniforms(WP<CShader> shader, const NColorManagement:
                 mat[0][2], mat[1][2], mat[2][2], //
             };
             // clang-format on
-            primariesConversionCache.emplace(cacheKey, glConvertMatrix);
+            cached = primariesConversionCache.emplace(cacheKey, glConvertMatrix).first;
         }
-        shader->setUniformMatrix3fv(SHADER_CONVERT_MATRIX, 1, false, primariesConversionCache[cacheKey]);
+        shader->setUniformMatrix3fv(SHADER_CONVERT_MATRIX, 1, false, cached->second);
 
         const auto mat = settings.dstPrimaries2XYZ;
         // clang-format off
@@ -1520,7 +1521,7 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(CRenderContext& ctx, SP<ITexture
 
         // if valid CM surface, use that as a source
         if (surface.valid() && surface->m_colorManagement.valid())
-            return CImageDescription::from(surface->m_colorManagement->imageDescription());
+            return surface->m_colorManagement->imageDescriptionPtr();
 
         if (data.cmBackToSRGB)
             return tex->m_imageDescription ? tex->m_imageDescription : WORK_BUFFER_IMAGE_DESCRIPTION;

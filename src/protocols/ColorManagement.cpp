@@ -363,6 +363,10 @@ const SImageDescription& CColorManagementSurface::imageDescription() {
     return m_imageDescription->value();
 }
 
+PImageDescription CColorManagementSurface::imageDescriptionPtr() {
+    return hasImageDescription() ? m_imageDescription : getDefaultImageDescription();
+}
+
 bool CColorManagementSurface::hasImageDescription() {
     return m_hasImageDescription;
 }

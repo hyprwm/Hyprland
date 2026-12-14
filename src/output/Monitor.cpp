@@ -2416,7 +2416,7 @@ std::optional<NColorManagement::PImageDescription> CMonitor::getFSImageDescripti
         return {};
 
     const auto SURF = ROOT_SURF->findWithCM();
-    return SURF ? NColorManagement::CImageDescription::from(SURF->m_colorManagement->imageDescription()) : getDefaultImageDescription();
+    return SURF ? SURF->m_colorManagement->imageDescriptionPtr() : getDefaultImageDescription();
 }
 
 // the HDR description auto HDR would switch to, offered to the fullscreen surface so it can trigger the switch

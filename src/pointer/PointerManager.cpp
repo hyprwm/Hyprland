@@ -35,7 +35,7 @@ using namespace Hyprutils::Utils;
 using namespace Pointer;
 
 UP<CPointerManager>& Pointer::mgr() {
-    static UP<CPointerManager> p = makeUnique<CPointerManager>();
+    static UP<CPointerManager> p;
     return p;
 }
 

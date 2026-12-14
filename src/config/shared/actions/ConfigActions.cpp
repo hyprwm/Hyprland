@@ -50,7 +50,7 @@ using namespace Config;
 using namespace Config::Actions;
 
 UP<CActionState>& Actions::state() {
-    static UP<CActionState> p = makeUnique<CActionState>();
+    static UP<CActionState> p;
     return p;
 }
 

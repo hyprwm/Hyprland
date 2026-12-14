@@ -17,7 +17,7 @@
 using namespace State;
 
 UP<CMonitorStateTracker>& State::monitorState() {
-    static UP<CMonitorStateTracker> p = makeUnique<CMonitorStateTracker>();
+    static UP<CMonitorStateTracker> p;
     return p;
 }
 

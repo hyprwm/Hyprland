@@ -28,7 +28,7 @@
 using namespace Fullscreen;
 
 UP<CFullscreenController>& Fullscreen::controller() {
-    static UP<CFullscreenController> p = makeUnique<CFullscreenController>();
+    static UP<CFullscreenController> p;
     return p;
 }
 

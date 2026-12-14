@@ -9,7 +9,7 @@
 using namespace Pointer;
 
 UP<CPointerController>& Pointer::pointerController() {
-    static UP<CPointerController> p = makeUnique<CPointerController>();
+    static UP<CPointerController> p;
     return p;
 }
 

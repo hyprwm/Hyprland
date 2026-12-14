@@ -11,7 +11,7 @@ using namespace Config;
 using namespace Hyprutils::String;
 
 UP<CWorkspaceRuleManager>& Config::workspaceRuleMgr() {
-    static UP<CWorkspaceRuleManager> p = makeUnique<CWorkspaceRuleManager>();
+    static UP<CWorkspaceRuleManager> p;
     return p;
 }
 

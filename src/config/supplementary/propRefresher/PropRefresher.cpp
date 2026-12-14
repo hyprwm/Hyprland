@@ -24,7 +24,7 @@ using namespace Config;
 using namespace Config::Supplementary;
 
 UP<CPropRefresher>& Supplementary::refresher() {
-    static UP<CPropRefresher> p = makeUnique<CPropRefresher>();
+    static UP<CPropRefresher> p;
     return p;
 }
 

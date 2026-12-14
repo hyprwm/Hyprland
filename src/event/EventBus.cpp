@@ -41,6 +41,6 @@ std::expected<void, std::string> CEventBus::removePluginEvent(const std::string&
 }
 
 UP<CEventBus>& Event::bus() {
-    static UP<CEventBus> p = makeUnique<CEventBus>();
+    static UP<CEventBus> p;
     return p;
 }

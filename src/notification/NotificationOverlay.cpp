@@ -43,7 +43,7 @@ static inline CHyprColor resolvedColor(const eIcons icon, const CHyprColor& colo
 }
 
 UP<CNotificationOverlay>& Notification::overlay() {
-    static UP<CNotificationOverlay> p = makeUnique<CNotificationOverlay>();
+    static UP<CNotificationOverlay> p;
     return p;
 }
 

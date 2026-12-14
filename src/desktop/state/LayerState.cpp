@@ -29,6 +29,6 @@ void CLayerState::clear() {
 }
 
 UP<CLayerState>& Desktop::layerState() {
-    static UP<CLayerState> state = makeUnique<CLayerState>();
+    static UP<CLayerState> state;
     return state;
 }

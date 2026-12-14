@@ -13,7 +13,7 @@
 using namespace State::Workspace;
 
 UP<CState>& State::Workspace::state() {
-    static UP<CState> instance = makeUnique<CState>();
+    static UP<CState> instance;
     return instance;
 }
 

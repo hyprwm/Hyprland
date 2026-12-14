@@ -6,7 +6,7 @@ using namespace Pointer;
 using namespace Pointer::Cursor;
 
 UP<CShapeOverrideController>& Pointer::Cursor::overrideController() {
-    static UP<CShapeOverrideController> p = makeUnique<CShapeOverrideController>();
+    static UP<CShapeOverrideController> p;
     return p;
 }
 

@@ -11,7 +11,7 @@
 using namespace Toolkit;
 
 UP<CHost>& Toolkit::host() {
-    static UP<CHost> p = makeUnique<CHost>();
+    static UP<CHost> p;
     return p;
 }
 

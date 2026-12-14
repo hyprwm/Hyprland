@@ -7,7 +7,6 @@
 #include "../animation/AnimationManager.hpp"
 #include "../bell/BellPlayer.hpp"
 #include "../config/ConfigManager.hpp"
-#include "../config/lua/ConfigManager.hpp"
 #include "../config/shared/actions/ConfigActions.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
 #include "../config/shared/inotify/ConfigWatcher.hpp"
@@ -82,13 +81,21 @@ struct Core::SManagerDependencies<Hyprgraphics::CAsyncResourceGatherer> {
 
 struct SEventLoopFactory {
     static UP<EventLoop::CEventLoopManager> create() {
+        // config verification runs without a wayland display
+        if (!compositor()->m_wlEventLoop)
+            return nullptr;
+
         return makeUnique<EventLoop::CEventLoopManager>(compositor()->m_wlDisplay, compositor()->m_wlEventLoop);
     }
 };
 
 struct SConfigManagerFactory {
     static UP<Config::IConfigManager> create() {
-        return makeUnique<Config::Lua::CConfigManager>();
+        auto mgr = Config::createConfigManager();
+        if (!mgr)
+            exit(1);
+
+        return mgr;
     }
 };
 

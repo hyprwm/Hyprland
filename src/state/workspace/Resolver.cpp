@@ -23,7 +23,7 @@ using namespace State::Workspace;
 using namespace State;
 
 UP<CWorkspaceResolver>& State::Workspace::resolver() {
-    static UP<CWorkspaceResolver> resolver = makeUnique<CWorkspaceResolver>();
+    static UP<CWorkspaceResolver> resolver;
     return resolver;
 }
 

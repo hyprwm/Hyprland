@@ -13,7 +13,7 @@ using namespace Desktop;
 using namespace Desktop::History;
 
 UP<CWorkspaceHistoryTracker>& History::workspaceTracker() {
-    static UP<CWorkspaceHistoryTracker> tracker = makeUnique<CWorkspaceHistoryTracker>();
+    static UP<CWorkspaceHistoryTracker> tracker;
     return tracker;
 }
 

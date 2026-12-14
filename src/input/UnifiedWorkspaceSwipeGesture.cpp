@@ -12,7 +12,7 @@
 using namespace Input;
 
 UP<CUnifiedWorkspaceSwipeGesture>& Input::workspaceSwipe() {
-    static UP<CUnifiedWorkspaceSwipeGesture> p = makeUnique<CUnifiedWorkspaceSwipeGesture>();
+    static UP<CUnifiedWorkspaceSwipeGesture> p;
     return p;
 }
 

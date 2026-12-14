@@ -91,6 +91,6 @@ void CResolver::clearKeycodeCache() {
 }
 
 UP<CResolver>& Keybinds::resolver() {
-    static auto resolver = makeUnique<CResolver>();
+    static UP<CResolver> resolver;
     return resolver;
 }

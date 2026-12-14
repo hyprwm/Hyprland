@@ -74,6 +74,7 @@ namespace Config {
 
     const char* typeToString(eConfigManagerType t);
 
+    // the history trackers have to listen before lua does, so lua handlers see up-to-date history
     class IConfigManager : public Core::Manager<Config::CConfigWatcher, Event::CEventBus, EventLoop::CEventLoopManager, Toolkit::CHost, Toolkit::CDecorationController,
                                                 Layout::Supplementary::CWorkspaceAlgoMatcher, State::Workspace::CState, Config::CWorkspaceRuleManager, Config::CMonitorRuleManager,
                                                 Config::CAnimationTreeController, Input::Trackpad::CTrackpadGestures, Keybinds::CKeybindManager, Desktop::CWindowState,
@@ -84,6 +85,9 @@ namespace Config {
 
       public:
         virtual ~IConfigManager() = default;
+
+        // prepares the config and loads it
+        void                                     postInit();
 
         virtual eConfigManagerType               type() = 0;
 
@@ -122,6 +126,8 @@ namespace Config {
         virtual std::vector<std::string>         deprecationNotices() const                        = 0;
     };
 
+    // returns nullptr if there is no usable config path
+    UP<IConfigManager>  createConfigManager();
     bool                initConfigManager();
 
     UP<IConfigManager>& mgr();

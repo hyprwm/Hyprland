@@ -13,7 +13,7 @@
 using namespace Desktop;
 
 UP<CGlobalWindowController>& Desktop::globalWindowController() {
-    static UP<CGlobalWindowController> p = makeUnique<CGlobalWindowController>();
+    static UP<CGlobalWindowController> p;
     return p;
 }
 

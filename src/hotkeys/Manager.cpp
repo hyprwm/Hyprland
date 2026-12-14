@@ -166,6 +166,6 @@ std::vector<SP<CHotkey>> CHotkeyManager::bound() {
 }
 
 UP<CHotkeyManager>& Hotkeys::mgr() {
-    static auto p = makeUnique<CHotkeyManager>();
+    static UP<CHotkeyManager> p;
     return p;
 }

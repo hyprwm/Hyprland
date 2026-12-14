@@ -934,6 +934,6 @@ bool CKeybindManager::canInvokeNow(const PBind& bind) const {
 }
 
 UP<CKeybindManager>& Keybinds::mgr() {
-    static auto p = makeUnique<CKeybindManager>();
+    static UP<CKeybindManager> p;
     return p;
 }

@@ -20,7 +20,7 @@
 using namespace State;
 
 UP<CMonitorLayoutController>& State::monitorLayoutController() {
-    static UP<CMonitorLayoutController> p = makeUnique<CMonitorLayoutController>();
+    static UP<CMonitorLayoutController> p;
     return p;
 }
 

@@ -9,7 +9,7 @@
 using namespace State;
 
 UP<CMonitorPositionController>& State::monitorPositionController() {
-    static UP<CMonitorPositionController> p = makeUnique<CMonitorPositionController>();
+    static UP<CMonitorPositionController> p;
     return p;
 }
 

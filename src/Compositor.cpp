@@ -66,6 +66,7 @@
 #include "layout/LayoutManager.hpp"
 #include "event/EventBus.hpp"
 #include "hyprtoolkit/Host.hpp"
+#include "init/Managers.hpp"
 #include "render/decorations/ToolkitDecorationController.hpp"
 
 #include <hyprutils/string/String.hpp>
@@ -304,10 +305,7 @@ static bool filterGlobals(const wl_client* client, const wl_global* global, void
 //
 void CCompositor::initServer(std::string socketName, int socketFd) {
     if (m_onlyConfigVerification) {
-        Keybinds::mgr();
-        Animation::mgr();
-        Config::initConfigManager();
-        Config::mgr()->init();
+        Managers::createForConfigVerification();
 
         std::println("\n\n======== Config parsing result:\n\n{}", Config::mgr()->verify());
         return;
@@ -698,124 +696,11 @@ void CCompositor::cleanup() {
 }
 
 void CCompositor::initManagers(eManagersInitStage stage) {
-    switch (stage) {
-        case STAGE_PRIORITY: {
-            LOG(Log::DEBUG, "Creating the EventLoopManager!");
-            EventLoop::mgr() = makeUnique<EventLoop::CEventLoopManager>(m_wlDisplay, m_wlEventLoop);
+    Managers::create(stage);
 
-            LOG(Log::DEBUG, "Creating the KeybindManager!");
-            Keybinds::mgr();
-
-            LOG(Log::DEBUG, "Creating the AnimationManager!");
-            Animation::mgr();
-
-            LOG(Log::DEBUG, "Creating the DynamicPermissionManager!");
-            Permissions::mgr() = makeUnique<Permissions::CDynamicPermissionManager>();
-
-            LOG(Log::DEBUG, "Creating the MonitorState!");
-            State::monitorState();
-
-            LOG(Log::DEBUG, "Creating the WorkspaceState!");
-            State::Workspace::state();
-
-            LOG(Log::DEBUG, "Creating the ConfigManager!");
-            if (!Config::initConfigManager())
-                exit(1);
-
-            LOG(Log::DEBUG, "Creating the Error Overlay!");
-            ErrorOverlay::overlay();
-
-            LOG(Log::DEBUG, "Creating the LayoutManager!");
-            Layout::mgr() = makeUnique<Layout::CLayoutManager>();
-
-            LOG(Log::DEBUG, "Creating the TokenManager!");
-            Token::mgr() = makeUnique<Token::CTokenManager>();
-
-            IPC::Socket2::sock();
-
-            // create executor
-            Config::Supplementary::executor();
-
-            // focus history has to listen before lua does, so lua handlers see up-to-date history
-            Desktop::History::windowTracker();
-            Desktop::History::workspaceTracker();
-
-            Config::mgr()->init();
-
-            LOG(Log::DEBUG, "Creating the PointerManager!");
-            Pointer::mgr();
-
-            LOG(Log::DEBUG, "Creating the AsyncResourceGatherer!");
-            Render::asyncResourceGatherer() = makeUnique<Hyprgraphics::CAsyncResourceGatherer>();
-        } break;
-        case STAGE_BASICINIT: {
-            LOG(Log::DEBUG, "Creating the CHyprOpenGLImpl!");
-            Render::GL::gl() = makeUnique<CHyprOpenGLImpl>();
-
-            LOG(Log::DEBUG, "Creating the HyprRenderer!");
-            Render::renderer() = makeUnique<CHyprGLRenderer>();
-
-            LOG(Log::DEBUG, "Creating the hyprtoolkit host!");
-            Toolkit::host()->init();
-
-            LOG(Log::DEBUG, "Creating the ProtocolManager!");
-            PROTO::mgr() = makeUnique<PROTO::CProtocolManager>();
-
-            LOG(Log::DEBUG, "Creating the SeatManager!");
-            Seat::mgr() = makeUnique<Seat::CSeatManager>();
-
-            LOG(Log::DEBUG, "Creating the SessionLockManager!");
-            SessionLock::mgr() = makeUnique<SessionLock::CSessionLockManager>();
-
-            // init states
-            Desktop::windowState();
-            Desktop::layerState();
-            Desktop::fadingOutState();
-            Desktop::otherViewState();
-            Desktop::viewState();
-            State::fallbackState();
-
-        } break;
-        case STAGE_LATE: {
-            LOG(Log::DEBUG, "Creating Socket1");
-            IPC::Socket1::sock() = makeUnique<IPC::Socket1::CSocket1>();
-
-            LOG(Log::DEBUG, "Creating the InputManager!");
-            Input::mgr() = makeUnique<Input::CInputManager>();
-
-            LOG(Log::DEBUG, "Creating the Debug Overlay!");
-            Debug::overlay();
-
-            LOG(Log::DEBUG, "Creating the NotificationOverlay!");
-            Notification::overlay();
-
-            LOG(Log::DEBUG, "Creating the PluginSystem!");
-            Plugins::system() = makeUnique<Plugins::CPluginSystem>();
-            Config::mgr()->handlePluginLoads();
-
-            LOG(Log::DEBUG, "Creating the DecorationPositioner!");
-            Render::decorationPositioner() = makeUnique<Render::CDecorationPositioner>();
-
-            LOG(Log::DEBUG, "Creating the CursorManager!");
-            Pointer::Cursor::mgr();
-
-            LOG(Log::DEBUG, "Creating the VersionKeeper!");
-            Nag::versionKeeper() = makeUnique<Nag::CVersionKeeperManager>();
-
-            LOG(Log::DEBUG, "Creating the DonationNag!");
-            Nag::donation() = makeUnique<Nag::CDonationNagManager>();
-
-            LOG(Log::DEBUG, "Creating the WelcomeManager!");
-            Nag::welcome() = makeUnique<Nag::CWelcomeManager>();
-
-            LOG(Log::DEBUG, "Creating the ANRManager!");
-            ANR::mgr() = makeUnique<ANR::CANRManager>();
-
-            LOG(Log::DEBUG, "Starting XWayland");
-            XWayland::xwayland() = makeUnique<XWayland::CXWayland>(Core::compositor()->m_wantsXwayland);
-        } break;
-        default: UNREACHABLE();
-    }
+    // the host exists from the start for the config, but its backend needs the renderer
+    if (stage == STAGE_BASICINIT)
+        Toolkit::host()->init();
 }
 
 void CCompositor::createLockFile() {

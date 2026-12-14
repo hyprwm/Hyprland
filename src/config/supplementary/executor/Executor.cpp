@@ -16,7 +16,7 @@ using namespace Config::Supplementary;
 using namespace Hyprutils::String;
 
 UP<CExecutor>& Config::Supplementary::executor() {
-    static UP<CExecutor> p = makeUnique<CExecutor>();
+    static UP<CExecutor> p;
     return p;
 }
 

@@ -7,7 +7,7 @@ using namespace Desktop;
 using namespace Desktop::History;
 
 UP<CWindowHistoryTracker>& History::windowTracker() {
-    static UP<CWindowHistoryTracker> tracker = makeUnique<CWindowHistoryTracker>();
+    static UP<CWindowHistoryTracker> tracker;
     return tracker;
 }
 

@@ -9,6 +9,7 @@
 #include <pointer/PointerManager.hpp>
 #include <protocols/InputMethodV2.hpp>
 #include <protocols/PresentationTime.hpp>
+#include <protocols/Viewporter.hpp>
 #include <protocols/core/Compositor.hpp>
 #include <protocols/core/Seat.hpp>
 #include <protocols/core/Subcompositor.hpp>
@@ -88,6 +89,7 @@ class CSurfaceCommitTest : public ::testing::Test {
         m_previousPresentation   = std::move(PROTO::presentation);
         m_previousCoreCompositor = std::move(PROTO::compositor);
         m_previousSubcompositor  = std::move(PROTO::subcompositor);
+        m_previousViewporter     = std::move(PROTO::viewport);
         m_installedGlobals       = true;
 
         Event::bus()                    = makeUnique<Event::CEventBus>();
@@ -98,6 +100,7 @@ class CSurfaceCommitTest : public ::testing::Test {
         PROTO::presentation             = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "surface-commit-test");
         PROTO::compositor               = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "surface-commit-test-compositor");
         PROTO::subcompositor            = makeUnique<CWLSubcompositorProtocol>(&wl_subcompositor_interface, 1, "surface-commit-test-subcompositor");
+        PROTO::viewport                 = makeUnique<CViewporterProtocol>(&wp_viewporter_interface, 1, "surface-commit-test-viewporter");
     }
 
     void TearDown() override {
@@ -106,6 +109,7 @@ class CSurfaceCommitTest : public ::testing::Test {
         if (!m_installedGlobals)
             return;
 
+        PROTO::viewport       = std::move(m_previousViewporter);
         PROTO::subcompositor  = std::move(m_previousSubcompositor);
         PROTO::compositor     = std::move(m_previousCoreCompositor);
         PROTO::presentation   = std::move(m_previousPresentation);
@@ -143,6 +147,19 @@ class CSurfaceCommitTest : public ::testing::Test {
             subsurface,
             id,
         };
+    }
+
+    uint32_t viewport(SP<CWLSurfaceResource> surface) {
+        const auto managerID = m_nextID++;
+        PROTO::viewport->bindManager(m_client, nullptr, 1, managerID);
+        const auto id = m_nextID++;
+        request(managerID, 1, {id, surface->id()});
+        return id;
+    }
+
+    void setSource(uint32_t id, int x, int y, int width, int height) {
+        const auto fixed = [](int v) { return sc<uint32_t>(wl_fixed_from_int(v)); };
+        request(id, 1, {fixed(x), fixed(y), fixed(width), fixed(height)});
     }
 
     void request(uint32_t id, uint32_t opcode, std::initializer_list<uint32_t> args = {}) {
@@ -189,6 +206,7 @@ class CSurfaceCommitTest : public ::testing::Test {
     UP<CPresentationProtocol>                                  m_previousPresentation;
     UP<CWLCompositorProtocol>                                  m_previousCoreCompositor;
     UP<CWLSubcompositorProtocol>                               m_previousSubcompositor;
+    UP<CViewporterProtocol>                                    m_previousViewporter;
 };
 
 TEST_F(CSurfaceCommitTest, NullBufferAfterRoleRemovalAllowsEmptyInitialCommit) {
@@ -226,6 +244,63 @@ TEST_F(CSurfaceCommitTest, ColorRepresentationOnlyCommitReselectsTexture) {
     surf->m_pending.updated.bits.colorRepresentation = true;
     commit(surf);
     EXPECT_EQ(surf->m_current.texture, buf->m_texture);
+}
+
+TEST_F(CSurfaceCommitTest, ViewportOnlyCommitResizesInputRegion) {
+    auto       surf = surface();
+    const auto id   = viewport(surf);
+    request(id, 2, {8, 8});
+    commit(surf);
+    EXPECT_TRUE(surf->m_current.effectiveInputRegion().empty());
+    attach(surf, buffer());
+    surf->map();
+    ASSERT_EQ(surf->m_current.size, Vector2D(8, 8));
+
+    request(id, 2, {32, 24});
+    commit(surf);
+    EXPECT_TRUE(surf->m_current.effectiveInputRegion().containsPoint({24, 20}));
+
+    request(id, 0);
+    commit(surf);
+    EXPECT_FALSE(surf->m_current.viewport.hasDestination);
+    EXPECT_EQ(surf->m_current.size, Vector2D(16, 16));
+}
+
+TEST_F(CSurfaceCommitTest, ViewportSourceOnlyCommitCropsInputRegion) {
+    auto       surf = surface();
+    const auto id   = viewport(surf);
+    attach(surf, buffer());
+    surf->map();
+
+    setSource(id, 4, 2, 12, 8);
+    commit(surf);
+    EXPECT_EQ(surf->m_current.size, Vector2D(12, 8));
+    EXPECT_EQ(surf->m_current.effectiveInputRegion().getExtents(), CBox(0, 0, 12, 8));
+}
+
+TEST_F(CSurfaceCommitTest, ViewportSourceOnlyCommitRejectsOutOfBoundsCrop) {
+    auto       surf = surface();
+    const auto id   = viewport(surf);
+    attach(surf, buffer());
+    surf->map();
+
+    setSource(id, 6, 2, 12, 8);
+    commit(surf);
+    expectProtocolError(id, WP_VIEWPORT_ERROR_BAD_VALUE);
+}
+
+TEST_F(CSurfaceCommitTest, QueuedBufferUsesLastCommittedViewport) {
+    auto       surf     = surface();
+    const auto id       = viewport(surf);
+    auto       listener = surf->m_events.stateCommit.listen([&](auto state) {
+        if (state->buffer)
+            surf->m_stateQueue.lock(state, LOCK_REASON_FIFO);
+    });
+    attach(surf, buffer());
+    request(id, 2, {32, 24});
+    commit(surf);
+    surf->m_stateQueue.unlockFirst(LOCK_REASON_FIFO);
+    EXPECT_EQ(surf->m_current.size, Vector2D(32, 24));
 }
 
 TEST_F(CSurfaceCommitTest, SynchronizedNullBufferUnmapsOnlyOnParentCommit) {

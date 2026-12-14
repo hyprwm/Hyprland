@@ -128,6 +128,7 @@ namespace Render {
     struct SCMSettings {
         NColorManagement::eTransferFunction  sourceTF = NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22;
         NColorManagement::eTransferFunction  targetTF = NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22;
+        NColorManagement::eTransferFunction  mirrorTF = NColorManagement::CM_TRANSFER_FUNCTION_SRGB;
         STFRange                             srcTFRange;
         STFRange                             dstTFRange;
         float                                bt1886Black     = 0; // (LB / LW)^(1 / 2.4) of a BT.1886 source

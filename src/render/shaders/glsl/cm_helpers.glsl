@@ -8,6 +8,10 @@
 #include "defines.h"
 #include "constants.h"
 
+#if USE_MIRROR
+uniform int mirrorTF;
+#endif
+
 #if USE_MIRROR && USE_TONEMAP
 uniform float mirrorSdrWhite;
 #endif
@@ -278,15 +282,15 @@ vec4
 
 #if USE_MIRROR
     if (srcTF != CM_TRANSFER_FUNCTION_ST2084_PQ && srcTF != CM_TRANSFER_FUNCTION_HLG && srcTF != CM_TRANSFER_FUNCTION_EXT_LINEAR && srcTF != CM_TRANSFER_FUNCTION_EXT_SRGB)
-        mirrorColor = fromLinearNit(mirrorColor, CM_TRANSFER_FUNCTION_SRGB, srcTFRange);
+        mirrorColor = fromLinearNit(mirrorColor, mirrorTF, srcTFRange);
     else {
 #if USE_TONEMAP
         // HDR -> SDR: map the output's SDR white to our SDR white and clip the rest, like saveBufferForMirror
         mirrorColor.rgb *= SDR_MAX_LUMINANCE / mirrorSdrWhite;
         mirrorColor = tonemap(mirrorColor, dstxyz, maxLuminance * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE, SDR_MAX_LUMINANCE, 2);
-        mirrorColor = fromLinearNit(mirrorColor, CM_TRANSFER_FUNCTION_SRGB, vec2(srcTFRange.x * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE));
+        mirrorColor = fromLinearNit(mirrorColor, mirrorTF, vec2(srcTFRange.x * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE));
 #else
-        mirrorColor = fromLinearNit(pixColor, CM_TRANSFER_FUNCTION_SRGB, vec2(SDR_MIN_LUMINANCE, SDR_MAX_LUMINANCE));
+        mirrorColor = fromLinearNit(pixColor, mirrorTF, vec2(SDR_MIN_LUMINANCE, SDR_MAX_LUMINANCE));
 #endif
     }
 #endif

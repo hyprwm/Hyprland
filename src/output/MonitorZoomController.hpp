@@ -10,7 +10,8 @@ namespace Render {
 namespace Monitor {
     class CMonitorZoomController {
       public:
-        bool         m_resetCameraState = true;
+        bool         m_resetCameraState     = true;
+        bool         m_softwareCursorLocked = false;
 
         void         pinAnchor(const Vector2D& anchor);
         void         clearAnchor();

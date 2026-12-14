@@ -173,11 +173,6 @@ SP<CWindow> CWindow::fromView(SP<IView> v) {
 CWindow::~CWindow() {
     m_swallowing->onDestroy();
 
-    if (Desktop::focusState()->window() == m_self) {
-        Desktop::focusState()->surface().reset();
-        Desktop::focusState()->window().reset();
-    }
-
     Event::bus()->m_events.window.destroy.emit(m_self);
     m_events.destroy.emit();
 }
@@ -1870,10 +1865,8 @@ void CWindow::destroyWindow() {
     m_stateTracker->stop();
     m_swallowing->onDestroy();
 
-    if (m_self.lock() == Desktop::focusState()->window()) {
-        Desktop::focusState()->window().reset();
-        Desktop::focusState()->surface().reset();
-    }
+    if (m_self.lock() == Desktop::focusState()->window())
+        Desktop::focusState()->resetWindowFocus();
 
     wlSurface()->unassign();
 

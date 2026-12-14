@@ -40,11 +40,6 @@ static void activateWindow(PHLWINDOW pWindow, bool activate) {
 
     pWindow->backend().setActive(activate);
 
-    if (activate) {
-        Desktop::focusState()->surface() = pWindow->wlSurface()->resource();
-        Desktop::focusState()->window()  = pWindow;
-    }
-
     if (!(pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED))
         pWindow->m_workspace->rememberFocusedWindow(pWindow);
 }
@@ -235,7 +230,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
     const auto PWINDOWSURFACE = surface ? surface : pWindow->wlSurface()->resource();
     rawSurfaceFocus(PWINDOWSURFACE, pWindow);
 
-    activateWindow(pWindow, true); // sets the m_pLastWindow
+    activateWindow(pWindow, true);
 
     pWindow->m_ruleApplicator->propertiesChanged(Rule::RULE_PROP_FOCUS);
     pWindow->presentation().onFocusAnimUpdate();

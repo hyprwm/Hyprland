@@ -23,15 +23,8 @@ CScreenshareManager::CScreenshareManager() {
 void CScreenshareManager::onOutputCommit(PHLMONITOR monitor, bool copyFBPrepared, bool newContent) {
     std::erase_if(m_sessions, [&](const WP<CScreenshareSession>& session) { return session.expired(); });
 
-    // if no pending frames, and no sessions are sharing, then unblock ds
-    if (m_pendingFrames.empty()) {
-        for (const auto& session : m_sessions) {
-            if (!session->m_stopped && session->m_sharing)
-                return;
-        }
-
-        return; // nothing to share
-    }
+    if (m_pendingFrames.empty())
+        return;
 
     std::ranges::for_each(m_pendingFrames, [&](WP<CScreenshareFrame>& frame) {
         if (frame.expired() || !frame->m_shared || frame->done())

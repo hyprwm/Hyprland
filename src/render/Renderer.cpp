@@ -2395,13 +2395,13 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     // read after frameTick(), which can change the zoom
     const float ZOOMFACTOR = pMonitor->m_cursorZoom->value();
 
-    static bool zoomLock = false;
-    if (zoomLock && ZOOMFACTOR == 1.f) {
-        Pointer::mgr()->unlockSoftwareAll();
-        zoomLock = false;
-    } else if (!zoomLock && ZOOMFACTOR != 1.f) {
-        Pointer::mgr()->lockSoftwareAll();
-        zoomLock = true;
+    auto&       zoomLocked = pMonitor->m_zoomController.m_softwareCursorLocked;
+    if (zoomLocked && ZOOMFACTOR == 1.f) {
+        Pointer::mgr()->unlockSoftwareForMonitor(pMonitor);
+        zoomLocked = false;
+    } else if (!zoomLocked && ZOOMFACTOR != 1.f) {
+        Pointer::mgr()->lockSoftwareForMonitor(pMonitor);
+        zoomLocked = true;
     }
 
     SRenderOptions renderOptions;

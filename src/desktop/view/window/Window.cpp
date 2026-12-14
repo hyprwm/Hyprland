@@ -608,9 +608,6 @@ void CWindow::setHidden(bool hidden) {
     if (hidden)
         m_events.hide.emit();
 
-    if (hidden && Desktop::focusState()->window() == m_self)
-        Desktop::focusState()->window().reset();
-
     setSuspended(hidden);
 }
 

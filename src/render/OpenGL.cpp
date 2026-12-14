@@ -485,6 +485,9 @@ CHyprOpenGLImpl::~CHyprOpenGLImpl() {
     if (m_shaderCompilerReleaseTimer && EventLoop::mgr())
         EventLoop::mgr()->removeTimer(m_shaderCompilerReleaseTimer);
 
+    // created by initShaders()
+    Render::shaderLoader().reset();
+
     m_monitorBGFBs.clear();
 
     if (m_eglDisplay && m_eglContext != EGL_NO_CONTEXT)

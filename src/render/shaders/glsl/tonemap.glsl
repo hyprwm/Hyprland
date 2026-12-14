@@ -74,22 +74,22 @@ vec4 tonemap(vec4 color, mat3 dstXYZ, float maxLuminance, float dstMaxLuminance,
     float luminance = pow((max(E - PQ_C1, 0.0)) / (PQ_C2 - PQ_C3 * E), PQ_INV_M1) * HDR_MAX_LUMINANCE;
 
     float newLuminance;
-#if USE_ALT_TONEMAP
-    // suggested by LionHeartP
-    newLuminance    = luminance;
-    float kneeRatio = clamp(dstMaxLuminance / maxLuminance, 0.5, 0.85);
-    float knee      = dstMaxLuminance * kneeRatio;
-    if (luminance > knee) {
-        float alpha  = (maxLuminance - dstMaxLuminance) / ((maxLuminance - knee) * (dstMaxLuminance - knee));
-        newLuminance = knee + (luminance - knee) / (1.0 + alpha * (luminance - knee));
+    if (tonemapMode == 3) {
+        // suggested by LionHeartP
+        newLuminance    = luminance;
+        float kneeRatio = clamp(dstMaxLuminance / maxLuminance, 0.5, 0.85);
+        float knee      = dstMaxLuminance * kneeRatio;
+        if (luminance > knee) {
+            float alpha  = (maxLuminance - dstMaxLuminance) / ((maxLuminance - knee) * (dstMaxLuminance - knee));
+            newLuminance = knee + (luminance - knee) / (1.0 + alpha * (luminance - knee));
+        }
+    } else {
+        float luminanceRatio = max(luminance / dstRefLuminance, 0.0);
+        float srcScale       = maxLuminance / dstRefLuminance;
+        float dstScale       = dstMaxLuminance / dstRefLuminance;
+        float v              = (dstScale * (1.0 + srcScale) - srcScale) / pow(srcScale, 2.0);
+        newLuminance         = (luminanceRatio * (1.0 + luminanceRatio * v) / (1.0 + luminanceRatio)) * dstRefLuminance;
     }
-#else
-    float luminanceRatio = max(luminance / dstRefLuminance, 0.0);
-    float srcScale       = maxLuminance / dstRefLuminance;
-    float dstScale       = dstMaxLuminance / dstRefLuminance;
-    float v              = (dstScale * (1.0 + srcScale) - srcScale) / pow(srcScale, 2.0);
-    newLuminance         = (luminanceRatio * (1.0 + luminanceRatio * v) / (1.0 + luminanceRatio)) * dstRefLuminance;
-#endif
 
     E        = pow(clamp(newLuminance / HDR_MAX_LUMINANCE, 0.0, 1.0), PQ_M1);
     ICtCp[0] = pow((PQ_C1 + PQ_C2 * E) / (1.0 + PQ_C3 * E), PQ_M2);

@@ -1608,11 +1608,8 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(CRenderContext& ctx, SP<ITexture
         if (TARGET_IMAGE_DESCRIPTION->value().icc.present)
             shaderFeatures |= SH_FEAT_ICC;
         else {
-            if (settings.needsTonemap || mirrorOnlyTonemap) {
+            if (settings.needsTonemap || mirrorOnlyTonemap)
                 shaderFeatures |= SH_FEAT_TONEMAP;
-                if ((mirrorOnlyTonemap ? MIRROR_TONEMAP_MODE : settings.tonemapMode) == 3)
-                    shaderFeatures |= SH_FEAT_ALT_TONEMAP;
-            }
 
             if (!data.finalMonitorCM && settings.needsSDRmod)
                 shaderFeatures |= SH_FEAT_SDR_MOD;
@@ -2098,11 +2095,8 @@ static SShaderVariant getDecoVariant(CRenderContext& ctx) {
     if (IS_ICC)
         features |= SH_FEAT_ICC;
     else {
-        if (settings.needsTonemap) {
+        if (settings.needsTonemap)
             features |= SH_FEAT_TONEMAP;
-            if (settings.tonemapMode == 3)
-                features |= SH_FEAT_ALT_TONEMAP;
-        }
         if (settings.needsSDRmod)
             features |= SH_FEAT_SDR_MOD;
     }
@@ -2504,11 +2498,15 @@ bool CHyprOpenGLImpl::saveBufferForMirror(CRenderContext& ctx, const CBox& box) 
     const auto        DESCRIPTION = TEX->m_imageDescription;
     const CScopeGuard restoreDescription([&] { TEX->m_imageDescription = DESCRIPTION; });
 
-    // SDR white isn't at the reference luminance in HDR work buffers. Map it to the copy's white and let anything brighter clip.
+    // SDR white isn't at the reference luminance in HDR work buffers. Map it to the copy's white and tonemap anything brighter.
     if (!ctx.m_data.pMonitor->resources()->m_mirrorTex && ctx.m_data.pMonitor->m_imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_ST2084_PQ) {
         const auto SDR_WHITE    = sc<uint32_t>(std::max(1, ctx.m_data.pMonitor->m_sdrMaxLuminance));
-        TEX->m_imageDescription = DESCRIPTION->with({.min = DESCRIPTION->value().luminances.min, .max = SDR_WHITE, .reference = SDR_WHITE});
+        TEX->m_imageDescription = DESCRIPTION->with({.min = DESCRIPTION->value().luminances.min, .max = DESCRIPTION->value().luminances.max, .reference = SDR_WHITE});
     }
+
+    const bool        OLD_CAPTURE_TONEMAP = ctx.m_captureTonemap;
+    const CScopeGuard restoreCaptureTonemap([&] { ctx.m_captureTonemap = OLD_CAPTURE_TONEMAP; });
+    ctx.m_captureTonemap = true;
 
     LOG(Log::TRACE, "CM: saveBufferForMirror {} -> {}", TEX->m_imageDescription->value(), ctx.m_data.currentFB->imageDescription()->value());
 

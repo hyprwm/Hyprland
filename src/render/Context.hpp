@@ -79,7 +79,7 @@ namespace Render {
         bool                               m_blockSurfaceFeedback = false;
         bool                               m_renderingSnapshot    = false;
         bool                               m_renderingCapture     = false;
-        bool                               m_clipTonemap          = false;
+        bool                               m_captureTonemap       = false;
         bool                               m_swapchainAcquired    = false;
 
         struct {

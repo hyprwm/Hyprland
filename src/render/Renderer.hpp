@@ -340,12 +340,10 @@ namespace Render {
 
         friend class CRenderPass;
         friend class Render::GL::CHyprOpenGLImpl;
-        friend class CToplevelExportFrame;
         friend class Screenshare::CScreenshareFrame;
         friend class Input::CInputManager;
         friend class Pointer::CPointerManager;
         friend class Monitor::CMonitor;
-        friend class CMonitorFrameScheduler;
         friend class CMonitorScene;
 
       private:

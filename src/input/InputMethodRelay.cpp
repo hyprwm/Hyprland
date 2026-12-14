@@ -127,6 +127,12 @@ void CInputMethodRelay::commitIMEState(CTextInput* pInput) {
     if (m_inputMethod.expired())
         return;
 
+    if (!pInput) {
+        updateAllPopups();
+        m_inputMethod->done();
+        return;
+    }
+
     pInput->commitStateToIME(m_inputMethod.lock());
 }
 

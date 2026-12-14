@@ -374,6 +374,7 @@ namespace Monitor {
         bool                                m_renderingInitPassed = false;
 
         PHLWINDOWREF                        m_previousFSWindow;
+        uint64_t                            m_previousFSDescId = 0;
         PHLWINDOWREF                        m_autoHDRWindow;
         bool                                m_needsHDRupdate         = false;
         bool                                m_hdrMetadataFromSurface = false;

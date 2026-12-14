@@ -2,14 +2,17 @@
 
 #include <cstdint>
 
-enum eManagersInitStage : uint8_t;
+namespace Core {
 
-namespace Core::Managers {
-    void create(eManagersInitStage stage);
+    enum class eManagersInitStage : uint8_t;
 
-    // creates only the config manager and what it depends on
-    void createForConfigVerification();
+    namespace Managers {
+        void create(eManagersInitStage stage);
 
-    // destroys all managers in the reverse order of creation
-    void destroyAll();
+        // creates only the config manager and what it depends on
+        void createForConfigVerification();
+
+        // destroys all managers in the reverse order of creation
+        void destroyAll();
+    }
 }

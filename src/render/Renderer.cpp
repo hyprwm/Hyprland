@@ -2173,8 +2173,8 @@ SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManage
     NColorManagement::eTransferFunction srcTF;
 
     int                                 tonemapMode = shouldUseSurface && ctx.m_data.currentWindow ? ctx.m_data.currentWindow->m_ruleApplicator->tonemap().valueOr(1) : 1;
-    if (ctx.m_clipTonemap)
-        tonemapMode = 2;
+    if (ctx.m_captureTonemap)
+        tonemapMode = 1;
 
     if (shouldUseSurface && ctx.m_data.surface.valid() &&
         (imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_GAMMA22 || imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_SRGB)) {

@@ -271,9 +271,9 @@ vec4
         mirrorColor = fromLinearNit(mirrorColor, mirrorTF, srcTFRange);
     else {
 #if USE_TONEMAP
-        // HDR -> SDR: map the output's SDR white to our SDR white and clip the rest, like saveBufferForMirror
+        // HDR -> SDR: map the output's SDR white to our SDR white and tonemap the rest, like saveBufferForMirror
         mirrorColor.rgb *= SDR_MAX_LUMINANCE / mirrorSdrWhite;
-        mirrorColor = tonemap(mirrorColor, dstxyz, maxLuminance * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE, SDR_MAX_LUMINANCE, 2);
+        mirrorColor = tonemap(mirrorColor, dstxyz, maxLuminance * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE, SDR_MAX_LUMINANCE, 1);
         mirrorColor = fromLinearNit(mirrorColor, mirrorTF, vec2(srcTFRange.x * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE));
 #else
         mirrorColor = fromLinearNit(pixColor, mirrorTF, vec2(SDR_MIN_LUMINANCE, SDR_MAX_LUMINANCE));

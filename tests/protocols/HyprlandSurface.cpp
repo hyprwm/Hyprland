@@ -1173,3 +1173,28 @@ TEST_F(CHyprlandSurfaceTest, ScaledSubsurfaceDamagesProjectedBox) {
     childSurf->m_mapped = false;
     subHead.reset();
 }
+
+TEST_F(CHyprlandSurfaceTest, RoundedTextureSizeProjectsVisibleMaskDamageAccurately) {
+    // At 1.25x monitor scale, a 102x102 logical surface with a 204x204 buffer (scale 2)
+    // rounds its rendered texture size up to 128x128. CSurfacePassElement::visibleRegion()
+    // scales mask [2, 7) (expanded to [1, 8)) by 128/204 -> [0, ceil(5.0196)) = [0, 6).
+    m_monitor->m_scale    = 1.25F;
+    const uint32_t surfId = createSurface({0, 0, 102, 102}, 2);
+    const uint32_t hlId   = getHyprlandSurface(surfId);
+    takeDamage();
+
+    const uint32_t mask1 = createRegion({{2, 2, 5, 5}});
+    setVisibleRegion(hlId, mask1);
+    commit(surfId);
+    takeDamage();
+
+    // Moving to a disjoint mask [102, 107) (expanded to [101, 108) -> [63, 68)) must
+    // damage column/row 5 of the old mask ([0, 6)), not just [0, 5).
+    const uint32_t mask2 = createRegion({{102, 102, 5, 5}});
+    setVisibleRegion(hlId, mask2);
+    commit(surfId);
+
+    CRegion expected{0, 0, 6, 6};
+    expected.add(CBox{63, 63, 5, 5});
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), expected.pixman()));
+}

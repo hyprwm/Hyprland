@@ -190,8 +190,9 @@ void CHyprlandSurface::setResource(SP<CHyprlandSurfaceV1> resource) {
                             oldRegion.translate(uvOffset);
                             newRegion.translate(uvOffset);
 
-                            const Vector2D scale = box->size() / (uvExtent * cur.bufferSize);
-                            g_pHyprRenderer->damageRegionDiff(oldRegion, newRegion, *box, scale, std::nullopt, m);
+                            const Vector2D projLogicalSize = projBox.size() / m->m_scale;
+                            const Vector2D scale           = projLogicalSize / (uvExtent * cur.bufferSize);
+                            g_pHyprRenderer->damageRegionDiff(oldRegion, newRegion, *box, scale, CBox{{}, projLogicalSize}, m);
                         } else {
                             const CBox fullDamage = Render::pixelBoxForLogical(localBox, m->m_scale);
                             if (!fullDamage.empty())

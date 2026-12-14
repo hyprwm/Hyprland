@@ -14,7 +14,7 @@ TEST(Config, blurVariantsMatchRendererTypes) {
     const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [](const auto& value) { return std::string_view{value->name()} == "decoration:blur:variant"; });
     ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-    const auto INT_VALUE = dynamicPointerCast<CIntValue>(*VALUE);
+    const auto INT_VALUE = dynamicPointerCast<CIntDefinition>(*VALUE);
     ASSERT_TRUE(INT_VALUE);
     ASSERT_TRUE(INT_VALUE->m_min.has_value());
     ASSERT_TRUE(INT_VALUE->m_max.has_value());
@@ -46,7 +46,7 @@ TEST(Config, dropsAnimationSpeedIsBounded) {
     const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [](const auto& value) { return std::string_view{value->name()} == "decoration:blur:drops:speed"; });
     ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-    const auto FLOAT_VALUE = dynamicPointerCast<CFloatValue>(*VALUE);
+    const auto FLOAT_VALUE = dynamicPointerCast<CFloatDefinition>(*VALUE);
     ASSERT_TRUE(FLOAT_VALUE);
     ASSERT_TRUE(FLOAT_VALUE->m_min.has_value());
     ASSERT_TRUE(FLOAT_VALUE->m_max.has_value());
@@ -60,7 +60,7 @@ TEST(Config, heatShimmerAnimationSpeedIsBounded) {
     const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [](const auto& value) { return std::string_view{value->name()} == "decoration:blur:heat_shimmer:speed"; });
     ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-    const auto FLOAT_VALUE = dynamicPointerCast<CFloatValue>(*VALUE);
+    const auto FLOAT_VALUE = dynamicPointerCast<CFloatDefinition>(*VALUE);
     ASSERT_TRUE(FLOAT_VALUE);
     ASSERT_TRUE(FLOAT_VALUE->m_min.has_value());
     ASSERT_TRUE(FLOAT_VALUE->m_max.has_value());
@@ -88,7 +88,7 @@ TEST(Config, auroraSettingsAreBounded) {
         const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [&setting](const auto& value) { return std::string_view{value->name()} == setting.name; });
         ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-        const auto FLOAT_VALUE = dynamicPointerCast<CFloatValue>(*VALUE);
+        const auto FLOAT_VALUE = dynamicPointerCast<CFloatDefinition>(*VALUE);
         ASSERT_TRUE(FLOAT_VALUE);
         ASSERT_TRUE(FLOAT_VALUE->m_min.has_value());
         ASSERT_TRUE(FLOAT_VALUE->m_max.has_value());
@@ -113,7 +113,7 @@ TEST(Config, auroraSettingsAreBounded) {
         const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [&color](const auto& value) { return std::string_view{value->name()} == color.name; });
         ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-        const auto COLOR_VALUE = dynamicPointerCast<CColorValue>(*VALUE);
+        const auto COLOR_VALUE = dynamicPointerCast<CColorDefinition>(*VALUE);
         ASSERT_TRUE(COLOR_VALUE);
         EXPECT_EQ(COLOR_VALUE->defaultVal(), color.defaultValue);
         EXPECT_EQ(COLOR_VALUE->refreshBits(), Config::Supplementary::REFRESH_BLUR_FB);
@@ -135,7 +135,7 @@ TEST(Config, hazeSettingsAreBounded) {
         const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [&setting](const auto& value) { return std::string_view{value->name()} == setting.name; });
         ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-        const auto FLOAT_VALUE = dynamicPointerCast<CFloatValue>(*VALUE);
+        const auto FLOAT_VALUE = dynamicPointerCast<CFloatDefinition>(*VALUE);
         ASSERT_TRUE(FLOAT_VALUE);
         ASSERT_TRUE(FLOAT_VALUE->m_min.has_value());
         ASSERT_TRUE(FLOAT_VALUE->m_max.has_value());
@@ -166,7 +166,7 @@ TEST(Config, acrylicSettingsAreBounded) {
         const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [&setting](const auto& value) { return std::string_view{value->name()} == setting.name; });
         ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-        const auto FLOAT_VALUE = dynamicPointerCast<CFloatValue>(*VALUE);
+        const auto FLOAT_VALUE = dynamicPointerCast<CFloatDefinition>(*VALUE);
         ASSERT_TRUE(FLOAT_VALUE);
         ASSERT_TRUE(FLOAT_VALUE->m_min.has_value());
         ASSERT_TRUE(FLOAT_VALUE->m_max.has_value());
@@ -180,7 +180,7 @@ TEST(Config, acrylicSettingsAreBounded) {
     const auto TINT = std::ranges::find_if(CONFIG_VALUES, [](const auto& value) { return std::string_view{value->name()} == "decoration:blur:acrylic:tint"; });
     ASSERT_NE(TINT, CONFIG_VALUES.end());
 
-    const auto COLOR_VALUE = dynamicPointerCast<CColorValue>(*TINT);
+    const auto COLOR_VALUE = dynamicPointerCast<CColorDefinition>(*TINT);
     ASSERT_TRUE(COLOR_VALUE);
     EXPECT_EQ(COLOR_VALUE->defaultVal(), 0x14EEF5FF);
     EXPECT_EQ(COLOR_VALUE->refreshBits(), Config::Supplementary::REFRESH_BLUR_FB);
@@ -204,7 +204,7 @@ TEST(Config, waterSettingsAreBounded) {
         const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [&setting](const auto& value) { return std::string_view{value->name()} == setting.name; });
         ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-        const auto FLOAT_VALUE = dynamicPointerCast<CFloatValue>(*VALUE);
+        const auto FLOAT_VALUE = dynamicPointerCast<CFloatDefinition>(*VALUE);
         ASSERT_TRUE(FLOAT_VALUE);
         ASSERT_TRUE(FLOAT_VALUE->m_min.has_value());
         ASSERT_TRUE(FLOAT_VALUE->m_max.has_value());
@@ -220,7 +220,7 @@ TEST(Config, fluidJarSettingsAreBounded) {
     const auto COLOR = std::ranges::find_if(CONFIG_VALUES, [](const auto& value) { return std::string_view{value->name()} == "decoration:blur:fluid_jar:color"; });
     ASSERT_NE(COLOR, CONFIG_VALUES.end());
 
-    const auto COLOR_VALUE = dynamicPointerCast<CColorValue>(*COLOR);
+    const auto COLOR_VALUE = dynamicPointerCast<CColorDefinition>(*COLOR);
     ASSERT_TRUE(COLOR_VALUE);
     EXPECT_EQ(COLOR_VALUE->defaultVal(), 0xCC3399FF);
     EXPECT_EQ(COLOR_VALUE->refreshBits(), Config::Supplementary::REFRESH_BLUR_FB);
@@ -242,7 +242,7 @@ TEST(Config, fluidJarSettingsAreBounded) {
         const auto VALUE = std::ranges::find_if(CONFIG_VALUES, [&setting](const auto& value) { return std::string_view{value->name()} == setting.name; });
         ASSERT_NE(VALUE, CONFIG_VALUES.end());
 
-        const auto FLOAT_VALUE = dynamicPointerCast<CFloatValue>(*VALUE);
+        const auto FLOAT_VALUE = dynamicPointerCast<CFloatDefinition>(*VALUE);
         ASSERT_TRUE(FLOAT_VALUE);
         ASSERT_TRUE(FLOAT_VALUE->m_min.has_value());
         ASSERT_TRUE(FLOAT_VALUE->m_max.has_value());

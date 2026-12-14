@@ -1268,7 +1268,7 @@ TEST_F(CWorkspaceCaptureSceneTest, LockAndRemovalSuppressQueuedContentEvenWithLo
     cursor->assign(cursorSurface);
     seedSessionCursor(*Pointer::mgr(), cursor, m_monitor->m_position + Vector2D{20, 30});
     m_monitor->m_activeWorkspace                                   = m_workspace;
-    *CConfigValue<Config::INTEGER>("misc:session_lock_xray").ptr() = 1;
+    *CConfigValue<Config::BOOL>("misc:session_lock_xray").ptr() = true;
     for (const bool dma : {false, true}) {
         auto state   = source(HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_EVERYTHING);
         auto session = Screenshare::mgr()->newSession(m_client, state);

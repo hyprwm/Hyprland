@@ -7,7 +7,7 @@
 #include "./shared/Types.hpp"
 #include "../helpers/memory/Memory.hpp"
 
-#include "values/types/IValue.hpp"
+#include "values/types/IValueDefinition.hpp"
 
 extern "C" {
 struct lua_State;
@@ -66,7 +66,7 @@ namespace Config {
 
         virtual void                             handlePluginLoads() = 0;
 
-        virtual std::expected<void, std::string> registerPluginValue(void* handle, SP<Config::Values::IValue> value) = 0;
+        virtual std::expected<void, std::string> registerPluginValue(void* handle, SP<Config::Values::IValueDefinition> value) = 0;
         virtual void                             onPluginUnload(void* handle)                                        = 0;
 
         virtual void                             warnDeprecated(std::string what, std::string why) = 0;

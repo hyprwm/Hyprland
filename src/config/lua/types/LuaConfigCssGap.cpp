@@ -76,6 +76,10 @@ const std::type_info* CLuaConfigCssGap::underlying() {
 }
 
 void const* CLuaConfigCssGap::data() {
+    return &m_data;
+}
+
+void const* CLuaConfigCssGap::configData() {
     return dc<IComplexConfigValue*>(&m_data);
 }
 

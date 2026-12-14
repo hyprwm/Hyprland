@@ -81,7 +81,7 @@ namespace Config::Lua {
         virtual bool                             configLoaded() override;
         virtual bool                             configVerifPassed() override;
 
-        virtual std::expected<void, std::string> registerPluginValue(void* handle, SP<Config::Values::IValue> value) override;
+        virtual std::expected<void, std::string> registerPluginValue(void* handle, SP<Config::Values::IValueDefinition> value) override;
         virtual void                             onPluginUnload(void* handle) override;
 
         virtual void                             warnDeprecated(std::string what, std::string why) override;
@@ -104,6 +104,9 @@ namespace Config::Lua {
         std::optional<std::string>                           eval(const std::string& code, bool repl = false);
 
         static CConfigManager*                               fromLuaState(lua_State* L);
+
+        // "plugin:my_plugin:value" -> "plugin.my_plugin.value", the canonical config / rule name.
+        static std::string                                   luaConfigValueName(const std::string& s);
 
         bool                                                 isFirstLaunch() const;
         bool                                                 isDynamicParse() const;
@@ -140,7 +143,6 @@ namespace Config::Lua {
         void                                         registerValue(const char* name, SP<ILuaConfigValue>&& val);
         void                                         cleanTimers();
         void                                         clearLuaLayoutProviders();
-        std::string                                  luaConfigValueName(const std::string& s);
         std::expected<void, std::string>             registerPluginLuaFunctionInState(uint64_t id, const std::string& namespace_, const std::string& name);
         std::expected<void, std::string>             unregisterPluginLuaFunctionInState(const std::string& namespace_, const std::string& name);
         void                                         erasePluginLuaFunction(uint64_t id);

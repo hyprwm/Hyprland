@@ -70,7 +70,8 @@ namespace Desktop::Rule {
             STypedRuleValue                         value;
         };
 
-        // This struct holds props that were dynamically registered. Plugins may read this.
+        // This struct holds props that were dynamically registered. Plugins should use the effect
+        // handles returned by HyprlandAPI::addWindowEffect instead of reading this directly.
         struct {
             std::unordered_map<CWindowRuleEffectContainer::storageType, UP<SCustomPropContainer>> props;
         } m_otherProps;

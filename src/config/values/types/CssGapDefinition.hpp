@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IValue.hpp"
+#include "IValueDefinition.hpp"
 
 #include "../../ConfigValue.hpp"
 #include "../../shared/complex/ComplexDataTypes.hpp"
@@ -8,29 +8,29 @@
 #include <optional>
 
 namespace Config::Values {
-    struct SCssGapValueOptions {
+    struct SCssGapDefinitionOptions {
         std::optional<double>          min               = std::nullopt;
         std::optional<double>          max               = std::nullopt;
         Supplementary::PropRefreshBits refresh           = 0;
         const char*                    deprecationNotice = nullptr;
     };
 
-    class CCssGapValue : public IValue {
+    class CCssGapDefinition : public IValueDefinition {
       public:
-        CCssGapValue(const char* name, const char* description, double def, SCssGapValueOptions&& options = {});
+        using valueType   = Config::CCssGapData;
+        using storageType = Config::IComplexConfigValue;
 
-        virtual ~CCssGapValue() = default;
+        CCssGapDefinition(const char* name, const char* description, double def, SCssGapDefinitionOptions&& options = {});
+
+        virtual ~CCssGapDefinition() = default;
 
         virtual const std::type_info* underlying() const override;
-        virtual void                  commence() override;
 
-        const Config::CCssGapData&    value() const;
         const Config::CCssGapData&    defaultVal() const;
 
         const std::optional<double>   m_min, m_max;
 
       private:
-        CConfigValue<Config::IComplexConfigValue> m_val;
-        Config::CCssGapData                       m_default;
+        Config::CCssGapData m_default;
     };
 }

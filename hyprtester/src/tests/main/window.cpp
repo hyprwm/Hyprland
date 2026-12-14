@@ -1409,10 +1409,8 @@ TEST_CASE(pluginRuleEffectLifecycle) {
     OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule()"));
 
     OK(getFromSocket("/eval hl.plugin.test.remove_typed_window_rule()"));
-    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule_removed()"));
 
     OK(getFromSocket("/eval hl.plugin.test.add_typed_window_rule()"));
-    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule_reregistered()"));
 
     OK(getFromSocket(
         std::format("/eval hl.window_rule({{ name = 'plugin-typed-lifecycle', match = {{ class = '{}' }}, plugin_typed_rule = {{ top = 1, right = 2, bottom = 3, left = 4 }} }})",
@@ -1420,7 +1418,6 @@ TEST_CASE(pluginRuleEffectLifecycle) {
     OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule()"));
 
     OK(getFromSocket("/eval hl.plugin.test.remove_typed_window_rule()"));
-    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule_removed()"));
 }
 
 TEST_CASE(cycle_nextTiled) {

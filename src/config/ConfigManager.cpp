@@ -60,10 +60,6 @@ bool Config::initConfigManager() {
         }
     }
 
-    for (const auto& v : Values::CONFIG_VALUES) {
-        v->commence();
-    }
-
     return true;
 }
 

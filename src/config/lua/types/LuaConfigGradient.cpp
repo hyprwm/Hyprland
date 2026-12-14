@@ -105,6 +105,10 @@ const std::type_info* CLuaConfigGradient::underlying() {
 }
 
 void const* CLuaConfigGradient::data() {
+    return &m_data;
+}
+
+void const* CLuaConfigGradient::configData() {
     return dc<IComplexConfigValue*>(&m_data);
 }
 

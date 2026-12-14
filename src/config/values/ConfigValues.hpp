@@ -9,17 +9,18 @@
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/Color.hpp"
 
-#include "./types/IValue.hpp"
-#include "./types/BoolValue.hpp"
-#include "./types/ColorValue.hpp"
-#include "./types/CornersValue.hpp"
-#include "./types/CssGapValue.hpp"
-#include "./types/FloatValue.hpp"
-#include "./types/FontWeightValue.hpp"
-#include "./types/GradientValue.hpp"
-#include "./types/IntValue.hpp"
-#include "./types/StringValue.hpp"
-#include "./types/Vec2Value.hpp"
+#include "./types/IValueDefinition.hpp"
+#include "./types/BoolDefinition.hpp"
+#include "./types/ColorDefinition.hpp"
+#include "./types/CornersDefinition.hpp"
+#include "./types/CssGapDefinition.hpp"
+#include "./types/FloatDefinition.hpp"
+#include "./types/FontWeightDefinition.hpp"
+#include "./types/GradientDefinition.hpp"
+#include "./types/IntDefinition.hpp"
+#include "./types/StringDefinition.hpp"
+#include "./types/Vec2Definition.hpp"
+#include "./types/ValueRef.hpp"
 
 namespace Config::Values {
 
@@ -61,75 +62,75 @@ namespace Config::Values {
         };
     }
 
-    using Bool       = CBoolValue;
-    using Color      = CColorValue;
-    using Corners    = CCornersValue;
-    using CssGap     = CCssGapValue;
-    using Float      = CFloatValue;
-    using FontWeight = CFontWeightValue;
-    using Gradient   = CGradientValue;
-    using Int        = CIntValue;
-    using String     = CStringValue;
-    using Vec2       = CVec2Value;
+    using Bool       = CBoolDefinition;
+    using Color      = CColorDefinition;
+    using Corners    = CCornersDefinition;
+    using CssGap     = CCssGapDefinition;
+    using Float      = CFloatDefinition;
+    using FontWeight = CFontWeightDefinition;
+    using Gradient   = CGradientDefinition;
+    using Int        = CIntDefinition;
+    using String     = CStringDefinition;
+    using Vec2       = CVec2Definition;
 
     template <typename T>
-    struct SValueOptions;
+    struct SDefinitionOptions;
 
     template <>
-    struct SValueOptions<CBoolValue> {
-        using type = SBoolValueOptions;
+    struct SDefinitionOptions<CBoolDefinition> {
+        using type = SBoolDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CColorValue> {
-        using type = SColorValueOptions;
+    struct SDefinitionOptions<CColorDefinition> {
+        using type = SColorDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CCornersValue> {
-        using type = SCornersValueOptions;
+    struct SDefinitionOptions<CCornersDefinition> {
+        using type = SCornersDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CCssGapValue> {
-        using type = SCssGapValueOptions;
+    struct SDefinitionOptions<CCssGapDefinition> {
+        using type = SCssGapDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CFloatValue> {
-        using type = SFloatValueOptions;
+    struct SDefinitionOptions<CFloatDefinition> {
+        using type = SFloatDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CFontWeightValue> {
-        using type = SFontWeightValueOptions;
+    struct SDefinitionOptions<CFontWeightDefinition> {
+        using type = SFontWeightDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CGradientValue> {
-        using type = SGradientValueOptions;
+    struct SDefinitionOptions<CGradientDefinition> {
+        using type = SGradientDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CIntValue> {
-        using type = SIntValueOptions;
+    struct SDefinitionOptions<CIntDefinition> {
+        using type = SIntDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CStringValue> {
-        using type = SStringValueOptions;
+    struct SDefinitionOptions<CStringDefinition> {
+        using type = SStringDefinitionOptions;
     };
 
     template <>
-    struct SValueOptions<CVec2Value> {
-        using type = SVec2ValueOptions;
+    struct SDefinitionOptions<CVec2Definition> {
+        using type = SVec2DefinitionOptions;
     };
 
     template <typename T>
-    using valueOptions_t = typename SValueOptions<T>::type;
+    using definitionOptions_t = typename SDefinitionOptions<T>::type;
 
     template <typename T, typename Def>
-    SP<T> makeConfigValue(const char* name, const char* description, Def&& def, valueOptions_t<T> options) {
+    SP<T> makeConfigValue(const char* name, const char* description, Def&& def, definitionOptions_t<T> options) {
         return makeShared<T>(name, description, std::forward<Def>(def), std::move(options));
     }
 
@@ -196,8 +197,8 @@ namespace Config::Values {
         "input:virtualkeyboard:release_pressed_on_close",
     };
 
-    std::vector<SP<IValue>>              getConfigValues();
-    inline const std::vector<SP<IValue>> CONFIG_VALUES = getConfigValues();
+    std::vector<SP<IValueDefinition>>              getConfigValues();
+    inline const std::vector<SP<IValueDefinition>> CONFIG_VALUES = getConfigValues();
 
-    std::string                          getAsJson();
+    std::string                                    getAsJson();
 };

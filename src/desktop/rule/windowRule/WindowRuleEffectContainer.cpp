@@ -1,11 +1,11 @@
 #include "WindowRuleEffectContainer.hpp"
-#include "../../../config/values/types/BoolValue.hpp"
-#include "../../../config/values/types/IntValue.hpp"
-#include "../../../config/values/types/FloatValue.hpp"
-#include "../../../config/values/types/StringValue.hpp"
-#include "../../../config/values/types/GradientValue.hpp"
-#include "../../../config/values/types/ExpressionVec2Value.hpp"
-#include "../../../config/values/types/CornersValue.hpp"
+#include "../../../config/values/types/BoolDefinition.hpp"
+#include "../../../config/values/types/IntDefinition.hpp"
+#include "../../../config/values/types/FloatDefinition.hpp"
+#include "../../../config/values/types/StringDefinition.hpp"
+#include "../../../config/values/types/GradientDefinition.hpp"
+#include "../../../config/values/types/ExpressionVec2Definition.hpp"
+#include "../../../config/values/types/CornersDefinition.hpp"
 #include "../../../config/shared/rounding/Rounding.hpp"
 
 using namespace Desktop;
@@ -87,32 +87,32 @@ static const std::vector<std::string> EFFECT_STRINGS = {
 // the strings.
 static_assert(WINDOW_RULE_EFFECT_LAST_STATIC == 61);
 
-static SP<Config::Values::IValue> boolValue(const char* name, Config::BOOL def = false) {
-    return makeShared<CBoolValue>(name, "", def);
+static SP<Config::Values::IValueDefinition> boolValue(const char* name, Config::BOOL def = false) {
+    return makeShared<CBoolDefinition>(name, "", def);
 }
 
-static SP<Config::Values::IValue> intValue(const char* name, Config::INTEGER def, std::optional<Config::INTEGER> min = {}, std::optional<Config::INTEGER> max = {}) {
-    return makeShared<CIntValue>(name, "", def, SIntValueOptions{.min = min, .max = max});
+static SP<Config::Values::IValueDefinition> intValue(const char* name, Config::INTEGER def, std::optional<Config::INTEGER> min = {}, std::optional<Config::INTEGER> max = {}) {
+    return makeShared<CIntDefinition>(name, "", def, SIntDefinitionOptions{.min = min, .max = max});
 }
 
-static SP<Config::Values::IValue> floatValue(const char* name, Config::FLOAT def, std::optional<Config::FLOAT> min = {}, std::optional<Config::FLOAT> max = {}) {
-    return makeShared<CFloatValue>(name, "", def, SFloatValueOptions{.min = min, .max = max});
+static SP<Config::Values::IValueDefinition> floatValue(const char* name, Config::FLOAT def, std::optional<Config::FLOAT> min = {}, std::optional<Config::FLOAT> max = {}) {
+    return makeShared<CFloatDefinition>(name, "", def, SFloatDefinitionOptions{.min = min, .max = max});
 }
 
-static SP<Config::Values::IValue> stringValue(const char* name) {
-    return makeShared<CStringValue>(name, "", Config::STRING{});
+static SP<Config::Values::IValueDefinition> stringValue(const char* name) {
+    return makeShared<CStringDefinition>(name, "", Config::STRING{});
 }
 
-static SP<Config::Values::IValue> expressionValue(const char* name) {
-    return makeShared<CExpressionVec2Value>(name, "", Math::SExpressionVec2{});
+static SP<Config::Values::IValueDefinition> expressionValue(const char* name) {
+    return makeShared<CExpressionVec2Definition>(name, "", Math::SExpressionVec2{});
 }
 
-static SP<Config::Values::IValue> cornersValue(const char* name, Config::INTEGER def, std::optional<Config::INTEGER> min = {}, std::optional<Config::INTEGER> max = {}) {
-    return makeShared<CCornersValue>(name, "", def, SCornersValueOptions{.min = min, .max = max});
+static SP<Config::Values::IValueDefinition> cornersValue(const char* name, Config::INTEGER def, std::optional<Config::INTEGER> min = {}, std::optional<Config::INTEGER> max = {}) {
+    return makeShared<CCornersDefinition>(name, "", def, SCornersDefinitionOptions{.min = min, .max = max});
 }
 
-static SP<Config::Values::IValue> gradientValue(const char* name, bool supportsWholeMonitor = false) {
-    return makeShared<CGradientValue>(name, "", CHyprColor(0xFF000000), SGradientValueOptions{.supportsWholeMonitor = supportsWholeMonitor});
+static SP<Config::Values::IValueDefinition> gradientValue(const char* name, bool supportsWholeMonitor = false) {
+    return makeShared<CGradientDefinition>(name, "", CHyprColor(0xFF000000), SGradientDefinitionOptions{.supportsWholeMonitor = supportsWholeMonitor});
 }
 
 CWindowRuleEffectContainer::CWindowRuleEffectContainer() : IEffectContainer<eWindowRuleEffect>(std::vector<std::string>{EFFECT_STRINGS}) {

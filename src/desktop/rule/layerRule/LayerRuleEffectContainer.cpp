@@ -1,8 +1,8 @@
 #include "LayerRuleEffectContainer.hpp"
-#include "../../../config/values/types/BoolValue.hpp"
-#include "../../../config/values/types/IntValue.hpp"
-#include "../../../config/values/types/FloatValue.hpp"
-#include "../../../config/values/types/StringValue.hpp"
+#include "../../../config/values/types/BoolDefinition.hpp"
+#include "../../../config/values/types/IntDefinition.hpp"
+#include "../../../config/values/types/FloatDefinition.hpp"
+#include "../../../config/values/types/StringDefinition.hpp"
 
 using namespace Desktop;
 using namespace Desktop::Rule;
@@ -33,20 +33,20 @@ static const std::vector<std::string> EFFECT_STRINGS = {
 // the strings.
 static_assert(LAYER_RULE_EFFECT_LAST_STATIC == 11);
 
-static SP<Config::Values::IValue> boolValue(const char* name) {
-    return makeShared<CBoolValue>(name, "", false);
+static SP<Config::Values::IValueDefinition> boolValue(const char* name) {
+    return makeShared<CBoolDefinition>(name, "", false);
 }
 
-static SP<Config::Values::IValue> intValue(const char* name, Config::INTEGER def, std::optional<Config::INTEGER> min = {}, std::optional<Config::INTEGER> max = {}) {
-    return makeShared<CIntValue>(name, "", def, SIntValueOptions{.min = min, .max = max});
+static SP<Config::Values::IValueDefinition> intValue(const char* name, Config::INTEGER def, std::optional<Config::INTEGER> min = {}, std::optional<Config::INTEGER> max = {}) {
+    return makeShared<CIntDefinition>(name, "", def, SIntDefinitionOptions{.min = min, .max = max});
 }
 
-static SP<Config::Values::IValue> floatValue(const char* name, Config::FLOAT def, std::optional<Config::FLOAT> min = {}, std::optional<Config::FLOAT> max = {}) {
-    return makeShared<CFloatValue>(name, "", def, SFloatValueOptions{.min = min, .max = max});
+static SP<Config::Values::IValueDefinition> floatValue(const char* name, Config::FLOAT def, std::optional<Config::FLOAT> min = {}, std::optional<Config::FLOAT> max = {}) {
+    return makeShared<CFloatDefinition>(name, "", def, SFloatDefinitionOptions{.min = min, .max = max});
 }
 
-static SP<Config::Values::IValue> stringValue(const char* name) {
-    return makeShared<CStringValue>(name, "", Config::STRING{});
+static SP<Config::Values::IValueDefinition> stringValue(const char* name) {
+    return makeShared<CStringDefinition>(name, "", Config::STRING{});
 }
 
 CLayerRuleEffectContainer::CLayerRuleEffectContainer() : IEffectContainer<eLayerRuleEffect>(std::vector<std::string>{EFFECT_STRINGS}) {

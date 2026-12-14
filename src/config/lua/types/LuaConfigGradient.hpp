@@ -12,6 +12,7 @@ namespace Config::Lua {
         virtual SParseError           parse(lua_State* s);
         virtual const std::type_info* underlying();
         virtual void const*           data();
+        virtual void const*           configData();
         virtual std::string           toString();
         virtual void                  push(lua_State* s);
         virtual void                  reset();

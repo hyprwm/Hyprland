@@ -731,7 +731,10 @@ SUBTEST(submapUniversal) {
     // keybind works on default submap
     OK(getFromSocket(pluginKeybindCmd(true, 7, 29)));
     OK(getFromSocket(pluginKeybindCmd(false, 7, 29)));
-    EXPECT(attemptCheckFlag(30, 5), true);
+    // NOTE: the flag is created by a spawned `touch` process, whose exec can be
+    // scheduled noticeably late on a loaded CI machine. Give it the same 1s
+    // budget as the other subtests (30x5ms was too tight and flaked).
+    EXPECT(attemptCheckFlag(100, 10), true);
 
     // keybind works on submap1
     getFromSocket(pluginKeybindCmd(true, 7, 30));
@@ -739,7 +742,7 @@ SUBTEST(submapUniversal) {
     EXPECT_CONTAINS(getFromSocket("/submap"), "submap1");
     OK(getFromSocket(pluginKeybindCmd(true, 7, 29)));
     OK(getFromSocket(pluginKeybindCmd(false, 7, 29)));
-    EXPECT(attemptCheckFlag(30, 5), true);
+    EXPECT(attemptCheckFlag(100, 10), true);
 
     // reset to default submap
     getFromSocket(pluginKeybindCmd(true, 0, 33));

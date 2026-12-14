@@ -3,7 +3,7 @@
 #include "../defines.hpp"
 #include "../helpers/defer/Promise.hpp"
 #include "../helpers/time/Timer.hpp"
-#include "../config/values/types/IValue.hpp"
+#include "../config/values/types/IValueDefinition.hpp"
 #include "PluginAPI.hpp"
 #include "../managers/permissions/DynamicPermissionManager.hpp"
 #include <csetjmp>
@@ -29,7 +29,6 @@ class CPlugin {
     std::vector<std::string>                m_registeredDispatchers;
     std::vector<WP<IPC::Socket1::SCommand>> m_registeredHyprctlCommands;
     std::vector<std::string>                m_registeredAlgos;
-    std::vector<WP<Config::Values::IValue>> m_registeredApiValues;
     std::vector<uint16_t>                   m_registeredWindowEffects;
     std::vector<uint16_t>                   m_registeredLayerEffects;
 };

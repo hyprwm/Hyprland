@@ -26,12 +26,16 @@ Feel like the API is missing something you'd like to use in your plugin? Open an
 #include "../defines.hpp"
 #include "../ipc/s1/S1.hpp"
 #include "../version.h"
-#include "../config/values/types/IValue.hpp"
+#include "../config/values/types/IValueDefinition.hpp"
+#include "../config/values/types/ValueRef.hpp"
+#include "../desktop/rule/effect/EffectValue.hpp"
 #include "../event/EventBus.hpp"
 
 #include <any>
+#include <cstdint>
 #include <format>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -62,6 +66,14 @@ struct SVersionInfo {
 #define REQUIRED
 #define OPTIONAL
 #define HANDLE void*
+
+// Internal declarations the inline API templates below need. Not meant for plugins.
+namespace HyprlandAPI::Details {
+    APICALL bool registerConfigValue(HANDLE handle, SP<Config::Values::IValueDefinition> definition);
+
+    APICALL std::optional<uint16_t> addWindowEffect(HANDLE handle, SP<Config::Values::IValueDefinition> definition);
+    APICALL std::optional<uint16_t> addLayerEffect(HANDLE handle, SP<Config::Values::IValueDefinition> definition);
+}
 
 // C ABI is needed to prevent symbol mangling, but we don't actually need C compatibility,
 // so we ignore this warning about return types that are potentially incompatible with C.
@@ -305,13 +317,24 @@ namespace HyprlandAPI {
     APICALL bool unregisterHyprCtlCommand(HANDLE handle, SP<IPC::Socket1::SCommand> cmd);
 
     /*
-        Add a new config value. Keep the pointer, you can use it for retrieving the value.
+        Register a new config value definition and return a live handle to its value.
+
+        The definition covers the name, description, default and bounds; the returned handle
+        reads the current value from the config manager. It can also be used to register
+        window / layer rule effects with the same definition, e.g.
+        addWindowEffect(handle, value->definition()).
 
         Please note this value name must start with plugin:, e.g. plugin:my_plugin:value
 
-        returns: true on success. False otherwise.
+        returns: The value handle. nullptr on failure.
     */
-    APICALL bool addConfigValueV2(HANDLE handle, SP<Config::Values::IValue> value);
+    template <typename TDefinition>
+    SP<Config::Values::CValueRef<TDefinition>> addConfigValue(HANDLE handle, SP<TDefinition> definition) {
+        if (!Details::registerConfigValue(handle, definition))
+            return nullptr;
+
+        return makeShared<Config::Values::CValueRef<TDefinition>>(definition);
+    }
 
     /*
         Register a plugin-owned Lua C callback under hl.plugin.<namespace>.<name>.
@@ -332,34 +355,57 @@ namespace HyprlandAPI {
     /*
         Register a plugin-owned dynamic window rule effect.
 
+        The effect is named after the definition, with ':' converted to '.', the same
+        way config values are accessed from Lua. A value named plugin:my_plugin:image
+        is therefore set as hl.window_rule({ plugin = { my_plugin = { image = ... } } }).
+
+        The returned handle reads per-window values of this effect, typed after the
+        definition, e.g. SP<Desktop::Rule::Values::StringValue>. Values stay owned by
+        the window's rule applicator.
+
         Removed automatically on plugin unload.
 
-        returns: The effect storage index. 0 on failure.
+        returns: The effect handle. nullptr on failure.
     */
-    APICALL uint16_t addWindowEffect(HANDLE handle, const std::string& name, SP<Config::Values::IValue> value);
+    template <typename TDefinition>
+    SP<Desktop::Rule::CWindowEffectValue<TDefinition>> addWindowEffect(HANDLE handle, SP<TDefinition> definition) {
+        const auto IDX = Details::addWindowEffect(handle, definition);
+        return IDX ? makeShared<Desktop::Rule::CWindowEffectValue<TDefinition>>(*IDX) : nullptr;
+    }
 
     /*
         Register a plugin-owned dynamic layer rule effect.
 
+        See addWindowEffect. The handle is typed after the definition, e.g.
+        SP<Desktop::Rule::LayerValues::StringValue>.
+
         Removed automatically on plugin unload.
 
-        returns: The effect storage index. 0 on failure.
+        returns: The effect handle. nullptr on failure.
     */
-    APICALL uint16_t addLayerEffect(HANDLE handle, const std::string& name, SP<Config::Values::IValue> value);
+    template <typename TDefinition>
+    SP<Desktop::Rule::CLayerEffectValue<TDefinition>> addLayerEffect(HANDLE handle, SP<TDefinition> definition) {
+        const auto IDX = Details::addLayerEffect(handle, definition);
+        return IDX ? makeShared<Desktop::Rule::CLayerEffectValue<TDefinition>>(*IDX) : nullptr;
+    }
 
     /*
         Unregister a window rule effect.
 
+        Takes any handle returned by addWindowEffect().
+
         returns: true on success. False otherwise.
     */
-    APICALL bool removeWindowEffect(HANDLE handle, uint16_t idx);
+    APICALL bool removeWindowEffect(HANDLE handle, SP<Desktop::Rule::IWindowEffectValue> effect);
 
     /*
         Unregister a layer rule effect.
 
+        Takes any handle returned by addLayerEffect().
+
         returns: true on success. False otherwise.
     */
-    APICALL bool removeLayerEffect(HANDLE handle, uint16_t idx);
+    APICALL bool removeLayerEffect(HANDLE handle, SP<Desktop::Rule::ILayerEffectValue> effect);
 
     /*
         Add a plugin-owned event that can be used with hl.on("<name>", ...)

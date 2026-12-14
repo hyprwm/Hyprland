@@ -106,17 +106,14 @@ TEST_CASE(pluginLayerRuleEffectLifecycle) {
     OK(getFromSocket("/eval hl.plugin.test.check_typed_layer_rule()"));
 
     OK(getFromSocket("/eval hl.plugin.test.remove_typed_layer_rule()"));
-    OK(getFromSocket("/eval hl.plugin.test.check_typed_layer_rule_removed()"));
 
     OK(getFromSocket("/eval hl.plugin.test.add_typed_layer_rule()"));
-    OK(getFromSocket("/eval hl.plugin.test.check_typed_layer_rule_reregistered()"));
 
     OK(getFromSocket(
         "/eval hl.layer_rule({ name = 'plugin-typed-layer-lifecycle', match = { namespace = 'rule-layer' }, plugin_typed_rule = { top = 1, right = 2, bottom = 3, left = 4 } })"));
     OK(getFromSocket("/eval hl.plugin.test.check_typed_layer_rule()"));
 
     OK(getFromSocket("/eval hl.plugin.test.remove_typed_layer_rule()"));
-    OK(getFromSocket("/eval hl.plugin.test.check_typed_layer_rule_removed()"));
 }
 
 TEST_CASE(layerPointerFocusPreservedOnKeyboardRefocus) {

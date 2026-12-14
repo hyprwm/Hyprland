@@ -1,33 +1,33 @@
 #pragma once
 
-#include "IValue.hpp"
+#include "IValueDefinition.hpp"
 
 #include "../../ConfigValue.hpp"
 #include "../../shared/complex/ComplexDataTypes.hpp"
 
 namespace Config::Values {
-    struct SGradientValueOptions {
+    struct SGradientDefinitionOptions {
         Supplementary::PropRefreshBits refresh              = 0;
         const char*                    deprecationNotice    = nullptr;
         bool                           supportsWholeMonitor = false;
     };
 
-    class CGradientValue : public IValue {
+    class CGradientDefinition : public IValueDefinition {
       public:
-        CGradientValue(const char* name, const char* description, CHyprColor def, SGradientValueOptions&& options = {});
+        using valueType   = Config::CGradientValueData;
+        using storageType = Config::IComplexConfigValue;
 
-        virtual ~CGradientValue() = default;
+        CGradientDefinition(const char* name, const char* description, CHyprColor def, SGradientDefinitionOptions&& options = {});
+
+        virtual ~CGradientDefinition() = default;
 
         virtual const std::type_info*     underlying() const override;
-        virtual void                      commence() override;
 
-        const Config::CGradientValueData& value() const;
         const Config::CGradientValueData& defaultVal() const;
         bool                              supportsWholeMonitor() const;
 
       private:
-        CConfigValue<Config::IComplexConfigValue> m_val;
-        Config::CGradientValueData                m_default;
-        bool                                      m_supportsWholeMonitor = false;
+        Config::CGradientValueData m_default;
+        bool                       m_supportsWholeMonitor = false;
     };
 }

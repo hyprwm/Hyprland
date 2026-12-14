@@ -81,7 +81,21 @@ namespace Config::Lua::Bindings::Internal {
     double                                                       requireTableFieldNum(lua_State* L, int idx, const char* field, const char* fnName);
     Config::Actions::eTogglableAction                            tableToggleAction(lua_State* L, int idx, const char* field = "action");
 
-    std::expected<SP<Config::Lua::ILuaConfigValue>, std::string> parseRuleValue(lua_State* L, SP<Config::Values::IValue> value);
+    /*
+        Walks a nested Lua key table, building dotted keys. `onKey` handles leaf values;
+        unknown keys are recursed into when their value is a table, and reported otherwise.
+    */
+    enum class EKeyWalk {
+        Handled,
+        Unknown,
+    };
+
+    using FKeyWalkCallback = std::function<std::expected<EKeyWalk, std::string>(std::string_view key, const std::string& fullKey)>;
+
+    std::expected<void, std::string>                             walkKeyTable(lua_State* L, int tableIdx, std::string_view unknownKind, const std::string& prefix,
+                                                                  const FKeyWalkCallback& onKey);
+
+    std::expected<SP<Config::Lua::ILuaConfigValue>, std::string> parseRuleValue(lua_State* L, SP<Config::Values::IValueDefinition> value);
     std::expected<void, std::string>                             addWindowRuleEffectFromLua(lua_State* L, Desktop::Rule::CWindowRuleEffectContainer::storageType effect,
                                                                                             const SP<Desktop::Rule::CWindowRule>& rule);
     std::expected<SP<Desktop::Rule::CWindowRule>, int>           buildRuleFromTable(lua_State* L, int idx);

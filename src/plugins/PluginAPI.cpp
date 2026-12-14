@@ -1,6 +1,7 @@
 #include "PluginAPI.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include "../desktop/rule/Engine.hpp"
+#include "../desktop/rule/effect/EffectValue.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "../Compositor.hpp"
 #include "../ipc/s1/S1.hpp"
@@ -19,6 +20,7 @@
 #include <sys/sysctl.h>
 #endif
 
+#include <optional>
 #include <sstream>
 
 APICALL const char* __hyprland_api_get_hash() {
@@ -361,21 +363,15 @@ APICALL bool HyprlandAPI::unregisterHyprCtlCommand(HANDLE handle, SP<IPC::Socket
     return true;
 }
 
-APICALL bool HyprlandAPI::addConfigValueV2(HANDLE handle, SP<Config::Values::IValue> value) {
-    auto* const PLUGIN = g_pPluginSystem->getPluginByHandle(handle);
-
-    if (!PLUGIN)
+APICALL bool HyprlandAPI::Details::registerConfigValue(HANDLE handle, SP<Config::Values::IValueDefinition> definition) {
+    if (!g_pPluginSystem->getPluginByHandle(handle) || !definition)
         return false;
 
-    PLUGIN->m_registeredApiValues.emplace_back(value);
-
-    auto ret = Config::mgr()->registerPluginValue(handle, value);
+    auto ret = Config::mgr()->registerPluginValue(handle, definition);
     if (!ret) {
-        LOG(Log::ERR, "failed to register plugin value \"{}\": {}", value->name(), ret.error());
+        LOG(Log::ERR, "failed to register plugin value \"{}\": {}", definition->name(), ret.error());
         return false;
     }
-
-    value->commence();
 
     return true;
 }
@@ -416,61 +412,67 @@ APICALL bool HyprlandAPI::removeLuaFunction(HANDLE handle, const std::string& na
     return true;
 }
 
-APICALL uint16_t HyprlandAPI::addWindowEffect(HANDLE handle, const std::string& name, SP<Config::Values::IValue> value) {
+APICALL std::optional<uint16_t> HyprlandAPI::Details::addWindowEffect(HANDLE handle, SP<Config::Values::IValueDefinition> definition) {
     auto* const PLUGIN = g_pPluginSystem->getPluginByHandle(handle);
 
-    if (!PLUGIN || name.empty() || !value)
-        return 0;
+    if (!PLUGIN || !definition || !definition->name())
+        return std::nullopt;
 
-    if (const auto EFFECT = Desktop::Rule::windowEffects()->get(name); EFFECT.has_value()) {
+    const auto NAME = Config::Lua::CConfigManager::luaConfigValueName(definition->name());
+
+    if (const auto EFFECT = Desktop::Rule::windowEffects()->get(NAME); EFFECT.has_value()) {
         if (std::ranges::find(PLUGIN->m_registeredWindowEffects, *EFFECT) == PLUGIN->m_registeredWindowEffects.end()) {
-            LOG(Log::ERR, "failed to add plugin window effect \"{}\": name taken", name);
-            return 0;
+            LOG(Log::ERR, "failed to add plugin window effect \"{}\": name taken", NAME);
+            return std::nullopt;
         }
 
-        Desktop::Rule::windowEffects()->registerEffect(std::string{name}, std::move(value));
+        Desktop::Rule::windowEffects()->registerEffect(std::string{NAME}, std::move(definition));
         return *EFFECT;
     }
 
-    const auto IDX = Desktop::Rule::windowEffects()->registerEffect(std::string{name}, std::move(value));
+    const auto IDX = Desktop::Rule::windowEffects()->registerEffect(std::string{NAME}, std::move(definition));
     if (!IDX)
-        return 0;
+        return std::nullopt;
 
     PLUGIN->m_registeredWindowEffects.emplace_back(IDX);
 
     return IDX;
 }
 
-APICALL uint16_t HyprlandAPI::addLayerEffect(HANDLE handle, const std::string& name, SP<Config::Values::IValue> value) {
+APICALL std::optional<uint16_t> HyprlandAPI::Details::addLayerEffect(HANDLE handle, SP<Config::Values::IValueDefinition> definition) {
     auto* const PLUGIN = g_pPluginSystem->getPluginByHandle(handle);
 
-    if (!PLUGIN || name.empty() || !value)
-        return 0;
+    if (!PLUGIN || !definition || !definition->name())
+        return std::nullopt;
 
-    if (const auto EFFECT = Desktop::Rule::layerEffects()->get(name); EFFECT.has_value()) {
+    const auto NAME = Config::Lua::CConfigManager::luaConfigValueName(definition->name());
+
+    if (const auto EFFECT = Desktop::Rule::layerEffects()->get(NAME); EFFECT.has_value()) {
         if (std::ranges::find(PLUGIN->m_registeredLayerEffects, *EFFECT) == PLUGIN->m_registeredLayerEffects.end()) {
-            LOG(Log::ERR, "failed to add plugin layer effect \"{}\": name taken", name);
-            return 0;
+            LOG(Log::ERR, "failed to add plugin layer effect \"{}\": name taken", NAME);
+            return std::nullopt;
         }
 
-        Desktop::Rule::layerEffects()->registerEffect(std::string{name}, std::move(value));
+        Desktop::Rule::layerEffects()->registerEffect(std::string{NAME}, std::move(definition));
         return *EFFECT;
     }
 
-    const auto IDX = Desktop::Rule::layerEffects()->registerEffect(std::string{name}, std::move(value));
+    const auto IDX = Desktop::Rule::layerEffects()->registerEffect(std::string{NAME}, std::move(definition));
     if (!IDX)
-        return 0;
+        return std::nullopt;
 
     PLUGIN->m_registeredLayerEffects.emplace_back(IDX);
 
     return IDX;
 }
 
-APICALL bool HyprlandAPI::removeWindowEffect(HANDLE handle, uint16_t idx) {
+APICALL bool HyprlandAPI::removeWindowEffect(HANDLE handle, SP<Desktop::Rule::IWindowEffectValue> effect) {
     auto* const PLUGIN = g_pPluginSystem->getPluginByHandle(handle);
 
-    if (!PLUGIN)
+    if (!PLUGIN || !effect)
         return false;
+
+    const auto idx = effect->idx();
 
     if (std::ranges::find(PLUGIN->m_registeredWindowEffects, idx) == PLUGIN->m_registeredWindowEffects.end())
         return false;
@@ -481,11 +483,13 @@ APICALL bool HyprlandAPI::removeWindowEffect(HANDLE handle, uint16_t idx) {
     return true;
 }
 
-APICALL bool HyprlandAPI::removeLayerEffect(HANDLE handle, uint16_t idx) {
+APICALL bool HyprlandAPI::removeLayerEffect(HANDLE handle, SP<Desktop::Rule::ILayerEffectValue> effect) {
     auto* const PLUGIN = g_pPluginSystem->getPluginByHandle(handle);
 
-    if (!PLUGIN)
+    if (!PLUGIN || !effect)
         return false;
+
+    const auto idx = effect->idx();
 
     if (std::ranges::find(PLUGIN->m_registeredLayerEffects, idx) == PLUGIN->m_registeredLayerEffects.end())
         return false;

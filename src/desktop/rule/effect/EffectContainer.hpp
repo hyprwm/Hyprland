@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <algorithm>
-#include "../../../config/values/types/IValue.hpp"
+#include "../../../config/values/types/IValueDefinition.hpp"
 
 namespace Desktop::Rule {
     template <typename T>
@@ -26,19 +26,19 @@ namespace Desktop::Rule {
         }
         virtual ~IEffectContainer() = default;
 
-        virtual storageType registerEffect(std::string&& name, SP<Config::Values::IValue> value) {
-            if (!value || m_keys.size() >= std::numeric_limits<storageType>::max())
+        virtual storageType registerEffect(std::string&& name, SP<Config::Values::IValueDefinition> definition) {
+            if (!definition || m_keys.size() >= std::numeric_limits<storageType>::max())
                 return 0;
             if (auto it = std::ranges::find(m_keys, name); it != m_keys.end()) {
                 const auto IDX = sc<storageType>(it - m_keys.begin());
                 if (!isEffectDynamic(IDX))
                     return 0;
 
-                m_luaValues[IDX] = std::move(value);
+                m_luaValues[IDX] = std::move(definition);
                 return IDX;
             }
             m_keys.emplace_back(std::move(name));
-            m_luaValues.emplace_back(std::move(value));
+            m_luaValues.emplace_back(std::move(definition));
             return m_keys.size() - 1;
         }
 
@@ -60,7 +60,7 @@ namespace Desktop::Rule {
             }
         }
 
-        virtual SP<Config::Values::IValue> getLuaValue(storageType id) const {
+        virtual SP<Config::Values::IValueDefinition> getLuaValue(storageType id) const {
             if (id >= m_luaValues.size())
                 return nullptr;
 
@@ -95,15 +95,15 @@ namespace Desktop::Rule {
       protected:
         // Static effects are registered by their derived container during construction.
         // Dynamic effects are registered through registerEffect().
-        void registerStaticEffect(storageType id, SP<Config::Values::IValue> value) {
-            if (!value || id == 0 || id >= m_originalSize)
+        void registerStaticEffect(storageType id, SP<Config::Values::IValueDefinition> definition) {
+            if (!definition || id == 0 || id >= m_originalSize)
                 return;
 
-            m_luaValues[id] = std::move(value);
+            m_luaValues[id] = std::move(definition);
         }
 
-        std::vector<std::string>                m_keys;
-        std::vector<SP<Config::Values::IValue>> m_luaValues;
-        size_t                                  m_originalSize = 0;
+        std::vector<std::string>                          m_keys;
+        std::vector<SP<Config::Values::IValueDefinition>> m_luaValues;
+        size_t                                            m_originalSize = 0;
     };
 };

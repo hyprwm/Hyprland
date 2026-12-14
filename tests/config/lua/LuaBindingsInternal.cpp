@@ -10,9 +10,9 @@
 #include <config/lua/types/LuaConfigInt.hpp>
 #include <config/lua/types/LuaConfigString.hpp>
 #include <config/lua/types/LuaConfigUtils.hpp>
-#include <config/values/types/CssGapValue.hpp>
-#include <config/values/types/StringValue.hpp>
-#include <config/values/types/IntValue.hpp>
+#include <config/values/types/CssGapDefinition.hpp>
+#include <config/values/types/StringDefinition.hpp>
+#include <config/values/types/IntDefinition.hpp>
 #include <desktop/rule/windowRule/WindowRule.hpp>
 
 #include <desktop/rule/windowRule/WindowRuleEffectContainer.hpp>
@@ -781,9 +781,9 @@ TEST(ConfigLuaBindingsInternal, deprecationNoticesOnlyIncludeUsedDeprecatedValue
     lua_setglobal(lua, "hl");
 
     const auto HANDLE = reinterpret_cast<void*>(0x1BADB002);
-    ASSERT_TRUE(mgr.registerPluginValue(HANDLE, makeShared<Config::Values::CIntValue>("test:ordinary", "", 0)).has_value());
+    ASSERT_TRUE(mgr.registerPluginValue(HANDLE, makeShared<Config::Values::CIntDefinition>("test:ordinary", "", 0)).has_value());
     ASSERT_TRUE(
-        mgr.registerPluginValue(HANDLE, makeShared<Config::Values::CIntValue>("test:deprecated", "", 0, Config::Values::SIntValueOptions{.deprecationNotice = "use replacement"}))
+        mgr.registerPluginValue(HANDLE, makeShared<Config::Values::CIntDefinition>("test:deprecated", "", 0, Config::Values::SIntDefinitionOptions{.deprecationNotice = "use replacement"}))
             .has_value());
 
     EXPECT_TRUE(mgr.deprecationNotices().empty());
@@ -812,7 +812,7 @@ TEST(ConfigLuaBindingsInternal, dynamicRuleValueUsesTypedFactory) {
     lua_pushinteger(L, 4);
     lua_setfield(L, -2, "left");
 
-    const auto RESULT = Internal::parseRuleValue(L, makeShared<Config::Values::CCssGapValue>("test", "", 0));
+    const auto RESULT = Internal::parseRuleValue(L, makeShared<Config::Values::CCssGapDefinition>("test", "", 0));
     ASSERT_TRUE(RESULT.has_value()) << RESULT.error();
     const auto GAP = dynamicPointerCast<CLuaConfigCssGap>(*RESULT);
     ASSERT_TRUE(GAP);
@@ -823,7 +823,7 @@ TEST(ConfigLuaBindingsInternal, dynamicRuleValueUsesTypedFactory) {
     lua_pop(L, 1);
 
     lua_pushstring(L, "hello");
-    const auto STRING = Internal::parseRuleValue(L, makeShared<Config::Values::CStringValue>("test", "", ""));
+    const auto STRING = Internal::parseRuleValue(L, makeShared<Config::Values::CStringDefinition>("test", "", ""));
     ASSERT_TRUE(STRING.has_value()) << STRING.error();
     const auto STR = dynamicPointerCast<CLuaConfigString>(*STRING);
     ASSERT_TRUE(STR);
@@ -832,6 +832,63 @@ TEST(ConfigLuaBindingsInternal, dynamicRuleValueUsesTypedFactory) {
 
     const auto NOVALUE = Internal::parseRuleValue(L, nullptr);
     EXPECT_FALSE(NOVALUE.has_value());
+}
+
+TEST(ConfigLuaBindingsInternal, walkKeyTableBuildsDottedKeysAndRecursesIntoNestedTables) {
+    CLuaState L;
+    ASSERT_EQ(luaL_dostring(L.get(), "t = { a = { b = 1, c = { d = 2 } }, top = 3 }"), LUA_OK);
+
+    lua_getglobal(L.get(), "t");
+    const int TABLE = lua_gettop(L.get());
+
+    std::vector<std::string> seen;
+    const auto               RESULT = Internal::walkKeyTable(L.get(), TABLE, "field", "", [&](std::string_view, const std::string& fullKey) -> std::expected<Internal::EKeyWalk, std::string> {
+        if (lua_istable(L.get(), -1))
+            return Internal::EKeyWalk::Unknown;
+
+        EXPECT_EQ(lua_type(L.get(), -1), LUA_TNUMBER);
+        seen.emplace_back(fullKey);
+        return Internal::EKeyWalk::Handled;
+    });
+
+    ASSERT_TRUE(RESULT.has_value()) << RESULT.error();
+    std::ranges::sort(seen);
+    EXPECT_EQ(seen, (std::vector<std::string>{"a.b", "a.c.d", "top"}));
+    EXPECT_EQ(lua_gettop(L.get()), TABLE);
+}
+
+TEST(ConfigLuaBindingsInternal, walkKeyTableReportsUnknownLeavesWithTheirDottedPath) {
+    CLuaState L;
+    ASSERT_EQ(luaL_dostring(L.get(), "t = { u = { v = 1 } }"), LUA_OK);
+
+    lua_getglobal(L.get(), "t");
+    const int TABLE = lua_gettop(L.get());
+
+    const auto RESULT = Internal::walkKeyTable(L.get(), TABLE, "field", "", [&](std::string_view, const std::string&) -> std::expected<Internal::EKeyWalk, std::string> {
+        return Internal::EKeyWalk::Unknown;
+    });
+
+    ASSERT_FALSE(RESULT.has_value());
+    EXPECT_EQ(RESULT.error(), "unknown field 'u.v'");
+    EXPECT_EQ(lua_gettop(L.get()), TABLE);
+}
+
+TEST(ConfigLuaBindingsInternal, walkKeyTablePrefixesKeys) {
+    CLuaState L;
+    ASSERT_EQ(luaL_dostring(L.get(), "t = { image = 1 }"), LUA_OK);
+
+    lua_getglobal(L.get(), "t");
+    const int TABLE = lua_gettop(L.get());
+
+    std::string seen;
+    const auto  RESULT = Internal::walkKeyTable(L.get(), TABLE, "field", "plugin.imgborders",
+                                                [&](std::string_view, const std::string& fullKey) -> std::expected<Internal::EKeyWalk, std::string> {
+        seen = fullKey;
+        return Internal::EKeyWalk::Handled;
+    });
+
+    ASSERT_TRUE(RESULT.has_value()) << RESULT.error();
+    EXPECT_EQ(seen, "plugin.imgborders.image");
 }
 
 TEST(ConfigLuaBindingsInternal, everyStaticRuleEffectHasATypedValue) {

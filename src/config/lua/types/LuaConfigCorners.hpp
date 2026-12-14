@@ -13,6 +13,7 @@ namespace Config::Lua {
         SParseError           parse(lua_State* s) override;
         const std::type_info* underlying() override;
         const void*           data() override;
+        const void*           configData() override;
         std::string           toString() override;
         void                  push(lua_State* s) override;
         void                  reset() override;

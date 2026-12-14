@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IValue.hpp"
+#include "IValueDefinition.hpp"
 
 #include "../../ConfigValue.hpp"
 
@@ -8,27 +8,27 @@
 #include <expected>
 
 namespace Config::Values {
-    struct SStringValueOptions {
+    struct SStringDefinitionOptions {
         std::function<std::expected<void, std::string>(const Config::STRING&)> validator         = {};
         Supplementary::PropRefreshBits                                         refresh           = 0;
         const char*                                                            deprecationNotice = nullptr;
     };
 
-    class CStringValue : public IValue {
+    class CStringDefinition : public IValueDefinition {
       public:
-        CStringValue(const char* name, const char* description, Config::STRING def, SStringValueOptions&& options = {});
+        using valueType   = Config::STRING;
+        using storageType = Config::STRING;
 
-        virtual ~CStringValue() = default;
+        CStringDefinition(const char* name, const char* description, Config::STRING def, SStringDefinitionOptions&& options = {});
+
+        virtual ~CStringDefinition() = default;
 
         virtual const std::type_info*                                          underlying() const override;
-        virtual void                                                           commence() override;
 
-        Config::STRING                                                         value() const;
         Config::STRING                                                         defaultVal() const;
         std::function<std::expected<void, std::string>(const Config::STRING&)> validator() const;
 
       private:
-        CConfigValue<Config::STRING>                                        m_val;
         std::function<std::expected<void, std::string>(const std::string&)> m_validator;
         Config::STRING                                                      m_default = "[[EMPTY]]";
     };

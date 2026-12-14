@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IValue.hpp"
+#include "IValueDefinition.hpp"
 
 #include "../../ConfigValue.hpp"
 
@@ -9,7 +9,7 @@
 #include <string>
 
 namespace Config::Values {
-    struct SIntValueOptions {
+    struct SIntDefinitionOptions {
         std::optional<Config::INTEGER>                                  min               = std::nullopt;
         std::optional<Config::INTEGER>                                  max               = std::nullopt;
         std::optional<std::unordered_map<std::string, Config::INTEGER>> map               = std::nullopt;
@@ -17,23 +17,23 @@ namespace Config::Values {
         const char*                                                     deprecationNotice = nullptr;
     };
 
-    class CIntValue : public IValue {
+    class CIntDefinition : public IValueDefinition {
       public:
-        CIntValue(const char* name, const char* description, Config::INTEGER def, SIntValueOptions&& options = {});
+        using valueType   = Config::INTEGER;
+        using storageType = Config::INTEGER;
 
-        virtual ~CIntValue() = default;
+        CIntDefinition(const char* name, const char* description, Config::INTEGER def, SIntDefinitionOptions&& options = {});
+
+        virtual ~CIntDefinition() = default;
 
         virtual const std::type_info*                                         underlying() const override;
-        virtual void                                                          commence() override;
 
-        Config::INTEGER                                                       value() const;
         Config::INTEGER                                                       defaultVal() const;
 
         const std::optional<Config::INTEGER>                                  m_min, m_max;
         const std::optional<std::unordered_map<std::string, Config::INTEGER>> m_map;
 
       private:
-        CConfigValue<Config::INTEGER> m_val;
-        Config::INTEGER               m_default = 0;
+        Config::INTEGER m_default = 0;
     };
 }

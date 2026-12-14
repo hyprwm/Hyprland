@@ -923,46 +923,31 @@ static int hlConfig(lua_State* L) {
         return 0;
     }
 
-    const std::string                            sourceInfo = Internal::getSourceInfo(L);
+    const std::string sourceInfo = Internal::getSourceInfo(L);
 
-    std::function<void(const std::string&, int)> walk = [&](const std::string& prefix, int tableIdx) {
-        lua_pushnil(L);
-        while (lua_next(L, tableIdx) != 0) {
-            if (lua_type(L, -2) != LUA_TSTRING) {
-                lua_pop(L, 1);
-                continue;
-            }
+    const auto        RESULT = Internal::walkKeyTable(L, 1, "config key", "", [&](std::string_view, const std::string& fullKey) -> std::expected<Internal::EKeyWalk, std::string> {
+        const auto IT = self->m_configValues.find(fullKey);
 
-            const std::string key = lua_tostring(L, -2);
-            std::string       fullKey;
-            if (!prefix.empty()) {
-                fullKey.reserve(prefix.size() + 1 + key.size());
-                fullKey = prefix;
-                fullKey += '.';
-            }
-            fullKey += key;
+        if (IT == self->m_configValues.end()) {
+            if (lua_istable(L, -1))
+                return Internal::EKeyWalk::Unknown;
 
-            auto it = self->m_configValues.find(fullKey);
-
-            if (it == self->m_configValues.end() && lua_istable(L, -1))
-                walk(fullKey, lua_gettop(L));
-            else {
-                if (it == self->m_configValues.end())
-                    self->addError(std::format("{}: unknown config key '{}'", sourceInfo, fullKey));
-                else {
-                    const auto err = it->second->parse(L);
-                    if (err.errorCode != PARSE_ERROR_OK)
-                        self->addError(std::format("{}: error setting '{}': {}", sourceInfo, it->first, err.message));
-                    else if (self->isDynamicParse())
-                        Supplementary::refresher()->scheduleRefresh(it->second->refreshBits());
-                }
-            }
-
-            lua_pop(L, 1);
+            self->addError(std::format("{}: unknown config key '{}'", sourceInfo, fullKey));
+            return Internal::EKeyWalk::Handled;
         }
-    };
 
-    walk("", 1);
+        const auto ERR = IT->second->parse(L);
+        if (ERR.errorCode != PARSE_ERROR_OK)
+            self->addError(std::format("{}: error setting '{}': {}", sourceInfo, IT->first, ERR.message));
+        else if (self->isDynamicParse())
+            Supplementary::refresher()->scheduleRefresh(IT->second->refreshBits());
+
+        return Internal::EKeyWalk::Handled;
+    });
+
+    if (!RESULT)
+        self->addError(std::format("{}: hl.config: {}", sourceInfo, RESULT.error()));
+
     return 0;
 }
 
@@ -1176,31 +1161,28 @@ static int hlWindowRule(lua_State* L) {
     }
     lua_pop(L, 1);
 
-    lua_pushnil(L);
-    while (lua_next(L, 1) != 0) {
-        if (lua_type(L, -2) != LUA_TSTRING) {
-            lua_pop(L, 1);
-            continue;
-        }
-        std::string_view key = lua_tostring(L, -2);
-        if (key == "name" || key == "enabled" || key == "match") {
-            lua_pop(L, 1);
-            continue;
-        }
+    const auto RESULT = Internal::walkKeyTable(L, 1, "field", "", [&](std::string_view, const std::string& fullKey) -> std::expected<Internal::EKeyWalk, std::string> {
+        if (fullKey == "name" || fullKey == "enabled" || fullKey == "match")
+            return Internal::EKeyWalk::Handled;
 
-        const auto effect = Desktop::Rule::windowEffects()->get(key);
-        if (!effect.has_value()) {
-            self->addError(std::format("{}: hl.window_rule: unknown field '{}'", sourceInfo, key));
-            lua_pop(L, 1);
-            continue;
+        const auto EFFECT = Desktop::Rule::windowEffects()->get(fullKey);
+        if (!EFFECT.has_value()) {
+            if (lua_istable(L, -1))
+                return Internal::EKeyWalk::Unknown;
+
+            self->addError(std::format("{}: hl.window_rule: unknown field '{}'", sourceInfo, fullKey));
+            return Internal::EKeyWalk::Handled;
         }
 
-        auto res = Internal::addWindowRuleEffectFromLua(L, *effect, rule);
-        if (!res)
-            self->addError(std::format("{}: hl.window_rule: field '{}': {}", sourceInfo, key, res.error()));
+        const auto RES = Internal::addWindowRuleEffectFromLua(L, *EFFECT, rule);
+        if (!RES)
+            self->addError(std::format("{}: hl.window_rule: field '{}': {}", sourceInfo, fullKey, RES.error()));
 
-        lua_pop(L, 1);
-    }
+        return Internal::EKeyWalk::Handled;
+    });
+
+    if (!RESULT)
+        self->addError(std::format("{}: hl.window_rule: {}", sourceInfo, RESULT.error()));
 
     Supplementary::refresher()->scheduleRefresh(Supplementary::REFRESH_WINDOW_STATES);
 
@@ -1269,41 +1251,41 @@ static int hlLayerRule(lua_State* L) {
     }
     lua_pop(L, 1);
 
-    lua_pushnil(L);
-    while (lua_next(L, 1) != 0) {
-        if (lua_type(L, -2) != LUA_TSTRING) {
-            lua_pop(L, 1);
-            continue;
-        }
-        std::string_view key = lua_tostring(L, -2);
-        if (key == "name" || key == "enabled" || key == "match") {
-            lua_pop(L, 1);
-            continue;
+    const auto RESULT = Internal::walkKeyTable(L, 1, "field", "", [&](std::string_view, const std::string& fullKey) -> std::expected<Internal::EKeyWalk, std::string> {
+        if (fullKey == "name" || fullKey == "enabled" || fullKey == "match")
+            return Internal::EKeyWalk::Handled;
+
+        const auto EFFECT = Desktop::Rule::layerEffects()->get(fullKey);
+        if (!EFFECT.has_value()) {
+            if (lua_istable(L, -1))
+                return Internal::EKeyWalk::Unknown;
+
+            self->addError(std::format("{}: hl.layer_rule: unknown field '{}'", sourceInfo, fullKey));
+            return Internal::EKeyWalk::Handled;
         }
 
-        const auto effect = Desktop::Rule::layerEffects()->get(key);
-        if (!effect.has_value()) {
-            self->addError(std::format("{}: hl.layer_rule: unknown field '{}'", sourceInfo, key));
-            lua_pop(L, 1);
-            continue;
-        }
-
-        const auto TYPE = Desktop::Rule::layerEffects()->getLuaValue(*effect);
+        const auto TYPE = Desktop::Rule::layerEffects()->getLuaValue(*EFFECT);
         auto       val  = Internal::parseRuleValue(L, TYPE);
-        if (!val)
-            self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, val.error()));
-        else if (Desktop::Rule::layerEffects()->isEffectDynamic(*effect)) {
-            auto res = rule->addEffect(*effect, Desktop::Rule::STypedRuleValue{.type = TYPE, .parsed = *val});
-            if (!res)
-                self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, res.error()));
-        } else {
-            auto res = rule->addEffect(*effect, (*val)->toString());
-            if (!res)
-                self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, res.error()));
+        if (!val) {
+            self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, fullKey, val.error()));
+            return Internal::EKeyWalk::Handled;
         }
 
-        lua_pop(L, 1);
-    }
+        if (Desktop::Rule::layerEffects()->isEffectDynamic(*EFFECT)) {
+            auto res = rule->addEffect(*EFFECT, Desktop::Rule::STypedRuleValue{.parsed = *val});
+            if (!res)
+                self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, fullKey, res.error()));
+        } else {
+            auto res = rule->addEffect(*EFFECT, (*val)->toString());
+            if (!res)
+                self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, fullKey, res.error()));
+        }
+
+        return Internal::EKeyWalk::Handled;
+    });
+
+    if (!RESULT)
+        self->addError(std::format("{}: hl.layer_rule: {}", sourceInfo, RESULT.error()));
 
     Supplementary::refresher()->scheduleRefresh(Supplementary::REFRESH_RULES);
 

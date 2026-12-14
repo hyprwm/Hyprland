@@ -84,6 +84,10 @@ const std::type_info* CLuaConfigCorners::underlying() {
 }
 
 const void* CLuaConfigCorners::data() {
+    return &m_data;
+}
+
+const void* CLuaConfigCorners::configData() {
     return sc<IComplexConfigValue*>(&m_data);
 }
 

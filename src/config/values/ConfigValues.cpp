@@ -27,9 +27,10 @@ std::string opt<Values::OptionMap>(std::optional<Values::OptionMap> x) {
     return "null";
 }
 
-static std::string jsonify(SP<IValue> v) {
+static std::string jsonify(SP<IValueDefinition> v) {
 
-    if (auto x = dc<CBoolValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CBoolDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -38,10 +39,11 @@ static std::string jsonify(SP<IValue> v) {
         "default": {},
         "current": {}
     }},)#",
-            x->name(), x->description(), x->defaultVal(), x->value());
+            x->name(), x->description(), x->defaultVal(), REF.value());
     }
 
-    if (auto x = dc<CIntValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CIntDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -53,10 +55,11 @@ static std::string jsonify(SP<IValue> v) {
         "max": {},
         "map": {}
     }},)#",
-            x->name(), x->description(), x->defaultVal(), x->value(), opt(x->m_min), opt(x->m_max), opt(x->m_map));
+            x->name(), x->description(), x->defaultVal(), REF.value(), opt(x->m_min), opt(x->m_max), opt(x->m_map));
     }
 
-    if (auto x = dc<CFloatValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CFloatDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -67,16 +70,18 @@ static std::string jsonify(SP<IValue> v) {
         "min": {},
         "max": {}
     }},)#",
-            x->name(), x->description(), x->defaultVal(), x->value(), opt(x->m_min), opt(x->m_max));
+            x->name(), x->description(), x->defaultVal(), REF.value(), opt(x->m_min), opt(x->m_max));
     }
 
-    if (auto x = dc<CCornersValue*>(v.get()); x) {
-        const auto serialize = [](const CCornersData& value) { return value.isUniform() ? value.toString() : std::format("\"{}\"", value.toString()); };
+    if (auto x = dynamicPointerCast<CCornersDefinition>(v); x) {
+        const CValueRef REF(x);
+        const auto      serialize = [](const CCornersData& value) { return value.isUniform() ? value.toString() : std::format("\"{}\"", value.toString()); };
         return std::format(R"({{"name": "{}", "description": "{}", "default": {}, "current": {}, "min": {}, "max": {}, "map": null}},)", x->name(), x->description(),
-                           serialize(x->defaultVal()), serialize(x->value()), opt(x->m_min), opt(x->m_max));
+                           serialize(x->defaultVal()), serialize(REF.value()), opt(x->m_min), opt(x->m_max));
     }
 
-    if (auto x = dc<CCssGapValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CCssGapDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -87,10 +92,11 @@ static std::string jsonify(SP<IValue> v) {
         "min": {},
         "max": {}
     }},)#",
-            x->name(), x->description(), x->defaultVal().toString(), x->value().toString(), opt(x->m_min), opt(x->m_max));
+            x->name(), x->description(), x->defaultVal().toString(), REF.value().toString(), opt(x->m_min), opt(x->m_max));
     }
 
-    if (auto x = dc<CFontWeightValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CFontWeightDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -99,10 +105,11 @@ static std::string jsonify(SP<IValue> v) {
         "default": "{}",
         "current": "{}"
     }},)#",
-            x->name(), x->description(), x->defaultVal().toString(), x->value().toString());
+            x->name(), x->description(), x->defaultVal().toString(), REF.value().toString());
     }
 
-    if (auto x = dc<CGradientValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CGradientDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -111,10 +118,11 @@ static std::string jsonify(SP<IValue> v) {
         "default": "{}",
         "current": "{}"
     }},)#",
-            x->name(), x->description(), x->defaultVal().toString(), x->value().toString());
+            x->name(), x->description(), x->defaultVal().toString(), REF.value().toString());
     }
 
-    if (auto x = dc<CStringValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CStringDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -123,10 +131,11 @@ static std::string jsonify(SP<IValue> v) {
         "default": "{}",
         "current": "{}"
     }},)#",
-            x->name(), x->description(), x->defaultVal(), x->value());
+            x->name(), x->description(), x->defaultVal(), REF.value());
     }
 
-    if (auto x = dc<CVec2Value*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CVec2Definition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -135,10 +144,11 @@ static std::string jsonify(SP<IValue> v) {
         "default": [{}, {}],
         "current": [{}, {}]
     }},)#",
-            x->name(), x->description(), x->defaultVal().x, x->defaultVal().y, x->value().x, x->value().y);
+            x->name(), x->description(), x->defaultVal().x, x->defaultVal().y, REF.value().x, REF.value().y);
     }
 
-    if (auto x = dc<CColorValue*>(v.get()); x) {
+    if (auto x = dynamicPointerCast<CColorDefinition>(v); x) {
+        const CValueRef REF(x);
         return std::format(
             R"#(
     {{
@@ -147,7 +157,7 @@ static std::string jsonify(SP<IValue> v) {
         "default": "{:x}",
         "current": "{:x}"
     }},)#",
-            x->name(), x->description(), x->defaultVal(), x->value());
+            x->name(), x->description(), x->defaultVal(), REF.value());
     }
 
     LOG(Log::ERR, "values/jsonify: invalid value {}", v->name());
@@ -164,10 +174,10 @@ std::string Values::getAsJson() {
     return json;
 }
 
-std::vector<SP<IValue>> Values::getConfigValues() {
+std::vector<SP<IValueDefinition>> Values::getConfigValues() {
 #define MS makeConfigValue
 
-    return std::vector<SP<IValue>>{
+    return std::vector<SP<IValueDefinition>>{
 
         /*
          * general:

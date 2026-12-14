@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Rule.hpp"
-#include "../../config/lua/types/LuaConfigValue.hpp"
-#include "../../config/values/types/IValue.hpp"
+#include "../../config/values/types/IParsedValue.hpp"
+#include "../../config/values/types/IValueDefinition.hpp"
 
 #include <expected>
 #include <string>
@@ -12,8 +12,7 @@
 
 namespace Desktop::Rule {
     struct STypedRuleValue {
-        SP<Config::Values::IValue>       type;
-        SP<Config::Lua::ILuaConfigValue> parsed;
+        SP<Config::Values::IParsedValue> parsed;
     };
 
     template <typename TEffect, eRuleType RULE_TYPE>
@@ -39,7 +38,7 @@ namespace Desktop::Rule {
         }
 
         std::expected<void, std::string> addEffect(storageType e, STypedRuleValue value) {
-            if (!value.type || !value.parsed)
+            if (!value.parsed)
                 return std::unexpected("dynamic rule effect has no typed value");
 
             m_effects.emplace_back(TEffect{.key = e, .raw = {}, .value = std::move(value)});

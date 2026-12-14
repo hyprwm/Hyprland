@@ -13,12 +13,12 @@ bool ILuaConfigValue::setByUser() {
     return m_bSetByUser;
 }
 
-void ILuaConfigValue::setRefreshBits(Supplementary::PropRefreshBits bits) {
-    m_refreshBits = bits;
+Supplementary::PropRefreshBits ILuaConfigValue::refreshBits() const {
+    return m_definition ? m_definition->refreshBits() : 0;
 }
 
-Supplementary::PropRefreshBits ILuaConfigValue::refreshBits() const {
-    return m_refreshBits;
+void ILuaConfigValue::setDefinition(SP<Config::Values::IValueDefinition> definition) {
+    m_definition = std::move(definition);
 }
 
 Config::INTEGER ILuaConfigValue::asInt() {
@@ -42,11 +42,7 @@ Config::STRING ILuaConfigValue::asString() {
 }
 
 std::optional<const char*> ILuaConfigValue::deprecationNotice() const {
-    return m_deprecated ? std::optional<const char*>{m_deprecated} : std::nullopt;
-}
-
-void ILuaConfigValue::setDeprecated(const char* x) {
-    m_deprecated = x;
+    return m_definition ? m_definition->deprecationNotice() : std::nullopt;
 }
 
 const bool* ILuaConfigValue::setByUserPtr() const {

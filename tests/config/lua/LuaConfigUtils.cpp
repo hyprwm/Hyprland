@@ -11,16 +11,16 @@
 #include <config/lua/types/LuaConfigString.hpp>
 #include <config/lua/types/LuaConfigVec2.hpp>
 
-#include <config/values/types/BoolValue.hpp>
-#include <config/values/types/ColorValue.hpp>
-#include <config/values/types/CornersValue.hpp>
-#include <config/values/types/CssGapValue.hpp>
-#include <config/values/types/FloatValue.hpp>
-#include <config/values/types/FontWeightValue.hpp>
-#include <config/values/types/GradientValue.hpp>
-#include <config/values/types/IntValue.hpp>
-#include <config/values/types/StringValue.hpp>
-#include <config/values/types/Vec2Value.hpp>
+#include <config/values/types/BoolDefinition.hpp>
+#include <config/values/types/ColorDefinition.hpp>
+#include <config/values/types/CornersDefinition.hpp>
+#include <config/values/types/CssGapDefinition.hpp>
+#include <config/values/types/FloatDefinition.hpp>
+#include <config/values/types/FontWeightDefinition.hpp>
+#include <config/values/types/GradientDefinition.hpp>
+#include <config/values/types/IntDefinition.hpp>
+#include <config/values/types/StringDefinition.hpp>
+#include <config/values/types/Vec2Definition.hpp>
 #include <config/values/ConfigValues.hpp>
 
 #include <gtest/gtest.h>
@@ -54,9 +54,9 @@ namespace {
         lua_State* m_lua = nullptr;
     };
 
-    class CUnsupportedValue : public Values::IValue {
+    class CUnsupportedValue : public Values::IValueDefinition {
       public:
-        CUnsupportedValue() : Values::IValue(0) {
+        CUnsupportedValue() : Values::IValueDefinition(0) {
             m_name        = "unsupported";
             m_description = "unsupported";
         }
@@ -64,56 +64,52 @@ namespace {
         const std::type_info* underlying() const override {
             return &typeid(void);
         }
-
-        void commence() override {
-            ;
-        }
     };
 }
 
 TEST(ConfigLuaUtils, fromGenericValueMapsSupportedTypes) {
     {
-        auto out = fromGenericValue(makeShared<Values::CIntValue>("a", "", 1));
+        auto out = fromGenericValue(makeShared<Values::CIntDefinition>("a", "", 1));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigInt*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CFloatValue>("a", "", 1.F));
+        auto out = fromGenericValue(makeShared<Values::CFloatDefinition>("a", "", 1.F));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigFloat*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CBoolValue>("a", "", true));
+        auto out = fromGenericValue(makeShared<Values::CBoolDefinition>("a", "", true));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigBool*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CStringValue>("a", "", "x"));
+        auto out = fromGenericValue(makeShared<Values::CStringDefinition>("a", "", "x"));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigString*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CColorValue>("a", "", 0xFF000000));
+        auto out = fromGenericValue(makeShared<Values::CColorDefinition>("a", "", 0xFF000000));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigColor*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CVec2Value>("a", "", VEC2{1, 2}));
+        auto out = fromGenericValue(makeShared<Values::CVec2Definition>("a", "", VEC2{1, 2}));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigVec2*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CCssGapValue>("a", "", 5));
+        auto out = fromGenericValue(makeShared<Values::CCssGapDefinition>("a", "", 5));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigCssGap*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CFontWeightValue>("a", "", 500));
+        auto out = fromGenericValue(makeShared<Values::CFontWeightDefinition>("a", "", 500));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigFontWeight*>(out.get()), nullptr);
     }
     {
-        auto out = fromGenericValue(makeShared<Values::CGradientValue>("a", "", CHyprColor(0xFF112233)));
+        auto out = fromGenericValue(makeShared<Values::CGradientDefinition>("a", "", CHyprColor(0xFF112233)));
         ASSERT_NE(out.get(), nullptr);
         EXPECT_NE(dynamic_cast<CLuaConfigGradient*>(out.get()), nullptr);
     }
@@ -128,7 +124,7 @@ TEST(ConfigLuaUtils, cornersDispatchUsesTypeAndCopiesArbitraryBounds) {
     CLuaState  state;
     const auto lua     = state.get();
     const auto refresh = Supplementary::REFRESH_WINDOW_STATES | Supplementary::REFRESH_BLUR_FB;
-    const auto source  = makeShared<Values::CCornersValue>("arbitrary:corners", "", -10, Values::SCornersValueOptions{.min = -20, .max = 200, .refresh = refresh});
+    const auto source  = makeShared<Values::CCornersDefinition>("arbitrary:corners", "", -10, Values::SCornersDefinitionOptions{.min = -20, .max = 200, .refresh = refresh});
     const auto out     = fromGenericValue(source);
     ASSERT_NE(out.get(), nullptr);
     const auto value = dynamic_cast<CLuaConfigCorners*>(out.get());
@@ -176,7 +172,7 @@ TEST(ConfigLuaUtils, cornersDispatchUsesTypeAndCopiesArbitraryBounds) {
 TEST(ConfigLuaUtils, fromGenericValueCopiesRefreshBits) {
     const auto REFRESH = Config::Supplementary::REFRESH_LAYOUTS | Config::Supplementary::REFRESH_WINDOW_STATES;
 
-    auto       out = fromGenericValue(makeShared<Values::CIntValue>("a", "", 1, Values::SIntValueOptions{.refresh = REFRESH}));
+    auto       out = fromGenericValue(makeShared<Values::CIntDefinition>("a", "", 1, Values::SIntDefinitionOptions{.refresh = REFRESH}));
     ASSERT_NE(out.get(), nullptr);
     EXPECT_EQ(out->refreshBits(), REFRESH);
 }
@@ -187,7 +183,7 @@ TEST(ConfigLuaUtils, fromGenericValuePropagatesWholeMonitorCapability) {
 
     for (const bool supported : {false, true}) {
         SCOPED_TRACE(supported);
-        auto out   = fromGenericValue(makeShared<Values::CGradientValue>("a", "", CHyprColor(0xFF112233), Values::SGradientValueOptions{.supportsWholeMonitor = supported}));
+        auto out   = fromGenericValue(makeShared<Values::CGradientDefinition>("a", "", CHyprColor(0xFF112233), Values::SGradientDefinitionOptions{.supportsWholeMonitor = supported}));
         auto value = dynamic_cast<CLuaConfigGradient*>(out.get());
         ASSERT_NE(value, nullptr);
         const auto original = value->parsed();
@@ -223,7 +219,7 @@ TEST(ConfigLuaUtils, wholeMonitorIsSupportedOnlyByBorderGradients) {
     size_t     supportedCount = 0;
 
     for (const auto& generic : Values::getConfigValues()) {
-        if (!dynamic_cast<Values::CGradientValue*>(generic.get()))
+        if (!dynamic_cast<Values::CGradientDefinition*>(generic.get()))
             continue;
 
         const std::string_view name = generic->name();
@@ -252,24 +248,24 @@ TEST(ConfigLuaUtils, wholeMonitorIsSupportedOnlyByBorderGradients) {
 TEST(ConfigValues, valueOptionsCopyDeprecationNotice) {
     constexpr const char* NOTICE = "use another option";
 
-    const auto            checkNotice = [NOTICE](const Values::IValue& value) {
+    const auto            checkNotice = [NOTICE](const Values::IValueDefinition& value) {
         const auto notice = value.deprecationNotice();
         ASSERT_TRUE(notice.has_value());
         EXPECT_STREQ(*notice, NOTICE);
     };
 
-    checkNotice(*makeShared<Values::CBoolValue>("a", "", false, Values::SBoolValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CColorValue>("a", "", 0, Values::SColorValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CCornersValue>("a", "", 0, Values::SCornersValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CCssGapValue>("a", "", 0, Values::SCssGapValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CFloatValue>("a", "", 0.F, Values::SFloatValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CFontWeightValue>("a", "", 400, Values::SFontWeightValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CGradientValue>("a", "", CHyprColor(0), Values::SGradientValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CIntValue>("a", "", 0, Values::SIntValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CStringValue>("a", "", "", Values::SStringValueOptions{.deprecationNotice = NOTICE}));
-    checkNotice(*makeShared<Values::CVec2Value>("a", "", VEC2{}, Values::SVec2ValueOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CBoolDefinition>("a", "", false, Values::SBoolDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CColorDefinition>("a", "", 0, Values::SColorDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CCornersDefinition>("a", "", 0, Values::SCornersDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CCssGapDefinition>("a", "", 0, Values::SCssGapDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CFloatDefinition>("a", "", 0.F, Values::SFloatDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CFontWeightDefinition>("a", "", 400, Values::SFontWeightDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CGradientDefinition>("a", "", CHyprColor(0), Values::SGradientDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CIntDefinition>("a", "", 0, Values::SIntDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CStringDefinition>("a", "", "", Values::SStringDefinitionOptions{.deprecationNotice = NOTICE}));
+    checkNotice(*makeShared<Values::CVec2Definition>("a", "", VEC2{}, Values::SVec2DefinitionOptions{.deprecationNotice = NOTICE}));
 
-    const auto defaultValue = makeShared<Values::CBoolValue>("a", "", false);
+    const auto defaultValue = makeShared<Values::CBoolDefinition>("a", "", false);
     EXPECT_FALSE(defaultValue->deprecationNotice().has_value());
 }
 
@@ -279,7 +275,7 @@ TEST(ConfigLuaUtils, fromGenericValueCopiesValidationMetadata) {
 
     {
         auto out = fromGenericValue(
-            makeShared<Values::CIntValue>("a", "", 1, Values::SIntValueOptions{.min = 0, .max = 2, .map = std::unordered_map<std::string, INTEGER>{{"mapped", 2}}}));
+            makeShared<Values::CIntDefinition>("a", "", 1, Values::SIntDefinitionOptions{.min = 0, .max = 2, .map = std::unordered_map<std::string, INTEGER>{{"mapped", 2}}}));
         auto value = dynamic_cast<CLuaConfigInt*>(out.get());
         ASSERT_NE(value, nullptr);
 
@@ -293,7 +289,7 @@ TEST(ConfigLuaUtils, fromGenericValueCopiesValidationMetadata) {
     }
 
     {
-        auto out   = fromGenericValue(makeShared<Values::CFloatValue>("a", "", 0.F, Values::SFloatValueOptions{.min = -1.F, .max = 1.F}));
+        auto out   = fromGenericValue(makeShared<Values::CFloatDefinition>("a", "", 0.F, Values::SFloatDefinitionOptions{.min = -1.F, .max = 1.F}));
         auto value = dynamic_cast<CLuaConfigFloat*>(out.get());
         ASSERT_NE(value, nullptr);
 
@@ -304,7 +300,7 @@ TEST(ConfigLuaUtils, fromGenericValueCopiesValidationMetadata) {
 
     {
         auto out = fromGenericValue(
-            makeShared<Values::CStringValue>("a", "", "valid", Values::SStringValueOptions{.validator = [](const STRING& value) -> std::expected<void, std::string> {
+            makeShared<Values::CStringDefinition>("a", "", "valid", Values::SStringDefinitionOptions{.validator = [](const STRING& value) -> std::expected<void, std::string> {
                                                  if (value == "valid")
                                                      return {};
                                                  return std::unexpected("invalid value");
@@ -319,7 +315,7 @@ TEST(ConfigLuaUtils, fromGenericValueCopiesValidationMetadata) {
 
     {
         auto out =
-            fromGenericValue(makeShared<Values::CVec2Value>("a", "", VEC2{}, Values::SVec2ValueOptions{.validator = [](const VEC2& value) -> std::expected<void, std::string> {
+            fromGenericValue(makeShared<Values::CVec2Definition>("a", "", VEC2{}, Values::SVec2DefinitionOptions{.validator = [](const VEC2& value) -> std::expected<void, std::string> {
                                                                 if (value.x >= 0 && value.y >= 0)
                                                                     return {};
                                                                 return std::unexpected("negative component");
@@ -337,7 +333,7 @@ TEST(ConfigLuaUtils, fromGenericValueCopiesValidationMetadata) {
     }
 
     {
-        auto out   = fromGenericValue(makeShared<Values::CCssGapValue>("a", "", 1.25, Values::SCssGapValueOptions{.min = -0.5, .max = 2.5}));
+        auto out   = fromGenericValue(makeShared<Values::CCssGapDefinition>("a", "", 1.25, Values::SCssGapDefinitionOptions{.min = -0.5, .max = 2.5}));
         auto value = dynamic_cast<CLuaConfigCssGap*>(out.get());
         ASSERT_NE(value, nullptr);
 

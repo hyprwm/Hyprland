@@ -30,7 +30,8 @@ namespace Desktop::Rule {
             STypedRuleValue                        value;
         };
 
-        // This struct holds props that were dynamically registered. Plugins may read this.
+        // This struct holds props that were dynamically registered. Plugins should use the effect
+        // handles returned by HyprlandAPI::addLayerEffect instead of reading this directly.
         struct {
             std::unordered_map<CLayerRuleEffectContainer::storageType, UP<SCustomPropContainer>> props;
         } m_otherProps;

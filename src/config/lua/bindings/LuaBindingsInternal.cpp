@@ -507,7 +507,44 @@ int Internal::dispatcherError(lua_State* L, std::string s, CA::eActionErrorLevel
     return Internal::pushErrorResult(L, error);
 }
 
-std::expected<SP<Config::Lua::ILuaConfigValue>, std::string> Internal::parseRuleValue(lua_State* L, SP<Config::Values::IValue> value) {
+std::expected<void, std::string> Internal::walkKeyTable(lua_State* L, int tableIdx, std::string_view unknownKind, const std::string& prefix, const FKeyWalkCallback& onKey) {
+    lua_pushnil(L);
+    while (lua_next(L, tableIdx) != 0) {
+        if (lua_type(L, -2) != LUA_TSTRING) {
+            lua_pop(L, 1);
+            continue;
+        }
+
+        const std::string key     = lua_tostring(L, -2);
+        const std::string fullKey = prefix.empty() ? key : std::format("{}.{}", prefix, key);
+
+        const auto        RESULT = onKey(key, fullKey);
+
+        // early returns must drop both the value and the key lua_next left on the stack
+        if (!RESULT) {
+            lua_pop(L, 2);
+            return std::unexpected(RESULT.error());
+        }
+
+        if (*RESULT == EKeyWalk::Unknown) {
+            if (lua_istable(L, -1)) {
+                if (auto res = walkKeyTable(L, lua_gettop(L), unknownKind, fullKey, onKey); !res) {
+                    lua_pop(L, 2);
+                    return res;
+                }
+            } else {
+                lua_pop(L, 2);
+                return std::unexpected(std::format("unknown {} '{}'", unknownKind, fullKey));
+            }
+        }
+
+        lua_pop(L, 1);
+    }
+
+    return {};
+}
+
+std::expected<SP<Config::Lua::ILuaConfigValue>, std::string> Internal::parseRuleValue(lua_State* L, SP<Config::Values::IValueDefinition> value) {
     if (!value)
         return std::unexpected("rule effect has no typed value");
 
@@ -536,7 +573,7 @@ std::expected<void, std::string> Internal::addWindowRuleEffectFromLua(lua_State*
     }
 
     if (Desktop::Rule::windowEffects()->isEffectDynamic(effect))
-        return rule->addEffect(effect, Desktop::Rule::STypedRuleValue{.type = TYPE, .parsed = *val});
+        return rule->addEffect(effect, Desktop::Rule::STypedRuleValue{.parsed = *val});
 
     if (const auto expr = dc<CLuaConfigExpressionVec2*>((*val).get()); expr)
         return rule->addEffect(effect, expr->parsed());
@@ -556,33 +593,23 @@ std::expected<SP<Desktop::Rule::CWindowRule>, int> Internal::buildRuleFromTable(
 
         rule = makeShared<Desktop::Rule::CWindowRule>();
 
-        lua_pushnil(L);
-        while (lua_next(L, optsIdx) != 0) {
-            if (lua_type(L, -2) != LUA_TSTRING) {
-                lua_pop(L, 1);
-                return std::unexpected(Internal::configError(L, "buildRuleFromTable: effect key must be a string"));
-            }
+        const auto RESULT = walkKeyTable(L, optsIdx, "effect", "", [&](std::string_view, const std::string& rawKey) -> std::expected<EKeyWalk, std::string> {
+            const std::string key = rawKey == "floating" ? "float" : rawKey;
 
-            std::string key = lua_tostring(L, -2);
+            const auto        EFFECT = Desktop::Rule::windowEffects()->get(key);
+            if (!EFFECT.has_value())
+                return EKeyWalk::Unknown;
 
-            if (key == "floating")
-                key = "float";
-
-            const auto effect = Desktop::Rule::windowEffects()->get(key);
-            if (!effect.has_value()) {
-                lua_pop(L, 1);
-                return std::unexpected(Internal::configError(L, "buildRuleFromTable: unknown effect '{}'", key));
-            }
-
-            auto res = Internal::addWindowRuleEffectFromLua(L, *effect, rule);
-            if (!res) {
-                lua_pop(L, 1);
-                return std::unexpected(Internal::configError(L, "buildRuleFromTable: effect '{}': {}", key, res.error()));
-            }
+            const auto RES = addWindowRuleEffectFromLua(L, *EFFECT, rule);
+            if (!RES)
+                return std::unexpected(std::format("effect '{}': {}", key, RES.error()));
 
             hasRuleEffects = true;
-            lua_pop(L, 1);
-        }
+            return EKeyWalk::Handled;
+        });
+
+        if (!RESULT)
+            return std::unexpected(Internal::configError(L, "buildRuleFromTable: {}", RESULT.error()));
 
         if (!hasRuleEffects)
             return nullptr;

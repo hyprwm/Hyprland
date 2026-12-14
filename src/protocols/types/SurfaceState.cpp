@@ -160,6 +160,9 @@ void SSurfaceState::mergeFrom(SSurfaceState& ref) {
     if (ref.updated.bits.colorRepresentation)
         colorRepresentation = ref.colorRepresentation;
 
+    if (ref.updated.bits.colorManagement)
+        imageDescriptionId = ref.imageDescriptionId;
+
     if (ref.updated.bits.acquire)
         acquire = ref.acquire;
 
@@ -231,6 +234,9 @@ void SSurfaceState::updateFrom(SSurfaceState& ref) {
 
     if (ref.updated.bits.colorRepresentation)
         colorRepresentation = ref.colorRepresentation;
+
+    if (ref.updated.bits.colorManagement)
+        imageDescriptionId = ref.imageDescriptionId;
 
     if (ref.updated.bits.acquire)
         acquire = ref.acquire;

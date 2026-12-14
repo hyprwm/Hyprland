@@ -1979,17 +1979,12 @@ SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManage
 
     if (shouldUseSurface && ctx.m_data.surface.valid() &&
         (imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_GAMMA22 || imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_SRGB)) {
-        if (ctx.m_data.surface->m_colorManagement.valid()) {
-            if (sdrEOTF == NTransferFunction::TF_FORCED_GAMMA22 && imageDescription->value().transferFunction == NColorManagement::eTransferFunction::CM_TRANSFER_FUNCTION_SRGB)
-                srcTF = NColorManagement::eTransferFunction::CM_TRANSFER_FUNCTION_GAMMA22;
-            else
-                srcTF = imageDescription->value().transferFunction;
-        } else if (sdrEOTF == NTransferFunction::TF_SRGB)
-            srcTF = NColorManagement::eTransferFunction::CM_TRANSFER_FUNCTION_SRGB;
-        else if (sdrEOTF == NTransferFunction::TF_GAMMA22 || sdrEOTF == NTransferFunction::TF_FORCED_GAMMA22)
-            srcTF = NColorManagement::eTransferFunction::CM_TRANSFER_FUNCTION_GAMMA22;
-        else
+        if (ctx.m_data.surface->m_colorManagement.valid())
             srcTF = imageDescription->value().transferFunction;
+        else if (sdrEOTF == NTransferFunction::TF_SRGB)
+            srcTF = NColorManagement::eTransferFunction::CM_TRANSFER_FUNCTION_SRGB;
+        else
+            srcTF = NColorManagement::eTransferFunction::CM_TRANSFER_FUNCTION_GAMMA22;
     } else
         srcTF = imageDescription->value().transferFunction;
 
@@ -2591,12 +2586,12 @@ SP<IFramebuffer> IHyprRenderer::makeSnapshotFB(PHLWINDOW pWindow, eSceneMode mod
 
     if (!PFRAMEBUFFER->alloc(PMONITOR->m_transformedSize.x, PMONITOR->m_transformedSize.y, WORKSPACE ? DRM_FORMAT_ARGB8888 : snapshotFormat(PMONITOR)))
         return nullptr;
-    PFRAMEBUFFER->setImageDescription(WORKSPACE ? DEFAULT_SRGB_IMAGE_DESCRIPTION : PMONITOR->workBufferImageDescription());
+    PFRAMEBUFFER->setImageDescription(WORKSPACE ? getDefaultImageDescription() : PMONITOR->workBufferImageDescription());
 
     SRenderOptions options;
     if (WORKSPACE)
         options.sceneResources = makeShared<CSceneResources>(createFB("workspace snapshot blur"),
-                                                             SSceneBufferDescription{.format = DRM_FORMAT_ARGB8888, .imageDescription = DEFAULT_SRGB_IMAGE_DESCRIPTION});
+                                                             SSceneBufferDescription{.format = DRM_FORMAT_ARGB8888, .imageDescription = getDefaultImageDescription()});
 
     if (!beginRender(PMONITOR, fakeDamage, RENDER_MODE_FULL_FAKE, nullptr, PFRAMEBUFFER, true, options))
         return nullptr;
@@ -2708,12 +2703,12 @@ SP<IFramebuffer> IHyprRenderer::makeSnapshotFB(WP<Desktop::View::CPopup> popup, 
 
     if (!PFRAMEBUFFER->alloc(PMONITOR->m_transformedSize.x, PMONITOR->m_transformedSize.y, WORKSPACE ? DRM_FORMAT_ARGB8888 : snapshotFormat(PMONITOR)))
         return nullptr;
-    PFRAMEBUFFER->setImageDescription(WORKSPACE ? DEFAULT_SRGB_IMAGE_DESCRIPTION : PMONITOR->workBufferImageDescription());
+    PFRAMEBUFFER->setImageDescription(WORKSPACE ? getDefaultImageDescription() : PMONITOR->workBufferImageDescription());
 
     SRenderOptions options;
     if (WORKSPACE)
         options.sceneResources = makeShared<CSceneResources>(createFB("workspace snapshot blur"),
-                                                             SSceneBufferDescription{.format = DRM_FORMAT_ARGB8888, .imageDescription = DEFAULT_SRGB_IMAGE_DESCRIPTION});
+                                                             SSceneBufferDescription{.format = DRM_FORMAT_ARGB8888, .imageDescription = getDefaultImageDescription()});
 
     if (!beginRender(PMONITOR, fakeDamage, RENDER_MODE_FULL_FAKE, nullptr, PFRAMEBUFFER, true, options))
         return nullptr;
@@ -2907,8 +2902,8 @@ SP<ITexture> IHyprRenderer::renderSplash(const std::function<SP<ITexture>(const 
     return tex;
 }
 
-// color, target description, SDR min and max luminance, saturation, brightness
-using ColorConversionKey = std::tuple<float, float, float, float, uint64_t, float, int, float, float>;
+// color, source and target description, SDR min and max luminance, saturation, brightness
+using ColorConversionKey = std::tuple<float, float, float, float, uint64_t, uint64_t, float, int, float, float>;
 
 struct SColorConversionKeyHash {
     size_t operator()(const ColorConversionKey& key) const {
@@ -2945,18 +2940,28 @@ CHyprColor IHyprRenderer::getConvertedColor(CRenderContext& ctx, const CHyprColo
     if (colorConversionCache.size() >= MAX_COLOR_CONVERSION_CACHE_SIZE)
         colorConversionCache.clear();
 
+    const auto               SRC_DESCR       = getDefaultImageDescription();
     const auto               PMONITOR        = ctx.m_data.pMonitor;
     const float              SDRMINLUMINANCE = PMONITOR ? PMONITOR->m_sdrMinLuminance : -1.F;
     const int                SDRMAXLUMINANCE = PMONITOR ? PMONITOR->m_sdrMaxLuminance : -1;
     const ColorConversionKey key             = {
-        color.r, color.g, color.b, color.a, DESCR->id(), SDRMINLUMINANCE, SDRMAXLUMINANCE, PMONITOR ? PMONITOR->m_sdrSaturation : 1.F, PMONITOR ? PMONITOR->m_sdrBrightness : 1.F,
+        color.r,
+        color.g,
+        color.b,
+        color.a,
+        SRC_DESCR->id(),
+        DESCR->id(),
+        SDRMINLUMINANCE,
+        SDRMAXLUMINANCE,
+        PMONITOR ? PMONITOR->m_sdrSaturation : 1.F,
+        PMONITOR ? PMONITOR->m_sdrBrightness : 1.F,
     };
 
     if (const auto IT = colorConversionCache.find(key); IT != colorConversionCache.end())
         return IT->second;
 
-    const auto settings  = getCMSettings(ctx, DEFAULT_SRGB_IMAGE_DESCRIPTION, DESCR, nullptr, true, SDRMINLUMINANCE, SDRMAXLUMINANCE);
-    const auto converted = convertColor(color, DEFAULT_SRGB_IMAGE_DESCRIPTION, DESCR, settings);
+    const auto settings  = getCMSettings(ctx, SRC_DESCR, DESCR, nullptr, true, SDRMINLUMINANCE, SDRMAXLUMINANCE);
+    const auto converted = convertColor(color, SRC_DESCR, DESCR, settings);
     colorConversionCache.emplace(key, converted);
 
     return converted;

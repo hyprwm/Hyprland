@@ -112,7 +112,7 @@ namespace Monitor {
         bool                        m_enabled10bit     = false; // as above, this can be TRUE even if 10 bit failed.
         NCMType::eCMType            m_cmType           = NCMType::CM_SRGB;
         NCMType::eCMType            m_activeCMType     = NCMType::CM_SRGB;
-        NTransferFunction::eTF      m_sdrEotf          = NTransferFunction::TF_DEFAULT;
+        NTransferFunction::eTF      m_sdrEotf          = NTransferFunction::TF_AUTO;
         float                       m_sdrSaturation    = 1.0f;
         float                       m_sdrBrightness    = 1.0f;
         float                       m_sdrMinLuminance  = 0.2f;

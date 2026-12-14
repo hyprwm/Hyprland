@@ -116,7 +116,7 @@ class CSessionTestTexture : public Render::ITexture {
   public:
     explicit CSessionTestTexture(const Vector2D& size) {
         m_size             = size;
-        m_imageDescription = NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION;
+        m_imageDescription = NColorManagement::getDefaultImageDescription();
     }
     bool ok() override {
         return true;
@@ -393,7 +393,7 @@ class CSessionTestRenderer : public Render::IHyprRenderer {
     }
     void expectCaptureTarget(Render::CRenderContext& ctx) {
         ASSERT_TRUE(ctx.m_data.outFB);
-        EXPECT_EQ(ctx.m_data.outFB->imageDescription(), NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION);
+        EXPECT_EQ(ctx.m_data.outFB->imageDescription(), NColorManagement::getDefaultImageDescription());
         EXPECT_EQ(ctx.m_data.outFB->m_drmFormat, DRM_FORMAT_ARGB8888);
     }
     void prepareTarget(Render::CRenderContext& ctx, PHLMONITOR monitor, CRegion& damage, SP<Render::IFramebuffer> fb, bool simple) {
@@ -406,10 +406,10 @@ class CSessionTestRenderer : public Render::IHyprRenderer {
         ASSERT_TRUE(ctx.sceneResources()->bufferDescription());
         const auto& description = *ctx.sceneResources()->bufferDescription();
         EXPECT_EQ(description.format, DRM_FORMAT_ARGB8888);
-        EXPECT_EQ(description.imageDescription, NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION);
+        EXPECT_EQ(description.imageDescription, NColorManagement::getDefaultImageDescription());
         ASSERT_TRUE(ctx.sceneResources()->blurFramebuffer());
         EXPECT_EQ(ctx.sceneResources()->blurFramebuffer()->m_drmFormat, DRM_FORMAT_ARGB8888);
-        EXPECT_EQ(ctx.sceneResources()->blurFramebuffer()->imageDescription(), NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION);
+        EXPECT_EQ(ctx.sceneResources()->blurFramebuffer()->imageDescription(), NColorManagement::getDefaultImageDescription());
         m_resources.emplace_back(ctx.sceneResources());
         ++m_begins;
         // Keep output and working FB distinct so setting only currentFB's
@@ -947,7 +947,7 @@ TEST_F(CWorkspaceCaptureFrameTest, StaleSessionBlocksDirectScanoutOnlyWhileSubmi
     EXPECT_FALSE(Screenshare::mgr()->isOutputDSBlocked(m_monitor));
 }
 
-TEST_F(CWorkspaceCaptureFrameTest, DmaAndShmRetainSessionOwnedSRGBResourcesThroughDeferredEnd) {
+TEST_F(CWorkspaceCaptureFrameTest, DmaAndShmRetainSessionOwnedResourcesThroughDeferredEnd) {
     auto first  = Screenshare::mgr()->newSession(m_client, source());
     auto second = Screenshare::mgr()->newSession(m_client, source());
     ASSERT_TRUE(first);
@@ -1092,7 +1092,7 @@ class CWorkspaceCaptureSceneTest : public CWorkspaceCaptureFrameTest {
     SP<Render::IFramebuffer> popupSnapshot() {
         auto snapshot = makeShared<CSessionTestSnapshotFramebuffer>();
         EXPECT_TRUE(snapshot->alloc(m_monitor->m_transformedSize.x, m_monitor->m_transformedSize.y, DRM_FORMAT_ARGB8888));
-        snapshot->setImageDescription(NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION);
+        snapshot->setImageDescription(NColorManagement::getDefaultImageDescription());
         return snapshot;
     }
 

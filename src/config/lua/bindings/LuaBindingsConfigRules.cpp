@@ -109,7 +109,7 @@ namespace {
          }},
         {"cm", []() -> ILuaConfigValue* { return new CLuaConfigString("srgb"); },
          [](ILuaConfigValue* v, CMonitorRuleParser& p) { return p.parseCM(*sc<const Config::STRING*>(v->data())); }},
-        {"sdr_eotf", []() -> ILuaConfigValue* { return new CLuaConfigString("default"); },
+        {"sdr_eotf", []() -> ILuaConfigValue* { return new CLuaConfigString("auto"); },
          [](ILuaConfigValue* v, CMonitorRuleParser& p) {
              p.rule().m_sdrEotf = NTransferFunction::fromString(*sc<const Config::STRING*>(v->data()));
              return true;

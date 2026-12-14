@@ -2050,6 +2050,7 @@ bool CMonitor::attemptDirectScanout() {
         PSURFACE->presentFeedback(Time::steadyNow(), m_self.lock());
         PROTO::presentation->tagQueued(m_self.lock(), 0, m_tearingState.activelyTearing, m_vrrActive);
 
+        const bool CURSORUPDATED = m_scanoutNeedsCursorUpdate;
         if (m_scanoutNeedsCursorUpdate) {
             if (!m_output->test()) {
                 LOG(Log::TRACE, "attemptDirectScanout: failed basic test on cursor update");
@@ -2069,9 +2070,9 @@ bool CMonitor::attemptDirectScanout() {
         if (PSURFACE->m_fifo && !m_tearingState.activelyTearing && *PSAMEFIFO)
             PSURFACE->m_stateQueue.unlockFirst(LOCK_REASON_FIFO);
 
-        // nothing gets committed here, so pending captures would otherwise wait for the next client buffer
+        // unchanged buffer, only serve captures if the cursor moved or it's their first frame
         if (Screenshare::mgr())
-            Screenshare::mgr()->onOutputCommit(m_self.lock(), false);
+            Screenshare::mgr()->onOutputCommit(m_self.lock(), false, CURSORUPDATED);
 
         return true;
     }

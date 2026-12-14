@@ -37,9 +37,9 @@ writeShellApplication {
 
     cpp_format() {
       if [ "$*" = 0 ] || [ "$1" = "." ]; then
-        fd '.*\.cpp' . -E "$excludes"  | xargs clang-format --verbose -i
+        fd '\.(cpp|hpp|h)$' . -E "$excludes" | xargs clang-format --verbose -i
       elif [ -d "$1" ]; then
-        fd '.*\.cpp' "$1" -E "$excludes" | xargs clang-format --verbose -i
+        fd '\.(cpp|hpp|h)$' "$1" -E "$excludes" | xargs clang-format --verbose -i
       else
         clang-format --verbose -i "$1"
       fi
@@ -50,7 +50,7 @@ writeShellApplication {
         "nix")
           nix_format "$i"
           ;;
-        "cpp")
+        "cpp" | "hpp" | "h")
           cpp_format "$i"
           ;;
         *)

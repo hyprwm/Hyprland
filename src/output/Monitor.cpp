@@ -459,11 +459,8 @@ void CMonitor::onDisconnect(bool destroy) {
     if (BACKUPMON) {
         // snap cursor
         Pointer::pointerController()->warpTo(BACKUPMON->m_position + BACKUPMON->m_transformedSize / 2.F, true);
-    } else {
-        Desktop::focusState()->surface().reset();
-        Desktop::focusState()->window().reset();
-        Desktop::focusState()->monitor().reset();
-    }
+    } else
+        Desktop::focusState()->resetWindowFocus();
 
     if (m_activeWorkspace)
         m_activeWorkspace->setVisible(false);

@@ -133,7 +133,7 @@ CWLSurfaceResource::CWLSurfaceResource(SP<CWlSurface> resource_) : m_resource(re
         if (m_pending.buffer)
             m_pending.bufferDamage.intersect(CBox{{}, m_pending.bufferSize});
 
-        if (!m_pending.buffer)
+        if (m_pending.bufferSize == Vector2D{})
             m_pending.size = {};
         else if (m_pending.viewport.hasDestination)
             m_pending.size = m_pending.viewport.destination;

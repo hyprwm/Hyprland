@@ -30,7 +30,7 @@
 using namespace State::Workspace;
 
 UP<CPlacementController>& State::Workspace::placementController() {
-    static UP<CPlacementController> p = makeUnique<CPlacementController>();
+    static UP<CPlacementController> p;
     return p;
 }
 

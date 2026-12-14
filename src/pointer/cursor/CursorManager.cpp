@@ -14,7 +14,7 @@ using namespace Pointer;
 using namespace Pointer::Cursor;
 
 UP<CCursorManager>& Pointer::Cursor::mgr() {
-    static UP<CCursorManager> p = makeUnique<CCursorManager>();
+    static UP<CCursorManager> p;
     return p;
 }
 

@@ -24,7 +24,7 @@
 using namespace Animation;
 
 UP<CHyprAnimationManager>& Animation::mgr() {
-    static UP<CHyprAnimationManager> p = makeUnique<CHyprAnimationManager>();
+    static UP<CHyprAnimationManager> p;
     return p;
 }
 

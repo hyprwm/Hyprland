@@ -14,7 +14,7 @@ using namespace Hyprutils::OS;
 using namespace Config;
 
 UP<CConfigWatcher>& Config::watcher() {
-    static UP<CConfigWatcher> p = makeUnique<CConfigWatcher>();
+    static UP<CConfigWatcher> p;
     return p;
 }
 

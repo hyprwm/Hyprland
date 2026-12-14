@@ -22,7 +22,7 @@
 using namespace Toolkit;
 
 UP<CDecorationController>& Toolkit::decorations() {
-    static UP<CDecorationController> p = makeUnique<CDecorationController>();
+    static UP<CDecorationController> p;
     return p;
 }
 

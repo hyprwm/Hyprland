@@ -52,7 +52,7 @@ static std::string buildVisibleText(const std::string& text, size_t lineLimit) {
 }
 
 UP<COverlay>& ErrorOverlay::overlay() {
-    static UP<COverlay> p = makeUnique<COverlay>();
+    static UP<COverlay> p;
     return p;
 }
 

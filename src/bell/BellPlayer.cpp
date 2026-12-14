@@ -5,7 +5,7 @@
 using namespace Bell;
 
 UP<CBellPlayer>& Bell::player() {
-    static auto p = makeUnique<CBellPlayer>();
+    static UP<CBellPlayer> p;
     return p;
 }
 

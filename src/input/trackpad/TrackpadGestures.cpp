@@ -9,7 +9,7 @@
 using namespace Input::Trackpad;
 
 UP<CTrackpadGestures>& Input::Trackpad::gestures() {
-    static UP<CTrackpadGestures> p = makeUnique<CTrackpadGestures>();
+    static UP<CTrackpadGestures> p;
     return p;
 }
 

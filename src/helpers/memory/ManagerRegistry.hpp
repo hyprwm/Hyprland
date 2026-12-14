@@ -47,7 +47,8 @@ namespace Core {
     void logManagerDestroy(const std::type_info& type);
 
     // A singleton owned by a registry stage. Getter is its `UP<T>& getter()`,
-    // Factory provides `static UP<T> create()` for non-default construction.
+    // Factory provides `static UP<T> create()` for non-default construction. A factory may return
+    // nullptr when the manager isn't available, which its dependents then have to handle.
     template <auto Getter, typename Factory = SDefaultManagerFactory<ManagerTypeOf<Getter>>>
     struct SManaged {
         using Type = ManagerTypeOf<Getter>;
@@ -59,8 +60,10 @@ namespace Core {
             logManagerCreate(typeid(Type));
             Getter() = Factory::create();
 
-            if constexpr (requires(Type& t) { t.postInit(); })
-                Getter()->postInit();
+            if constexpr (requires(Type& t) { t.postInit(); }) {
+                if (Getter())
+                    Getter()->postInit();
+            }
         }
 
         static void destroy() {
@@ -101,25 +104,29 @@ namespace Core {
         }
 
         static void createAll() {
-            [&]<size_t... I>(std::index_sequence<I...>) { (Entries...[ORDER[I]] ::create(), ...); }(std::index_sequence_for<Entries...>{});
+            [&]<size_t... I>(std::index_sequence<I...>) { (EntryAt<ORDER[I]>::create(), ...); }(std::index_sequence_for<Entries...>{});
         }
 
         static void destroyAll() {
-            [&]<size_t... I>(std::index_sequence<I...>) { (Entries...[ORDER[COUNT - 1 - I]] ::destroy(), ...); }(std::index_sequence_for<Entries...>{});
+            [&]<size_t... I>(std::index_sequence<I...>) { (EntryAt<ORDER[COUNT - 1 - I]>::destroy(), ...); }(std::index_sequence_for<Entries...>{});
         }
 
         static void ensureStorage() {
             (Entries::ensureStorage(), ...);
         }
 
-        // Creates T and everything it depends on, across stages, if not created yet.
+        // Creates T and everything it depends on, across stages, in the same relative order as createAll().
         template <typename T>
         static void createWithDeps() {
             if constexpr (indexOf<T>() == NOT_FOUND)
                 Prev::template createWithDeps<T>();
             else {
-                []<typename... D>(STypeList<D...>) { (createWithDeps<D>(), ...); }(typename SManagerDependencies<T>::Type{});
-                Entries...[indexOf<T>()] ::create();
+                static constexpr auto NEEDED = closureOf(indexOf<T>());
+
+                [&]<size_t... I>(std::index_sequence<I...>) {
+                    ((NEEDED[I] ? createEarlierDependencies<EntryAt<I>>() : void()), ...);
+                    ((NEEDED[ORDER[I]] ? EntryAt<ORDER[I]>::create() : void()), ...);
+                }(std::index_sequence_for<Entries...>{});
             }
         }
 
@@ -127,6 +134,11 @@ namespace Core {
         static constexpr size_t COUNT     = sizeof...(Entries);
 
       private:
+        template <size_t I>
+        using EntryAt = Entries...[I];
+
+        using DependencyMatrix = std::array<std::array<bool, COUNT>, COUNT>; // [i][j]: i depends on j
+
         struct SSortResult {
             std::array<size_t, COUNT> order   = {};
             bool                      acyclic = true;
@@ -162,11 +174,16 @@ namespace Core {
                 []<typename... D>(STypeList<D...>) { return std::array<size_t, sizeof...(D)>{dependencyIndex<D>()...}; }(typename SManagerDependencies<typename E::Type>::Type{});
         }
 
-        static consteval SSortResult sort() {
-            std::array<std::array<bool, COUNT>, COUNT> dependsOn = {}; // [i][j]: i depends on j
-            std::array<bool, COUNT>                    created   = {};
-            SSortResult                                result;
-            size_t                                     i = 0;
+        template <typename E>
+        static void createEarlierDependencies() {
+            []<typename... D>(STypeList<D...>) {
+                ((indexOf<D>() == NOT_FOUND ? Prev::template createWithDeps<D>() : void()), ...);
+            }(typename SManagerDependencies<typename E::Type>::Type{});
+        }
+
+        static consteval DependencyMatrix dependencyMatrix() {
+            DependencyMatrix dependsOn = {};
+            size_t           i         = 0;
 
             (
                 [&] {
@@ -179,6 +196,37 @@ namespace Core {
                 }(),
                 ...);
 
+            return dependsOn;
+        }
+
+        // root and everything in this stage it transitively depends on
+        static consteval std::array<bool, COUNT> closureOf(size_t root) {
+            const auto              DEPENDS_ON = dependencyMatrix();
+            std::array<bool, COUNT> needed     = {};
+            needed[root]                       = true;
+
+            for (bool changed = true; changed;) {
+                changed = false;
+
+                for (size_t i = 0; i < COUNT; ++i) {
+                    for (size_t j = 0; j < COUNT; ++j) {
+                        if (!needed[i] || !DEPENDS_ON[i][j] || needed[j])
+                            continue;
+
+                        needed[j] = true;
+                        changed   = true;
+                    }
+                }
+            }
+
+            return needed;
+        }
+
+        static consteval SSortResult sort() {
+            const auto              DEPENDS_ON = dependencyMatrix();
+            std::array<bool, COUNT> created    = {};
+            SSortResult             result;
+
             for (size_t count = 0; count < COUNT; ++count) {
                 size_t next = NOT_FOUND;
 
@@ -188,7 +236,7 @@ namespace Core {
 
                     bool ready = true;
                     for (size_t dep = 0; dep < COUNT; ++dep) {
-                        if (dependsOn[candidate][dep] && !created[dep])
+                        if (DEPENDS_ON[candidate][dep] && !created[dep])
                             ready = false;
                     }
 

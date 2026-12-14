@@ -16,6 +16,9 @@ namespace Plugins {
 namespace Config {
     class IConfigManager;
 }
+namespace Permissions {
+    class CDynamicPermissionManager;
+}
 
 class IHyprWindowDecoration;
 
@@ -44,9 +47,9 @@ class CPlugin {
 };
 
 namespace Plugins {
-    class CPluginSystem : public Core::Manager<Plugins::CHookSystem, Config::IConfigManager> {
+    class CPluginSystem : public Core::Manager<Plugins::CHookSystem, Config::IConfigManager, Permissions::CDynamicPermissionManager> {
       public:
-        CPluginSystem();
+        void                   postInit();
 
         SP<CPromise<CPlugin*>> loadPlugin(const std::string& path, eSpecialPidTypes pidType = SPECIAL_PID_TYPE_NONE, pid_t requesterPid = 0);
         void                   unloadPlugin(const CPlugin* plugin, bool eject = false);

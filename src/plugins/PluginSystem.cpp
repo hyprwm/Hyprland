@@ -20,8 +20,8 @@ UP<CPluginSystem>& Plugins::system() {
     return p;
 }
 
-CPluginSystem::CPluginSystem() {
-    Plugins::hookSystem() = makeUnique<CHookSystem>();
+void CPluginSystem::postInit() {
+    Config::mgr()->handlePluginLoads();
 }
 
 SP<CPromise<CPlugin*>> CPluginSystem::loadPlugin(const std::string& path, eSpecialPidTypes pidType, pid_t requesterPid) {

@@ -8,7 +8,7 @@ using namespace IPC;
 using namespace IPC::Socket2;
 
 UP<CSocket2>& IPC::Socket2::sock() {
-    static auto p = makeUnique<CSocket2>();
+    static UP<CSocket2> p;
     return p;
 }
 

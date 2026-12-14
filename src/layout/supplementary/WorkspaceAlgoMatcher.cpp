@@ -18,11 +18,11 @@
 using namespace Layout;
 using namespace Layout::Supplementary;
 
-constexpr const char*            DEFAULT_FLOATING_ALGO = "default";
-constexpr const char*            DEFAULT_TILED_ALGO    = "dwindle";
+constexpr const char*      DEFAULT_FLOATING_ALGO = "default";
+constexpr const char*      DEFAULT_TILED_ALGO    = "dwindle";
 
 UP<CWorkspaceAlgoMatcher>& Supplementary::algoMatcher() {
-    static UP<CWorkspaceAlgoMatcher> m = makeUnique<CWorkspaceAlgoMatcher>();
+    static UP<CWorkspaceAlgoMatcher> m;
     return m;
 }
 

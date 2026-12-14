@@ -101,7 +101,7 @@ static SFPSGraphDrawResult drawFPSGraph(Render::CRenderContext& ctx, float x, fl
 using namespace Debug;
 
 UP<COverlay>& Debug::overlay() {
-    static UP<COverlay> p = makeUnique<COverlay>();
+    static UP<COverlay> p;
     return p;
 }
 

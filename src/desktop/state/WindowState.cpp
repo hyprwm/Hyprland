@@ -127,6 +127,6 @@ void CWindowState::clear() {
 }
 
 UP<CWindowState>& Desktop::windowState() {
-    static UP<CWindowState> state = makeUnique<CWindowState>();
+    static UP<CWindowState> state;
     return state;
 }

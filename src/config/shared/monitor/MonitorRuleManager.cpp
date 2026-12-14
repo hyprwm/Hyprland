@@ -16,7 +16,7 @@
 using namespace Config;
 
 UP<CMonitorRuleManager>& Config::monitorRuleMgr() {
-    static UP<CMonitorRuleManager> p = makeUnique<CMonitorRuleManager>();
+    static UP<CMonitorRuleManager> p;
     return p;
 }
 

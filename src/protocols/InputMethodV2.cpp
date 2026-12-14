@@ -98,7 +98,7 @@ CInputMethodPopupV2::CInputMethodPopupV2(SP<CZwpInputPopupSurfaceV2> resource_, 
         m_listeners.commitSurface.reset();
 
         if (Desktop::focusState()->surface() == m_surface)
-            Desktop::focusState()->surface().reset();
+            Desktop::focusState()->resetSurfaceFocus();
 
         m_surface.reset();
     });

@@ -36,7 +36,7 @@ SSessionLockSurface::SSessionLockSurface(SP<CSessionLockSurface> surface_) : sur
 
     listeners.destroy = surface_->m_events.destroy.listen([this] {
         if (pWlrSurface == Desktop::focusState()->surface())
-            Desktop::focusState()->surface().reset();
+            Desktop::focusState()->resetSurfaceFocus();
 
         SessionLock::mgr()->removeSessionLockSurface(this);
     });

@@ -923,6 +923,13 @@ TEST_F(CBackgroundEffectTest, DamageRegionDiffHandlesEqualDisjointScaledAndClipp
     g_pHyprRenderer->damageRegionDiff(CRegion{1, 0, 10, 10}, CRegion{}, CBox{51, 101, 400, 300});
     EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{78, 151, 16, 16}.pixman()));
 
+    // Outward ceiling of independently scaled far edges at 1.25x monitor scale:
+    // surface origin x=2 rounds to 3, and local end x=9 scales via CRegion::scale()
+    // to ceil(9 * 1.25) = 12 -> rendered blur spans [3, 15), exceeding round(11.25) + 3 = 14.
+    m_monitor->m_scale = 1.25F;
+    g_pHyprRenderer->damageRegionDiff(CRegion{0, 0, 9, 9}, CRegion{}, CBox{2, 2, 100, 100});
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{2, 2, 13, 13}.pixman()));
+
     // Monitor scale > 1 (2x) scales the resulting logical damage into monitor pixel space.
     m_monitor->m_scale = 2.F;
     g_pHyprRenderer->damageRegionDiff(CRegion{10, 20, 30, 40}, CRegion{}, surfaceBox);
@@ -959,4 +966,24 @@ TEST_F(CBackgroundEffectTest, TransformedWindowBlurTransitionsDamageTransformedE
     destroyBackgroundEffect(effectId);
     commit(surfId);
     EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{expectedTransformed}.pixman()));
+}
+
+TEST_F(CBackgroundEffectTest, ClearingBlurRegionAtFractionalScaleCoversCeiledFarEdge) {
+    *CConfigValue<Config::BOOL>("render:use_shader_blur_blend").ptr()      = false;
+    *CConfigValue<Config::BOOL>("decoration:blur:new_optimizations").ptr() = false;
+    m_monitor->m_scale                                                     = 1.25F;
+
+    const uint32_t surfId   = createSurface({2, 2, 100, 100});
+    const uint32_t effectId = getBackgroundEffect(surfId);
+    const uint32_t region   = createRegion({{0, 0, 9, 9}});
+    setBlurRegion(effectId, region);
+    commit(surfId);
+    takeDamage();
+
+    // At 1.25x, resolveProtocolBlurClip() scales [0, 9) outward to [0, 12) and
+    // translates by round(2 * 1.25) = 3, covering pixels [3, 15). Clearing the
+    // blur region must damage column 14 as well -> [2, 15) x [2, 15).
+    setBlurRegion(effectId, 0);
+    commit(surfId);
+    EXPECT_TRUE(pixman_region32_equal(takeDamage().pixman(), CRegion{2, 2, 13, 13}.pixman()));
 }

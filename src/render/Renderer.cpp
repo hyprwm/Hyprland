@@ -3201,14 +3201,14 @@ void IHyprRenderer::damageRegionDiff(const CRegion& oldRegion, const CRegion& ne
             CBox damageBox = pixelBoxForLogical(clipped.copy().translate(-m->m_position), m->m_scale);
             if (std::floor(m->m_scale) != m->m_scale) {
                 // Account for independent rounding of surfaceBox origin and local offsets in the renderer:
-                // round(origin * s) + round(relEnd * s) can exceed ceil((origin + relEnd) * s) by 1px.
+                // round(origin * s) + ceil(relEnd * s) can exceed ceil((origin + relEnd) * s) by 1px.
                 const Vector2D surfOriginPx = ((surfaceBox.pos() - m->m_position) * m->m_scale).round();
                 const Vector2D relStart     = clipped.pos() - surfaceBox.pos();
                 const Vector2D relEnd       = relStart + clipped.size();
                 const double   x1           = std::min(damageBox.x, surfOriginPx.x + std::floor(relStart.x * m->m_scale));
                 const double   y1           = std::min(damageBox.y, surfOriginPx.y + std::floor(relStart.y * m->m_scale));
-                const double   x2           = std::max(damageBox.x + damageBox.w, surfOriginPx.x + std::round(relEnd.x * m->m_scale));
-                const double   y2           = std::max(damageBox.y + damageBox.h, surfOriginPx.y + std::round(relEnd.y * m->m_scale));
+                const double   x2           = std::max(damageBox.x + damageBox.w, surfOriginPx.x + std::ceil(relEnd.x * m->m_scale));
+                const double   y2           = std::max(damageBox.y + damageBox.h, surfOriginPx.y + std::ceil(relEnd.y * m->m_scale));
                 damageBox                   = {x1, y1, std::max(0.0, x2 - x1), std::max(0.0, y2 - y1)};
             }
 

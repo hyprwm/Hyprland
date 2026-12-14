@@ -2228,10 +2228,12 @@ SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManage
     const float SRC_MIN    = MAP_BLACK ? BLACK_DESC->value().getTFMinLuminance() : srcTFMin * REF_SCALE;
     const float SRC_MAX_NITS =
         MAP_BLACK ? NColorManagement::mapBlackAndRefWhite(srcTFMin, srcTFMax, SRC_REF, SRC_MIN, targetImageDescription->value().luminances.reference) : srcTFMax * REF_SCALE;
+    const auto MIRROR_TEX = ctx.m_data.mainFB ? ctx.m_data.mainFB->getMirrorTexture() : nullptr;
 
-    auto result = SCMSettings{
+    auto       result = SCMSettings{
         .sourceTF        = srcTF,
         .targetTF        = targetImageDescription->value().transferFunction,
+        .mirrorTF        = MIRROR_TEX && MIRROR_TEX->m_imageDescription ? MIRROR_TEX->m_imageDescription->value().transferFunction : NColorManagement::CM_TRANSFER_FUNCTION_SRGB,
         .srcTFRange      = {.min = SRC_MIN, .max = SRC_MAX_NITS},
         .dstTFRange      = {.min = targetImageDescription->value().getTFMinLuminance(needsSDRmod ? sdrMinLuminance : -1),
                             .max = targetImageDescription->value().getTFMaxLuminance(needsSDRmod ? sdrMaxLuminance : -1)},

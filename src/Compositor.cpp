@@ -647,43 +647,17 @@ void CCompositor::cleanup() {
     wl_display_destroy_clients(Core::compositor()->m_wlDisplay);
 
     State::monitorState()->finish();
-    State::fallbackState().reset();
-    State::monitorState().reset();
 
     removeAllSignals();
 
-    Input::mgr().reset();
-    Permissions::mgr().reset();
-    Render::decorationPositioner().reset();
-    Pointer::Cursor::mgr().reset();
-    Plugins::system().reset();
-    Notification::overlay().reset();
-    Debug::overlay().reset();
-    IPC::Socket2::sock().reset();
-    SessionLock::mgr().reset();
-    Toolkit::host().reset();
-    Render::renderer().reset();
-    PROTO::mgr().reset();
-    Render::GL::gl().reset();
-    Render::shaderLoader().reset();
-    Keybinds::mgr().reset();
-    Config::mgr().reset();
-    Toolkit::decorations().reset();
-    Layout::mgr().reset();
-    ErrorOverlay::overlay().reset();
+    // undoes the init() from initManagers(), while the renderer is still alive
+    Toolkit::host()->destroy();
+
+    Managers::destroyAll();
+
 #ifndef NO_XWAYLAND
     unsetenv("DISPLAY");
 #endif
-    Pointer::mgr().reset();
-    Seat::mgr().reset();
-    IPC::Socket1::sock().reset();
-    EventLoop::mgr().reset();
-    Nag::versionKeeper().reset();
-    Nag::donation().reset();
-    Nag::welcome().reset();
-    ANR::mgr().reset();
-    Config::watcher().reset();
-    Render::asyncResourceGatherer().reset();
 
     if (m_aqBackend)
         m_aqBackend.reset();

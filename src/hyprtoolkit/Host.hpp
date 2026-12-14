@@ -22,6 +22,8 @@ namespace Toolkit {
 
         // Requires the GL renderer to be initialized.
         void init();
+        // Undoes init(), requires the GL renderer to still be alive.
+        void destroy();
 
         // nullptr until init() succeeds
         SP<Hyprtoolkit::IEmbeddedBackend> backend() const;
@@ -33,8 +35,6 @@ namespace Toolkit {
         } m_events;
 
       private:
-        void                              destroy();
-
         SP<CEventLoop>                    m_eventLoop;
         SP<Hyprtoolkit::IEmbeddedBackend> m_backend;
     };

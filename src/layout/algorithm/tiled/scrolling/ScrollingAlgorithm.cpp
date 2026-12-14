@@ -1204,9 +1204,11 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             m_scrollingData->centerOrFitCol(COL);
             m_scrollingData->recalculate();
 
-            focusTargetUpdate(COL->targetDatas.back()->target.lock());
-            if (COL->targetDatas.front()->target->window())
-                Pointer::pointerController()->warpTo(COL->targetDatas.front()->target->window()->middle());
+            const auto TARGET = COL->targetDatas.back()->target.lock();
+
+            focusTargetUpdate(TARGET);
+            if (TARGET->window())
+                Pointer::pointerController()->warpTo(TARGET->window()->middle());
 
             return {};
         }

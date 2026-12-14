@@ -115,6 +115,36 @@ TEST_CASE(scrollFocusCycling) {
     }
 }
 
+TEST_CASE(scrollMoveMinusColWarpsToFocused) {
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling' } })"));
+
+    for (auto const& win : {"a", "b", "c"}) {
+        SPAWN_KITTY(win);
+    }
+
+    // stack b below a: [a, b] [c]
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:b' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'left' })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:c' })"));
+    OK(getFromSocket("/dispatch hl.dsp.layout('move -col')"));
+
+    const auto ACTIVE = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(ACTIVE, "class: b");
+
+    // the cursor must be warped onto the focused window, not the top of the column
+    const auto AT     = Tests::getAttribute(ACTIVE, "at");
+    const auto SIZE   = Tests::getAttribute(ACTIVE, "size");
+    const auto CURSOR = getFromSocket("/cursorpos");
+
+    const int  TOP    = std::stoi(AT.substr(AT.find(',') + 1));
+    const int  BOTTOM = TOP + std::stoi(SIZE.substr(SIZE.find(',') + 1));
+    const int  CURY   = std::stoi(CURSOR.substr(CURSOR.find(',') + 1));
+
+    if (CURY < TOP || CURY > BOTTOM)
+        FAIL_TEST("Expected cursor y {} to be within the focused window [{}, {}]", CURY, TOP, BOTTOM);
+}
+
 TEST_CASE(scrollFocusWrapping) {
     OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling' } })"));
 

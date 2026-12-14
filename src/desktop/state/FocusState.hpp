@@ -46,6 +46,7 @@ namespace Desktop {
         void                   rawMonitorFocus(PHLMONITOR m);
 
         void                   resetWindowFocus();
+        void                   resetSurfaceFocus();
 
         bool                   isWindowActive(PHLWINDOW w) const;
 

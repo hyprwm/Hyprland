@@ -60,7 +60,7 @@ CSessionLockSurface::CSessionLockSurface(SP<CExtSessionLockSurfaceV1> resource_,
         m_listeners.surfaceCommit.reset();
         m_listeners.surfaceDestroy.reset();
         if (Desktop::focusState()->surface() == m_surface)
-            Desktop::focusState()->surface().reset();
+            Desktop::focusState()->resetSurfaceFocus();
 
         m_surface.reset();
     });

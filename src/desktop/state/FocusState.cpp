@@ -335,6 +335,10 @@ void CFocusState::resetWindowFocus() {
     m_focusSurface.reset();
 }
 
+void CFocusState::resetSurfaceFocus() {
+    m_focusSurface.reset();
+}
+
 bool CFocusState::isWindowActive(PHLWINDOW pWindow) const {
     const auto FOCUSWINDOW  = m_focusWindow.lock();
     const auto FOCUSSURFACE = m_focusSurface.lock();

@@ -50,13 +50,13 @@ CScrollingFullscreenHandler::~CScrollingFullscreenHandler() {
 bool CScrollingFullscreenHandler::isFullscreen(SP<Layout::ITarget> target, const std::optional<eFullscreenMode> mode, const std::optional<bool> covering) {
     // Mode checking logic is the same as getFullscreenModes() - keep it in sync
 
-    if (mode.value_or(FSMODE_FULLSCREEN) == FSMODE_NONE) {
-        LOG(Log::ERR, "Passed mode = FSMODE_NONE into isFullscreen(). Negating the result instead");
-        !isFullscreen(target, std::nullopt, covering);
-    }
-
     if (!target)
         return false;
+
+    if (mode.value_or(FSMODE_FULLSCREEN) == FSMODE_NONE) {
+        LOG(Log::ERR, "Passed mode = FSMODE_NONE into isFullscreen(). Negating the result instead");
+        return !isFullscreen(target, std::nullopt, covering);
+    }
 
     // A window group's FS state is considered to be owned by its current window
     if (const auto WINDOW_GROUP_TARGET = dc<Layout::CWindowGroupTarget*>(target.get()); WINDOW_GROUP_TARGET && target->type() == Layout::TARGET_TYPE_GROUP) {

@@ -41,7 +41,7 @@ bool IFullscreenHandler::isFullscreen(SP<Layout::ITarget> target, const std::opt
 
     if (mode.value_or(FSMODE_FULLSCREEN) == FSMODE_NONE) {
         LOG(Log::ERR, "Passed mode = FSMODE_NONE into isFullscreen(). Negating the result instead");
-        !isFullscreen(target, std::nullopt, covering);
+        return !isFullscreen(target, std::nullopt, covering);
     }
 
     // A window group's FS state is considered to be owned by its current window

@@ -2,6 +2,7 @@
 
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/signal/Signal.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Hyprtoolkit {
     class IEmbeddedBackend;
@@ -11,7 +12,7 @@ namespace Toolkit {
     class CEventLoop;
 
     // Owns the embedded hyprtoolkit backend, which renders on the compositor's GL context.
-    class CHost {
+    class CHost : public Core::Manager<> {
       public:
         CHost();
         ~CHost();

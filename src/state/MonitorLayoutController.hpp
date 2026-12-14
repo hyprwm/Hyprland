@@ -3,9 +3,10 @@
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/math/Math.hpp"
 #include "../desktop/DesktopTypes.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace State {
-    class CMonitorLayoutController {
+    class CMonitorLayoutController : public Core::Manager<> {
       public:
         void                scheduleRecheck();
         void                arrange() const;

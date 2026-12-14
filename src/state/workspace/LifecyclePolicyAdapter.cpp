@@ -18,7 +18,7 @@
 
 using namespace State::Workspace;
 
-static UP<CMonitorLifecyclePolicy>& lifecyclePolicy() {
+UP<CMonitorLifecyclePolicy>& State::Workspace::lifecyclePolicy() {
     static UP<CMonitorLifecyclePolicy> policy = makeUnique<CMonitorLifecyclePolicy>();
     return policy;
 }

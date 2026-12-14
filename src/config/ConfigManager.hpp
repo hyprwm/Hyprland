@@ -8,6 +8,50 @@
 #include "../helpers/memory/Memory.hpp"
 
 #include "values/types/IValue.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class CConfigWatcher;
+    class CWorkspaceRuleManager;
+    class CMonitorRuleManager;
+    class CAnimationTreeController;
+}
+namespace Event {
+    class CEventBus;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
+namespace Toolkit {
+    class CHost;
+    class CDecorationController;
+}
+namespace Layout::Supplementary {
+    class CWorkspaceAlgoMatcher;
+}
+namespace State::Workspace {
+    class CState;
+}
+namespace Input::Trackpad {
+    class CTrackpadGestures;
+}
+namespace Keybinds {
+    class CKeybindManager;
+}
+namespace Desktop {
+    class CWindowState;
+}
+namespace ErrorOverlay {
+    class COverlay;
+}
+namespace Config::Supplementary {
+    class CPropRefresher;
+    class CExecutor;
+}
+namespace Desktop::History {
+    class CWindowHistoryTracker;
+    class CWorkspaceHistoryTracker;
+}
 
 extern "C" {
 struct lua_State;
@@ -30,7 +74,11 @@ namespace Config {
 
     const char* typeToString(eConfigManagerType t);
 
-    class IConfigManager {
+    class IConfigManager : public Core::Manager<Config::CConfigWatcher, Event::CEventBus, EventLoop::CEventLoopManager, Toolkit::CHost, Toolkit::CDecorationController,
+                                                Layout::Supplementary::CWorkspaceAlgoMatcher, State::Workspace::CState, Config::CWorkspaceRuleManager, Config::CMonitorRuleManager,
+                                                Config::CAnimationTreeController, Input::Trackpad::CTrackpadGestures, Keybinds::CKeybindManager, Desktop::CWindowState,
+                                                ErrorOverlay::COverlay, Config::Supplementary::CPropRefresher, Config::Supplementary::CExecutor,
+                                                Desktop::History::CWindowHistoryTracker, Desktop::History::CWorkspaceHistoryTracker> {
       protected:
         IConfigManager() = default;
 

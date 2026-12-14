@@ -10,9 +10,17 @@
 #include "../helpers/AsyncDialogBox.hpp"
 #include "../desktop/view/window/WindowBackend.hpp"
 #include <vector>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace EventLoop {
+    class CEventLoopManager;
+}
+namespace Event {
+    class CEventBus;
+}
 
 namespace ANR {
-    class CANRManager {
+    class CANRManager : public Core::Manager<EventLoop::CEventLoopManager, Event::CEventBus> {
       public:
         CANRManager();
 

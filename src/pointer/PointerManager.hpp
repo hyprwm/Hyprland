@@ -16,6 +16,11 @@ namespace Render {
 #include <cairo/cairo.h>
 #include <tuple>
 #include <vector>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 class IHID;
 namespace Render {
@@ -36,7 +41,7 @@ namespace Pointer {
 
     class CPointerTransformer;
 
-    class CPointerManager {
+    class CPointerManager : public Core::Manager<Event::CEventBus> {
       public:
         CPointerManager();
 

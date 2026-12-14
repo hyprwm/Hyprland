@@ -6,9 +6,14 @@
 #include "WindowQuery.hpp"
 
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop {
-    class CWindowState {
+    class CWindowState : public Core::Manager<Event::CEventBus> {
       public:
         CWindowState();
         ~CWindowState() = default;

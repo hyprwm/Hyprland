@@ -5,9 +5,10 @@
 
 #include <optional>
 #include <string>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace State::Workspace {
-    class CWorkspaceResolver {
+    class CWorkspaceResolver : public Core::Manager<> {
       public:
         STarget getWorkspaceTargetFromString(const std::string&, std::optional<PHLMONITOR> = std::nullopt);
     };

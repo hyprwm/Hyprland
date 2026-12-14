@@ -39,6 +39,20 @@
 #include "Texture.hpp"
 
 #include <hyprgraphics/resource/resources/TextResource.hpp>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
+namespace Render::GL {
+    class CHyprOpenGLImpl;
+}
+namespace Config {
+    class IConfigManager;
+}
 
 struct SMonitorRule;
 class CInputPopup;
@@ -85,7 +99,7 @@ namespace Render {
         GL::CFramebufferBindingGuard m_bindings;
     };
 
-    class IHyprRenderer {
+    class IHyprRenderer : public Core::Manager<Event::CEventBus, EventLoop::CEventLoopManager, Render::GL::CHyprOpenGLImpl, Config::IConfigManager> {
       public:
         IHyprRenderer();
         virtual ~IHyprRenderer();

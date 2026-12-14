@@ -4,6 +4,7 @@
 #include <type_traits>
 
 #include "../../../helpers/memory/Memory.hpp"
+#include "../../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Config::Supplementary {
     enum ePropRefreshProp : uint16_t {
@@ -23,7 +24,7 @@ namespace Config::Supplementary {
 
     using PropRefreshBits = std::underlying_type_t<ePropRefreshProp>;
 
-    class CPropRefresher {
+    class CPropRefresher : public Core::Manager<> {
       public:
         void scheduleRefresh(PropRefreshBits reason);
         int  executeScheduledRefreshImmediately();

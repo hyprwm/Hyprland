@@ -1,9 +1,17 @@
 #pragma once
 
 #include "../helpers/memory/Memory.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class IConfigManager;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
 
 namespace Nag {
-    class CVersionKeeperManager {
+    class CVersionKeeperManager : public Core::Manager<Config::IConfigManager, EventLoop::CEventLoopManager> {
       public:
         CVersionKeeperManager();
 

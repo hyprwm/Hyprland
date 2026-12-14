@@ -8,6 +8,14 @@
 #include "../permissions/DynamicPermissionManager.hpp"
 #include <csetjmp>
 #include <expected>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Plugins {
+    class CHookSystem;
+}
+namespace Config {
+    class IConfigManager;
+}
 
 class IHyprWindowDecoration;
 
@@ -36,7 +44,7 @@ class CPlugin {
 };
 
 namespace Plugins {
-    class CPluginSystem {
+    class CPluginSystem : public Core::Manager<Plugins::CHookSystem, Config::IConfigManager> {
       public:
         CPluginSystem();
 

@@ -11,6 +11,7 @@ namespace Render {
 #include <deque>
 #include <string>
 #include <vector>
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Render {
     class IHyprRenderer;
@@ -67,7 +68,7 @@ namespace Debug {
         friend class Render::IHyprRenderer;
     };
 
-    class COverlay {
+    class COverlay : public Core::Manager<> {
       public:
         COverlay();
         void draw(Render::CRenderContext& ctx);

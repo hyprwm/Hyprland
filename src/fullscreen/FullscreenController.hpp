@@ -4,12 +4,13 @@
 #include "../desktop/DesktopTypes.hpp"
 #include "FullscreenTypes.hpp"
 #include <optional>
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Fullscreen {
 
     class IFullscreenHandler;
 
-    class CFullscreenController {
+    class CFullscreenController : public Core::Manager<> {
 
       public:
         CFullscreenController()  = default;

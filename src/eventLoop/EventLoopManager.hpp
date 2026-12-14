@@ -9,6 +9,7 @@
 #include <hyprutils/os/FileDescriptor.hpp>
 
 #include "EventLoopTimer.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Aquamarine {
     struct SPollFD;
@@ -48,7 +49,7 @@ namespace EventLoop {
         SReadableWaiter& operator=(SReadableWaiter&& other) noexcept = default;
     };
 
-    class CEventLoopManager {
+    class CEventLoopManager : public Core::Manager<> {
       public:
         CEventLoopManager(wl_display* display, wl_event_loop* wlEventLoop);
         ~CEventLoopManager();

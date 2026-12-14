@@ -8,9 +8,10 @@
 
 #include <vector>
 #include <expected>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Input::Trackpad {
-    class CTrackpadGestures {
+    class CTrackpadGestures : public Core::Manager<> {
       public:
         void                             clearGestures();
         std::expected<void, std::string> addGesture(UP<ITrackpadGesture>&& gesture, size_t fingerCount, eTrackpadGestureDirection direction, Input::ModifierMask modMask,

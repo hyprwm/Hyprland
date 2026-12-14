@@ -4,9 +4,14 @@
 #include "../../helpers/signal/Signal.hpp"
 
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop::History {
-    class CWindowHistoryTracker {
+    class CWindowHistoryTracker : public Core::Manager<Event::CEventBus> {
       public:
         CWindowHistoryTracker();
         ~CWindowHistoryTracker() = default;
@@ -33,5 +38,5 @@ namespace Desktop::History {
         } m_listeners;
     };
 
-    SP<CWindowHistoryTracker> windowTracker();
+    UP<CWindowHistoryTracker>& windowTracker();
 };

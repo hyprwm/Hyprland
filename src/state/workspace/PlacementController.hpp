@@ -7,9 +7,10 @@
 
 #include <functional>
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace State::Workspace {
-    class CPlacementController {
+    class CPlacementController : public Core::Manager<> {
       public:
         using FMoveWorkspace = std::function<void(PHLWORKSPACE, PHLMONITOR, bool)>;
 

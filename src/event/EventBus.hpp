@@ -17,6 +17,7 @@
 #include <variant>
 #include <functional>
 #include <optional>
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Render {
     class CRenderContext;
@@ -47,7 +48,7 @@ namespace Event {
         Desktop::View::eViewType type = Desktop::View::VIEW_TYPE_WINDOW;
     };
 
-    class CEventBus {
+    class CEventBus : public Core::Manager<> {
       public:
         CEventBus()  = default;
         ~CEventBus() = default;

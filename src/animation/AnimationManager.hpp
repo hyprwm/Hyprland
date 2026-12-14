@@ -8,10 +8,15 @@
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/time/Timer.hpp"
 #include "../eventLoop/EventLoopTimer.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace EventLoop {
+    class CEventLoopManager;
+}
 
 namespace Animation {
 
-    class CHyprAnimationManager : public Hyprutils::Animation::CAnimationManager {
+    class CHyprAnimationManager : public Hyprutils::Animation::CAnimationManager, public Core::Manager<EventLoop::CEventLoopManager> {
       public:
         CHyprAnimationManager();
 

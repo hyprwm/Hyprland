@@ -13,6 +13,20 @@
 #include "../../eventLoop/EventLoopManager.hpp"
 #include "XCursorManager.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class IConfigManager;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
+namespace State {
+    class CMonitorStateTracker;
+}
+namespace Event {
+    class CEventBus;
+}
 
 AQUAMARINE_FORWARD(IBuffer);
 
@@ -41,7 +55,7 @@ namespace Pointer::Cursor {
         size_t               m_stride = 0;
     };
 
-    class CCursorManager {
+    class CCursorManager : public Core::Manager<Config::IConfigManager, EventLoop::CEventLoopManager, State::CMonitorStateTracker, Event::CEventBus> {
       public:
         CCursorManager();
         ~CCursorManager();

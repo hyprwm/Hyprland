@@ -9,6 +9,11 @@
 #ifndef NO_XWAYLAND
 #include "Server.hpp"
 #include "XWM.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Desktop {
+    class CWindowState;
+}
 #else
 namespace XWayland {
     class CXWaylandServer;
@@ -17,7 +22,7 @@ namespace XWayland {
 #endif
 
 namespace XWayland {
-    class CXWayland {
+    class CXWayland : public Core::Manager<Desktop::CWindowState> {
       public:
         CXWayland(const bool wantsEnabled);
 

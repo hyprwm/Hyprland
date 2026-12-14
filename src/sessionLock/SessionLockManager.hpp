@@ -7,6 +7,11 @@
 #include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace NProtocols {
+    class CProtocolManager;
+}
 
 class CSessionLockSurface;
 class CSessionLock;
@@ -51,7 +56,7 @@ namespace SessionLock {
         std::unordered_set<uint64_t> lockedMonitors;
     };
 
-    class CSessionLockManager {
+    class CSessionLockManager : public Core::Manager<NProtocols::CProtocolManager> {
       public:
         CSessionLockManager();
         ~CSessionLockManager() = default;

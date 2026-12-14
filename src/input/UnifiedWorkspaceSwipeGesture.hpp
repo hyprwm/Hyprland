@@ -6,11 +6,12 @@
 #include <hyprutils/math/Vector2D.hpp>
 #include <optional>
 #include <vector>
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 class CWorkspaceSwipeGesture;
 
 namespace Input {
-    class CUnifiedWorkspaceSwipeGesture {
+    class CUnifiedWorkspaceSwipeGesture : public Core::Manager<> {
       public:
         void     begin();
         bool     begin(PHLMONITOR monitor);

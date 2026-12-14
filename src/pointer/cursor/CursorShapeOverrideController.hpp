@@ -5,6 +5,7 @@
 
 #include <array>
 #include <string>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Pointer::Cursor {
     enum eCursorShapeOverrideGroup : uint8_t {
@@ -23,7 +24,7 @@ namespace Pointer::Cursor {
         CURSOR_OVERRIDE_END,
     };
 
-    class CShapeOverrideController {
+    class CShapeOverrideController : public Core::Manager<> {
       public:
         CShapeOverrideController()  = default;
         ~CShapeOverrideController() = default;

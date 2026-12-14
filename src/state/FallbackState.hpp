@@ -3,11 +3,16 @@
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../eventLoop/EventLoopTimer.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace State {
     constexpr const char* FALLBACK_OUTPUT_NAME = "FALLBACK";
 
-    class CFallbackStateKeeper {
+    class CFallbackStateKeeper : public Core::Manager<Event::CEventBus> {
       public:
         CFallbackStateKeeper();
         ~CFallbackStateKeeper();

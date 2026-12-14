@@ -12,8 +12,8 @@
 using namespace Desktop;
 using namespace Desktop::History;
 
-SP<CWorkspaceHistoryTracker> History::workspaceTracker() {
-    static SP<CWorkspaceHistoryTracker> tracker = makeShared<CWorkspaceHistoryTracker>();
+UP<CWorkspaceHistoryTracker>& History::workspaceTracker() {
+    static UP<CWorkspaceHistoryTracker> tracker = makeUnique<CWorkspaceHistoryTracker>();
     return tracker;
 }
 

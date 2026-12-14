@@ -8,6 +8,7 @@
 #include "../../helpers/math/Math.hpp"
 #include "../DesktopTypes.hpp"
 #include "../view/window/Window.hpp"
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Desktop {
     struct SFloatCacheKey {
@@ -43,7 +44,7 @@ namespace std {
 }
 
 namespace Desktop {
-    class CFloatStateCache {
+    class CFloatStateCache : public Core::Manager<> {
       public:
         CFloatStateCache()  = default;
         ~CFloatStateCache() = default;

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <unordered_set>
 #include "../helpers/memory/Memory.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 #define HANDLE                   void*
 #define HOOK_TRAMPOLINE_MAX_SIZE 32
@@ -58,7 +59,7 @@ class CFunctionHook {
 };
 
 namespace Plugins {
-    class CHookSystem {
+    class CHookSystem : public Core::Manager<> {
       public:
         CFunctionHook* initHook(HANDLE handle, void* source, void* destination);
         bool           removeHook(CFunctionHook* hook);

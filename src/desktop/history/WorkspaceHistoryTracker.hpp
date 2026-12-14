@@ -8,9 +8,14 @@
 #include "../../state/workspace/Target.hpp"
 
 #include <deque>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop::History {
-    class CWorkspaceHistoryTracker {
+    class CWorkspaceHistoryTracker : public Core::Manager<Event::CEventBus> {
       public:
         CWorkspaceHistoryTracker();
         ~CWorkspaceHistoryTracker() = default;
@@ -42,5 +47,5 @@ namespace Desktop::History {
         } m_listeners;
     };
 
-    SP<CWorkspaceHistoryTracker> workspaceTracker();
+    UP<CWorkspaceHistoryTracker>& workspaceTracker();
 };

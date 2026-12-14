@@ -6,6 +6,11 @@
 #include "../../helpers/math/Math.hpp"
 #include "../../desktop/DesktopTypes.hpp"
 #include "../../helpers/signal/Signal.hpp"
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 class IHyprWindowDecoration;
 
@@ -61,7 +66,7 @@ struct SDecorationPositioningReply {
 class CWindowGeometryTest;
 
 namespace Render {
-    class CDecorationPositioner {
+    class CDecorationPositioner : public Core::Manager<Event::CEventBus> {
         friend class ::CWindowGeometryTest;
 
       public:

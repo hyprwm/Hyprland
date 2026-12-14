@@ -8,6 +8,11 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 class CHyprToolkitDecoration;
 class IToolkitDecorationProvider;
@@ -15,7 +20,7 @@ class IToolkitDecorationProvider;
 namespace Toolkit {
     // Keeps toolkit decorations in sync with their providers and the decorations window rule,
     // renders them before frames, and tracks the pointer over them.
-    class CDecorationController {
+    class CDecorationController : public Core::Manager<Event::CEventBus> {
       public:
         CDecorationController();
         ~CDecorationController();

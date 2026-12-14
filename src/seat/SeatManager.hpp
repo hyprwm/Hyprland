@@ -7,6 +7,11 @@
 #include "../protocols/types/DataDevice.hpp"
 #include "../devices/IKeyboard.hpp"
 #include <vector>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace NProtocols {
+    class CProtocolManager;
+}
 
 constexpr size_t MAX_SERIAL_STORE_LEN = 100;
 
@@ -72,7 +77,7 @@ namespace Seat {
         friend class CSeatManager;
     };
 
-    class CSeatManager {
+    class CSeatManager : public Core::Manager<NProtocols::CProtocolManager> {
       public:
         CSeatManager();
 

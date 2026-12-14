@@ -452,9 +452,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         m_desktopEnvSet = true;
     }
 
-    initManagers(eManagersInitStage::STAGE_BASICINIT);
-
-    initManagers(eManagersInitStage::STAGE_LATE);
+    initManagers(eManagersInitStage::STAGE_NORMAL);
 
     m_listeners.lock = SessionLock::mgr()->m_events.lock.listen([this] {
         static int lock_count = 0;
@@ -673,7 +671,7 @@ void CCompositor::initManagers(eManagersInitStage stage) {
     Managers::create(stage);
 
     // the host exists from the start for the config, but its backend needs the renderer
-    if (stage == eManagersInitStage::STAGE_BASICINIT)
+    if (stage == eManagersInitStage::STAGE_NORMAL)
         Toolkit::host()->init();
 }
 

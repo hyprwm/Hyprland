@@ -163,30 +163,27 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
                                     SManaged<&Render::asyncResourceGatherer>          //
                                     >;
 
-using BasicStage = CManagerStage<PriorityStage,                                 //
-                                 SManaged<&Render::GL::gl>,                     //
-                                 SManaged<&Render::renderer, SRendererFactory>, //
-                                 SManaged<&PROTO::mgr>,                         //
-                                 SManaged<&Seat::mgr>,                          //
-                                 SManaged<&SessionLock::mgr>,                   //
-                                 SManaged<&State::fallbackState>,               //
-                                 SManaged<&Screenshare::mgr>                    //
-                                 >;
-
-using LateStage = CManagerStage<BasicStage,                                     //
-                                SManaged<&IPC::Socket1::sock>,                  //
-                                SManaged<&Input::mgr>,                          //
-                                SManaged<&Plugins::hookSystem>,                 //
-                                SManaged<&Plugins::system>,                     //
-                                SManaged<&Render::decorationPositioner>,        //
-                                SManaged<&Pointer::Cursor::mgr>,                //
-                                SManaged<&Nag::versionKeeper>,                  //
-                                SManaged<&Nag::donation>,                       //
-                                SManaged<&Nag::welcome>,                        //
-                                SManaged<&ANR::mgr>,                            //
-                                SManaged<&Bell::player>,                        //
-                                SManaged<&XWayland::xwayland, SXWaylandFactory> //
-                                >;
+using NormalStage = CManagerStage<PriorityStage,                                  //
+                                  SManaged<&Render::GL::gl>,                      //
+                                  SManaged<&Render::renderer, SRendererFactory>,  //
+                                  SManaged<&PROTO::mgr>,                          //
+                                  SManaged<&Seat::mgr>,                           //
+                                  SManaged<&SessionLock::mgr>,                    //
+                                  SManaged<&State::fallbackState>,                //
+                                  SManaged<&Screenshare::mgr>,                    //
+                                  SManaged<&IPC::Socket1::sock>,                  //
+                                  SManaged<&Input::mgr>,                          //
+                                  SManaged<&Plugins::hookSystem>,                 //
+                                  SManaged<&Plugins::system>,                     //
+                                  SManaged<&Render::decorationPositioner>,        //
+                                  SManaged<&Pointer::Cursor::mgr>,                //
+                                  SManaged<&Nag::versionKeeper>,                  //
+                                  SManaged<&Nag::donation>,                       //
+                                  SManaged<&Nag::welcome>,                        //
+                                  SManaged<&ANR::mgr>,                            //
+                                  SManaged<&Bell::player>,                        //
+                                  SManaged<&XWayland::xwayland, SXWaylandFactory> //
+                                  >;
 
 // If something exit()s without going through cleanup() (e.g. libseat's forked builtin seatd), static
 // destruction would destroy the managers in an arbitrary order. Constructing every getter's storage
@@ -199,8 +196,7 @@ static void registerExitHandler() {
     registered = true;
 
     PriorityStage::ensureStorage();
-    BasicStage::ensureStorage();
-    LateStage::ensureStorage();
+    NormalStage::ensureStorage();
 
     std::atexit([] { Managers::destroyAll(); });
 }
@@ -210,8 +206,7 @@ void Managers::create(eManagersInitStage stage) {
 
     switch (stage) {
         case eManagersInitStage::STAGE_PRIORITY: PriorityStage::createAll(); break;
-        case eManagersInitStage::STAGE_BASICINIT: BasicStage::createAll(); break;
-        case eManagersInitStage::STAGE_LATE: LateStage::createAll(); break;
+        case eManagersInitStage::STAGE_NORMAL: NormalStage::createAll(); break;
     }
 }
 
@@ -222,7 +217,6 @@ void Managers::createForConfigVerification() {
 }
 
 void Managers::destroyAll() {
-    LateStage::destroyAll();
-    BasicStage::destroyAll();
+    NormalStage::destroyAll();
     PriorityStage::destroyAll();
 }

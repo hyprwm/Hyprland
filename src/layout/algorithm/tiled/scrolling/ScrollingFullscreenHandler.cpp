@@ -351,12 +351,7 @@ void CScrollingFullscreenHandler::setNoMembersAboveFullscreen(const std::optiona
         }
 
         // Hide the top layer window when fullscreening a window
-        for (auto const& ls : Desktop::layerState()->layers()) {
-            if (ls->m_monitor != MONITOR)
-                continue;
-
-            ls->m_flags &= ~Desktop::View::LAYER_FLAG_ABOVE_FULLSCREEN;
-        }
+        Desktop::layerState()->clearAboveFullscreen(MONITOR);
     };
 
     const auto clear_hiddenFloatingWindowsUnderFSWindow = [&]() {
@@ -438,10 +433,7 @@ void CScrollingFullscreenHandler::setNoMembersAboveFullscreen(const std::optiona
             }
 
             // Hide the top layer window when fullscreening a window
-            for (auto const& ls : Desktop::layerState()->layers()) {
-                if (ls->m_monitor == MONITOR)
-                    ls->m_flags &= ~Desktop::View::LAYER_FLAG_ABOVE_FULLSCREEN;
-            }
+            Desktop::layerState()->clearAboveFullscreen(MONITOR);
 
             return;
         }

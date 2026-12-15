@@ -1400,10 +1400,7 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
     }
 
     // Reset layer surfaces state on workspace change
-    for (auto const& ls : Desktop::layerState()->layers()) {
-        if (ls->m_monitor == m_self)
-            ls->m_flags &= ~LAYER_FLAG_ABOVE_FULLSCREEN;
-    }
+    Desktop::layerState()->clearAboveFullscreen(m_self);
 
     pWorkspace->m_events.activeChanged.emit();
 
@@ -1458,10 +1455,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
             IPC::Socket2::sock()->postEvent({"activespecialv2", std::format(",,{}", m_name)});
 
             // Reset layer surface state when closing special workspace
-            for (auto const& ls : Desktop::layerState()->layers()) {
-                if (ls->m_monitor == m_self)
-                    ls->m_flags &= ~LAYER_FLAG_ABOVE_FULLSCREEN;
-            }
+            Desktop::layerState()->clearAboveFullscreen(m_self);
         }
         m_activeSpecialWorkspace.reset();
 
@@ -1518,10 +1512,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
         IPC::Socket2::sock()->postEvent({"activespecialv2", std::format(",,{}", PMONITOR->m_name)});
 
         // Reset layer surfaces state on the old monitor when special workspace is stolen
-        for (auto const& ls : Desktop::layerState()->layers()) {
-            if (ls->m_monitor == PMONITOR)
-                ls->m_flags &= ~LAYER_FLAG_ABOVE_FULLSCREEN;
-        }
+        Desktop::layerState()->clearAboveFullscreen(PMONITOR);
 
         const auto PACTIVEWORKSPACE = PMONITOR->m_activeWorkspace;
         Animation::Workspace::setFullscreenFadeAnimation(PACTIVEWORKSPACE,
@@ -1537,10 +1528,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
     m_activeSpecialWorkspace->setVisible(true);
 
     // Reset layer surface state when opening special workspace
-    for (auto const& ls : Desktop::layerState()->layers()) {
-        if (ls->m_monitor == m_self)
-            ls->m_flags &= ~LAYER_FLAG_ABOVE_FULLSCREEN;
-    }
+    Desktop::layerState()->clearAboveFullscreen(m_self);
 
     if (POLDSPECIAL)
         POLDSPECIAL->m_events.activeChanged.emit();

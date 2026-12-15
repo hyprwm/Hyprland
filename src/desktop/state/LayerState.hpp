@@ -22,6 +22,9 @@ namespace Desktop {
         void                      removeSafe(PHLLS ls);
         void                      clear();
 
+        // drops the above-fullscreen flag from all layers on a monitor
+        void clearAboveFullscreen(PHLMONITORREF monitor);
+
       private:
         std::vector<PHLLS> m_layers;
 

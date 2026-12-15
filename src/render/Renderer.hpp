@@ -128,7 +128,6 @@ namespace Render {
         bool                            shouldRenderCursor();
         void                            setCursorHidden(bool hide);
 
-        std::tuple<float, float, float> getRenderTimes(PHLMONITOR pMonitor); // avg max min
         void                            ensureLockTexturesRendered(bool load);
         void                            renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry);
         void                            setCursorSurface(SP<Desktop::View::CWLSurface> surf, int hotspotX, int hotspotY, bool force = false);
@@ -265,7 +264,6 @@ namespace Render {
         SCMSettings getCMSettings(CRenderContext& ctx, const NColorManagement::PImageDescription imageDescription, const NColorManagement::PImageDescription targetImageDescription,
                                   SP<CWLSurfaceResource> surface = nullptr, bool modifySDR = false, float sdrMinLuminance = -1.0f, int sdrMaxLuminance = -1,
                                   bool shouldUseSurface = false);
-        void        clearCMSettingsCache(CRenderContext& ctx);
         virtual bool reloadShaders(const std::string& path = "") = 0;
 
       protected:

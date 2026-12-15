@@ -123,7 +123,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
             return;
         }
 
-        if (!Input::mgr()->m_exclusiveKeyboardLSes.empty()) {
+        if (Input::mgr()->hasExclusiveKeyboardLayer()) {
             LOG(Log::DEBUG, "Refusing a keyboard focus to a window because of an exclusive ls");
             return;
         }

@@ -204,6 +204,18 @@ void CInputManager::simulateMouseMovement() {
     mouseMoveUnified(Time::millis(Time::steadyNow()));
 }
 
+void CInputManager::addExclusiveKeyboardLayer(const PHLLSREF& ls) {
+    m_exclusiveKeyboardLSes.emplace_back(ls);
+}
+
+void CInputManager::removeExclusiveKeyboardLayer(const PHLLSREF& ls) {
+    std::erase_if(m_exclusiveKeyboardLSes, [&ls](const auto& other) { return !other || other == ls; });
+}
+
+bool CInputManager::hasExclusiveKeyboardLayer() const {
+    return !m_exclusiveKeyboardLSes.empty();
+}
+
 void CInputManager::refocusForced(PHLWINDOW pWindow) {
     m_forcedFocus = pWindow;
     refocus();

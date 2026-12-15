@@ -190,7 +190,9 @@ namespace Input {
         std::list<SSwitchDevice> m_switches;
 
         // Exclusive layer surfaces
-        std::vector<PHLLSREF> m_exclusiveKeyboardLSes;
+        void addExclusiveKeyboardLayer(const PHLLSREF& ls);
+        void removeExclusiveKeyboardLayer(const PHLLSREF& ls);
+        bool hasExclusiveKeyboardLayer() const;
 
         // constraints
         CPointerConstraintController& pointerConstraints();
@@ -239,7 +241,9 @@ namespace Input {
         CPointerConstraintController m_pointerConstraints;
 
         // for refocus to be forced
-        PHLWINDOWREF m_forcedFocus;
+        PHLWINDOWREF          m_forcedFocus;
+
+        std::vector<PHLLSREF> m_exclusiveKeyboardLSes;
 
         // Listeners
         struct {

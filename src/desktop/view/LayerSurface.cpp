@@ -211,7 +211,7 @@ void CLayerSurface::onMap() {
     const bool KEYBOARD_EXCLUSIVE = m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE;
 
     if (KEYBOARD_EXCLUSIVE)
-        Input::mgr()->m_exclusiveKeyboardLSes.push_back(m_self);
+        Input::mgr()->addExclusiveKeyboardLayer(m_self);
 
     const bool GRABS_KEYBOARD = KEYBOARD_EXCLUSIVE ||
         (m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE &&
@@ -254,7 +254,7 @@ void CLayerSurface::onUnmap() {
     IPC::Socket2::sock()->postEvent({.event = "closelayer", .data = m_layerSurface->m_layerNamespace});
     Event::bus()->m_events.layer.closed.emit(m_self.lock());
 
-    std::erase_if(Input::mgr()->m_exclusiveKeyboardLSes, [this](const auto& other) { return !other || other == m_self; });
+    Input::mgr()->removeExclusiveKeyboardLayer(m_self);
 
     if (!m_monitor) {
         LOG(Log::WARN, "Layersurface unmapping on invalid monitor (removed?) ignoring.");
@@ -417,9 +417,9 @@ void CLayerSurface::onCommit() {
         const bool KEYBOARD_EXCLUSIVE     = m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE;
 
         if (!WAS_KEYBOARD_EXCLUSIVE && KEYBOARD_EXCLUSIVE)
-            Input::mgr()->m_exclusiveKeyboardLSes.push_back(m_self);
+            Input::mgr()->addExclusiveKeyboardLayer(m_self);
         else if (WAS_KEYBOARD_EXCLUSIVE && !KEYBOARD_EXCLUSIVE)
-            std::erase_if(Input::mgr()->m_exclusiveKeyboardLSes, [this](const auto& other) { return !other || other == m_self; });
+            Input::mgr()->removeExclusiveKeyboardLayer(m_self);
 
         // if the surface was focused and interactive but now isn't, refocus
         if (WASLASTFOCUS && m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE) {

@@ -1188,13 +1188,7 @@ void CInputManager::newVirtualKeyboard(SP<CVirtualKeyboardV1Resource> keyboard) 
 void CInputManager::setupKeyboard(SP<IKeyboard> keeb) {
     static auto PDPMS = CConfigValue<Config::BOOL>("misc:key_press_enables_dpms");
 
-    m_hids.emplace_back(keeb);
-
-    try {
-        keeb->m_hlName = getNameForNewDevice(keeb->m_deviceName);
-    } catch (std::exception& e) {
-        LOG(Log::ERR, "Keyboard had no name???"); // logic error
-    }
+    registerHID(keeb, keeb->m_deviceName);
 
     keeb->m_events.destroy.listenStatic([this, keeb = keeb.get()] {
         auto PKEEB = keeb->m_self.lock();
@@ -1373,13 +1367,7 @@ void CInputManager::newMouse(SP<Aquamarine::IPointer> mouse) {
 }
 
 void CInputManager::setupMouse(SP<IPointer> mauz) {
-    m_hids.emplace_back(mauz);
-
-    try {
-        mauz->m_hlName = getNameForNewDevice(mauz->m_deviceName);
-    } catch (std::exception& e) {
-        LOG(Log::ERR, "Mouse had no name???"); // logic error
-    }
+    registerHID(mauz, mauz->m_deviceName);
 
     if (mauz->aq() && mauz->aq()->getLibinputHandle()) {
         const auto LIBINPUTDEV = mauz->aq()->getLibinputHandle();
@@ -2055,13 +2043,7 @@ void CInputManager::disableAllKeyboards(bool virt) {
 
 void CInputManager::newTouchDevice(SP<Aquamarine::ITouch> pDevice) {
     const auto PNEWDEV = m_touches.emplace_back(CTouchDevice::create(pDevice));
-    m_hids.emplace_back(PNEWDEV);
-
-    try {
-        PNEWDEV->m_hlName = getNameForNewDevice(PNEWDEV->m_deviceName);
-    } catch (std::exception& e) {
-        LOG(Log::ERR, "Touch Device had no name???"); // logic error
-    }
+    registerHID(PNEWDEV, PNEWDEV->m_deviceName);
 
     setTouchDeviceConfigs(PNEWDEV);
     Pointer::mgr()->attachTouch(PNEWDEV);
@@ -2228,6 +2210,16 @@ void CInputManager::newSwitch(SP<Aquamarine::ISwitch> pDevice) {
 
 void CInputManager::destroySwitch(SSwitchDevice* pDevice) {
     m_switches.remove(*pDevice);
+}
+
+void CInputManager::registerHID(SP<IHID> hid, const std::string& name) {
+    m_hids.emplace_back(hid);
+
+    try {
+        hid->m_hlName = getNameForNewDevice(name);
+    } catch (std::exception& e) {
+        LOG(Log::ERR, "Device {} had no name??? {}", name, e.what()); // logic error
+    }
 }
 
 std::string CInputManager::getNameForNewDevice(std::string internalName) {

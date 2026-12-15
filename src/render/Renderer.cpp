@@ -1490,8 +1490,6 @@ void IHyprRenderer::renderBackground(CRenderContext& ctx, PHLMONITOR pMonitor) {
         addPassElement(ctx, makeUnique<CClearPassElement>(CClearPassElement::SClearData{CHyprColor(*PBACKGROUNDCOLOR)}));
 
     if (!*PRENDERTEX) {
-        static auto PBACKGROUNDCOLOR = CConfigValue<Config::INTEGER>("misc:background_color");
-
         if (!pMonitor->m_background)
             pMonitor->m_background = getBackground(ctx, pMonitor);
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../target/Target.hpp"
-#include "../../input/InputManager.hpp"
+#include "../../keybinds/MouseBindMode.hpp"
 #include "../../helpers/signal/Signal.hpp"
 
 #include <optional>

@@ -17,6 +17,7 @@
 #include "../sessionLock/SessionLockManager.hpp"
 #include "../seat/SeatManager.hpp"
 #include "../helpers/memory/ManagerRegistry.hpp"
+#include "../keybinds/MouseBindMode.hpp"
 
 namespace NProtocols {
     class CProtocolManager;
@@ -48,14 +49,6 @@ AQUAMARINE_FORWARD(ITabletPad);
 enum eClickBehaviorMode : uint8_t {
     CLICKMODE_DEFAULT = 0,
     CLICKMODE_KILL
-};
-
-enum eMouseBindMode : int8_t {
-    MBIND_INVALID            = -1,
-    MBIND_MOVE               = 0,
-    MBIND_RESIZE             = 1,
-    MBIND_RESIZE_BLOCK_RATIO = 2,
-    MBIND_RESIZE_FORCE_RATIO = 3
 };
 
 struct STouchData {

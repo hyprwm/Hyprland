@@ -1,11 +1,9 @@
 #pragma once
 
 #include "../defines.hpp"
-#include <stack>
 #include <vector>
 #include "../SharedDefs.hpp"
 #include "../helpers/MiscFunctions.hpp"
-#include "../helpers/WLClasses.hpp"
 #include <array>
 #include <span>
 #include "../helpers/AnimatedVariable.hpp"
@@ -16,7 +14,6 @@
 
 #include "MonitorZoomController.hpp"
 #include "../render/Texture.hpp"
-#include "../render/Framebuffer.hpp"
 #include "MonitorResources.hpp"
 #include "../helpers/time/Timer.hpp"
 #include "../helpers/math/Math.hpp"
@@ -34,6 +31,7 @@
 #include "../config/shared/monitor/MonitorRule.hpp"
 
 class CSyncTimeline;
+class CWLSurfaceResource;
 namespace EventLoop {
     class CEventLoopTimer;
 }

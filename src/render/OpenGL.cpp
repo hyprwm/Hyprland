@@ -1437,8 +1437,8 @@ WP<CShader> CHyprOpenGLImpl::renderScreenShaderInternal(CRenderContext& ctx) {
     shader->setUniformFloat(SHADER_POINTER_INACTIVE_TIMEOUT, *PCURSORTIMEOUT);
     shader->setUniformInt(SHADER_POINTER_HIDDEN, Render::renderer()->m_cursorHiddenByCondition);
     shader->setUniformInt(SHADER_POINTER_KILLING, Input::mgr()->getClickMode() == CLICKMODE_KILL);
-    shader->setUniformInt(SHADER_POINTER_SHAPE, Render::renderer()->m_lastCursorData.shape);
-    shader->setUniformInt(SHADER_POINTER_SHAPE_PREVIOUS, Render::renderer()->m_lastCursorData.shapePrevious);
+    shader->setUniformInt(SHADER_POINTER_SHAPE, Render::renderer()->lastCursorData().shape);
+    shader->setUniformInt(SHADER_POINTER_SHAPE_PREVIOUS, Render::renderer()->lastCursorData().shapePrevious);
     shader->setUniformFloat(SHADER_POINTER_SIZE, Pointer::Cursor::mgr()->getScaledSize());
 
     if (*PDT == 0) {
@@ -1463,7 +1463,7 @@ WP<CShader> CHyprOpenGLImpl::renderScreenShaderInternal(CRenderContext& ctx) {
         shader->setUniformInt(SHADER_POINTER_PRESSED_TOUCHED, m_pressedHistoryTouched);
 
         shader->setUniformFloat(SHADER_POINTER_LAST_ACTIVE, Input::mgr()->m_lastCursorMovement.getSeconds());
-        shader->setUniformFloat(SHADER_POINTER_SWITCH_TIME, Render::renderer()->m_lastCursorData.switchedTimer.getSeconds());
+        shader->setUniformFloat(SHADER_POINTER_SWITCH_TIME, Render::renderer()->lastCursorData().switchedTimer.getSeconds());
 
     } else {
         shader->setUniformFloat2(SHADER_POINTER, 0.f, 0.f);

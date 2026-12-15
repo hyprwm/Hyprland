@@ -138,8 +138,8 @@ void CWLSurface::destroy() {
     m_view.reset();
     m_inert = true;
 
-    if (Render::renderer() && Render::renderer()->m_lastCursorData.surf && Render::renderer()->m_lastCursorData.surf->get() == this)
-        Render::renderer()->m_lastCursorData.surf.reset();
+    if (Render::renderer())
+        Render::renderer()->forgetCursorSurface(this);
 
     m_resource.reset();
 

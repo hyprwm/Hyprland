@@ -53,6 +53,7 @@ using namespace Hyprutils::String;
 #include "../../hotkeys/Manager.hpp"
 #include "../../debug/log/RollingLogFollow.hpp"
 #include "../../config/ConfigManager.hpp"
+#include "../../helpers/Format.hpp"
 #include "../../helpers/MiscFunctions.hpp"
 #include "../../keybinds/Manager.hpp"
 #include "../../helpers/SystemInfo.hpp"
@@ -98,18 +99,6 @@ class CCommandFormatter {
 static void trimTrailingComma(std::string& str) {
     if (!str.empty() && str.back() == ',')
         str.pop_back();
-}
-
-static std::string formatToString(uint32_t drmFormat) {
-    switch (drmFormat) {
-        case DRM_FORMAT_XRGB2101010: return "XRGB2101010";
-        case DRM_FORMAT_XBGR2101010: return "XBGR2101010";
-        case DRM_FORMAT_XRGB8888: return "XRGB8888";
-        case DRM_FORMAT_XBGR8888: return "XBGR8888";
-        default: break;
-    }
-
-    return "Invalid";
 }
 
 static std::string availableModesForOutput(PHLMONITOR pMonitor, eHyprCtlOutputFormat format) {
@@ -337,7 +326,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             rc<uint64_t>(m->m_lastScanout.get()),
             getDSBlockedReason(m, format),
             tf(!m->m_enabled),
-            formatToString(m->m_output->state->state().drmFormat),
+            NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),
             m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none",
             availableModesForOutput(m, format), (NCMType::toString(m->m_cmType)), (m->m_sdrBrightness), (m->m_sdrSaturation), (m->m_sdrMinLuminance), (m->m_sdrMaxLuminance),
             tf(!m->shouldUseSoftwareCursors()),
@@ -387,7 +376,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             rc<uint64_t>(m->m_lastScanout.get()),
             getDSBlockedReason(m, format),
             !m->m_enabled,
-            formatToString(m->m_output->state->state().drmFormat),
+            NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),
             m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none",
             availableModesForOutput(m, format), (NCMType::toString(m->m_cmType)), (m->m_sdrBrightness), (m->m_sdrSaturation), (m->m_sdrMinLuminance), (m->m_sdrMaxLuminance),
             (!m->shouldUseSoftwareCursors()),

@@ -258,6 +258,7 @@ namespace Input {
         eClickBehaviorMode m_clickBehavior        = CLICKMODE_DEFAULT;
         Vector2D           m_lastCursorPosFloored = Vector2D();
 
+        void               registerHID(SP<IHID> hid, const std::string& name);
         void               setupKeyboard(SP<IKeyboard> keeb);
         void               setupMouse(SP<IPointer> mauz);
 

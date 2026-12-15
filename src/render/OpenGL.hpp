@@ -233,45 +233,38 @@ namespace Render::GL {
         void bindArrayBuffer(GLuint buffer);
         void bindFramebuffer(GLenum target, GLuint fb);
         // GL implicitly rebinds 0 on every target the deleted fb was bound to, keep the shadow in sync
-        void                           onFramebufferDeleted(GLuint fb);
+        void                    onFramebufferDeleted(GLuint fb);
 
-        void                           blend(bool enabled);
-        bool                           blendEnabled() const;
+        void                    blend(bool enabled);
+        bool                    blendEnabled() const;
 
-        void                           disableScissor();
-        void                           scissor(CRenderContext& ctx, const CBox&, bool transform = true);
-        void                           scissor(CRenderContext& ctx, const pixman_box32*, bool transform = true);
-        void                           scissor(CRenderContext& ctx, const int x, const int y, const int w, const int h, bool transform = true);
+        void                    disableScissor();
+        void                    scissor(CRenderContext& ctx, const CBox&, bool transform = true);
+        void                    scissor(CRenderContext& ctx, const pixman_box32*, bool transform = true);
+        void                    scissor(CRenderContext& ctx, const int x, const int y, const int w, const int h, bool transform = true);
 
-        bool                           saveBufferForMirror(CRenderContext& ctx, const CBox&);
+        bool                    saveBufferForMirror(CRenderContext& ctx, const CBox&);
 
-        void                           applyScreenShader(const std::string& path);
+        void                    applyScreenShader(const std::string& path);
 
-        void                           renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off);
+        void                    renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off);
 
-        std::vector<SDRMFormat>        getDRMFormats();
-        std::vector<uint64_t>          getDRMFormatModifiers(DRMFormat format);
-        EGLImageKHR                    createEGLImage(const Aquamarine::SDMABUFAttrs& attrs, const NColorManagement::SColorRepresentation& representation = {});
+        std::vector<SDRMFormat> getDRMFormats();
+        std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format);
+        EGLImageKHR             createEGLImage(const Aquamarine::SDMABUFAttrs& attrs, const NColorManagement::SColorRepresentation& representation = {});
 
-        bool                           initShaders(const std::string& path = "");
+        bool                    initShaders(const std::string& path = "");
 
-        WP<CShader>                    useShader(WP<CShader> prog);
+        WP<CShader>             useShader(WP<CShader> prog);
 
-        bool                           explicitSyncSupported();
-        bool                           fp16Supported();
-        WP<CShader>                    getShaderVariant(Render::ePreparedFragmentShader frag, Render::ShaderFeatureFlags features = 0,
-                                                        NColorManagement::eTransferFunction sourceTF = Render::SHADER_DEFAULT_TF,
-                                                        NColorManagement::eTransferFunction targetTF = Render::SHADER_DEFAULT_TF);
-        WP<CShader>                    getShaderVariant(Render::ePreparedFragmentShader frag, const Render::SShaderVariant& variant);
+        bool                    explicitSyncSupported();
+        bool                    fp16Supported();
+        WP<CShader>             getShaderVariant(Render::ePreparedFragmentShader frag, Render::ShaderFeatureFlags features = 0,
+                                                 NColorManagement::eTransferFunction sourceTF = Render::SHADER_DEFAULT_TF,
+                                                 NColorManagement::eTransferFunction targetTF = Render::SHADER_DEFAULT_TF);
+        WP<CShader>             getShaderVariant(Render::ePreparedFragmentShader frag, const Render::SShaderVariant& variant);
 
-        bool                           m_shadersInitialized = false;
-        SP<SPreparedShaders>           m_shaders;
-
-        Hyprutils::OS::CFileDescriptor m_gbmFD;
-        gbm_device*                    m_gbmDevice  = nullptr;
-        EGLContext                     m_eglContext = nullptr;
-        EGLDisplay                     m_eglDisplay = nullptr;
-        EGLDeviceEXT                   m_eglDevice  = nullptr;
+        EGLDisplay              m_eglDisplay = nullptr;
 
         struct {
             PFNGLEGLIMAGETARGETRENDERBUFFERSTORAGEOESPROC glEGLImageTargetRenderbufferStorageOES = nullptr;
@@ -320,7 +313,15 @@ namespace Render::GL {
         };
 
       private:
-        CFramebufferBindingGuard* m_bindingGuard = nullptr;
+        bool                           m_shadersInitialized = false;
+        SP<SPreparedShaders>           m_shaders;
+
+        Hyprutils::OS::CFileDescriptor m_gbmFD;
+        gbm_device*                    m_gbmDevice  = nullptr;
+        EGLContext                     m_eglContext = nullptr;
+        EGLDeviceEXT                   m_eglDevice  = nullptr;
+
+        CFramebufferBindingGuard*      m_bindingGuard = nullptr;
 
         struct {
             GLint   x      = 0;

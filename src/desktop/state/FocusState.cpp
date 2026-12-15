@@ -18,8 +18,6 @@
 
 using namespace Desktop;
 
-#define COMMA ,
-
 SP<CFocusState> Desktop::focusState() {
     static SP<CFocusState> state = makeShared<CFocusState>();
     return state;

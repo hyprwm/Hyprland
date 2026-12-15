@@ -420,7 +420,7 @@ void CMonitor::onDisconnect(bool destroy) {
 
     // remove mirror
     if (m_mirrorOf) {
-        m_mirrorOf->m_mirrors.erase(std::ranges::find_if(m_mirrorOf->m_mirrors, [&](const auto& other) { return other == m_self; }));
+        std::erase(m_mirrorOf->m_mirrors, m_self);
 
         // unlock software for mirrored monitor
         Pointer::mgr()->unlockSoftwareForMonitor(m_mirrorOf.lock());
@@ -1246,7 +1246,7 @@ void CMonitor::setMirror(const std::string& mirrorOf) {
         // disable mirroring
 
         if (m_mirrorOf) {
-            m_mirrorOf->m_mirrors.erase(std::ranges::find_if(m_mirrorOf->m_mirrors, [&](const auto& other) { return other == m_self; }));
+            std::erase(m_mirrorOf->m_mirrors, m_self);
 
             // unlock software for mirrored monitor
             Pointer::mgr()->unlockSoftwareForMonitor(m_mirrorOf.lock());

@@ -2152,10 +2152,6 @@ static bool isSDR2HDR(CRenderContext& ctx, const NColorManagement::SImageDescrip
           ctx.m_data.pMonitor->m_imageDescription->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ));
 }
 
-void IHyprRenderer::clearCMSettingsCache(CRenderContext& ctx) {
-    ctx.m_cmSettingsCache.clear();
-}
-
 SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManagement::PImageDescription imageDescription,
                                          const NColorManagement::PImageDescription targetImageDescription, SP<CWLSurfaceResource> surface, bool modifySDR, float sdrMinLuminance,
                                          int sdrMaxLuminance, bool shouldUseSurface) {
@@ -3356,22 +3352,6 @@ void IHyprRenderer::setCursorHidden(bool hide) {
 
 bool IHyprRenderer::shouldRenderCursor() {
     return !m_cursorHidden && m_cursorHasSurface;
-}
-
-std::tuple<float, float, float> IHyprRenderer::getRenderTimes(PHLMONITOR pMonitor) {
-    const auto POVERLAY = &Debug::overlay()->m_monitorOverlays[pMonitor];
-
-    float      avgRenderTime = 0;
-    float      maxRenderTime = 0;
-    float      minRenderTime = 9999;
-    for (auto const& rt : POVERLAY->m_lastRenderTimes) {
-        maxRenderTime = std::max(rt, maxRenderTime);
-        minRenderTime = std::min(rt, minRenderTime);
-        avgRenderTime += rt;
-    }
-    avgRenderTime /= POVERLAY->m_lastRenderTimes.empty() ? 1 : POVERLAY->m_lastRenderTimes.size();
-
-    return std::make_tuple<>(avgRenderTime, maxRenderTime, minRenderTime);
 }
 
 static int handleCrashLoop(void* data) {

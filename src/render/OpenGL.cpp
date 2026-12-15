@@ -1119,7 +1119,7 @@ void CHyprOpenGLImpl::applyScreenShader(const std::string& path) {
     if (m_finalScreenShader->getUniformLocation(SHADER_TIME) != -1)
         m_finalScreenShader->setInitialTime(Render::renderer()->m_globalTimer.getSeconds());
 
-    static auto uniformRequireNoDamage = [this](eShaderUniform uniform, const std::string& name) {
+    auto uniformRequireNoDamage = [this](eShaderUniform uniform, const std::string& name) {
         if (*PDT == 0)
             return;
         if (m_finalScreenShader->getUniformLocation(uniform) == -1)

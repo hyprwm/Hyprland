@@ -832,7 +832,7 @@ Vector2D CPointerManager::closestValid(const Vector2D& pos) {
     CBox        hotBox         = {{pos.x - CURSOR_PADDING, pos.y - CURSOR_PADDING}, {2 * CURSOR_PADDING, 2 * CURSOR_PADDING}};
 
     //
-    static auto INSIDE_LAYOUT = [this](const CBox& box) -> bool {
+    auto INSIDE_LAYOUT = [this](const CBox& box) -> bool {
         for (auto const& b : m_currentMonitorLayout.monitorBoxes) {
             if (box.inside(b))
                 return true;
@@ -840,7 +840,7 @@ Vector2D CPointerManager::closestValid(const Vector2D& pos) {
         return false;
     };
 
-    static auto INSIDE_LAYOUT_COORD = [this](const Vector2D& vec) -> bool {
+    auto INSIDE_LAYOUT_COORD = [this](const Vector2D& vec) -> bool {
         for (auto const& b : m_currentMonitorLayout.monitorBoxes) {
             if (b.containsPoint(vec))
                 return true;
@@ -848,7 +848,7 @@ Vector2D CPointerManager::closestValid(const Vector2D& pos) {
         return false;
     };
 
-    static auto NEAREST_LAYOUT = [this](const Vector2D& vec) -> Vector2D {
+    auto NEAREST_LAYOUT = [this](const Vector2D& vec) -> Vector2D {
         Vector2D leader;
         float    distanceSq = __FLT_MAX__;
 

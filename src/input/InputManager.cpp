@@ -204,6 +204,10 @@ void CInputManager::simulateMouseMovement() {
     mouseMoveUnified(Time::millis(Time::steadyNow()));
 }
 
+void CInputManager::resetEmptyFocusCursor() {
+    m_emptyFocusCursorSet = false;
+}
+
 void CInputManager::addExclusiveKeyboardLayer(const PHLLSREF& ls) {
     m_exclusiveKeyboardLSes.emplace_back(ls);
 }

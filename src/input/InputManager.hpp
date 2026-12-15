@@ -234,10 +234,12 @@ namespace Input {
         // for tracking mouse refocus
         PHLWINDOWREF m_lastMouseFocus;
 
-        //
-        bool m_emptyFocusCursorSet = false;
+        // makes the next refocus onto nothing set the default cursor again
+        void resetEmptyFocusCursor();
 
       private:
+        bool                         m_emptyFocusCursorSet = false;
+
         CPointerConstraintController m_pointerConstraints;
 
         // for refocus to be forced

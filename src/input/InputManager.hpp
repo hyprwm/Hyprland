@@ -312,7 +312,6 @@ namespace Input {
         };
         std::vector<UP<SIdleInhibitor>> m_idleInhibitors;
 
-        void                            setBorderCursorIcon(eBorderIconDirection);
         void                            setCursorIconOnBorder(PHLWINDOW w);
         void                            clearBorderIcon();
 

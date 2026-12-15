@@ -1049,7 +1049,7 @@ void CMonitor::clearModeRetry() {
 }
 
 void CMonitor::scheduleFrame(Aquamarine::IOutput::scheduleFrameReason reason) {
-    if ((Core::compositor()->m_aqBackend->hasSession() && !Core::compositor()->m_aqBackend->session->active) || !Core::compositor()->m_sessionActive)
+    if (!Core::compositor()->isSessionActive())
         return;
 
     if (!m_enabled)

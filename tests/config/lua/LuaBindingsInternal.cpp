@@ -385,7 +385,7 @@ TEST_F(CConfigLuaDispatchers, enforcesFactoryArgumentLimits) {
             const auto shortName = test.name.substr(test.name.find_last_of('.') + 1);
             EXPECT_NE(result->find(std::format("{}: expected at most {} argument{}, got {}", shortName, test.maxArgs, test.maxArgs == 1 ? "" : "s", test.maxArgs + 1)),
                       std::string::npos);
-            EXPECT_EQ(m_manager->m_errors.size(), 1);
+            EXPECT_EQ(m_manager->m_evalErrors.size(), 1);
             EXPECT_EQ(lua_gettop(m_lua), 0);
         }
     }
@@ -438,7 +438,7 @@ TEST_F(CConfigLuaDispatchers, preservesRequiredFactoryArgumentChecks) {
         const auto result = m_manager->eval(std::format("assert(hl.dsp.exec_raw({}) == nil)", args));
         ASSERT_TRUE(result.has_value());
         EXPECT_NE(result->find("exec_raw: bad argument 1:"), std::string::npos);
-        EXPECT_EQ(m_manager->m_errors.size(), 1);
+        EXPECT_EQ(m_manager->m_evalErrors.size(), 1);
         EXPECT_EQ(lua_gettop(m_lua), 0);
     }
 }

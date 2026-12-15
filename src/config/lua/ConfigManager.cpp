@@ -855,7 +855,7 @@ void CConfigManager::addError(std::string&& str) {
     }
 
     if (m_isEvaluating) {
-        m_errors.emplace_back(std::move(str));
+        m_evalErrors.emplace_back(std::move(str));
         return;
     }
 
@@ -875,7 +875,7 @@ std::optional<std::string> CConfigManager::eval(const std::string& code, bool re
     if (!m_lua)
         return "error: lua state not initialized";
 
-    m_errors.clear();
+    m_evalErrors.clear();
     m_evalIssues.clear();
     m_prints.clear();
     m_isEvaluating = true;
@@ -932,13 +932,13 @@ std::optional<std::string> CConfigManager::eval(const std::string& code, bool re
         return out;
     }
 
-    if (!m_errors.empty() || !m_evalIssues.empty()) {
+    if (!m_evalErrors.empty() || !m_evalIssues.empty()) {
         std::string out;
         out.reserve(256);
 
-        for (size_t i = 0; i < m_errors.size(); ++i) {
+        for (size_t i = 0; i < m_evalErrors.size(); ++i) {
             out += "error: ";
-            out += m_errors.at(i);
+            out += m_evalErrors.at(i);
             out += "\n";
         }
 
@@ -952,7 +952,7 @@ std::optional<std::string> CConfigManager::eval(const std::string& code, bool re
         return out;
     }
 
-    m_errors.clear();
+    m_evalErrors.clear();
     m_evalIssues.clear();
     m_prints.clear();
 

@@ -19,7 +19,7 @@
 
 #include <cairo/cairo.h>
 
-#include "render/SyncFDManager.hpp"
+#include "SyncFDManager.hpp"
 #include "types.hpp"
 #include "Shader.hpp"
 #include "Texture.hpp"

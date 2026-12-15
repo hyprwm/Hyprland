@@ -5,7 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <hyprutils/math/Vector2D.hpp>
-#include "helpers/memory/Memory.hpp"
+#include "../../helpers/memory/Memory.hpp"
 
 // gangsta bootleg XCursor impl. adidas balkanized
 struct SXCursorImage {

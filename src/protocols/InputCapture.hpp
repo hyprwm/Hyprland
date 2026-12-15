@@ -1,8 +1,8 @@
 #pragma once
 
-#include "input/Eis.hpp"
-#include "helpers/memory/Memory.hpp"
-#include "helpers/signal/Signal.hpp"
+#include "../input/Eis.hpp"
+#include "../helpers/memory/Memory.hpp"
+#include "../helpers/signal/Signal.hpp"
 #include "hyprland-input-capture-v1.hpp"
 #include "../protocols/WaylandProtocol.hpp"
 #include <cstdint>

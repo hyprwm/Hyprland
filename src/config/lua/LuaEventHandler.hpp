@@ -12,7 +12,7 @@
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/signal/Signal.hpp"
 #include "../../desktop/DesktopTypes.hpp"
-#include "event/EventBus.hpp"
+#include "../../event/EventBus.hpp"
 #include "LuaRef.hpp"
 
 extern "C" {

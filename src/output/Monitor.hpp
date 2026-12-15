@@ -14,7 +14,6 @@
 #include "IMonitorQueryable.hpp"
 #include "MonitorTypes.hpp"
 
-#include <xf86drmMode.h>
 #include "MonitorZoomController.hpp"
 #include "../render/Texture.hpp"
 #include "../render/Framebuffer.hpp"
@@ -78,7 +77,6 @@ namespace Monitor {
 
         Vector2D                       m_position         = Vector2D(-1, -1); // means unset
         Vector2D                       m_xwaylandPosition = Vector2D(-1, -1); // means unset
-        Config::eAutoDirs              m_autoDir          = Config::DIR_AUTO_NONE;
         Vector2D                       m_size             = Vector2D(0, 0);
         Vector2D                       m_pixelSize        = Vector2D(0, 0);
         Vector2D                       m_transformedSize  = Vector2D(0, 0);
@@ -86,14 +84,11 @@ namespace Monitor {
         MONITORID                      m_id                     = MONITOR_INVALID;
         PHLWORKSPACE                   m_activeWorkspace        = nullptr;
         PHLWORKSPACE                   m_activeSpecialWorkspace = nullptr;
-        float                          m_setScale               = 1; // scale set by cfg
         float                          m_scale                  = 1; // real scale
 
         std::string                    m_name             = "";
         std::string                    m_description      = "";
         std::string                    m_shortDescription = "";
-
-        drmModeModeInfo                m_customDrmMode = {};
 
         Desktop::CReservedArea         m_reservedArea;
 
@@ -132,7 +127,6 @@ namespace Monitor {
         bool                           m_pendingFrame    = false; // if we schedule a frame during rendering, reschedule it after
         bool                           m_renderingActive = false;
 
-        bool                           m_ratsScheduled = false;
         CTimer                         m_lastPresentationTimer;
 
         bool                           m_isBeingLeased = false;
@@ -184,7 +178,6 @@ namespace Monitor {
 
         // for initial zoom anim
         PHLANIMVAR<float> m_zoomAnimProgress;
-        CTimer            m_newMonitorAnimTimer;
         int               m_zoomAnimFrameCounter = 0;
 
         struct {

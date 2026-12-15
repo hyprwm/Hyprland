@@ -121,9 +121,6 @@ void CMonitorStateTracker::add(PHLMONITOR mon) {
 
     // ready to process if we have a real monitor
 
-    if ((!Render::renderer()->m_mostHzMonitor || mon->m_refreshRate > Render::renderer()->m_mostHzMonitor->m_refreshRate) && mon->m_enabled)
-        Render::renderer()->m_mostHzMonitor = mon;
-
     Config::monitorRuleMgr()->scheduleReload();
 
     mon->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_NEW_MONITOR);
@@ -150,6 +147,17 @@ void CMonitorStateTracker::remove(PHLMONITOR mon) {
     std::erase(m_monitors, mon);
 
     Event::bus()->m_events.monitor.destroyMon.emit(mon);
+}
+
+PHLMONITOR CMonitorStateTracker::mostHzMonitor() const {
+    PHLMONITOR mostHz;
+
+    for (const auto& m : m_monitors) {
+        if (!mostHz || m->m_refreshRate > mostHz->m_refreshRate)
+            mostHz = m;
+    }
+
+    return mostHz;
 }
 
 void CMonitorStateTracker::finish() {

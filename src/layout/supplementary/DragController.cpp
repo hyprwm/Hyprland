@@ -385,7 +385,8 @@ void CDragStateController::mouseMove(const Vector2D& mousePos) {
 
     const auto  TIMERDELTA    = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - TIMER).count();
     const auto  MSDELTA       = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - MSTIMER).count();
-    const auto  MSMONITOR     = 1000.0 / (Render::renderer()->m_mostHzMonitor ? Render::renderer()->m_mostHzMonitor->m_refreshRate : 60.0);
+    const auto  MOSTHZMONITOR = State::monitorState()->mostHzMonitor();
+    const auto  MSMONITOR     = 1000.0 / (MOSTHZMONITOR ? MOSTHZMONITOR->m_refreshRate : 60.0);
     static int  totalMs       = 0;
     bool        canSkipUpdate = true;
 

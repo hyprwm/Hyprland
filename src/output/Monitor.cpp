@@ -464,20 +464,6 @@ void CMonitor::onDisconnect(bool destroy) {
 
     if (Desktop::focusState()->monitor() == m_self)
         Desktop::focusState()->rawMonitorFocus(BACKUPMON);
-
-    if (Render::renderer()->m_mostHzMonitor == m_self) {
-        int        mostHz         = 0;
-        PHLMONITOR pMonitorMostHz = nullptr;
-
-        for (auto const& m : State::monitorState()->monitors()) {
-            if (m->m_refreshRate > mostHz && m != m_self) {
-                pMonitorMostHz = m;
-                mostHz         = m->m_refreshRate;
-            }
-        }
-
-        Render::renderer()->m_mostHzMonitor = pMonitorMostHz;
-    }
 }
 
 static NColorManagement::eTransferFunction chooseTF(NTransferFunction::eTF tf) {

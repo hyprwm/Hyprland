@@ -265,13 +265,15 @@ namespace Monitor {
         };
 
         // methods
-        void         onConnect(bool noRule);
-        void         onDisconnect(bool destroy = false);
-        void         applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdrEotf);
-        void         addDamage(const pixman_region32_t* rg);
-        void         addDamage(const CRegion& rg);
-        void         addDamage(const CBox& box);
-        void         scheduleFrame(Aquamarine::IOutput::scheduleFrameReason reason = Aquamarine::IOutput::AQ_SCHEDULE_CLIENT_UNKNOWN);
+        void onConnect(bool noRule);
+        void onDisconnect(bool destroy = false);
+        void applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdrEotf);
+        void addDamage(const pixman_region32_t* rg);
+        void addDamage(const CRegion& rg);
+        void addDamage(const CBox& box);
+        void scheduleFrame(Aquamarine::IOutput::scheduleFrameReason reason = Aquamarine::IOutput::AQ_SCHEDULE_CLIENT_UNKNOWN);
+        // makes sure at least the next n frames are fully rendered
+        void         requestFullFrames(int n);
         bool         shouldSkipScheduleFrameOnMouseEvent();
         void         setMirror(const std::string&);
         bool         isMirror();

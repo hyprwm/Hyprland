@@ -336,7 +336,7 @@ void CMonitor::onConnect(bool noRule) {
     if (!isMirror())
         State::Workspace::monitorConnected(m_self.lock());
 
-    m_forceFullFrames = std::max(m_forceFullFrames, 3); // force at least 3 full frames to make sure there is no blinking due to double-buffering.
+    requestFullFrames(3); // force at least 3 full frames to make sure there is no blinking due to double-buffering.
 
     if (!m_activeMonitorRule.m_mirrorOf.empty())
         setMirror(m_activeMonitorRule.m_mirrorOf);
@@ -1046,6 +1046,10 @@ void CMonitor::clearModeRetry() {
     m_modeRetryTimer->cancel();
     EventLoop::mgr()->removeTimer(m_modeRetryTimer);
     m_modeRetryTimer.reset();
+}
+
+void CMonitor::requestFullFrames(int n) {
+    m_forceFullFrames = std::max(m_forceFullFrames, n);
 }
 
 void CMonitor::scheduleFrame(Aquamarine::IOutput::scheduleFrameReason reason) {

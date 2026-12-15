@@ -365,7 +365,7 @@ void CCursorManager::updateTheme() {
     }
 
     for (auto const& m : State::monitorState()->monitors()) {
-        m->m_forceFullFrames = std::max(m->m_forceFullFrames, 5);
+        m->requestFullFrames(5);
         m->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_SHAPE);
     }
     if (RESTORE_CURSOR)

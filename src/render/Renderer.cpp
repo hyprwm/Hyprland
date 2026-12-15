@@ -2210,8 +2210,16 @@ SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManage
     // in HDR, we need to map the sources reference white onto the target by scaling srcTFRange
     const bool SRC_IS_HDR = srcTF == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ || srcTF == NColorManagement::CM_TRANSFER_FUNCTION_HLG ||
         srcTF == NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR;
-    const float SRC_REF            = SRC_IS_HDR ? sc<float>(std::max(1U, imageDescription->value().luminances.reference)) : imageDescription->value().getTFRefLuminance();
-    const float REF_SCALE          = needsSDRmod ? 1.F : sc<float>(targetImageDescription->value().luminances.reference) / SRC_REF;
+    const float SRC_REF = SRC_IS_HDR ? sc<float>(std::max(1U, imageDescription->value().luminances.reference)) : imageDescription->value().getTFRefLuminance();
+
+    // HDR -> SDR captures of an HDR output: map the output's SDR black and white to the capture's, like the mirror copy
+    const auto& MON_DESC   = ctx.m_data.pMonitor->m_imageDescription->value();
+    const auto  DST_TF     = targetImageDescription->value().transferFunction;
+    const bool  ANCHOR_SDR = ctx.m_captureTonemap && SRC_IS_HDR && MON_DESC.transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ &&
+        (DST_TF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB || DST_TF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22);
+    const float SDR_WHITE          = sc<float>(std::max(1, sdrMaxLuminance));
+    const float DST_REF            = sc<float>(targetImageDescription->value().luminances.reference);
+    const float REF_SCALE          = needsSDRmod ? 1.F : ANCHOR_SDR ? sc<float>(std::max(1U, MON_DESC.luminances.reference)) / SRC_REF * DST_REF / SDR_WHITE : DST_REF / SRC_REF;
     const float SRC_MAX            = SRC_IS_HDR ? maxLuminance : srcTFMax;
     const float scaledMaxLuminance = SRC_MAX * REF_SCALE;
 
@@ -2233,7 +2241,8 @@ SCMSettings IHyprRenderer::getCMSettings(CRenderContext& ctx, const NColorManage
         .targetTF        = targetImageDescription->value().transferFunction,
         .mirrorTF        = MIRROR_TEX && MIRROR_TEX->m_imageDescription ? MIRROR_TEX->m_imageDescription->value().transferFunction : NColorManagement::CM_TRANSFER_FUNCTION_SRGB,
         .srcTFRange      = {.min = SRC_MIN, .max = SRC_MAX_NITS},
-        .dstTFRange      = {.min = targetImageDescription->value().getTFMinLuminance(needsSDRmod ? sdrMinLuminance : -1),
+        .dstTFRange      = {.min = ANCHOR_SDR ? std::max(0.F, sdrMinLuminance) * DST_REF / SDR_WHITE :
+                                                targetImageDescription->value().getTFMinLuminance(needsSDRmod ? sdrMinLuminance : -1),
                             .max = targetImageDescription->value().getTFMaxLuminance(needsSDRmod ? sdrMaxLuminance : -1)},
         .bt1886Black     = IS_BT1886 ? std::pow(srcTFMin / srcTFMax, 1.F / 2.4F) : 0.F,
         .dstRefLuminance = targetImageDescription->value().luminances.reference,

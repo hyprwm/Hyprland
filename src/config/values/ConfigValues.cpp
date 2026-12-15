@@ -1,6 +1,7 @@
 #include "ConfigValues.hpp"
 #include "config/shared/Types.hpp"
 #include "../shared/rounding/Rounding.hpp"
+#include "../../helpers/MiscFunctions.hpp"
 
 using namespace Config;
 using namespace Config::Values;
@@ -123,7 +124,7 @@ static std::string jsonify(SP<IValue> v) {
         "default": "{}",
         "current": "{}"
     }},)#",
-            x->name(), x->description(), x->defaultVal(), x->value());
+            x->name(), x->description(), escapeJSONStrings(x->defaultVal()), escapeJSONStrings(x->value()));
     }
 
     if (auto x = dc<CVec2Value*>(v.get()); x) {

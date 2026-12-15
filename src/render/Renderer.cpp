@@ -587,6 +587,26 @@ void IHyprRenderer::bindBackOnMain(CRenderContext& ctx) {
     bindFB(ctx, ctx.m_data.mainFB);
 }
 
+// pushes a surface pass element for each surface in the tree
+static void pushSurfaceTree(CRenderContext& ctx, SP<CWLSurfaceResource> root, CSurfacePassElement::SRenderData& renderdata, bool rootIsMain) {
+    root->breadthfirst(
+        [&ctx, &renderdata, &root, rootIsMain](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
+            if (!s->m_current.texture)
+                return;
+
+            if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
+                return;
+
+            renderdata.localPos    = offset;
+            renderdata.texture     = s->m_current.texture;
+            renderdata.surface     = s;
+            renderdata.mainSurface = rootIsMain && s == root;
+            IHyprRenderer::addPassElement(ctx, makeUnique<CSurfacePassElement>(renderdata));
+            renderdata.surfaceCounter++;
+        },
+        nullptr);
+}
+
 void IHyprRenderer::addPassElement(CRenderContext& ctx, UP<IPassElement>&& element) {
     currentPass(ctx).add(std::move(element));
 }
@@ -776,22 +796,7 @@ void IHyprRenderer::renderWindow(CRenderContext& ctx, PHLWINDOW pWindow, PHLMONI
         }
 
         renderdata.surfaceCounter = 0;
-        pWindow->wlSurface()->resource()->breadthfirst(
-            [&ctx, &renderdata, &pWindow](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
-                if (!s->m_current.texture)
-                    return;
-
-                if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
-                    return;
-
-                renderdata.localPos    = offset;
-                renderdata.texture     = s->m_current.texture;
-                renderdata.surface     = s;
-                renderdata.mainSurface = s == pWindow->wlSurface()->resource();
-                addPassElement(ctx, makeUnique<CSurfacePassElement>(renderdata));
-                renderdata.surfaceCounter++;
-            },
-            nullptr);
+        pushSurfaceTree(ctx, pWindow->wlSurface()->resource(), renderdata, true);
 
         renderdata.useNearestNeighbor = false;
 
@@ -880,22 +885,7 @@ void IHyprRenderer::renderWindow(CRenderContext& ctx, PHLWINDOW pWindow, PHLMONI
                     renderdata.pos += pos;
                     renderdata.fadeAlpha = PARENTFADEALPHA * popup->alpha()[POPUP_ALPHA_FADE]->value();
 
-                    popup->wlSurface()->resource()->breadthfirst(
-                        [&ctx, &renderdata](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
-                            if (!s->m_current.texture)
-                                return;
-
-                            if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
-                                return;
-
-                            renderdata.localPos    = offset;
-                            renderdata.texture     = s->m_current.texture;
-                            renderdata.surface     = s;
-                            renderdata.mainSurface = false;
-                            addPassElement(ctx, makeUnique<CSurfacePassElement>(renderdata));
-                            renderdata.surfaceCounter++;
-                        },
-                        data);
+                    pushSurfaceTree(ctx, popup->wlSurface()->resource(), renderdata, false);
 
                     renderdata.pos = oldPos;
                 },
@@ -1079,22 +1069,7 @@ void IHyprRenderer::renderLayer(CRenderContext& ctx, PHLLS pLayer, PHLMONITOR pM
     }
 
     if (!popups)
-        pLayer->wlSurface()->resource()->breadthfirst(
-            [&ctx, &renderdata, &pLayer](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
-                if (!s->m_current.texture)
-                    return;
-
-                if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
-                    return;
-
-                renderdata.localPos    = offset;
-                renderdata.texture     = s->m_current.texture;
-                renderdata.surface     = s;
-                renderdata.mainSurface = s == pLayer->wlSurface()->resource();
-                addPassElement(ctx, makeUnique<CSurfacePassElement>(renderdata));
-                renderdata.surfaceCounter++;
-            },
-            &renderdata);
+        pushSurfaceTree(ctx, pLayer->wlSurface()->resource(), renderdata, true);
 
     renderdata.squishOversized = false; // don't squish popups
     renderdata.dontRound       = true;
@@ -1155,22 +1130,7 @@ void IHyprRenderer::renderIMEPopup(CRenderContext& ctx, CInputPopup* pPopup, PHL
         renderdata.discardOpacity = *PBLURIGNOREA;
     }
 
-    SURF->breadthfirst(
-        [&ctx, &renderdata, &SURF](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
-            if (!s->m_current.texture)
-                return;
-
-            if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
-                return;
-
-            renderdata.localPos    = offset;
-            renderdata.texture     = s->m_current.texture;
-            renderdata.surface     = s;
-            renderdata.mainSurface = s == SURF;
-            addPassElement(ctx, makeUnique<CSurfacePassElement>(renderdata));
-            renderdata.surfaceCounter++;
-        },
-        &renderdata);
+    pushSurfaceTree(ctx, SURF, renderdata, true);
 }
 
 void IHyprRenderer::renderSessionLockSurface(CRenderContext& ctx, WP<SessionLock::SSessionLockSurface> pSurface, PHLMONITOR pMonitor, const Time::steady_tp& time) {
@@ -1185,22 +1145,7 @@ void IHyprRenderer::renderSessionLockSurface(CRenderContext& ctx, WP<SessionLock
     renderdata.w        = pMonitor->m_size.x;
     renderdata.h        = pMonitor->m_size.y;
 
-    renderdata.surface->breadthfirst(
-        [&ctx, &renderdata, &pSurface](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
-            if (!s->m_current.texture)
-                return;
-
-            if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
-                return;
-
-            renderdata.localPos    = offset;
-            renderdata.texture     = s->m_current.texture;
-            renderdata.surface     = s;
-            renderdata.mainSurface = s == pSurface->surface->surface();
-            addPassElement(ctx, makeUnique<CSurfacePassElement>(renderdata));
-            renderdata.surfaceCounter++;
-        },
-        &renderdata);
+    pushSurfaceTree(ctx, renderdata.surface, renderdata, true);
 }
 
 void IHyprRenderer::renderMonitorBackground(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time, PHLWORKSPACE workspace, eSceneMode mode) {
@@ -3632,22 +3577,7 @@ SP<IFramebuffer> IHyprRenderer::makeSnapshotFB(WP<Desktop::View::CPopup> popup, 
         renderdata.useNearestNeighbor = WINDOW->m_ruleApplicator->nearestNeighbor().valueOrDefault();
     }
 
-    popup->wlSurface()->resource()->breadthfirst(
-        [&ctx, &renderdata](SP<CWLSurfaceResource> s, const Vector2D& offset, void* data) {
-            if (!s->m_current.texture)
-                return;
-
-            if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
-                return;
-
-            renderdata.localPos    = offset;
-            renderdata.texture     = s->m_current.texture;
-            renderdata.surface     = s;
-            renderdata.mainSurface = false;
-            addPassElement(ctx, makeUnique<CSurfacePassElement>(renderdata));
-            renderdata.surfaceCounter++;
-        },
-        nullptr);
+    pushSurfaceTree(ctx, popup->wlSurface()->resource(), renderdata, false);
 
     finishing = true;
     endRender();

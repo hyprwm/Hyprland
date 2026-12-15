@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-void local__configValuePopulate(void* const** p, const bool** setByUser, std::type_index* ti, const std::string& val) {
+static void local__configValuePopulate(void* const** p, const bool** setByUser, std::type_index* ti, const std::string& val) {
     const auto BIGP = Config::mgr()->getConfigValue(val);
 
     RASSERT(BIGP.dataptr, "Something went really fucking wrong with config values");
@@ -12,11 +12,6 @@ void local__configValuePopulate(void* const** p, const bool** setByUser, std::ty
     *setByUser = BIGP.setByUser;
 
     *p = BIGP.dataptr;
-}
-
-std::type_index local__configValueTypeIdx(const std::string& val) {
-    const auto BIGP = Config::mgr()->getConfigValue(val);
-    return std::type_index(*BIGP.type);
 }
 
 CConfigValueBase::CConfigValueBase() {

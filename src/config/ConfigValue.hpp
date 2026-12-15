@@ -10,11 +10,6 @@
 // Welcome to wonky fucking pointer + type hell
 // Enjoy your stay
 
-// giga hack to avoid including configManager here
-// NOLINTNEXTLINE
-void            local__configValuePopulate(void* const** p, void* const** hlangp, const bool** setByUser, std::type_index* ti, const std::string& val);
-std::type_index local__configValueTypeIdx(const std::string& val);
-
 class CConfigValueBase {
   protected:
     std::string     m_valueName;

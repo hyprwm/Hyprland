@@ -17,8 +17,8 @@
 
 using namespace Desktop;
 
-SP<CFocusState> Desktop::focusState() {
-    static SP<CFocusState> state = makeShared<CFocusState>();
+UP<CFocusState>& Desktop::focusState() {
+    static UP<CFocusState> state = makeUnique<CFocusState>();
     return state;
 }
 

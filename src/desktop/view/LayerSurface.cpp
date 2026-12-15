@@ -3,7 +3,6 @@
 #include "../state/FadingOutState.hpp"
 #include "../state/LayerState.hpp"
 #include "../state/LayerFadeout.hpp"
-#include "../../Compositor.hpp"
 #include "../../protocols/LayerShell.hpp"
 #include "../../protocols/core/Compositor.hpp"
 #include "../../seat/SeatManager.hpp"

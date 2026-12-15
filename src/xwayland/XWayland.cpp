@@ -1,8 +1,8 @@
 #include "XWayland.hpp"
-#include "../Compositor.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../helpers/fs/FsUtils.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/WindowState.hpp"
 
 using namespace XWayland;
 

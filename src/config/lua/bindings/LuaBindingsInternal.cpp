@@ -7,6 +7,7 @@
 #include "../../../state/workspace/State.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/query/Query.hpp"
+#include "../../../desktop/state/ViewState.hpp"
 
 using namespace Config;
 using namespace Config::Lua;

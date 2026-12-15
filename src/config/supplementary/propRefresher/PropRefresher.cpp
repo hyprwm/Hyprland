@@ -5,7 +5,6 @@
 #include "../../../input/InputManager.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../../layout/LayoutManager.hpp"
 #include "../../../layout/space/Space.hpp"
@@ -19,6 +18,7 @@
 #include "../../shared/inotify/ConfigWatcher.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../desktop/view/window/Window.hpp"
+#include "../../../desktop/state/WindowState.hpp"
 #include <algorithm>
 
 using namespace Config;

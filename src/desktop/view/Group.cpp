@@ -10,7 +10,6 @@
 #include "../../layout/space/Space.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../desktop/state/FocusState.hpp"
-#include "../../Compositor.hpp"
 #include "../../ipc/s2/S2.hpp"
 #include "../../fullscreen/FullscreenController.hpp"
 

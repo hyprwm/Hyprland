@@ -7,7 +7,6 @@
 #include "../space/Space.hpp"
 #include "../target/WindowTarget.hpp"
 
-#include "../../Compositor.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "../../pointer/PointerManager.hpp"
 #include "../../pointer/cursor/CursorShapeOverrideController.hpp"
@@ -18,6 +17,8 @@
 #include "../../render/Renderer.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../desktop/view/window/Window.hpp"
+#include "../../desktop/state/ViewState.hpp"
+#include "../../keybinds/Manager.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <string_view>

@@ -6,7 +6,6 @@
 #include "../../../space/Space.hpp"
 
 #include "../../../../config/ConfigValue.hpp"
-#include "../../../../Compositor.hpp"
 #include "../../../../desktop/state/WindowState.hpp"
 #include "../../../../output/Monitor.hpp"
 #include "../../../../state/MonitorState.hpp"

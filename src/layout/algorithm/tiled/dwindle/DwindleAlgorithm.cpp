@@ -13,10 +13,10 @@
 #include "../../../../config/ConfigValue.hpp"
 #include "../../../../desktop/state/FocusState.hpp"
 #include "../../../../output/Monitor.hpp"
-#include "../../../../Compositor.hpp"
 #include "../../../../state/MonitorLayoutController.hpp"
 #include "../../../../state/MonitorState.hpp"
 #include "../../../../desktop/view/window/Window.hpp"
+#include "../../../../desktop/state/ViewState.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>

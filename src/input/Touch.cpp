@@ -1,7 +1,6 @@
 #include "InputManager.hpp"
 #include "../sessionLock/SessionLockManager.hpp"
 #include "../protocols/SessionLock.hpp"
-#include "../Compositor.hpp"
 #include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../config/ConfigValue.hpp"
@@ -15,6 +14,7 @@
 #include "debug/log/Logger.hpp"
 #include "UnifiedWorkspaceSwipeGesture.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/ViewState.hpp"
 
 using namespace Input;
 

@@ -4,7 +4,6 @@
 #include "../view/window/Window.hpp"
 #include "../view/window/WindowPresentation.hpp"
 #include "../view/WLSurface.hpp"
-#include "../../Compositor.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../ipc/s2/S2.hpp"
 #include "../../input/InputManager.hpp"

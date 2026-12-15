@@ -13,7 +13,6 @@
 #include "../../../../desktop/state/WindowState.hpp"
 #include "../../../../output/Monitor.hpp"
 #include "../../../../pointer/PointerController.hpp"
-#include "../../../../Compositor.hpp"
 #include "../../../../render/Renderer.hpp"
 #include "../../../../state/MonitorState.hpp"
 #include "../../../../fullscreen/FullscreenController.hpp"

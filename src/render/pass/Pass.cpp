@@ -4,7 +4,6 @@
 #include "../transformer/Transformer.hpp"
 #include <algorithm>
 #include <ranges>
-#include "../../Compositor.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../seat/SeatManager.hpp"

@@ -2,7 +2,6 @@
 #include "../helpers/MiscFunctions.hpp"
 #include "../desktop/rule/Engine.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
-#include "../Compositor.hpp"
 #include "../ipc/s1/S1.hpp"
 #include "../plugins/PluginSystem.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
@@ -13,6 +12,7 @@
 #include "../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "event/EventBus.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/WindowState.hpp"
 #include <dlfcn.h>
 #include <filesystem>
 

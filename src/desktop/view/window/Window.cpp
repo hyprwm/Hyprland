@@ -33,7 +33,6 @@
 #include "../../state/WindowFadeout.hpp"
 #include "../../state/WindowState.hpp"
 #include "../../history/WindowHistoryTracker.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
 #include "../../../config/ConfigValue.hpp"
 #include "../../../config/shared/actions/ConfigActions.hpp"
@@ -68,6 +67,7 @@
 #include "../../../layout/target/WindowGroupTarget.hpp"
 #include "../../../output/MonitorWindowTransaction.hpp"
 #include "../../../event/EventBus.hpp"
+#include "../../state/ViewState.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/string/Numeric.hpp>

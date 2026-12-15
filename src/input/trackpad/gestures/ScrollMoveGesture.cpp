@@ -9,7 +9,6 @@
 #include "../../../layout/space/Space.hpp"
 #include "../../../config/ConfigValue.hpp"
 #include "../../../pointer/PointerController.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 
 #include <algorithm>

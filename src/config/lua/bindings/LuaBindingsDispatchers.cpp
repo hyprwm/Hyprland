@@ -15,6 +15,7 @@
 #include "../../../workspace/WorkspaceUtils.hpp"
 #include "../../../desktop/rule/windowRule/WindowRule.hpp"
 #include "../../../keybinds/Resolver.hpp"
+#include "../../../desktop/state/ViewState.hpp"
 
 using namespace Config;
 using namespace Config::Lua;

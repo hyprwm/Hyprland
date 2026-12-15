@@ -1,7 +1,6 @@
 #include "FullscreenGesture.hpp"
 #include "../../../render/decorations/DecorationPositioner.hpp"
 
-#include "../../../Compositor.hpp"
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../animation/WorkspaceAnimationController.hpp"

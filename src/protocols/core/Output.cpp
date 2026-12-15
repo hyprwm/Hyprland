@@ -1,6 +1,5 @@
 #include "Output.hpp"
 #include "Compositor.hpp"
-#include "../../Compositor.hpp"
 #include "../../output/Monitor.hpp"
 
 CWLOutputResource::CWLOutputResource(SP<CWlOutput> resource_, PHLMONITOR pMonitor, WP<CWLOutputProtocol> owner) : m_monitor(pMonitor), m_owner(owner), m_resource(resource_) {

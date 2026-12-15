@@ -2,8 +2,8 @@
 #include "ProtocolManager.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../event/EventBus.hpp"
-#include "../Compositor.hpp"
 #include "core/Compositor.hpp"
+#include "../desktop/state/WindowState.hpp"
 
 CTearingControlProtocol::CTearingControlProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
     m_listeners.windowDestroy = Event::bus()->m_events.window.destroy.listen([this](PHLWINDOWREF window) { onWindowDestroy(window); });

@@ -1,6 +1,5 @@
 #include "CursorManager.hpp"
 #include "CursorShape.hpp"
-#include "../../Compositor.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../PointerManager.hpp"
 #include "../../xwayland/XWayland.hpp"

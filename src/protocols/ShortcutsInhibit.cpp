@@ -1,9 +1,9 @@
 #include "ShortcutsInhibit.hpp"
 #include <algorithm>
-#include "../Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "core/Compositor.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/ViewState.hpp"
 
 CKeyboardShortcutsInhibitor::CKeyboardShortcutsInhibitor(SP<CZwpKeyboardShortcutsInhibitorV1> resource_, SP<CWLSurfaceResource> surf) : m_resource(resource_), m_surface(surf) {
     if UNLIKELY (!m_resource->resource())

@@ -1,7 +1,6 @@
 #include "XDGDialog.hpp"
 #include "XDGShell.hpp"
 #include "../desktop/view/WLSurface.hpp"
-#include "../Compositor.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include <algorithm>
 

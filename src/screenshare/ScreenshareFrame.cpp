@@ -5,7 +5,6 @@
 #include "../sessionLock/SessionLockManager.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../protocols/ColorManagement.hpp"
-#include "../Compositor.hpp"
 #include "../render/Renderer.hpp"
 #include "../render/SceneResources.hpp"
 #include "../render/scene/SceneSelection.hpp"
@@ -20,6 +19,8 @@
 #include "../render/pass/RectPassElement.hpp"
 #include "helpers/cm/ColorManagement.hpp"
 #include "../fullscreen/FullscreenController.hpp"
+#include "../desktop/state/WindowState.hpp"
+#include "../desktop/state/LayerState.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <hyprgraphics/egl/Egl.hpp>
 #include <hyprland-workspace-image-capture-source-v1.hpp>

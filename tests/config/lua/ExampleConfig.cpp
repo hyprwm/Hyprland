@@ -6,12 +6,14 @@
 #include <config/shared/animation/AnimationTree.hpp>
 #include <config/shared/inotify/ConfigWatcher.hpp>
 #include <config/supplementary/jeremy/Jeremy.hpp>
+#include <config/values/ConfigValues.hpp>
 #include <errorOverlay/Overlay.hpp>
 #include <event/EventBus.hpp>
 #include <keybinds/Manager.hpp>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -166,6 +168,23 @@ TEST_F(CExampleConfigTest, evalKeepsConfigErrors) {
     EXPECT_TRUE(EVAL_RESULT->contains("eval_bogus"));
 
     EXPECT_EQ(Config::mgr()->getErrors(), CONFIG_ERRORS);
+}
+
+TEST_F(CExampleConfigTest, deviceAcceptsEveryDeviceValue) {
+    std::string config;
+    for (const auto& name : Config::Values::CONFIG_DEVICE_VALUE_NAMES) {
+        auto field = name.substr(name.find_last_of(':') + 1);
+        std::ranges::replace(field, '-', '_');
+        config += std::format("hl.device({{ name = \"test\", {} = 0 }})\n", field);
+    }
+
+    const auto PATH = m_dir / "hyprland.lua";
+    std::ofstream(PATH) << config;
+
+    useConfig(PATH);
+    Config::mgr()->init();
+
+    EXPECT_FALSE(Config::mgr()->getErrors().contains("unknown field")) << Config::mgr()->getErrors();
 }
 
 TEST_F(CExampleConfigTest, generatedSafeModeConfigParses) {

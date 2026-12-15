@@ -2121,92 +2121,7 @@ static void setGradientUniforms(WP<CShader> shader, const Config::CGradientValue
 }
 
 void CHyprOpenGLImpl::renderBorder(CRenderContext& ctx, const CBox& box, const Config::CGradientValueData& grad, SBorderRenderData data) {
-    auto& m_renderData = ctx.m_data;
-    RASSERT((box.width > 0 && box.height > 0), "Tried to render rect with width/height < 0!");
-    RASSERT(m_renderData.pMonitor, "Tried to render rect without begin()!");
-
-    TRACY_GPU_ZONE("RenderBorder");
-
-    if (ctx.m_data.damage.empty())
-        return;
-
-    CBox innerBox = box;
-    ctx.m_data.renderModif.applyToBox(innerBox);
-
-    if (data.borderSize < 1)
-        return;
-
-    int scaledBorderSize = borderSizeInPixels(data.borderSize, m_renderData.pMonitor->m_scale);
-    scaledBorderSize     = std::round(scaledBorderSize * ctx.m_data.renderModif.combinedScale());
-
-    // adjust box
-    CBox newBox = innerBox;
-    newBox.x -= scaledBorderSize;
-    newBox.y -= scaledBorderSize;
-    newBox.width += 2 * scaledBorderSize;
-    newBox.height += 2 * scaledBorderSize;
-
-    const auto  round      = data.round.expanded(scaledBorderSize).clamped(newBox.size());
-    const auto  outerRound = data.outerRound == Math::SCornerRadii{-1.F} ? round : data.outerRound.clamped(newBox.size());
-
-    const auto& glMatrix = Render::renderer()->projectBoxToTarget(ctx, newBox);
-
-    const auto  BLEND = m_blend;
-    blend(true);
-
-    WP<CShader> shader;
-
-    const bool  skipCM = !m_cmSupported || !Render::renderer()->workBufferImageDescription(ctx)->needsCM(getDefaultImageDescription());
-    if (!skipCM) {
-        shader = useShader(getShaderVariant(SH_FRAG_BORDER1, getDecoVariant(ctx)));
-        passCMUniforms(ctx, shader, getDefaultImageDescription());
-    } else
-        shader = useShader(getShaderVariant(SH_FRAG_BORDER1, SH_FEAT_ROUNDING | globalFeatures(ctx)));
-
-    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_TRUE, glMatrix.getMatrix());
-    shader->setUniform4fv(SHADER_GRADIENT, grad.m_colorsOkLabA.size() / 4, grad.m_colorsOkLabA);
-    shader->setUniformInt(SHADER_GRADIENT_LENGTH, grad.m_colorsOkLabA.size() / 4);
-    shader->setUniformFloat(SHADER_ANGLE, normalizedGradientAngle(grad.m_angle));
-    shader->setUniformFloat(SHADER_ALPHA, data.a);
-    shader->setUniformInt(SHADER_GRADIENT2_LENGTH, 0);
-
-    // Transformed sources are drawn into a cropped canvas, but the gradient stays monitor-relative.
-    const auto MONITOR_OFFSET = m_renderData.renderingTransformedSource ? box.pos() - innerBox.pos() : Vector2D{};
-    const auto GRADIENT_UV    = resolveBorderGradientUV(newBox, m_renderData.pMonitor->m_transformedSize, grad.m_wholeMonitor, MONITOR_OFFSET);
-    shader->setUniformFloat4(SHADER_GRADIENT_UV, GRADIENT_UV.x, GRADIENT_UV.y, GRADIENT_UV.w, GRADIENT_UV.h);
-    shader->setUniformFloat4(SHADER_GRADIENT2_UV, 0.F, 0.F, 1.F, 1.F);
-
-    const auto TOPLEFT  = newBox.pos();
-    const auto FULLSIZE = newBox.size();
-
-    shader->setUniformFloat2(SHADER_TOP_LEFT, sc<float>(TOPLEFT.x), sc<float>(TOPLEFT.y));
-    shader->setUniformFloat2(SHADER_FULL_SIZE, sc<float>(FULLSIZE.x), sc<float>(FULLSIZE.y));
-    shader->setUniformFloat2(SHADER_FULL_SIZE_UNTRANSFORMED, sc<float>(newBox.width), sc<float>(newBox.height));
-    shader->setUniformFloat4(SHADER_RADIUS, round.topLeft, round.topRight, round.bottomRight, round.bottomLeft);
-    shader->setUniformFloat4(SHADER_RADIUS_OUTER, outerRound.topLeft, outerRound.topRight, outerRound.bottomRight, outerRound.bottomLeft);
-    shader->setUniformFloat(SHADER_ROUNDING_POWER, data.roundingPower);
-    shader->setUniformFloat(SHADER_THICK, scaledBorderSize);
-
-    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
-
-    // calculate the border's region, which we need to render over. No need to run the shader on
-    // things outside there
-    CRegion borderRegion = ctx.m_data.damage.copy().intersect(newBox);
-    borderRegion.subtract(innerBox.copy().expand(-scaledBorderSize - std::max(round.max(), outerRound.max())));
-
-    if (ctx.m_data.clipBox.width != 0 && ctx.m_data.clipBox.height != 0)
-        borderRegion.intersect(ctx.m_data.clipBox);
-
-    if (!borderRegion.empty()) {
-        borderRegion.forEachRect([this, &ctx](const auto& RECT) {
-            scissor(ctx, &RECT, ctx.m_data.transformDamage);
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-        });
-    }
-
-    glBindVertexArray(0);
-
-    blend(BLEND);
+    renderBorder(ctx, box, grad, Config::CGradientValueData{}, 0.F, data);
 }
 
 void CHyprOpenGLImpl::renderBorder(CRenderContext& ctx, const CBox& box, const Config::CGradientValueData& grad1, const Config::CGradientValueData& grad2, float lerp,
@@ -2256,6 +2171,7 @@ void CHyprOpenGLImpl::renderBorder(CRenderContext& ctx, const CBox& box, const C
     setGradientUniforms(shader, grad1, grad2, lerp);
     shader->setUniformFloat(SHADER_ALPHA, data.a);
 
+    // Transformed sources are drawn into a cropped canvas, but the gradient stays monitor-relative.
     const auto MONITOR_OFFSET = m_renderData.renderingTransformedSource ? box.pos() - innerBox.pos() : Vector2D{};
     const auto GRADIENT_UV    = resolveBorderGradientUV(newBox, m_renderData.pMonitor->m_transformedSize, grad1.m_wholeMonitor, MONITOR_OFFSET);
     const auto GRADIENT2_UV   = resolveBorderGradientUV(newBox, m_renderData.pMonitor->m_transformedSize, grad2.m_wholeMonitor, MONITOR_OFFSET);

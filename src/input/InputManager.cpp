@@ -935,7 +935,8 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
 
                 if (*PSWALLOWFOCUSCLICK && Desktop::focusState()->window() == w)
                     m_swallowedFocusButtons.emplace_back(e.button, mouse);
-            }
+            } else if (!w && Desktop::focusState()->window() && Desktop::focusState()->window()->m_monitor != State::monitorState()->query().vec(mouseCoords).run())
+                Desktop::focusState()->rawWindowFocus(nullptr, Desktop::FOCUS_REASON_CLICK);
 
             // if clicked on a floating window make it top
             if (!Seat::mgr()->m_state.pointerFocus)

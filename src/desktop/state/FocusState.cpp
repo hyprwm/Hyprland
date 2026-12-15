@@ -186,7 +186,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
     if ((pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED) && PMONITOR && PMONITOR->m_activeWorkspace)
         pWindow->m_workspace = PMONITOR->m_activeWorkspace;
 
-    if (!pWindow->m_workspace || !pWindow->m_workspace->visible()) {
+    if (pWindow->m_workspace && !pWindow->m_workspace->visible()) {
         const auto PWORKSPACE                          = pWindow->m_workspace;
         const bool NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE = PWORKSPACE->getLastFocusedWindow() != pWindow;
         // This is to fix incorrect feedback on the focus history.

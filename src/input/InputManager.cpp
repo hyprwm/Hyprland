@@ -653,17 +653,10 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
     if (pFoundWindow) {
         // change cursor icon if hovering over border
-        if (*PRESIZEONBORDER && *PRESIZECURSORICON) {
-            if (!Fullscreen::controller()->isFullscreen(pFoundWindow) && !pFoundWindow->hasPopupAt(mouseCoords))
-                setCursorIconOnBorder(pFoundWindow);
-            else if (m_borderIconDirection != BORDERICON_NONE) {
-                m_borderIconDirection = BORDERICON_NONE;
-                Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
-            }
-        } else if (m_borderIconDirection != BORDERICON_NONE) {
-            m_borderIconDirection = BORDERICON_NONE;
-            Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
-        }
+        if (*PRESIZEONBORDER && *PRESIZECURSORICON && !Fullscreen::controller()->isFullscreen(pFoundWindow) && !pFoundWindow->hasPopupAt(mouseCoords))
+            setCursorIconOnBorder(pFoundWindow);
+        else
+            clearBorderIcon();
 
         if (FOLLOWMOUSE != 1 && !refocus) {
             if (pFoundWindow != Desktop::focusState()->window() && Desktop::focusState()->window() &&
@@ -714,10 +707,8 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
         m_lastFocusOnLS = false;
     } else {
-        if (*PRESIZEONBORDER && *PRESIZECURSORICON && m_borderIconDirection != BORDERICON_NONE) {
-            m_borderIconDirection = BORDERICON_NONE;
-            Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
-        }
+        if (*PRESIZEONBORDER && *PRESIZECURSORICON)
+            clearBorderIcon();
 
         if (pFoundLayerSurface && (pFoundLayerSurface->m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE) && FOLLOWMOUSE != 3 &&
             (allowKeyboardRefocus || pFoundLayerSurface->m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE)) {
@@ -2307,6 +2298,14 @@ void CInputManager::setCursorIconOnBorder(PHLWINDOW w) {
         case BORDERICON_UP_RIGHT: Pointer::Cursor::overrideController()->setOverride("top_right_corner", Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE); break;
         case BORDERICON_DOWN_RIGHT: Pointer::Cursor::overrideController()->setOverride("bottom_right_corner", Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE); break;
     }
+}
+
+void CInputManager::clearBorderIcon() {
+    if (m_borderIconDirection == BORDERICON_NONE)
+        return;
+
+    m_borderIconDirection = BORDERICON_NONE;
+    Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
 }
 
 void CInputManager::recheckMouseWarpOnMouseInput() {

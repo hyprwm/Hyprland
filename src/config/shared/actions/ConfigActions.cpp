@@ -88,9 +88,7 @@ static void switchToWindow(PHLWINDOW PWINDOWTOCHANGETO, bool forceFSCycle = fals
         PWINDOWTOCHANGETO->warpCursor();
 
         if (*PNOWARPS == 0 || *PFOLLOWMOUSE < 2) {
-            Input::mgr()->m_forcedFocus = PWINDOWTOCHANGETO;
-            Input::mgr()->simulateMouseMovement();
-            Input::mgr()->m_forcedFocus.reset();
+            Input::mgr()->refocusForced(PWINDOWTOCHANGETO);
         }
 
         if (PLASTWINDOW && PLASTWINDOW->m_monitor != PWINDOWTOCHANGETO->m_monitor) {
@@ -125,9 +123,7 @@ static bool tryMoveFocusToMonitor(PHLMONITOR monitor) {
         PNEWWINDOW->warpCursor();
 
         if (*PNOWARPS == 0 || *PFOLLOWMOUSE < 2) {
-            Input::mgr()->m_forcedFocus = PNEWWINDOW;
-            Input::mgr()->simulateMouseMovement();
-            Input::mgr()->m_forcedFocus.reset();
+            Input::mgr()->refocusForced(PNEWWINDOW);
         }
     } else {
         Desktop::focusState()->rawWindowFocus(nullptr, Desktop::FOCUS_REASON_KEYBIND);

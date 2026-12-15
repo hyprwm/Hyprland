@@ -204,6 +204,12 @@ void CInputManager::simulateMouseMovement() {
     mouseMoveUnified(Time::millis(Time::steadyNow()));
 }
 
+void CInputManager::refocusForced(PHLWINDOW pWindow) {
+    m_forcedFocus = pWindow;
+    refocus();
+    m_forcedFocus.reset();
+}
+
 void CInputManager::sendMotionEventsToFocused() {
     if (!Desktop::focusState()->surface() || isConstrained())
         return;

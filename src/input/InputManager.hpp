@@ -142,6 +142,7 @@ namespace Input {
         void               refocusPointer();
         bool               refocusLastWindow(PHLMONITOR pMonitor);
         void               simulateMouseMovement();
+        void               refocusForced(PHLWINDOW pWindow);
         void               sendMotionEventsToFocused();
 
         void               setKeyboardLayout();

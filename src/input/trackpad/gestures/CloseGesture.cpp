@@ -1,7 +1,6 @@
 #include "CloseGesture.hpp"
 #include "../../../desktop/view/window/WindowPresentation.hpp"
 
-#include "../../../Compositor.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../eventLoop/EventLoopTimer.hpp"

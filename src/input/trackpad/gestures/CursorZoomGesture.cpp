@@ -1,6 +1,5 @@
 #include "CursorZoomGesture.hpp"
 
-#include "../../../Compositor.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../state/MonitorState.hpp"

@@ -2,7 +2,6 @@
 #include "../../desktop/view/window/WindowPresentation.hpp"
 
 #include <algorithm>
-#include "../../Compositor.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../pass/ShadowPassElement.hpp"

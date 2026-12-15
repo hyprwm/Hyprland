@@ -9,7 +9,6 @@
 #include "../../../LayoutManager.hpp"
 #include "../../../target/WindowTarget.hpp"
 
-#include "../../../../Compositor.hpp"
 #include "../../../../desktop/state/FocusState.hpp"
 #include "../../../../desktop/view/Group.hpp"
 #include "../../../../config/ConfigValue.hpp"
@@ -25,6 +24,7 @@
 #include "../../../../fullscreen/FullscreenController.hpp"
 #include "../../../../layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.hpp"
 #include "../../../../desktop/view/window/Window.hpp"
+#include "../../../../desktop/state/ViewState.hpp"
 
 #include <hyprutils/string/VarList2.hpp>
 #include <hyprutils/string/VarList.hpp>

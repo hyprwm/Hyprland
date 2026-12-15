@@ -4,7 +4,8 @@
 #include "windowRule/WindowRule.hpp"
 #include "../view/LayerSurface.hpp"
 #include "../view/window/Window.hpp"
-#include "../../Compositor.hpp"
+#include "../state/WindowState.hpp"
+#include "../state/LayerState.hpp"
 
 using namespace Desktop;
 using namespace Desktop::Rule;

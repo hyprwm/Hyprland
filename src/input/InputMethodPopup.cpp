@@ -1,6 +1,5 @@
 #include "InputMethodPopup.hpp"
 #include "InputManager.hpp"
-#include "../Compositor.hpp"
 #include "../protocols/FractionalScale.hpp"
 #include "../protocols/InputMethodV2.hpp"
 #include "../protocols/core/Compositor.hpp"

@@ -1,6 +1,5 @@
 #include "WorkspaceRuleManager.hpp"
 
-#include "../../../Compositor.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../state/MonitorState.hpp"
 #include "../../../desktop/view/window/Window.hpp"

@@ -2,10 +2,10 @@
 #include "../defines.hpp"
 #include <algorithm>
 #include <array>
-#include "../Compositor.hpp"
 #include "../token/TokenManager.hpp"
 #include "fs/FsUtils.hpp"
 #include <optional>
+#include <ranges>
 #include <cstring>
 #include <climits>
 #include <cmath>

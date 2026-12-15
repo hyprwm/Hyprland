@@ -1,6 +1,5 @@
 #include "WorkspaceAnimationController.hpp"
 
-#include "../Compositor.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
 #include "../workspace/HLWorkspace.hpp"

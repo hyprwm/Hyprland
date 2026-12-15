@@ -1,5 +1,4 @@
 #include "FocusGrab.hpp"
-#include "../Compositor.hpp"
 #include <hyprland-focus-grab-v1.hpp>
 #include "../input/InputManager.hpp"
 #include "../seat/SeatManager.hpp"

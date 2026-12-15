@@ -20,6 +20,8 @@
 
 #include "../../../layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp"
 #include "layout/algorithm/Algorithm.hpp"
+#include "../../../desktop/state/ViewState.hpp"
+#include "../../../desktop/state/WindowState.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 

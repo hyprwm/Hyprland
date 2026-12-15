@@ -2,7 +2,6 @@
 #include "Subsurface.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../config/shared/animation/AnimationTree.hpp"
-#include "../../Compositor.hpp"
 #include "../state/FadingOutState.hpp"
 #include "../state/PopupFadeout.hpp"
 #include "../../../protocols/wlr-layer-shell-unstable-v1.hpp"

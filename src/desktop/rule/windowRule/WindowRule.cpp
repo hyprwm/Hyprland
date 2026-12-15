@@ -3,7 +3,6 @@
 #include "../../view/window/WindowGroupMembership.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../helpers/MiscFunctions.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../token/TokenManager.hpp"
 #include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../desktop/state/FocusState.hpp"

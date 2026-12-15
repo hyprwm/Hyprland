@@ -1,5 +1,4 @@
 #include "ExtWorkspace.hpp"
-#include "../Compositor.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../event/EventBus.hpp"
 #include <algorithm>

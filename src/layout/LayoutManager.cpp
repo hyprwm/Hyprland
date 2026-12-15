@@ -6,13 +6,13 @@
 #include "target/Target.hpp"
 
 #include "../output/Monitor.hpp"
-#include "../Compositor.hpp"
 #include "../state/workspace/State.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/Group.hpp"
 #include "../desktop/view/window/WindowGroupMembership.hpp"
 #include "../event/EventBus.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/WindowState.hpp"
 
 using namespace Layout;
 

@@ -1,6 +1,5 @@
 #include "WobbleTransformer.hpp"
 
-#include "../../Compositor.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../desktop/view/window/Window.hpp"
 #include "../../desktop/view/window/WindowEffectsController.hpp"

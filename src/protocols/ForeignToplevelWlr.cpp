@@ -1,7 +1,6 @@
 #include "ForeignToplevelWlr.hpp"
 #include "core/Output.hpp"
 #include <algorithm>
-#include "../Compositor.hpp"
 #include "../input/InputManager.hpp"
 #include "../fullscreen/FullscreenController.hpp"
 #include "../desktop/state/FocusState.hpp"
@@ -11,6 +10,7 @@
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/WindowState.hpp"
 
 CForeignToplevelHandleWlr::CForeignToplevelHandleWlr(SP<CZwlrForeignToplevelHandleV1> resource_, PHLWINDOW pWindow_) : m_resource(resource_), m_window(pWindow_) {
     if UNLIKELY (!resource_->resource())

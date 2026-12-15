@@ -2,7 +2,6 @@
 #include "DynamicPermissionManager.hpp"
 #include <algorithm>
 #include <wayland-server-core.h>
-#include "../Compositor.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include "../i18n/Engine.hpp"

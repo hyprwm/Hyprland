@@ -16,6 +16,7 @@
 #include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 using namespace Hyprutils::OS;
 

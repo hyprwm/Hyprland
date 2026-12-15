@@ -13,6 +13,7 @@
 #include "../protocols/core/DataDevice.hpp"
 #include "debug/log/Logger.hpp"
 #include "UnifiedWorkspaceSwipeGesture.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 using namespace Input;
 

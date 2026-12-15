@@ -3,6 +3,7 @@
 #include "../Compositor.hpp"
 #include "../seat/SeatManager.hpp"
 #include "core/Compositor.hpp"
+#include "../desktop/view/window/Window.hpp"
 #include <algorithm>
 
 static constexpr const size_t MAX_TOKENS_IN_CACHE   = 1024;

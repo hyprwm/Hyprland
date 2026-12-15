@@ -4,6 +4,7 @@
 #include "../../../output/Monitor.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../state/MonitorState.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 #include <hyprutils/string/Numeric.hpp>
 
 CCursorZoomTrackpadGesture::CCursorZoomTrackpadGesture(const std::string& first, const std::string& second) {

@@ -16,6 +16,7 @@
 #include "../../../workspace/RegularWorkspace.hpp"
 #include "../../../Compositor.hpp"
 #include "workspace/AbstractWorkspace.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 #include <algorithm>
 #include <lua.h>

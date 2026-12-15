@@ -7,7 +7,6 @@
 #include "helpers/math/Direction.hpp"
 #include "keybinds/Manager.hpp"
 #include "sessionLock/SessionLockManager.hpp"
-#include "desktop/view/window/Window.hpp"
 #include "desktop/state/FadingOutState.hpp"
 #include "desktop/state/LayerState.hpp"
 #include "desktop/state/OtherViewState.hpp"

@@ -6,6 +6,7 @@
 #include "../ipc/s2/S2.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../event/EventBus.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 using namespace Screenshare;
 

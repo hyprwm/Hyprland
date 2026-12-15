@@ -17,6 +17,7 @@
 #include "../../render/OpenGL.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../state/MonitorState.hpp"
+#include "window/Window.hpp"
 #include <array>
 #include <ranges>
 

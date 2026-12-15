@@ -62,6 +62,7 @@
 #include "Texture.hpp"
 #include "gl/GLFramebuffer.hpp"
 #include "gl/GLTexture.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 using namespace Hyprutils::OS;
 using namespace NColorManagement;

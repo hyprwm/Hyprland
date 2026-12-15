@@ -6,6 +6,7 @@
 #include "../../../render/Renderer.hpp"
 #include "../../../animation/WorkspaceAnimationController.hpp"
 #include "../../../fullscreen/FullscreenController.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 constexpr const float MAX_DISTANCE = 250.F;
 

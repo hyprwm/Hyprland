@@ -18,6 +18,7 @@
 #include "../../shared/monitor/MonitorRuleManager.hpp"
 #include "../../shared/inotify/ConfigWatcher.hpp"
 #include "../../../event/EventBus.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 #include <algorithm>
 
 using namespace Config;

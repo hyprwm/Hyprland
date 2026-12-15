@@ -18,6 +18,7 @@
 #include "../../../../state/MonitorState.hpp"
 #include "../../../../fullscreen/FullscreenController.hpp"
 #include "../../../../fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../desktop/view/window/Window.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>

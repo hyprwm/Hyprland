@@ -6,6 +6,7 @@
 #include "../../../render/Renderer.hpp"
 
 #include "../../UnifiedWorkspaceSwipeGesture.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 CWorkspaceSwipeGesture::~CWorkspaceSwipeGesture() {
     cancel();

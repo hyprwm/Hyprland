@@ -80,6 +80,7 @@ using namespace Hyprutils::String;
 #include "../../layout/algorithm/Algorithm.hpp"
 #include "../../layout/algorithm/TiledAlgorithm.hpp"
 #include "../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
+#include "../../desktop/view/window/Window.hpp"
 
 using namespace Render::GL;
 using namespace IPC::Socket1;

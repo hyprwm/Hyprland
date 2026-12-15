@@ -6,6 +6,7 @@
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../workspace/WorkspaceUtils.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 #include <cmath>
 

@@ -17,6 +17,7 @@
 #include "../../desktop/view/Group.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../state/MonitorState.hpp"
+#include "../../desktop/view/window/Window.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <string_view>

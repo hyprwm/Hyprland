@@ -18,6 +18,7 @@
 #include "../../state/MonitorState.hpp"
 #include "protocols/types/SurfaceRole.hpp"
 #include "render/Texture.hpp"
+#include "../../desktop/view/window/Window.hpp"
 #include <cstring>
 
 using namespace NColorManagement;

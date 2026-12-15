@@ -58,6 +58,7 @@
 #include "../render/Renderer.hpp"
 #include "trackpad/TrackpadGestures.hpp"
 #include "../pointer/cursor/CursorShapeOverrideController.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 #include <aquamarine/input/Input.hpp>
 #include <hyprutils/string/VarList.hpp>

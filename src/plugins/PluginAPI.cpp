@@ -12,6 +12,7 @@
 #include "../layout/target/Target.hpp"
 #include "../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "event/EventBus.hpp"
+#include "../desktop/view/window/Window.hpp"
 #include <dlfcn.h>
 #include <filesystem>
 

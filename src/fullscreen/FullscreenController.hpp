@@ -4,6 +4,7 @@
 #include "../desktop/DesktopTypes.hpp"
 #include "FullscreenTypes.hpp"
 #include <optional>
+#include <hyprutils/utils/ScopeGuard.hpp>
 #include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Fullscreen {
@@ -71,10 +72,14 @@ namespace Fullscreen {
 
         // Misc. Operations
 
-        // In order to avoid re-setting an FS window's size over and over again if it's FS and already set to the correct value.
-        bool m_windowPosSettingQueued = false;
+        // Covering FS windows keep their already-set geometry, to avoid re-setting it over and over again.
+        // While a returned guard is alive, their layout targets may be repositioned.
+        [[nodiscard]] UP<Hyprutils::Utils::CScopeGuard> allowWindowPosSetting();
+        bool                                            windowPosSettingAllowed() const;
 
       private:
+        uint32_t m_windowPosSettingAllowances = 0;
+
         struct SFsHandlersForWorkspace {
             const WP<IFullscreenHandler> TILED_FS_HANDLER;
             const WP<IFullscreenHandler> TILED_DEFAULT_FS_HANDLER;

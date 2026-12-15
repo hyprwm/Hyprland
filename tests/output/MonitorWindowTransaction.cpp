@@ -899,24 +899,24 @@ TEST_F(CWindowGeometryTest, CoveringScrollingMaximizedBorderChangesRefreshDeferr
     ASSERT_TRUE(Fullscreen::controller()->layoutManagedFS(window));
     ASSERT_TRUE(Fullscreen::controller()->isFullscreen(window, Fullscreen::FSMODE_MAXIMIZED, true));
 
-    Fullscreen::controller()->m_windowPosSettingQueued = true;
-    window->windowTarget()->setPositionGlobal(Layout::STargetBox{
-        .logicalBox = workspace->space()->workArea(),
-        .visualGaps = SBoxExtents{{-1, 0}, {-1, 0}},
-    });
-    Fullscreen::controller()->m_windowPosSettingQueued = false;
+    {
+        const auto ALLOW = Fullscreen::controller()->allowWindowPosSetting();
+        window->windowTarget()->setPositionGlobal(Layout::STargetBox{
+            .logicalBox = workspace->space()->workArea(),
+            .visualGaps = SBoxExtents{{-1, 0}, {-1, 0}},
+        });
+    }
     expectBoxNear(physicalBox(appliedGoal(window)), {0, 1, 400, 298});
 
-    for (const bool queued : {false, true}) {
-        Fullscreen::controller()->m_windowPosSettingQueued = queued;
-        window->m_ruleApplicator->borderSize().set(queued ? 1 : 2, Desktop::Types::PRIORITY_SET_PROP);
+    for (const bool allowed : {false, true}) {
+        const auto ALLOW = allowed ? Fullscreen::controller()->allowWindowPosSetting() : nullptr;
+        window->m_ruleApplicator->borderSize().set(allowed ? 1 : 2, Desktop::Types::PRIORITY_SET_PROP);
         window->presentation().invalidateBorderSize();
         window->presentation().updateDecorations();
         EXPECT_EQ(window->presentation().borderExtent(), 2);
-        expectBoxNear(physicalBox(appliedGoal(window)), {0, 1, queued ? 400.0 : 399.0, 298});
-        EXPECT_EQ(Fullscreen::controller()->m_windowPosSettingQueued, queued);
+        expectBoxNear(physicalBox(appliedGoal(window)), {0, 1, allowed ? 400.0 : 399.0, 298});
+        EXPECT_EQ(Fullscreen::controller()->windowPosSettingAllowed(), allowed);
     }
-    Fullscreen::controller()->m_windowPosSettingQueued = false;
     window->windowTarget()->setSpaceGhost(nullptr);
 }
 

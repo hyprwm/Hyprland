@@ -9,6 +9,7 @@
 #include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../state/MonitorLayoutController.hpp"
 #include "../../../state/MonitorState.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 #include <ranges>
 #include <hyprutils/utils/ScopeGuard.hpp>

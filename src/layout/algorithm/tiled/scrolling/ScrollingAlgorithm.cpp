@@ -24,6 +24,7 @@
 
 #include "../../../../fullscreen/FullscreenController.hpp"
 #include "../../../../layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.hpp"
+#include "../../../../desktop/view/window/Window.hpp"
 
 #include <hyprutils/string/VarList2.hpp>
 #include <hyprutils/string/VarList.hpp>

@@ -16,6 +16,7 @@
 #include "RectPassElement.hpp"
 #include "BackdropScopePassElement.hpp"
 #include "macros.hpp"
+#include "../../desktop/view/window/Window.hpp"
 
 using namespace Render;
 

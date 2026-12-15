@@ -16,6 +16,7 @@
 #include "../../../../Compositor.hpp"
 #include "../../../../state/MonitorLayoutController.hpp"
 #include "../../../../state/MonitorState.hpp"
+#include "../../../../desktop/view/window/Window.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>

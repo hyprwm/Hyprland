@@ -42,6 +42,7 @@
 #include <src/layout/target/WindowTarget.hpp>
 #include <src/keybinds/Key.hpp>
 #include <src/Compositor.hpp>
+#include <src/desktop/view/window/Window.hpp>
 #include <src/desktop/state/FocusState.hpp>
 #include <src/state/MonitorState.hpp>
 #include <src/state/workspace/State.hpp>

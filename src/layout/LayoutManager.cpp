@@ -12,6 +12,7 @@
 #include "../desktop/view/Group.hpp"
 #include "../desktop/view/window/WindowGroupMembership.hpp"
 #include "../event/EventBus.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 using namespace Layout;
 

@@ -6,6 +6,7 @@
 #include "../protocols/IdleNotify.hpp"
 #include "../protocols/core/Compositor.hpp"
 #include "../fullscreen/FullscreenController.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 using namespace Input;
 

@@ -10,6 +10,7 @@
 #include "../../../../desktop/state/WindowState.hpp"
 #include "../../../../output/Monitor.hpp"
 #include "../../../../state/MonitorState.hpp"
+#include "../../../../desktop/view/window/Window.hpp"
 
 using namespace Layout;
 using namespace Layout::Floating;

@@ -8,6 +8,7 @@
 #include "../desktop/view/View.hpp"
 #include "../desktop/view/types/AlphaModifiable.hpp"
 #include "../render/Renderer.hpp"
+#include "../desktop/view/window/Window.hpp"
 #include <algorithm>
 #include <hyprutils/memory/WeakPtr.hpp>
 

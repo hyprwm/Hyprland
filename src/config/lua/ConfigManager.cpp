@@ -45,6 +45,7 @@
 #include "../../input/trackpad/TrackpadGestures.hpp"
 #include "../../notification/NotificationOverlay.hpp"
 #include "../../helpers/MiscFunctions.hpp"
+#include "../../desktop/view/window/Window.hpp"
 
 using namespace Config;
 using namespace Config::Lua;

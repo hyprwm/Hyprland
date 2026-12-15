@@ -9,6 +9,7 @@
 #include "../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../layout/target/Target.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 #include <cmath>
 

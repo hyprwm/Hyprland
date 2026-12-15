@@ -68,6 +68,7 @@
 #include "hyprtoolkit/Host.hpp"
 #include "init/Managers.hpp"
 #include "render/decorations/ToolkitDecorationController.hpp"
+#include "desktop/view/window/Window.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/string/VarList2.hpp>

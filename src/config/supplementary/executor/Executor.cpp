@@ -8,6 +8,7 @@
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../token/TokenManager.hpp"
 #include "../../../output/Monitor.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <chrono>

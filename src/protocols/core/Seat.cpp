@@ -137,7 +137,7 @@ CWLPointerResource::CWLPointerResource(SP<CWlPointer> resource_, SP<CWLSeatResou
         Seat::mgr()->onSetCursor(m_owner.lock(), serial, surfResource, {hotX, hotY});
     });
 
-    auto surface = Seat::mgr()->m_state.pointerFocus.lock();
+    auto surface = Seat::mgr()->state().pointerFocus.lock();
 
     if (surface && surface->client() == m_resource->client())
         sendEnter(surface, {-1, -1});
@@ -352,11 +352,11 @@ CWLKeyboardResource::CWLKeyboardResource(SP<CWlKeyboard> resource_, SP<CWLSeatRe
     sendKeymap(Seat::mgr()->m_keyboard.lock());
     repeatInfo(Seat::mgr()->m_keyboard->m_repeatRate, Seat::mgr()->m_keyboard->m_repeatDelay);
 
-    if (Seat::mgr()->m_state.keyboardFocus && Seat::mgr()->m_state.keyboardFocus->client() == m_resource->client()) {
+    if (Seat::mgr()->state().keyboardFocus && Seat::mgr()->state().keyboardFocus->client() == m_resource->client()) {
         wl_array keys;
         wl_array_init(&keys);
 
-        sendEnter(Seat::mgr()->m_state.keyboardFocus.lock(), &keys);
+        sendEnter(Seat::mgr()->state().keyboardFocus.lock(), &keys);
 
         wl_array_release(&keys);
     }

@@ -371,7 +371,7 @@ void CScreenshareFrame::renderWindow(Render::CRenderContext& ctx) {
     if (!m_overlayCursor)
         return;
 
-    auto pointerSurfaceResource = Seat::mgr()->m_state.pointerFocus.lock();
+    auto pointerSurfaceResource = Seat::mgr()->state().pointerFocus.lock();
 
     if (!pointerSurfaceResource)
         return;

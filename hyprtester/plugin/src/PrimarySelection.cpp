@@ -42,7 +42,7 @@ namespace PrimarySelection {
     };
 
     static std::string runTest() {
-        const auto FOCUS = Seat::mgr()->m_state.pointerFocusResource.lock();
+        const auto FOCUS = Seat::mgr()->state().pointerFocusResource.lock();
         if (!FOCUS)
             return "Primary selection test requires pointer focus";
 

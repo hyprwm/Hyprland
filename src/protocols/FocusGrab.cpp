@@ -91,7 +91,7 @@ void CFocusGrab::eraseSurface(SP<CWLSurfaceResource> surface) {
 }
 
 void CFocusGrab::refocusKeyboard() {
-    auto keyboardSurface = Seat::mgr()->m_state.keyboardFocus;
+    auto keyboardSurface = Seat::mgr()->state().keyboardFocus;
     if (keyboardSurface && isSurfaceCommitted(keyboardSurface.lock()))
         return;
 

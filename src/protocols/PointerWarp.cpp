@@ -27,7 +27,7 @@ void CPointerWarpProtocol::bindManager(wl_client* client, void* data, uint32_t v
 
     RESOURCE->setWarpPointer([](CWpPointerWarpV1* pMgr, wl_resource* surface, wl_resource* pointer, wl_fixed_t x, wl_fixed_t y, uint32_t serial) {
         const auto PSURFACE = CWLSurfaceResource::fromResource(surface);
-        if (Seat::mgr()->m_state.pointerFocus != PSURFACE)
+        if (Seat::mgr()->state().pointerFocus != PSURFACE)
             return;
 
         CBox surfbox;

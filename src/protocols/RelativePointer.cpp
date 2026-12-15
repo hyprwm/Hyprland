@@ -62,10 +62,10 @@ void CRelativePointerProtocol::onGetRelativePointer(CZwpRelativePointerManagerV1
 }
 
 void CRelativePointerProtocol::sendRelativeMotion(uint64_t time, const Vector2D& delta, const Vector2D& deltaUnaccel) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSED   = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSED   = Seat::mgr()->state().pointerFocusResource->client();
     const auto TIMEHI    = sc<uint32_t>(time >> 32);
     const auto TIMELO    = sc<uint32_t>(time & 0xFFFFFFFF);
     const auto DX        = wl_fixed_from_double(delta.x);

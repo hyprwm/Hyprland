@@ -204,7 +204,7 @@ void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constra
 
     OWNER->appendConstraint(constraint);
 
-    Input::mgr()->pointerConstraints().refresh(Seat::mgr()->m_state.pointerFocus == OWNER->resource());
+    Input::mgr()->pointerConstraints().refresh(Seat::mgr()->state().pointerFocus == OWNER->resource());
     if (constraint->isActive())
         Input::mgr()->pointerConstraints().enforce();
 }

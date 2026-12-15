@@ -773,7 +773,7 @@ void CXWM::handleSelectionRequest(xcb_selection_request_event_t* e) {
         return;
     }
 
-    if (!Seat::mgr()->m_state.keyboardFocusResource || Seat::mgr()->m_state.keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient) {
+    if (!Seat::mgr()->state().keyboardFocusResource || Seat::mgr()->state().keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient) {
         LOG(Log::TRACE, "[xwm] Ignoring clipboard access: xwayland not in focus");
         selectionSendNotify(e, false);
         return;
@@ -1520,7 +1520,7 @@ void SXSelection::onSelection() {
 }
 
 void SXSelection::onKeyboardFocus() {
-    if (!Seat::mgr()->m_state.keyboardFocusResource || Seat::mgr()->m_state.keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient)
+    if (!Seat::mgr()->state().keyboardFocusResource || Seat::mgr()->state().keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient)
         return;
 
     if (this == &XWayland::xwayland()->m_wm->m_clipboard && XWayland::xwayland()->m_wm->m_clipboard.notifyOnFocus) {

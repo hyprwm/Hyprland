@@ -55,7 +55,7 @@ namespace XWaylandPointer {
         if (!XSURF)
             return "the X11 window has no xwayland surface";
 
-        if (Seat::mgr()->m_state.pointerFocus.lock() != WINDOW->backend().surface())
+        if (Seat::mgr()->state().pointerFocus.lock() != WINDOW->backend().surface())
             return "the pointer focus is not on the X11 window";
 
         const auto CURSOR  = Input::mgr()->getMouseCoordsInternal();

@@ -128,7 +128,7 @@ namespace Seat {
 
         SP<CWLSeatResource> seatResourceForClient(wl_client* client);
 
-        struct {
+        struct SState {
             WP<CWLSurfaceResource> keyboardFocus;
             WP<CWLSeatResource>    keyboardFocusResource;
 
@@ -139,7 +139,9 @@ namespace Seat {
             WP<CWLSeatResource>    touchFocusResource;
 
             WP<CWLSurfaceResource> dndPointerFocus;
-        } m_state;
+        };
+
+        const SState& state() const;
 
         struct SSetCursorEvent {
             SP<CWLSurfaceResource> surf = nullptr;
@@ -174,6 +176,8 @@ namespace Seat {
         SP<CSeatGrab> m_seatGrab;
 
       private:
+        SState m_state;
+
         struct SPointerButtonSerial {
             uint32_t               serial = 0;
             uint32_t               button = 0;

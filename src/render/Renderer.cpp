@@ -3268,6 +3268,14 @@ void IHyprRenderer::setCursorHidden(bool hide) {
         setCursorFromName("left_ptr", true);
 }
 
+SP<ITexture> IHyprRenderer::screencopyDeniedTexture() const {
+    return m_screencopyDeniedTexture;
+}
+
+uint IHyprRenderer::failedAssetsCount() const {
+    return m_failedAssetsNo;
+}
+
 const IHyprRenderer::SCursorData& IHyprRenderer::lastCursorData() const {
     return m_lastCursorData;
 }

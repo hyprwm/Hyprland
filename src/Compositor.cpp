@@ -764,9 +764,10 @@ void CCompositor::performUserChecks() {
             Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_NO_GUIUTILS), CHyprColor{}, 15000, ICON_WARNING);
     }
 
-    if (Render::renderer()->m_failedAssetsNo > 0) {
-        Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_FAILED_ASSETS, {{"count", std::to_string(Render::renderer()->m_failedAssetsNo)}}),
-                                                 CHyprColor{1.0, 0.1, 0.1, 1.0}, 15000, ICON_ERROR);
+    if (Render::renderer()->failedAssetsCount() > 0) {
+        Notification::overlay()->addNotification(
+            I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_FAILED_ASSETS, {{"count", std::to_string(Render::renderer()->failedAssetsCount())}}), CHyprColor{1.0, 0.1, 0.1, 1.0},
+            15000, ICON_ERROR);
     }
 
     if (const auto N = Config::mgr()->deprecationNotices(); !N.empty()) {

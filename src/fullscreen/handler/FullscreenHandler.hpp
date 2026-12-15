@@ -1,10 +1,10 @@
 #pragma once
 
 #include "../FullscreenController.hpp"
-#include "helpers/memory/Memory.hpp"
-#include "layout/algorithm/Algorithm.hpp"
-#include "layout/algorithm/ModeAlgorithm.hpp"
-#include "layout/target/Target.hpp"
+#include "../../helpers/memory/Memory.hpp"
+#include "../../layout/algorithm/Algorithm.hpp"
+#include "../../layout/algorithm/ModeAlgorithm.hpp"
+#include "../../layout/target/Target.hpp"
 #include <optional>
 #include <unordered_map>
 

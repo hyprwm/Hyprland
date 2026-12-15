@@ -1,9 +1,9 @@
 #pragma once
 
-#include "desktop/DesktopTypes.hpp"
-#include "layout/target/Target.hpp"
-#include "fullscreen/FullscreenController.hpp"
-#include "fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../desktop/DesktopTypes.hpp"
+#include "../../../target/Target.hpp"
+#include "../../../../fullscreen/FullscreenController.hpp"
+#include "../../../../fullscreen/handler/FullscreenHandler.hpp"
 #include <optional>
 #include <unordered_map>
 

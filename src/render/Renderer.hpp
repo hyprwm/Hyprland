@@ -34,7 +34,7 @@
 #include "../helpers/time/Time.hpp"
 #include "../helpers/cm/ColorRepresentation.hpp"
 #include "../../protocols/cursor-shape-v1.hpp"
-#include "desktop/view/Popup.hpp"
+#include "../desktop/view/Popup.hpp"
 #include "Framebuffer.hpp"
 #include "Texture.hpp"
 

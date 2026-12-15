@@ -14,6 +14,7 @@ uniform int mirrorTF;
 
 #if USE_MIRROR && USE_TONEMAP
 uniform float mirrorSdrWhite;
+uniform float mirrorSdrBlack;
 #endif
 
 uniform float bt1886Black;
@@ -271,10 +272,10 @@ vec4
         mirrorColor = fromLinearNit(mirrorColor, mirrorTF, srcTFRange);
     else {
 #if USE_TONEMAP
-        // HDR -> SDR: map the output's SDR white to our SDR white and tonemap the rest, like saveBufferForMirror
+        // HDR -> SDR: map the output's SDR black and white to ours and tonemap the rest, like getCMSettings does for other captures
         mirrorColor.rgb *= SDR_MAX_LUMINANCE / mirrorSdrWhite;
         mirrorColor = tonemap(mirrorColor, dstxyz, maxLuminance * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE, SDR_MAX_LUMINANCE, 1);
-        mirrorColor = fromLinearNit(mirrorColor, mirrorTF, vec2(srcTFRange.x * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE));
+        mirrorColor = fromLinearNit(mirrorColor, mirrorTF, vec2(mirrorSdrBlack * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE));
 #else
         mirrorColor = fromLinearNit(pixColor, mirrorTF, vec2(SDR_MIN_LUMINANCE, SDR_MAX_LUMINANCE));
 #endif

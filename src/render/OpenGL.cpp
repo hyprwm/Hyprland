@@ -1356,6 +1356,7 @@ void CHyprOpenGLImpl::passCMUniforms(WP<CShader> shader, const NColorManagement:
     shader->setUniformFloat(SHADER_BT1886_BLACK, settings.bt1886Black);
     shader->setUniformFloat(SHADER_DST_REF_LUMINANCE, settings.dstRefLuminance);
     shader->setUniformFloat(SHADER_MIRROR_SDR_WHITE, sc<float>(std::max(1, sdrMaxLuminance)));
+    shader->setUniformFloat(SHADER_MIRROR_SDR_BLACK, std::max(0.F, sdrMinLuminance));
     shader->setUniformInt(SHADER_MIRROR_TF, settings.mirrorTF);
     shader->setUniformFloat(SHADER_MAX_LUMINANCE, settings.maxLuminance);
     shader->setUniformFloat(SHADER_DST_MAX_LUMINANCE, settings.dstMaxLuminance);
@@ -2494,15 +2495,6 @@ bool CHyprOpenGLImpl::saveBufferForMirror(CRenderContext& ctx, const CBox& box) 
     }
     auto              fb    = ctx.m_data.pMonitor->resources()->mirrorFB();
     auto              guard = Render::renderer()->bindTempFB(ctx, fb);
-
-    const auto        DESCRIPTION = TEX->m_imageDescription;
-    const CScopeGuard restoreDescription([&] { TEX->m_imageDescription = DESCRIPTION; });
-
-    // SDR white isn't at the reference luminance in HDR work buffers. Map it to the copy's white and tonemap anything brighter.
-    if (!ctx.m_data.pMonitor->resources()->m_mirrorTex && ctx.m_data.pMonitor->m_imageDescription->value().transferFunction == CM_TRANSFER_FUNCTION_ST2084_PQ) {
-        const auto SDR_WHITE    = sc<uint32_t>(std::max(1, ctx.m_data.pMonitor->m_sdrMaxLuminance));
-        TEX->m_imageDescription = DESCRIPTION->with({.min = DESCRIPTION->value().luminances.min, .max = DESCRIPTION->value().luminances.max, .reference = SDR_WHITE});
-    }
 
     const bool        OLD_CAPTURE_TONEMAP = ctx.m_captureTonemap;
     const CScopeGuard restoreCaptureTonemap([&] { ctx.m_captureTonemap = OLD_CAPTURE_TONEMAP; });

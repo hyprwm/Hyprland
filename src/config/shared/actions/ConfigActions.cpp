@@ -54,6 +54,16 @@ UP<CActionState>& Actions::state() {
     return p;
 }
 
+static bool resolveToggle(eTogglableAction action, bool current) {
+    switch (action) {
+        case TOGGLE_ACTION_ENABLE: return true;
+        case TOGGLE_ACTION_DISABLE: return false;
+        case TOGGLE_ACTION_TOGGLE: break;
+    }
+
+    return !current;
+}
+
 static PHLWINDOW xtract(std::optional<PHLWINDOW> window) {
     return window.value_or(Desktop::focusState()->window());
 }
@@ -225,12 +235,7 @@ ActionResult Actions::floatWindow(eTogglableAction action, std::optional<PHLWIND
     if (!window)
         return {};
 
-    bool wantFloat = false;
-    switch (action) {
-        case TOGGLE_ACTION_TOGGLE: wantFloat = !window->isFloating(); break;
-        case TOGGLE_ACTION_ENABLE: wantFloat = true; break;
-        case TOGGLE_ACTION_DISABLE: wantFloat = false; break;
-    }
+    const bool wantFloat = resolveToggle(action, window->isFloating());
 
     if (wantFloat == window->isFloating())
         return {};
@@ -258,12 +263,7 @@ ActionResult Actions::pseudoWindow(eTogglableAction action, std::optional<PHLWIN
     if (!window)
         return {};
 
-    bool wantPseudo = false;
-    switch (action) {
-        case TOGGLE_ACTION_TOGGLE: wantPseudo = !window->layoutTarget()->isPseudo(); break;
-        case TOGGLE_ACTION_ENABLE: wantPseudo = true; break;
-        case TOGGLE_ACTION_DISABLE: wantPseudo = false; break;
-    }
+    const bool wantPseudo = resolveToggle(action, window->layoutTarget()->isPseudo());
 
     window->layoutTarget()->setPseudo(wantPseudo);
 
@@ -279,12 +279,7 @@ ActionResult Actions::pinWindow(eTogglableAction action, std::optional<PHLWINDOW
         return actionError("Window does not qualify to be pinned", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
     const bool PINNED  = sc<bool>(window->m_state & Desktop::View::WINDOW_STATE_PINNED);
-    bool       wantPin = false;
-    switch (action) {
-        case TOGGLE_ACTION_TOGGLE: wantPin = !PINNED; break;
-        case TOGGLE_ACTION_ENABLE: wantPin = true; break;
-        case TOGGLE_ACTION_DISABLE: wantPin = false; break;
-    }
+    const bool wantPin = resolveToggle(action, PINNED);
 
     if (wantPin == PINNED)
         return {};
@@ -1351,12 +1346,7 @@ ActionResult Actions::dpms(eTogglableAction action, std::optional<PHLMONITOR> mo
         if (mon.has_value() && m != mon.value())
             continue;
 
-        bool enable = false;
-        switch (action) {
-            case TOGGLE_ACTION_TOGGLE: enable = !m->m_dpmsStatus; break;
-            case TOGGLE_ACTION_ENABLE: enable = true; break;
-            case TOGGLE_ACTION_DISABLE: enable = false; break;
-        }
+        const bool enable = resolveToggle(action, m->m_dpmsStatus);
 
         m->setDPMS(enable);
         Core::compositor()->m_dpmsStateOn = enable;
@@ -1385,11 +1375,7 @@ ActionResult Actions::lockGroup(eTogglableAction action, std::optional<PHLWINDOW
     if (!PWINDOW->grouping().group())
         return actionError("Window not in a group", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
-    switch (action) {
-        case TOGGLE_ACTION_TOGGLE: PWINDOW->grouping().group()->setLocked(!PWINDOW->grouping().group()->locked()); break;
-        case TOGGLE_ACTION_ENABLE: PWINDOW->grouping().group()->setLocked(true); break;
-        case TOGGLE_ACTION_DISABLE: PWINDOW->grouping().group()->setLocked(false); break;
-    }
+    PWINDOW->grouping().group()->setLocked(resolveToggle(action, PWINDOW->grouping().group()->locked()));
 
     PWINDOW->presentation().refreshValues();
 
@@ -1397,11 +1383,7 @@ ActionResult Actions::lockGroup(eTogglableAction action, std::optional<PHLWINDOW
 }
 
 ActionResult Actions::lockAllGroups(eTogglableAction action) {
-    switch (action) {
-        case TOGGLE_ACTION_TOGGLE: Desktop::windowState()->setGroupsLocked(!Desktop::windowState()->groupsLocked()); break;
-        case TOGGLE_ACTION_ENABLE: Desktop::windowState()->setGroupsLocked(true); break;
-        case TOGGLE_ACTION_DISABLE: Desktop::windowState()->setGroupsLocked(false); break;
-    }
+    Desktop::windowState()->setGroupsLocked(resolveToggle(action, Desktop::windowState()->groupsLocked()));
 
     IPC::Socket2::sock()->postEvent({.event = "lockgroups", .data = Desktop::windowState()->groupsLocked() ? "1" : "0"});
     Desktop::globalWindowController()->updateAllWindowsDecorations();
@@ -1558,11 +1540,7 @@ ActionResult Actions::denyWindowFromGroup(eTogglableAction action) {
     if (!PWINDOW || !PWINDOW->grouping().group())
         return {};
 
-    switch (action) {
-        case TOGGLE_ACTION_TOGGLE: PWINDOW->grouping().group()->setDenied(!PWINDOW->grouping().group()->denied()); break;
-        case TOGGLE_ACTION_ENABLE: PWINDOW->grouping().group()->setDenied(true); break;
-        case TOGGLE_ACTION_DISABLE: PWINDOW->grouping().group()->setDenied(false); break;
-    }
+    PWINDOW->grouping().group()->setDenied(resolveToggle(action, PWINDOW->grouping().group()->denied()));
 
     PWINDOW->presentation().refreshValues();
 

@@ -488,8 +488,6 @@ CHyprOpenGLImpl::~CHyprOpenGLImpl() {
     // created by initShaders()
     Render::shaderLoader().reset();
 
-    m_monitorBGFBs.clear();
-
     if (m_eglDisplay && m_eglContext != EGL_NO_CONTEXT)
         eglDestroyContext(m_eglDisplay, m_eglContext);
 
@@ -2526,22 +2524,6 @@ WP<CShader> CHyprOpenGLImpl::useShader(WP<CShader> prog) {
     m_currentProgram = prog->program();
 
     return prog;
-}
-
-void CHyprOpenGLImpl::destroyMonitorResources(PHLMONITORREF pMonitor) {
-    makeEGLCurrent();
-
-    if (!Render::GL::gl())
-        return;
-
-    auto TEXIT = Render::GL::gl()->m_monitorBGFBs.find(pMonitor);
-    if (TEXIT != Render::GL::gl()->m_monitorBGFBs.end()) {
-        TEXIT->second.reset();
-        Render::GL::gl()->m_monitorBGFBs.erase(TEXIT);
-    }
-
-    if (pMonitor)
-        LOG(Log::DEBUG, "Monitor {} -> destroyed all render data", pMonitor->m_name);
 }
 
 void CHyprOpenGLImpl::renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off) {

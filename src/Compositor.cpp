@@ -636,10 +636,6 @@ void CCompositor::cleanup() {
     Desktop::fadingOutState()->clear();
     Desktop::otherViewState()->clear();
 
-    for (auto const& m : State::monitorState()->monitors()) {
-        Render::GL::gl()->destroyMonitorResources(m);
-    }
-
     XWayland::xwayland().reset();
 
     wl_display_destroy_clients(Core::compositor()->m_wlDisplay);

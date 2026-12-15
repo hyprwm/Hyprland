@@ -355,6 +355,22 @@ bool CSeatManager::pointerFocusInTree(SP<CWLSurfaceResource> root) const {
     return surfaceInTree(root, m_state.pointerFocus.lock());
 }
 
+void CSeatManager::forgetKeyboardFocus() {
+    m_state.keyboardFocus.reset();
+    m_state.keyboardFocusResource.reset();
+}
+
+void CSeatManager::forgetPointerFocus() {
+    m_state.pointerFocus.reset();
+    m_state.pointerFocusResource.reset();
+}
+
+void CSeatManager::clearPointerFocusKeepDnd() {
+    const auto LASTDNDFOCUS = m_state.dndPointerFocus;
+    setPointerFocus(nullptr, {});
+    m_state.dndPointerFocus = LASTDNDFOCUS;
+}
+
 void CSeatManager::setPointerFocus(SP<CWLSurfaceResource> surf, const Vector2D& local) {
     const bool dndActive = PROTO::data && PROTO::data->dndActive();
 

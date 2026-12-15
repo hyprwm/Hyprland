@@ -1169,10 +1169,14 @@ static int dsp_moveWorkspaceToMonitor(lua_State* L) {
 }
 
 static int dsp_moveCurrentWorkspaceToMonitor(lua_State* L) {
-    const auto PMONITOR = State::monitorState()->query().relativeTo(Desktop::focusState()->monitor()).configString(lua_tostring(L, lua_upvalueindex(1))).run();
+    const auto PFOCUSEDMONITOR = Desktop::focusState()->monitor();
+    if (!PFOCUSEDMONITOR)
+        return Internal::dispatcherError(L, "No focused monitor", WARN, C_NOTARGET);
+
+    const auto PMONITOR = State::monitorState()->query().relativeTo(PFOCUSEDMONITOR).configString(lua_tostring(L, lua_upvalueindex(1))).run();
     if (!PMONITOR)
         return Internal::dispatcherError(L, "Monitor not found", WARN, C_NOTFOUND);
-    const auto PCURRENTWORKSPACE = Desktop::focusState()->monitor()->m_activeWorkspace;
+    const auto PCURRENTWORKSPACE = PFOCUSEDMONITOR->m_activeWorkspace;
     if (!PCURRENTWORKSPACE)
         return Internal::dispatcherError(L, "Invalid workspace", ERR, C_INVARG);
     return Internal::checkResult(L, CA::moveToMonitor(PCURRENTWORKSPACE, PMONITOR));

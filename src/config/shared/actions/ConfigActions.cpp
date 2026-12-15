@@ -688,6 +688,8 @@ ActionResult Actions::center(std::optional<PHLWINDOW> w) {
         return actionError("No floating window found", eActionErrorLevel::INFO, eActionErrorCode::NOT_FOUND);
 
     const auto PMONITOR = window->m_monitor.lock();
+    if (!PMONITOR)
+        return actionError("Window has no monitor", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
     Layout::mgr()->setTargetGeom(
         CBox{PMONITOR->logicalBoxMinusReserved().middle() - window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL) / 2.F, window->layoutTarget()->position().size()},
@@ -1819,7 +1821,11 @@ ActionResult Actions::cycleNext(const bool next, std::optional<bool> onlyTiled, 
     auto window = xtract(w);
 
     if (!window) {
-        const auto PWS = Desktop::focusState()->monitor()->m_activeWorkspace;
+        const auto PMONITOR = Desktop::focusState()->monitor();
+        if (!PMONITOR)
+            return actionError("No focused monitor", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
+
+        const auto PWS = PMONITOR->m_activeWorkspace;
         if (PWS && PWS->getWindowCount() > 0) {
             const auto PFIRST = PWS->getFirstWindow();
             switchToWindow(PFIRST);

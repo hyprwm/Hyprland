@@ -798,9 +798,7 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
     const auto OLDTRANSFORMEDSIZE = m_transformedSize;
     bool       success            = false;
 
-    // Needed in case we are switching from a custom modeline to a standard mode
-    m_customDrmMode = {};
-    m_currentMode   = nullptr;
+    m_currentMode = nullptr;
 
     const auto initialFormat = m_drmFormat != DRM_FORMAT_INVALID ? m_drmFormat : DRM_FORMAT_XRGB8888;
     m_output->state->setFormat(initialFormat);
@@ -829,8 +827,6 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
                 LOG(Log::ERR, "Monitor {}: REJECTED custom mode {}!", m_name, modeStr);
                 continue;
             }
-
-            m_customDrmMode = mode->modeInfo.value();
         } else {
             m_state.applyModeWithSwapchain(mode);
 
@@ -840,8 +836,6 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
                     LOG(Log::ERR, "Monitor {}: REJECTED preferred mode!!!", m_name);
                 continue;
             }
-
-            m_customDrmMode = {};
         }
 
         m_refreshRate = mode->refreshRate / 1000.f;
@@ -871,10 +865,9 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
         if (m_state.test()) {
             LOG(Log::DEBUG, "Monitor {}: requested {}, using custom mode {}", m_name, requestedStr, modeStr);
 
-            m_refreshRate   = mode->refreshRate / 1000.f;
-            m_size          = mode->pixelSize;
-            m_currentMode   = mode;
-            m_customDrmMode = {};
+            m_refreshRate = mode->refreshRate / 1000.f;
+            m_size        = mode->pixelSize;
+            m_currentMode = mode;
 
             success = true;
         } else
@@ -894,10 +887,9 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
             LOG(Log::WARN, errorMessage);
             Notification::overlay()->addNotification(errorMessage, CHyprColor(0xff0000ff), 5000, ICON_WARNING);
 
-            m_refreshRate   = mode->refreshRate / 1000.f;
-            m_size          = mode->pixelSize;
-            m_currentMode   = mode;
-            m_customDrmMode = {};
+            m_refreshRate = mode->refreshRate / 1000.f;
+            m_size        = mode->pixelSize;
+            m_currentMode = mode;
 
             success = true;
 
@@ -936,8 +928,6 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
         m_scale = getDefaultScale();
     else
         m_scale = RULE->m_scale;
-
-    m_setScale = m_scale;
 
     if (!*PDISABLESCALECHECKS) {
         if (const auto scale = cleanScale(m_pixelSize, m_scale))

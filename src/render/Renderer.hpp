@@ -191,8 +191,8 @@ namespace Render {
                                                           uint32_t                fmt); // TODO? move to protected and fix CPointerManager::renderHWCursorBuffer
         bool                      commitPendingAndDoExplicitSync(PHLMONITOR pMonitor, std::optional<Monitor::CDamageRing::CTransaction> damage = std::nullopt,
                                                                  const CRegion& renderedDamage = {}); // TODO? move to protected and fix CMonitorFrameScheduler::onPresented
-        SP<ITexture>              m_screencopyDeniedTexture;                                          // TODO? make readonly
-        uint                      m_failedAssetsNo = 0;                                               // TODO? make readonly
+        SP<ITexture>              screencopyDeniedTexture() const;
+        uint                      failedAssetsCount() const;
         void                      requestScreenShaderReload();
         bool                      consumeScreenShaderReload(); // returns whether a reload was requested and clears the request
         CTimer                    m_globalTimer;
@@ -362,10 +362,12 @@ namespace Render {
         friend class CMonitorScene;
 
       private:
-        SCursorData m_lastCursorData;
+        SCursorData  m_lastCursorData;
+        SP<ITexture> m_screencopyDeniedTexture;
+        uint         m_failedAssetsNo = 0;
 
-        bool        m_renderingMonitor   = false;
-        bool        m_reloadScreenShader = true; // at launch it can be set
+        bool         m_renderingMonitor   = false;
+        bool         m_reloadScreenShader = true; // at launch it can be set
 
         struct {
             CHyprSignalListener keyboardKey;

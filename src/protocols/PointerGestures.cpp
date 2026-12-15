@@ -103,26 +103,26 @@ void CPointerGesturesProtocol::onGetHoldGesture(CZwpPointerGesturesV1* pMgr, uin
 }
 
 void CPointerGesturesProtocol::swipeBegin(uint32_t timeMs, uint32_t fingers) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
-    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->m_state.pointerFocusResource.lock());
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->state().pointerFocusResource.lock());
 
     for (auto const& sw : m_swipes) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)
             continue;
 
-        sw->m_resource->sendBegin(SERIAL, timeMs, Seat::mgr()->m_state.pointerFocus->getResource()->resource(), fingers);
+        sw->m_resource->sendBegin(SERIAL, timeMs, Seat::mgr()->state().pointerFocus->getResource()->resource(), fingers);
     }
 }
 
 void CPointerGesturesProtocol::swipeUpdate(uint32_t timeMs, const Vector2D& delta) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
     for (auto const& sw : m_swipes) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)
@@ -133,12 +133,12 @@ void CPointerGesturesProtocol::swipeUpdate(uint32_t timeMs, const Vector2D& delt
 }
 
 void CPointerGesturesProtocol::swipeEnd(uint32_t timeMs, bool cancelled) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
-    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->m_state.pointerFocusResource.lock());
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->state().pointerFocusResource.lock());
 
     for (auto const& sw : m_swipes) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)
@@ -149,26 +149,26 @@ void CPointerGesturesProtocol::swipeEnd(uint32_t timeMs, bool cancelled) {
 }
 
 void CPointerGesturesProtocol::pinchBegin(uint32_t timeMs, uint32_t fingers) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
-    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->m_state.pointerFocusResource.lock());
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->state().pointerFocusResource.lock());
 
     for (auto const& sw : m_pinches) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)
             continue;
 
-        sw->m_resource->sendBegin(SERIAL, timeMs, Seat::mgr()->m_state.pointerFocus->getResource()->resource(), fingers);
+        sw->m_resource->sendBegin(SERIAL, timeMs, Seat::mgr()->state().pointerFocus->getResource()->resource(), fingers);
     }
 }
 
 void CPointerGesturesProtocol::pinchUpdate(uint32_t timeMs, const Vector2D& delta, double scale, double rotation) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
     for (auto const& sw : m_pinches) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)
@@ -179,12 +179,12 @@ void CPointerGesturesProtocol::pinchUpdate(uint32_t timeMs, const Vector2D& delt
 }
 
 void CPointerGesturesProtocol::pinchEnd(uint32_t timeMs, bool cancelled) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
-    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->m_state.pointerFocusResource.lock());
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->state().pointerFocusResource.lock());
 
     for (auto const& sw : m_pinches) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)
@@ -195,28 +195,28 @@ void CPointerGesturesProtocol::pinchEnd(uint32_t timeMs, bool cancelled) {
 }
 
 void CPointerGesturesProtocol::holdBegin(uint32_t timeMs, uint32_t fingers) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
-    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->m_state.pointerFocusResource.lock());
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->state().pointerFocusResource.lock());
 
     for (auto const& sw : m_holds) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)
             continue;
 
-        sw->m_resource->sendBegin(SERIAL, timeMs, Seat::mgr()->m_state.pointerFocus->getResource()->resource(), fingers);
+        sw->m_resource->sendBegin(SERIAL, timeMs, Seat::mgr()->state().pointerFocus->getResource()->resource(), fingers);
     }
 }
 
 void CPointerGesturesProtocol::holdEnd(uint32_t timeMs, bool cancelled) {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    const auto FOCUSEDCLIENT = Seat::mgr()->m_state.pointerFocusResource->client();
+    const auto FOCUSEDCLIENT = Seat::mgr()->state().pointerFocusResource->client();
 
-    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->m_state.pointerFocusResource.lock());
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->state().pointerFocusResource.lock());
 
     for (auto const& sw : m_holds) {
         if (sw->m_resource->client() != FOCUSEDCLIENT)

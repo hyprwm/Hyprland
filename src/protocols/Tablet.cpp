@@ -155,7 +155,7 @@ CTabletToolV2Resource::CTabletToolV2Resource(SP<CZwpTabletToolV2> resource_, SP<
     m_resource->setOnDestroy([this](CZwpTabletToolV2* r) { PROTO::tablet->destroyResource(this); });
 
     m_resource->setSetCursor([](CZwpTabletToolV2* r, uint32_t serial, wl_resource* surf, int32_t hot_x, int32_t hot_y) {
-        if (!Seat::mgr()->m_state.pointerFocusResource || Seat::mgr()->m_state.pointerFocusResource->client() != r->client())
+        if (!Seat::mgr()->state().pointerFocusResource || Seat::mgr()->state().pointerFocusResource->client() != r->client())
             return;
 
         Input::mgr()->processMouseRequest(Seat::CSeatManager::SSetCursorEvent{surf ? CWLSurfaceResource::fromResource(surf) : nullptr, {hot_x, hot_y}});

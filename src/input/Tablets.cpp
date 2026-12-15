@@ -40,7 +40,7 @@ static void focusTool(SP<CTabletTool> tool, SP<CTablet> tablet, SP<CWLSurfaceRes
 }
 
 static void refocusTablet(SP<CTablet> tab, SP<CTabletTool> tool, bool motion = false) {
-    const auto LASTHLSURFACE = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.pointerFocus.lock());
+    const auto LASTHLSURFACE = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
 
     if (!LASTHLSURFACE || !tool->m_active) {
         if (tool->getSurface())
@@ -60,7 +60,7 @@ static void refocusTablet(SP<CTablet> tab, SP<CTabletTool> tool, bool motion = f
 
     const auto CURSORPOS = Input::mgr()->getMouseCoordsInternal();
 
-    focusTool(tool, tab, Seat::mgr()->m_state.pointerFocus.lock());
+    focusTool(tool, tab, Seat::mgr()->state().pointerFocus.lock());
 
     if (!motion)
         return;

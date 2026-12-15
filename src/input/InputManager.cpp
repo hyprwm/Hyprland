@@ -75,10 +75,10 @@ UP<CInputManager>& Input::mgr() {
 
 CInputManager::CInputManager() {
     m_listeners.setCursorShape = PROTO::cursorShape->m_events.setShape.listen([this](const CCursorShapeProtocol::SSetShapeEvent& event) {
-        if (!Seat::mgr()->m_state.pointerFocusResource)
+        if (!Seat::mgr()->state().pointerFocusResource)
             return;
 
-        if (wl_resource_get_client(event.pMgr->resource()) != Seat::mgr()->m_state.pointerFocusResource->client())
+        if (wl_resource_get_client(event.pMgr->resource()) != Seat::mgr()->state().pointerFocusResource->client())
             return;
 
         LOG(Log::DEBUG, "cursorImage request: shape {} -> {}", sc<uint32_t>(event.shape), event.shapeName);
@@ -230,7 +230,7 @@ void CInputManager::sendMotionEventsToFocused() {
     if (!Desktop::focusState()->surface() || isConstrained())
         return;
 
-    const auto POINTERSURF = Seat::mgr()->m_state.pointerFocus.lock();
+    const auto POINTERSURF = Seat::mgr()->state().pointerFocus.lock();
     if (POINTERSURF) {
         const auto POINTERHLSURF = Desktop::View::CWLSurface::fromResource(POINTERSURF);
 
@@ -421,8 +421,8 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     // if we are holding a pointer button,
     // and we're not dnd-ing, don't refocus. Keep focus on last surface.
     if (!overridePos.has_value() && !PROTO::data->dndActive() && !m_currentlyHeldButtons.empty() && Desktop::focusState()->surface() &&
-        Desktop::focusState()->surface()->m_mapped && Seat::mgr()->m_state.pointerFocus && !m_hardInput) {
-        foundSurface = Seat::mgr()->m_state.pointerFocus.lock();
+        Desktop::focusState()->surface()->m_mapped && Seat::mgr()->state().pointerFocus && !m_hardInput) {
+        foundSurface = Seat::mgr()->state().pointerFocus.lock();
 
         // IME popups aren't desktop-like elements
         // TODO: make them.
@@ -596,7 +596,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             return; // setGrab will refocus
         } else {
             // we need to grab the last surface.
-            foundSurface       = Seat::mgr()->m_state.pointerFocus.lock();
+            foundSurface       = Seat::mgr()->state().pointerFocus.lock();
             pFoundWindow       = nullptr;
             pFoundLayerSurface = nullptr;
 
@@ -690,7 +690,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             if (FOLLOWMOUSE != 0 || pFoundWindow == Desktop::focusState()->window())
                 Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
 
-            if (Seat::mgr()->m_state.pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
+            if (Seat::mgr()->state().pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
                 Seat::mgr()->sendPointerMotion(time, surfaceLocal);
 
             m_lastFocusOnLS = false;
@@ -718,7 +718,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             }
         }
 
-        if (Seat::mgr()->m_state.keyboardFocus == nullptr)
+        if (Seat::mgr()->state().keyboardFocus == nullptr)
             Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
 
         m_lastFocusOnLS = false;
@@ -824,7 +824,7 @@ void CInputManager::processMouseRequest(const Seat::CSeatManager::SSetCursorEven
 }
 
 void CInputManager::restoreCursorIcon() {
-    const auto SURFACE   = Seat::mgr()->m_state.pointerFocus.lock();
+    const auto SURFACE   = Seat::mgr()->state().pointerFocus.lock();
     const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(SURFACE);
     const auto WINDOW    = HLSURFACE ? Desktop::View::CWindow::fromView(HLSURFACE->view()) : nullptr;
 
@@ -951,10 +951,10 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
             }
 
             // if clicked on a floating window make it top
-            if (!Seat::mgr()->m_state.pointerFocus)
+            if (!Seat::mgr()->state().pointerFocus)
                 break;
 
-            auto HLSurf = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.pointerFocus.lock());
+            auto HLSurf = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
 
             // pointerFocus can target a surface without a Desktop::View (e.g. IME popups), so view() may be null.
             const auto PVIEW = HLSurf ? HLSurf->view() : nullptr;
@@ -1082,8 +1082,8 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
                 }
             }
 
-            if (Seat::mgr()->m_state.pointerFocus) {
-                const auto PCURRWINDOW = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_WINDOW).surface(Seat::mgr()->m_state.pointerFocus.lock()).runWindow();
+            if (Seat::mgr()->state().pointerFocus) {
+                const auto PCURRWINDOW = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_WINDOW).surface(Seat::mgr()->state().pointerFocus.lock()).runWindow();
 
                 if (*PFOLLOWMOUSE == 1 && PCURRWINDOW && PWINDOW != PCURRWINDOW)
                     simulateMouseMovement();

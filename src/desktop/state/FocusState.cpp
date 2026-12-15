@@ -174,7 +174,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         return;
     }
 
-    if (m_focusWindow.lock() == pWindow && Seat::mgr()->m_state.keyboardFocus == surface && Seat::mgr()->m_state.keyboardFocus)
+    if (m_focusWindow.lock() == pWindow && Seat::mgr()->state().keyboardFocus == surface && Seat::mgr()->state().keyboardFocus)
         return;
 
     const auto PMONITOR = pWindow->m_monitor.lock();
@@ -252,7 +252,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 }
 
 void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWindowOwner) {
-    if (Seat::mgr()->m_state.keyboardFocus == pSurface || (pWindowOwner && Seat::mgr()->m_state.keyboardFocus == pWindowOwner->wlSurface()->resource()))
+    if (Seat::mgr()->state().keyboardFocus == pSurface || (pWindowOwner && Seat::mgr()->state().keyboardFocus == pWindowOwner->wlSurface()->resource()))
         return; // Don't focus when already focused on this.
 
     if (SessionLock::mgr()->isSessionLocked() && pSurface && !SessionLock::mgr()->isSurfaceSessionLock(pSurface))

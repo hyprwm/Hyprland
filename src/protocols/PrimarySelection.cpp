@@ -279,10 +279,10 @@ void CPrimarySelectionProtocol::setSelection(SP<IDataSource> source) {
     if (!source) {
         LOG(Log::DEBUG, "resetting selection");
 
-        if (!Seat::mgr()->m_state.pointerFocusResource)
+        if (!Seat::mgr()->state().pointerFocusResource)
             return;
 
-        auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->m_state.pointerFocusResource->client());
+        auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().pointerFocusResource->client());
         if (DESTDEVICE)
             sendSelectionToDevice(DESTDEVICE, nullptr);
 
@@ -291,10 +291,10 @@ void CPrimarySelectionProtocol::setSelection(SP<IDataSource> source) {
 
     LOG(Log::DEBUG, "New selection for data source {:x}", (uintptr_t)source.get());
 
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->m_state.pointerFocusResource->client());
+    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().pointerFocusResource->client());
 
     if (!DESTDEVICE) {
         LOG(Log::DEBUG, "CWLDataDeviceProtocol::setSelection: cannot send selection to a client without a data_device");
@@ -305,11 +305,11 @@ void CPrimarySelectionProtocol::setSelection(SP<IDataSource> source) {
 }
 
 void CPrimarySelectionProtocol::updateSelection() {
-    if (!Seat::mgr()->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
     auto selection  = Seat::mgr()->m_selection.currentPrimarySelection.lock();
-    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->m_state.pointerFocusResource->client());
+    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().pointerFocusResource->client());
 
     if (!selection || !DESTDEVICE) {
         LOG(Log::DEBUG, "CPrimarySelectionProtocol::updateSelection: cannot send selection to a client without a data_device");

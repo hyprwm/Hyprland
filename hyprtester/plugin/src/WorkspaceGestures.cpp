@@ -416,7 +416,7 @@ namespace WorkspaceGestures {
         lua_newtable(L);
         boolField(L, "consumed", std::ranges::any_of(DATA.consumedTouches, [&](const auto& contact) { return contact.device == g_touches[DEVICE] && contact.id == ID; }));
         boolField(L, "owner", DATA.workspaceSwipe && DATA.workspaceSwipe->device == g_touches[DEVICE] && DATA.workspaceSwipe->id == ID);
-        boolField(L, "client_focus", !Seat::mgr()->m_state.touchFocus.expired());
+        boolField(L, "client_focus", !Seat::mgr()->state().touchFocus.expired());
         numberField(L, "focus_events", g_touchFocusEvents);
         return 1;
     }

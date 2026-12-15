@@ -1126,7 +1126,7 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
 
     if (WARP > 0) {
         auto PLAST     = ws->getLastFocusedWindow();
-        auto HLSurface = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.pointerFocus.lock());
+        auto HLSurface = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
 
         if (PLAST && (!HLSurface || HLSurface->view()->type() == Desktop::View::VIEW_TYPE_WINDOW))
             PLAST->warpCursor(WARP == 2);
@@ -1241,7 +1241,7 @@ ActionResult Actions::toggleSpecial(PHLWORKSPACE special) {
 
     if (*PWARPONTOGGLESPECIAL > 0) {
         auto PLAST     = focusedWorkspace->getLastFocusedWindow();
-        auto HLSurface = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.pointerFocus.lock());
+        auto HLSurface = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
 
         if (PLAST && (!HLSurface || HLSurface->view()->type() == Desktop::View::VIEW_TYPE_WINDOW))
             PLAST->warpCursor(*PWARPONTOGGLESPECIAL == 2);
@@ -1554,8 +1554,8 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
 
     const auto& S             = *Config::Actions::state();
     const auto  XWTOXW        = window->backend().isX11() && Desktop::focusState()->window() && Desktop::focusState()->window()->backend().isX11();
-    const auto  LASTMOUSESURF = Seat::mgr()->m_state.pointerFocus.lock();
-    const auto  LASTKBSURF    = Seat::mgr()->m_state.keyboardFocus.lock();
+    const auto  LASTMOUSESURF = Seat::mgr()->state().pointerFocus.lock();
+    const auto  LASTKBSURF    = Seat::mgr()->state().keyboardFocus.lock();
 
     if (!XWTOXW) {
         if (S.m_lastCode != 0)

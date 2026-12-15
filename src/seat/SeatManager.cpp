@@ -355,6 +355,10 @@ bool CSeatManager::pointerFocusInTree(SP<CWLSurfaceResource> root) const {
     return surfaceInTree(root, m_state.pointerFocus.lock());
 }
 
+const CSeatManager::SState& CSeatManager::state() const {
+    return m_state;
+}
+
 void CSeatManager::forgetKeyboardFocus() {
     m_state.keyboardFocus.reset();
     m_state.keyboardFocusResource.reset();
@@ -926,7 +930,7 @@ void CSeatGrab::remove(SP<CWLSurfaceResource> surf) {
             return focus && focus == surf;
         return surfaceInTree(surf, focus) && !accepts(focus);
     };
-    const auto& state = Seat::mgr()->m_state;
+    const auto& state = Seat::mgr()->state();
     Seat::mgr()->refocusGrab(m_keyboard && lostFocus(state.keyboardFocus.lock()), m_pointer && lostFocus(state.pointerFocus.lock()));
 }
 

@@ -528,7 +528,7 @@ void CWLDataDeviceProtocol::sendSelectionToDevice(SP<IDataDevice> dev, SP<IDataS
     }
 #ifndef NO_XWAYLAND
     else if (const auto X11 = dev->getX11(); X11)
-        offer = XWayland::xwayland()->m_wm->createX11DataOffer(Seat::mgr()->m_state.keyboardFocus.lock(), sel);
+        offer = XWayland::xwayland()->m_wm->createX11DataOffer(Seat::mgr()->state().keyboardFocus.lock(), sel);
 #endif
 
     if UNLIKELY (!offer) {
@@ -559,10 +559,10 @@ void CWLDataDeviceProtocol::setSelection(SP<IDataSource> source) {
     if (!source) {
         LOG(Log::DEBUG, "resetting selection");
 
-        if (!Seat::mgr()->m_state.keyboardFocusResource)
+        if (!Seat::mgr()->state().keyboardFocusResource)
             return;
 
-        auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->m_state.keyboardFocusResource->client());
+        auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().keyboardFocusResource->client());
         if (DESTDEVICE && DESTDEVICE->type() == DATA_SOURCE_TYPE_WAYLAND)
             sendSelectionToDevice(DESTDEVICE, nullptr);
 
@@ -571,10 +571,10 @@ void CWLDataDeviceProtocol::setSelection(SP<IDataSource> source) {
 
     LOG(Log::DEBUG, "New selection for data source {:x}", (uintptr_t)source.get());
 
-    if (!Seat::mgr()->m_state.keyboardFocusResource)
+    if (!Seat::mgr()->state().keyboardFocusResource)
         return;
 
-    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->m_state.keyboardFocusResource->client());
+    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().keyboardFocusResource->client());
 
     if (!DESTDEVICE) {
         LOG(Log::DEBUG, "CWLDataDeviceProtocol::setSelection: cannot send selection to a client without a data_device");
@@ -590,10 +590,10 @@ void CWLDataDeviceProtocol::setSelection(SP<IDataSource> source) {
 }
 
 void CWLDataDeviceProtocol::updateSelection() {
-    if (!Seat::mgr()->m_state.keyboardFocusResource)
+    if (!Seat::mgr()->state().keyboardFocusResource)
         return;
 
-    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->m_state.keyboardFocusResource->client());
+    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().keyboardFocusResource->client());
 
     if (!DESTDEVICE) {
         LOG(Log::DEBUG, "CWLDataDeviceProtocol::onKeyboardFocus: cannot send selection to a client without a data_device");
@@ -676,8 +676,8 @@ void CWLDataDeviceProtocol::initiateDrag(WP<CWLDataSourceResource> currentSource
     });
 
     m_dnd.mouseMove = Event::bus()->m_events.input.mouse.move.listen([this](Vector2D pos, Event::SCallbackInfo&) {
-        if (m_dnd.focusedDevice && Seat::mgr()->m_state.dndPointerFocus) {
-            auto surf = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.dndPointerFocus.lock());
+        if (m_dnd.focusedDevice && Seat::mgr()->state().dndPointerFocus) {
+            auto surf = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().dndPointerFocus.lock());
 
             if (!surf)
                 return;
@@ -696,8 +696,8 @@ void CWLDataDeviceProtocol::initiateDrag(WP<CWLDataSourceResource> currentSource
         // Mirror the mouse drag path: the input layer (CInputManager::onTouchMove)
         // refocuses dndPointerFocus from the global touch position; here we just
         // send surface-local motion against the currently focused dnd surface.
-        if (m_dnd.focusedDevice && Seat::mgr()->m_state.dndPointerFocus) {
-            auto surf = Desktop::View::CWLSurface::fromResource(Seat::mgr()->m_state.dndPointerFocus.lock());
+        if (m_dnd.focusedDevice && Seat::mgr()->state().dndPointerFocus) {
+            auto surf = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().dndPointerFocus.lock());
 
             if (!surf)
                 return;
@@ -740,7 +740,7 @@ void CWLDataDeviceProtocol::updateDrag() {
         m_dnd.currentOffer.reset();
     }
 
-    auto surface = Seat::mgr()->m_state.dndPointerFocus.lock();
+    auto surface = Seat::mgr()->state().dndPointerFocus.lock();
     if (!surface)
         return;
 
@@ -765,7 +765,7 @@ void CWLDataDeviceProtocol::updateDrag() {
     }
 #ifndef NO_XWAYLAND
     else if (const auto X11 = m_dnd.focusedDevice->getX11(); X11)
-        offer = XWayland::xwayland()->m_wm->createX11DataOffer(Seat::mgr()->m_state.keyboardFocus.lock(), m_dnd.currentSource.lock());
+        offer = XWayland::xwayland()->m_wm->createX11DataOffer(Seat::mgr()->state().keyboardFocus.lock(), m_dnd.currentSource.lock());
 #endif
 
     if (!offer) {

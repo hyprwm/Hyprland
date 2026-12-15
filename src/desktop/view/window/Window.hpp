@@ -6,13 +6,11 @@
 #include <unordered_map>
 
 #include "../View.hpp"
-#include "../../../config/shared/complex/ComplexDataTypes.hpp"
 #include "../../../macros/Enums.hpp"
 #include "../../../helpers/AnimatedVariable.hpp"
 #include "../../../macros.hpp"
 #include "../../DesktopTypes.hpp"
 #include "../../types/MultiAnimatedVariable.hpp"
-#include "../WLSurface.hpp"
 #include "../../../workspace/HLWorkspace.hpp"
 #include "../../rule/windowRule/WindowRuleApplicator.hpp"
 #include "../../../protocols/types/ContentType.hpp"

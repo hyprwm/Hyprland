@@ -222,6 +222,7 @@ namespace Desktop::View {
         void                       onUnmap();
         void                       onMap();
         void                       setHidden(bool hidden);
+        void                       setPinned(bool pinned);
         bool                       isHidden() const;
         bool                       shouldBlur() const;
         bool                       shouldBlur(const Render::SWindowRenderPresentation& presentation) const;

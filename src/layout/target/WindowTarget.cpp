@@ -295,7 +295,7 @@ void CWindowTarget::setFloating(bool x) {
     m_cantLockCursor = false;
 
     m_floating = x;
-    m_window->m_state &= ~Desktop::View::WINDOW_STATE_PINNED;
+    m_window->setPinned(false);
     m_window->stateTracker().scheduleUpdate();
 
     m_window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_FLOATING);

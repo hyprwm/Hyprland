@@ -296,10 +296,7 @@ ActionResult Actions::pinWindow(eTogglableAction action, std::optional<PHLWINDOW
     if (!LAYOUTTARGET)
         return actionError("Window has no layout target", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
-    if (wantPin)
-        window->m_state |= Desktop::View::WINDOW_STATE_PINNED;
-    else
-        window->m_state &= ~Desktop::View::WINDOW_STATE_PINNED;
+    window->setPinned(wantPin);
     window->stateTracker().scheduleUpdate();
     window->updateFullscreenInputState();
     window->presentation().setFullscreenAlpha(window->isBlockedByFullscreen() ? 0.F : 1.F);

@@ -361,7 +361,7 @@ void CXDGToplevelResource::setNewParent(SP<CXDGToplevelResource> newParent) {
     if (m_parent) {
         m_parent->m_children.emplace_back(m_self);
         if (m_parent->m_window && (m_parent->m_window->m_state & Desktop::View::WINDOW_STATE_PINNED)) {
-            m_self->m_window->m_state |= Desktop::View::WINDOW_STATE_PINNED;
+            m_self->m_window->setPinned(true);
             m_self->m_window->stateTracker().scheduleUpdate();
         }
     }
@@ -601,7 +601,7 @@ CXDGSurfaceResource::CXDGSurfaceResource(SP<CXdgSurface> resource_, SP<CXDGWMBas
         PHLWINDOW createdWindow = Desktop::View::CWindow::create(makeUnique<Desktop::View::CWaylandBackend>(m_self.lock()));
 
         if (RESOURCE->m_parent && (RESOURCE->m_parent->m_window->m_state & Desktop::View::WINDOW_STATE_PINNED))
-            createdWindow->m_state |= Desktop::View::WINDOW_STATE_PINNED;
+            createdWindow->setPinned(true);
 
         for (auto const& p : m_popups) {
             if (!p)

@@ -88,8 +88,8 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
             m->resources()->refreshBlurFB();
 
             if (*PBLURENABLED) {
-                m->m_blurFBDirty     = true;
-                m->m_forceFullFrames = std::max(m->m_forceFullFrames, 2);
+                m->m_blurFBDirty = true;
+                m->requestFullFrames(2);
                 m->scheduleFrame();
             }
         }
@@ -116,7 +116,7 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
             if (!m)
                 continue;
 
-            m->m_forceFullFrames = std::max(m->m_forceFullFrames, 2);
+            m->requestFullFrames(2);
             Render::renderer()->damageMonitor(m);
             m->scheduleFrame();
         }

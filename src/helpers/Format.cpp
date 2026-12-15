@@ -173,6 +173,26 @@ std::string NFormatUtils::drmFormatName(DRMFormat drm) {
     return name;
 }
 
+std::string NFormatUtils::drmFormatToString(DRMFormat drm) {
+    switch (drm) {
+        case DRM_FORMAT_XRGB8888: return "XRGB8888";
+        case DRM_FORMAT_XBGR8888: return "XBGR8888";
+        case DRM_FORMAT_ARGB8888: return "ARGB8888";
+        case DRM_FORMAT_ABGR8888: return "ABGR8888";
+        case DRM_FORMAT_XRGB2101010: return "XRGB2101010";
+        case DRM_FORMAT_XBGR2101010: return "XBGR2101010";
+        case DRM_FORMAT_ARGB2101010: return "ARGB2101010";
+        case DRM_FORMAT_ABGR2101010: return "ABGR2101010";
+        case DRM_FORMAT_XBGR16161616F: return "XBGR16161616F";
+        case DRM_FORMAT_ABGR16161616F: return "ABGR16161616F";
+        case DRM_FORMAT_INVALID: return "Invalid";
+        default: break;
+    }
+
+    // libdrm only knows fourcc codes
+    return drmFormatName(drm);
+}
+
 std::string NFormatUtils::drmModifierName(uint64_t mod) {
     auto n = drmGetFormatModifierName(mod);
 

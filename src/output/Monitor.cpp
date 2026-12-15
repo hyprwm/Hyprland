@@ -80,16 +80,6 @@ using namespace Desktop::View;
 using namespace Render::GL;
 using namespace Monitor;
 
-constexpr const char* drmFormatToString(uint32_t drmFormat) {
-    switch (drmFormat) {
-        case DRM_FORMAT_XRGB2101010: return "DRM_FORMAT_XRGB2101010";
-        case DRM_FORMAT_XBGR2101010: return "DRM_FORMAT_XBGR2101010";
-        case DRM_FORMAT_XRGB8888: return "DRM_FORMAT_XRGB8888";
-        case DRM_FORMAT_XBGR8888: return "DRM_FORMAT_XBGR8888";
-        default: return "Invalid";
-    }
-}
-
 CMonitor::CMonitor(SP<Aquamarine::IOutput> output_) : m_name(output_->name), m_state(this), m_output(output_), m_imageDescription(getDefaultImageDescription()) {
     Animation::mgr()->createAnimation(0.f, m_specialFade, Config::animationTree()->getAnimationPropertyConfig("specialWorkspaceIn"), AVARDAMAGE_NONE);
     m_specialFade->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
@@ -2080,7 +2070,8 @@ bool CMonitor::attemptDirectScanout() {
     const auto params = PSURFACE->m_current.buffer->dmabuf();
 
     LOG(Log::TRACE, "attemptDirectScanout: surface {:x} passed, will attempt, buffer {} fmt: {} -> {} (mod {})", rc<uintptr_t>(PSURFACE.get()),
-        rc<uintptr_t>(PSURFACE->m_current.buffer.m_buffer.get()), m_drmFormat, params.format, params.modifier);
+        rc<uintptr_t>(PSURFACE->m_current.buffer.m_buffer.get()), NFormatUtils::drmFormatToString(m_drmFormat), NFormatUtils::drmFormatToString(params.format),
+        NFormatUtils::drmModifierName(params.modifier));
 
     // FIXME: make sure the buffer actually follows the available scanout dmabuf formats
     // and comes from the appropriate device. This may implode on multi-gpu!!
@@ -2807,7 +2798,7 @@ bool CMonitor::trySetFormat(std::span<const uint32_t> formats) {
         m_prevDrmFormat = m_drmFormat;
         m_drmFormat     = fmt;
 
-        const auto fmtName = drmFormatToString(fmt);
+        const auto fmtName = NFormatUtils::drmFormatToString(fmt);
         if (!m_state.test()) {
             LOG(Log::ERR, "output {} failed basic test on format {}", m_name, fmtName);
         } else {

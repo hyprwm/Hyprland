@@ -2175,7 +2175,7 @@ void IPC::Socket1::refreshState() {
     Input::mgr()->setTouchDeviceConfigs();
     Input::mgr()->setTabletConfigs();
 
-    Render::renderer()->m_reloadScreenShader = true;
+    Render::renderer()->requestScreenShaderReload();
 
     for (const auto& monitor : State::monitorState()->monitors()) {
         if (monitor)

@@ -820,9 +820,8 @@ bool CHyprOpenGLImpl::begin(CRenderContext& ctx, PHLMONITOR pMonitor, const CReg
 
     ctx.m_gl.fakeFrame = !!fb;
 
-    if (!ctx.readOnlyEffects() && Render::renderer()->m_reloadScreenShader) {
-        Render::renderer()->m_reloadScreenShader = false;
-        static auto PSHADER                      = CConfigValue<std::string>("decoration:screen_shader");
+    if (!ctx.readOnlyEffects() && Render::renderer()->consumeScreenShaderReload()) {
+        static auto PSHADER = CConfigValue<std::string>("decoration:screen_shader");
         applyScreenShader(*PSHADER);
     }
 

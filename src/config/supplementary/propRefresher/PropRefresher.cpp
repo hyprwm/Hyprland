@@ -69,7 +69,7 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
     }
 
     if (m_propsTripped & REFRESH_SCREEN_SHADER) {
-        Render::renderer()->m_reloadScreenShader = true;
+        Render::renderer()->requestScreenShaderReload();
         for (auto const& m : State::monitorState()->monitors()) {
             if (!m)
                 continue;

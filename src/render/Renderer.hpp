@@ -189,8 +189,9 @@ namespace Render {
         bool                      commitPendingAndDoExplicitSync(PHLMONITOR pMonitor, std::optional<Monitor::CDamageRing::CTransaction> damage = std::nullopt,
                                                                  const CRegion& renderedDamage = {}); // TODO? move to protected and fix CMonitorFrameScheduler::onPresented
         SP<ITexture>              m_screencopyDeniedTexture;                                          // TODO? make readonly
-        uint                      m_failedAssetsNo     = 0;                                           // TODO? make readonly
-        bool                      m_reloadScreenShader = true;                                        // at launch it can be set
+        uint                      m_failedAssetsNo = 0;                                               // TODO? make readonly
+        void                      requestScreenShaderReload();
+        bool                      consumeScreenShaderReload(); // returns whether a reload was requested and clears the request
         CTimer                    m_globalTimer;
 
         void                      draw(CRenderContext& ctx, WP<IPassElement> element, const CRegion& damage = {});
@@ -358,7 +359,8 @@ namespace Render {
         friend class CMonitorScene;
 
       private:
-        bool m_renderingMonitor = false;
+        bool m_renderingMonitor   = false;
+        bool m_reloadScreenShader = true; // at launch it can be set
 
         struct {
             CHyprSignalListener keyboardKey;

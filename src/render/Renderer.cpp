@@ -3293,6 +3293,14 @@ void IHyprRenderer::setCursorHidden(bool hide) {
         setCursorFromName("left_ptr", true);
 }
 
+void IHyprRenderer::requestScreenShaderReload() {
+    m_reloadScreenShader = true;
+}
+
+bool IHyprRenderer::consumeScreenShaderReload() {
+    return std::exchange(m_reloadScreenShader, false);
+}
+
 bool IHyprRenderer::shouldRenderCursor() {
     return !m_cursorHidden && m_cursorHasSurface;
 }

@@ -112,8 +112,6 @@ CMonitor::CMonitor(SP<Aquamarine::IOutput> output_) : m_name(output_->name), m_s
 
 CMonitor::~CMonitor() {
     m_events.destroy.emit();
-    if (Render::renderer() && Render::renderer()->glBackend())
-        Render::renderer()->glBackend()->destroyMonitorResources(m_self);
 }
 
 void CMonitor::onConnect(bool noRule) {
@@ -406,8 +404,6 @@ void CMonitor::onDisconnect(bool destroy) {
     LOG(Log::DEBUG, "onDisconnect called for {}", m_name);
 
     m_events.disconnect.emit();
-    if (Render::renderer() && Render::renderer()->glBackend())
-        Render::renderer()->glBackend()->destroyMonitorResources(m_self);
 
     // Cleanup everything. Move windows back, snap cursor, shit.
     PHLMONITOR BACKUPMON = nullptr;
@@ -1012,12 +1008,8 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
     m_size            = (xfmd / m_scale).round();
     m_transformedSize = xfmd;
 
-    if (WAS10B != m_enabled10bit || OLDPIXELSIZE != m_pixelSize || OLDTRANSFORMEDSIZE != m_transformedSize) {
+    if (WAS10B != m_enabled10bit || OLDPIXELSIZE != m_pixelSize || OLDTRANSFORMEDSIZE != m_transformedSize)
         m_resources.reset(); // TODO skip for 10bit change and fp16?
-
-        if (Render::renderer() && Render::renderer()->glBackend())
-            Render::renderer()->glBackend()->destroyMonitorResources(m_self);
-    }
 
     applyMonitorRuleSoft(std::move(pMonitorRule));
 

@@ -536,9 +536,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
         Desktop::focusState()->fullWindowFocus(target->window(), Desktop::FOCUS_REASON_KEYBIND);
         Pointer::pointerController()->warpTo(target->position().middle());
 
-        Input::mgr()->m_forcedFocus = target->window();
-        Input::mgr()->simulateMouseMovement();
-        Input::mgr()->m_forcedFocus.reset();
+        Input::mgr()->refocusForced(target->window());
     };
 
     CVarList2  vars(std::string{sv}, 0, 's');

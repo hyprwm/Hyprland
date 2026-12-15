@@ -478,6 +478,7 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
     const bool VISIBLE           = w->mapped() && w->acceptsInput() && w->alphaNonZero();
     const auto WORKSPACE_ADDRESS = w->workspaceAddress();
 
+    // clang-format off
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
         return std::format(
             R"#({{
@@ -520,45 +521,81 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
     "csd": {},
     "stableId": "{:x}"
 }},)#",
-            rc<uintptr_t>(w.get()), (w->mapped() ? "true" : "false"), (w->isHidden() ? "true" : "false"), (w->isSuspended() ? "true" : "false"), (VISIBLE ? "true" : "false"),
+            rc<uintptr_t>(w.get()),
+            (w->mapped() ? "true" : "false"),
+            (w->isHidden() ? "true" : "false"),
+            (w->isSuspended() ? "true" : "false"),
+            (VISIBLE ? "true" : "false"),
             (w->acceptsInput() ? "true" : "false"),
             sc<int>(w->position(Desktop::View::IGeometric::GEOMETRIC_GOAL).x),
             sc<int>(w->position(Desktop::View::IGeometric::GEOMETRIC_GOAL).y),
             sc<int>(w->size(Desktop::View::IGeometric::GEOMETRIC_GOAL).x),
             sc<int>(w->size(Desktop::View::IGeometric::GEOMETRIC_GOAL).y),
-            escapeJSONStrings(WORKSPACE_ADDRESS), (w->m_workspace && w->m_workspace->numberedID() ? std::format("\n        \"id\": {},", *w->m_workspace->numberedID()) : ""),
+            escapeJSONStrings(WORKSPACE_ADDRESS),
+            (w->m_workspace && w->m_workspace->numberedID() ? std::format("\n        \"id\": {},", *w->m_workspace->numberedID()) : ""),
             (w->m_workspace ? Workspace::workspaceTypeToString(w->m_workspace->type()) : ""),
-            escapeJSONStrings(!w->m_workspace ? "" : w->m_workspace->displayName()), (sc<int>(w->isFloating()) == 1 ? "true" : "false"),
+            escapeJSONStrings(!w->m_workspace ? "" : w->m_workspace->displayName()),
+            (sc<int>(w->isFloating()) == 1 ? "true" : "false"),
             w->monitorID(),
             escapeJSONStrings(w->metadata().appID()),
             escapeJSONStrings(w->metadata().title()),
             escapeJSONStrings(w->metadata().initialAppID()),
             escapeJSONStrings(w->metadata().initialTitle()),
-            w->backend().pid(), (w->backend().isX11() ? "true" : "false"), ((w->m_state & Desktop::View::WINDOW_STATE_PINNED) ? "true" : "false"),
+            w->backend().pid(),
+            (w->backend().isX11() ? "true" : "false"),
+            ((w->m_state & Desktop::View::WINDOW_STATE_PINNED) ? "true" : "false"),
             (w->fullscreenPolicy().pinFullscreened() ? "true" : "false"),
             sc<uint8_t>(Fullscreen::controller()->getFullscreenModes(w).internal),
             sc<uint8_t>(Fullscreen::controller()->getFullscreenModes(w).client),
-            escapeJSONStrings(Fullscreen::controller()->getFullscreenHandlerNameAsString(w)), (w->fullscreenPolicy().allowedOverFullscreen() ? "true" : "false"),
+            escapeJSONStrings(Fullscreen::controller()->getFullscreenHandlerNameAsString(w)),
+            (w->fullscreenPolicy().allowedOverFullscreen() ? "true" : "false"),
             getGroupedData(w, format),
             getTagsData(w, format),
             rc<uintptr_t>(w->swallowing().swallowee().get()),
-            getFocusHistoryID(w), (Input::mgr()->isWindowInhibiting(w, false) ? "true" : "false"),
+            getFocusHistoryID(w),
+            (Input::mgr()->isWindowInhibiting(w, false) ? "true" : "false"),
             escapeJSONStrings(METADATA.tag.value_or("")),
             escapeJSONStrings(METADATA.description.value_or("")),
-            escapeJSONStrings(NContentType::toString(w->getContentType())), ((w->m_hints & Desktop::View::WINDOW_HINT_TEAR) ? "true" : "false"),
+            escapeJSONStrings(NContentType::toString(w->getContentType())),
+            ((w->m_hints & Desktop::View::WINDOW_HINT_TEAR) ? "true" : "false"),
             (w->backend().traits().csd ? "true" : "false"),
             w->metadata().stableID());
     } else {
         return std::format(
-            "Window {:x} -> {}:\n\tmapped: {}\n\thidden: {}\n\tsuspended: {}\n\tvisible: {}\n\tacceptsInput: {}\n\tat: {},{}\n\tsize: {},{}\n\tworkspace: {} ({})\n\tfloating: "
-            "{}\n\tmonitor: "
-            "{}\n\tclass: {}\n\ttitle: "
-            "{}\n\tinitialClass: {}\n\tinitialTitle: {}\n\tpid: "
-            "{}\n\txwayland: {}\n\tpinned: {}\n\tpinFullscreened: "
-            "{}\n\tfullscreen: {}\n\tfullscreenClient: {}\n\tfullscreenHandler: {}\n\tallowedOverFullscreen: {}\n\tgrouped: {}\n\ttags: {}\n\tswallowing: {:x}\n\tfocusHistoryID: "
-            "{}\n\tinhibitingIdle: "
-            "{}\n\txdgTag: "
-            "{}\n\txdgDescription: {}\n\tcontentType: {}\n\ttearingHint: {}\n\tcsd: {}\n\tstableID: {:x}\n\n",
+            "Window {:x} -> {}:\n\t"
+            "mapped: {}\n\t"
+            "hidden: {}\n\t"
+            "suspended: {}\n\t"
+            "visible: {}\n\t"
+            "acceptsInput: {}\n\t"
+            "at: {},{}\n\t"
+            "size: {},{}\n\t"
+            "workspace: {} ({})\n\t"
+            "floating: {}\n\t"
+            "monitor: {}\n\t"
+            "class: {}\n\t"
+            "title: {}\n\t"
+            "initialClass: {}\n\t"
+            "initialTitle: {}\n\t"
+            "pid: {}\n\t"
+            "xwayland: {}\n\t"
+            "pinned: {}\n\t"
+            "pinFullscreened: {}\n\t"
+            "fullscreen: {}\n\t"
+            "fullscreenClient: {}\n\t"
+            "fullscreenHandler: {}\n\t"
+            "allowedOverFullscreen: {}\n\t"
+            "grouped: {}\n\t"
+            "tags: {}\n\t"
+            "swallowing: {:x}\n\t"
+            "focusHistoryID: {}\n\t"
+            "inhibitingIdle: {}\n\t"
+            "xdgTag: {}\n\t"
+            "xdgDescription: {}\n\t"
+            "contentType: {}\n\t"
+            "tearingHint: {}\n\t"
+            "csd: {}\n\t"
+            "stableID: {:x}\n\n",
             rc<uintptr_t>(w.get()),
             w->metadata().title(),
             sc<int>(w->mapped()),
@@ -597,6 +634,7 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
             sc<int>(w->backend().traits().csd),
             w->metadata().stableID());
     }
+    // clang-format on
 }
 
 static std::string clientsRequest(const SRequest& request) {

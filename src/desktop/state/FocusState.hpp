@@ -62,5 +62,5 @@ namespace Desktop {
         CHyprSignalListener    m_windowOpen, m_windowClose;
     };
 
-    SP<CFocusState> focusState();
+    UP<CFocusState>& focusState();
 };

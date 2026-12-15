@@ -148,6 +148,26 @@ TEST_F(CExampleConfigTest, generatedDefaultConfigParses) {
     expectParsesCleanly(PATH);
 }
 
+TEST_F(CExampleConfigTest, evalKeepsConfigErrors) {
+    const auto PATH = m_dir / "hyprland.lua";
+    std::ofstream(PATH) << R"(hl.device({ name = "test", config_bogus = 1 }))";
+
+    useConfig(PATH);
+    Config::mgr()->init();
+
+    const auto CONFIG_ERRORS = Config::mgr()->getErrors();
+    ASSERT_TRUE(CONFIG_ERRORS.contains("config_bogus"));
+
+    auto* const LUA = dc<Config::Lua::CConfigManager*>(Config::mgr().get());
+    ASSERT_NE(LUA, nullptr);
+
+    const auto EVAL_RESULT = LUA->eval(R"(hl.device({ name = "test", eval_bogus = 1 }))");
+    ASSERT_TRUE(EVAL_RESULT.has_value());
+    EXPECT_TRUE(EVAL_RESULT->contains("eval_bogus"));
+
+    EXPECT_EQ(Config::mgr()->getErrors(), CONFIG_ERRORS);
+}
+
 TEST_F(CExampleConfigTest, generatedSafeModeConfigParses) {
     const auto PATH = m_dir / "recovery.lua";
     useConfig(PATH);

@@ -200,6 +200,12 @@ bool CCompositor::supportsDrmSyncobjTimeline() const {
 }
 
 bool CCompositor::shouldManageSdEnv() const {
+    /* a wayland backend means we are a client of another compositor (nested), don't update the env in that case */
+    for (auto const& b : m_aqBackend->getImplementations()) {
+        if (b->type() == Aquamarine::eBackendType::AQ_BACKEND_WAYLAND)
+            return false;
+    }
+
     return
         /* Session-less Hyprland usually means a nest, don't update the env in that case */
         m_aqBackend->hasSession() &&

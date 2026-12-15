@@ -38,7 +38,6 @@ namespace Desktop::View {
       private:
         WP<IView> m_self;
         eViewType m_type        = VIEW_TYPE_WINDOW;
-        uintptr_t m_address     = 0;
         bool      m_initialized = false;
     };
 };

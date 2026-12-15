@@ -104,7 +104,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
 
     // prevent re-setting a covering FS window's pos after it is set by the FS calls
     if (m_window && Fullscreen::controller()->isFullscreen(effectiveWindow(), std::nullopt, true)) {
-        if (!Fullscreen::controller()->m_windowPosSettingQueued)
+        if (!Fullscreen::controller()->windowPosSettingAllowed())
             return;
     }
 

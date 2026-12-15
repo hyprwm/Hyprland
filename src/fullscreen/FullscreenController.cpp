@@ -32,6 +32,15 @@ UP<CFullscreenController>& Fullscreen::controller() {
     return p;
 }
 
+UP<Hyprutils::Utils::CScopeGuard> CFullscreenController::allowWindowPosSetting() {
+    ++m_windowPosSettingAllowances;
+    return makeUnique<Hyprutils::Utils::CScopeGuard>([this] { --m_windowPosSettingAllowances; });
+}
+
+bool CFullscreenController::windowPosSettingAllowed() const {
+    return m_windowPosSettingAllowances > 0;
+}
+
 bool CFullscreenController::isFullscreen(const PHLWINDOW window, const std::optional<eFullscreenMode> mode, const std::optional<bool> covering) {
     if (!window)
         return false;

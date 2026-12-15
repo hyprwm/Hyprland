@@ -314,6 +314,7 @@ namespace Input {
 
         void                            setBorderCursorIcon(eBorderIconDirection);
         void                            setCursorIconOnBorder(PHLWINDOW w);
+        void                            clearBorderIcon();
 
         // cursor surface
         struct {

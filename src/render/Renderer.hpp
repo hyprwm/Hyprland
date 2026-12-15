@@ -156,7 +156,6 @@ namespace Render {
         CRenderContext&                     context();
 
         NColorManagement::PImageDescription workBufferImageDescription(CRenderContext& ctx);
-        PHLMONITORREF                       m_mostHzMonitor;
 
         void                                setSurfaceScanoutMode(SP<CWLSurfaceResource> surface, PHLMONITOR monitor); // nullptr monitor resets
 

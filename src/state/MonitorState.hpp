@@ -30,6 +30,8 @@ namespace State {
 
         void                                   finish();
 
+        PHLMONITOR                             mostHzMonitor() const;
+
         // adds enabled, non-mirror real monitors that aren't in monitors() yet
         void syncActiveMonitors();
 

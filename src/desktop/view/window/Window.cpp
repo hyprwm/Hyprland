@@ -98,10 +98,6 @@ static Layout::eRectCorner backendResizeEdgeToCorner(eBackendResizeEdge edge) {
     return Layout::CORNER_NONE;
 }
 
-//
-#define COMMA ,
-//
-
 PHLWINDOW CWindow::create(UP<IWindowBackend> backend) {
     if (!backend)
         return nullptr;

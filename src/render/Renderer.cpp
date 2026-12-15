@@ -3268,6 +3268,15 @@ void IHyprRenderer::setCursorHidden(bool hide) {
         setCursorFromName("left_ptr", true);
 }
 
+const IHyprRenderer::SCursorData& IHyprRenderer::lastCursorData() const {
+    return m_lastCursorData;
+}
+
+void IHyprRenderer::forgetCursorSurface(const Desktop::View::CWLSurface* surf) {
+    if (m_lastCursorData.surf && m_lastCursorData.surf->get() == surf)
+        m_lastCursorData.surf.reset();
+}
+
 void IHyprRenderer::requestScreenShaderReload() {
     m_reloadScreenShader = true;
 }

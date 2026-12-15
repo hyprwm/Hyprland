@@ -166,7 +166,7 @@ namespace Render {
         wl_event_source*                    m_crashingLoop       = nullptr;
         wl_event_source*                    m_cursorTicker       = nullptr;
 
-        struct {
+        struct SCursorData {
             int                                          hotspotX      = 0;
             int                                          hotspotY      = 0;
             wpCursorShapeDeviceV1Shape                   shape         = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT;
@@ -174,7 +174,10 @@ namespace Render {
             CTimer                                       switchedTimer;
             std::optional<SP<Desktop::View::CWLSurface>> surf;
             std::string                                  name;
-        } m_lastCursorData;
+        };
+
+        const SCursorData&     lastCursorData() const;
+        void                   forgetCursorSurface(const Desktop::View::CWLSurface* surf);
 
         static void            addPassElement(CRenderContext& ctx, UP<IPassElement>&& element);
         static CRenderPass&    currentPass(CRenderContext& ctx);
@@ -359,8 +362,10 @@ namespace Render {
         friend class CMonitorScene;
 
       private:
-        bool m_renderingMonitor   = false;
-        bool m_reloadScreenShader = true; // at launch it can be set
+        SCursorData m_lastCursorData;
+
+        bool        m_renderingMonitor   = false;
+        bool        m_reloadScreenShader = true; // at launch it can be set
 
         struct {
             CHyprSignalListener keyboardKey;

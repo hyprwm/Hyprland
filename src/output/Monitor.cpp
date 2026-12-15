@@ -1318,7 +1318,7 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
     auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     if (!(flag & WORKSPACE_CHANGE_INTERNAL)) {
-        Input::mgr()->m_emptyFocusCursorSet = false;
+        Input::mgr()->resetEmptyFocusCursor();
         Input::mgr()->releaseAllMouseButtons();
     }
 

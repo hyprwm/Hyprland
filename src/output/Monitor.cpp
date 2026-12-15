@@ -885,7 +885,7 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule) {
         if (m_state.test()) {
             LOG(Log::DEBUG, "Monitor {}: requested {}, using custom mode {}", m_name, requestedStr, modeStr);
 
-            refreshRate     = mode->refreshRate / 1000.f;
+            m_refreshRate   = mode->refreshRate / 1000.f;
             m_size          = mode->pixelSize;
             m_currentMode   = mode;
             m_customDrmMode = {};

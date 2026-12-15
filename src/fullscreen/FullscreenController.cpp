@@ -480,11 +480,11 @@ void CFullscreenController::setFullscreenMode(const PHLWINDOW window, std::optio
             window->presentation().stageFullscreen();
 
         if (pinnedWindowRequetsInternalFS.value_or(false)) {
-            window->m_state &= ~Desktop::View::WINDOW_STATE_PINNED;
+            window->setPinned(false);
             window->fullscreenPolicy().setPinFullscreened(true);
             window->stateTracker().scheduleUpdate();
         } else if (!pinnedWindowRequetsInternalFS.value_or(true)) {
-            window->m_state |= Desktop::View::WINDOW_STATE_PINNED;
+            window->setPinned(true);
             window->fullscreenPolicy().setPinFullscreened(false);
             window->stateTracker().scheduleUpdate();
         } else if (!(*PALLOWPINFULLSCREEN)) {

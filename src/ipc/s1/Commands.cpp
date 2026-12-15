@@ -1822,13 +1822,13 @@ static std::string decorationRequest(eHyprCtlOutputFormat format, std::string re
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
         result += "[";
         for (auto const& wd : PWINDOW->presentation().decorations()) {
-            result += std::format("{{\n\"decorationName\": \"{}\",\n\"priority\": {}\n}},", wd->getDisplayName(), wd->getPositioningInfo().priority);
+            result += std::format("{{\n\"decorationName\": \"{}\",\n\"priority\": {}\n}},", escapeJSONStrings(wd->getDisplayName()), wd->getPositioningInfo().priority);
         }
 
         trimTrailingComma(result);
         result += "]";
     } else {
-        result = +"Decoration\tPriority\n";
+        result += "Decoration\tPriority\n";
         for (auto const& wd : PWINDOW->presentation().decorations()) {
             result += std::format("{}\t{}\n", wd->getDisplayName(), wd->getPositioningInfo().priority);
         }

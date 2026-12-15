@@ -1269,8 +1269,8 @@ static int hlWorkspaceShow(lua_State* L) {
     if (!lua_istable(L, 1))
         return Internal::configError(L, "hl.workspace.show: expected a table, e.g. { workspace }");
 
-    auto wsStr = Internal::tableOptWorkspaceSelector(L, 1, "workspace", "hl.workspace.show");
-    lua_pushstring(L, wsStr->c_str());
+    const auto wsStr = Internal::requireTableFieldWorkspaceSelector(L, 1, "workspace", "hl.workspace.show");
+    lua_pushstring(L, wsStr.c_str());
     lua_pushcclosure(L, dsp_showWorkspace, 1);
     return 1;
 }

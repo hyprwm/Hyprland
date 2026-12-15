@@ -202,8 +202,7 @@ namespace Input {
         std::vector<PHLLSREF> m_exclusiveKeyboardLSes;
 
         // constraints
-        CPointerConstraintController&       pointerConstraints();
-        std::vector<WP<CPointerConstraint>> m_constraints;
+        CPointerConstraintController& pointerConstraints();
 
         //
         void              newIdleInhibitor(std::any);

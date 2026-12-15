@@ -64,11 +64,6 @@ CPointerConstraint::CPointerConstraint(SP<CZwpConfinedPointerV1> resource_, SP<C
 }
 
 CPointerConstraint::~CPointerConstraint() {
-    std::erase_if(Input::mgr()->m_constraints, [this](const auto& c) {
-        const auto SHP = c.lock();
-        return !SHP || SHP.get() == this;
-    });
-
     if (m_hlSurface)
         m_hlSurface->m_constraint.reset();
 }
@@ -78,11 +73,6 @@ void CPointerConstraint::sharedConstructions() {
         m_listeners.destroySurface = m_hlSurface->m_events.destroy.listen([this] {
             m_hlSurface.reset();
             deactivate();
-
-            std::erase_if(Input::mgr()->m_constraints, [this](const auto& c) {
-                const auto SHP = c.lock();
-                return !SHP || SHP.get() == this;
-            });
         });
     }
 }
@@ -99,14 +89,6 @@ void CPointerConstraint::deactivate() {
         m_resourceLocked->sendUnlocked();
     else
         m_resourceConfined->sendUnconfined();
-
-    if (m_state.exhausted()) {
-        // remove from inputmgr
-        std::erase_if(Input::mgr()->m_constraints, [this](const auto& c) {
-            const auto SHP = c.lock();
-            return !SHP || SHP.get() == this;
-        });
-    }
 }
 
 void CPointerConstraint::activate() {
@@ -221,8 +203,6 @@ void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constra
     }
 
     OWNER->appendConstraint(constraint);
-
-    Input::mgr()->m_constraints.emplace_back(constraint);
 
     Input::mgr()->pointerConstraints().refresh(Seat::mgr()->m_state.pointerFocus == OWNER->resource());
     if (constraint->isActive())

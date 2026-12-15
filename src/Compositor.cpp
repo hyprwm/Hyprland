@@ -201,6 +201,13 @@ bool CCompositor::supportsDrmSyncobjTimeline() const {
     return m_drm.syncobjSupport || m_drmRenderNode.syncObjSupport;
 }
 
+bool CCompositor::isSessionActive() const {
+    if (m_aqBackend->hasSession() && !m_aqBackend->session->active)
+        return false;
+
+    return m_sessionActive;
+}
+
 bool CCompositor::shouldManageSdEnv() const {
     return
         /* Session-less Hyprland usually means a nest, don't update the env in that case */

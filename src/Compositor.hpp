@@ -85,6 +85,7 @@ namespace Core {
 
         bool                                supportsDrmSyncobjTimeline() const;
         bool                                shouldManageSdEnv() const;
+        bool                                isSessionActive() const;
         std::string                         m_explicitConfigPath;
 
       private:

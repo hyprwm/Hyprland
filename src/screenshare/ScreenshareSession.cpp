@@ -155,9 +155,12 @@ void CScreenshareSession::calculateConstraints() {
     }
 
     // TODO: maybe support more that just monitor format in the future?
+    const auto READ_FORMAT  = PMONITOR->getPreferredReadFormat();
+    const auto ALPHA_FORMAT = NFormatUtils::alphaFormat(READ_FORMAT);
     m_formats.clear();
-    m_formats.push_back(NFormatUtils::alphaFormat(PMONITOR->getPreferredReadFormat()));
-    m_formats.push_back(PMONITOR->getPreferredReadFormat()); // some clients don't like alpha formats
+    if (ALPHA_FORMAT != DRM_FORMAT_INVALID)
+        m_formats.push_back(ALPHA_FORMAT);
+    m_formats.push_back(READ_FORMAT); // some clients don't like alpha formats
 
     // TODO: hack, we can't bit flip so we'll format flip heh, GL_BGRA_EXT won't work here
     for (auto& format : m_formats) {

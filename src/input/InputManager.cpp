@@ -123,7 +123,6 @@ CInputManager::CInputManager() {
 }
 
 CInputManager::~CInputManager() {
-    m_constraints.clear();
     m_keyboards.clear();
     m_pointers.clear();
     m_touches.clear();

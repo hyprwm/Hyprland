@@ -2306,7 +2306,7 @@ void CMonitor::commitDPMSState(bool state) {
         // because disable + enable were sent almost instantly
 
         m_dpmsRetryTimer = makeShared<EventLoop::CEventLoopTimer>(
-            std::chrono::milliseconds(2000 / sc<int>(m_refreshRate)),
+            std::chrono::milliseconds(2000 / std::max(1, sc<int>(m_refreshRate))),
             [this, self = m_self](SP<EventLoop::CEventLoopTimer> s, void* d) {
                 if (!self)
                     return;

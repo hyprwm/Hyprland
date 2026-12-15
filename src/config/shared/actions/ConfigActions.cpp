@@ -1590,13 +1590,10 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
         return {};
 
     if (window->backend().isX11()) {
-        if (S.m_lastCode != 0) {
-            Seat::mgr()->m_state.keyboardFocus.reset();
-            Seat::mgr()->m_state.keyboardFocusResource.reset();
-        } else {
-            Seat::mgr()->m_state.pointerFocus.reset();
-            Seat::mgr()->m_state.pointerFocusResource.reset();
-        }
+        if (S.m_lastCode != 0)
+            Seat::mgr()->forgetKeyboardFocus();
+        else
+            Seat::mgr()->forgetPointerFocus();
     }
 
     const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
@@ -1664,13 +1661,10 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
         return {};
 
     if (window->backend().isX11()) {
-        if (!isMouse) {
-            Seat::mgr()->m_state.keyboardFocus.reset();
-            Seat::mgr()->m_state.keyboardFocusResource.reset();
-        } else {
-            Seat::mgr()->m_state.pointerFocus.reset();
-            Seat::mgr()->m_state.pointerFocusResource.reset();
-        }
+        if (!isMouse)
+            Seat::mgr()->forgetKeyboardFocus();
+        else
+            Seat::mgr()->forgetPointerFocus();
     }
 
     const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();

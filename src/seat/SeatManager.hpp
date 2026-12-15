@@ -95,24 +95,29 @@ namespace Seat {
 
         bool                       pointerFocusInTree(SP<CWLSurfaceResource> root) const;
         void                       setPointerFocus(SP<CWLSurfaceResource> surf, const Vector2D& local);
-        void                       sendPointerMotion(uint32_t timeMs, const Vector2D& local);
-        void                       sendPointerButton(uint32_t timeMs, uint32_t key, wl_pointer_button_state state);
-        void                       sendPointerFrame();
-        void                       sendPointerFrame(WP<CWLSeatResource> pResource);
-        void                       sendPointerAxis(uint32_t timeMs, wl_pointer_axis axis, double value, int32_t discrete, int32_t value120, wl_pointer_axis_source source,
-                                                   wl_pointer_axis_relative_direction relative);
+        void                       clearPointerFocusKeepDnd();
 
-        void                       sendTouchDown(SP<CWLSurfaceResource> surf, uint32_t timeMs, int32_t id, const Vector2D& local);
-        void                       sendTouchUp(uint32_t timeMs, int32_t id);
-        void                       sendTouchMotion(uint32_t timeMs, int32_t id, const Vector2D& local);
-        void                       sendTouchFrame();
-        void                       sendTouchCancel();
-        void                       sendTouchShape(int32_t id, const Vector2D& shape);
-        void                       sendTouchOrientation(int32_t id, double angle);
+        // drop the focus without sending leave, so that the next set*Focus sends enter again
+        void     forgetKeyboardFocus();
+        void     forgetPointerFocus();
+        void     sendPointerMotion(uint32_t timeMs, const Vector2D& local);
+        void     sendPointerButton(uint32_t timeMs, uint32_t key, wl_pointer_button_state state);
+        void     sendPointerFrame();
+        void     sendPointerFrame(WP<CWLSeatResource> pResource);
+        void     sendPointerAxis(uint32_t timeMs, wl_pointer_axis axis, double value, int32_t discrete, int32_t value120, wl_pointer_axis_source source,
+                                 wl_pointer_axis_relative_direction relative);
 
-        void                       resendEnterEvents();
+        void     sendTouchDown(SP<CWLSurfaceResource> surf, uint32_t timeMs, int32_t id, const Vector2D& local);
+        void     sendTouchUp(uint32_t timeMs, int32_t id);
+        void     sendTouchMotion(uint32_t timeMs, int32_t id, const Vector2D& local);
+        void     sendTouchFrame();
+        void     sendTouchCancel();
+        void     sendTouchShape(int32_t id, const Vector2D& shape);
+        void     sendTouchOrientation(int32_t id, double angle);
 
-        uint32_t                   nextSerial(SP<CWLSeatResource> seatResource, bool enter = false);
+        void     resendEnterEvents();
+
+        uint32_t nextSerial(SP<CWLSeatResource> seatResource, bool enter = false);
         // pops the serial if it was valid, meaning it is consumed.
         bool                serialValid(SP<CWLSeatResource> seatResource, uint32_t serial, bool erase = true);
         void                recordPointerButtonSerial(SP<CWLSeatResource> seatResource, uint32_t serial, SP<CWLSurfaceResource> surface, uint32_t button);

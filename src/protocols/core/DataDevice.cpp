@@ -719,9 +719,7 @@ void CWLDataDeviceProtocol::initiateDrag(WP<CWLDataSourceResource> currentSource
     // unfocus the pointer from the surface, this is part of """standard""" wayland procedure and gtk will freak out if this isn't happening.
     // BTW, the spec does NOT require this explicitly...
     // Fuck you gtk.
-    const auto LASTDNDFOCUS = Seat::mgr()->m_state.dndPointerFocus;
-    Seat::mgr()->setPointerFocus(nullptr, {});
-    Seat::mgr()->m_state.dndPointerFocus = LASTDNDFOCUS;
+    Seat::mgr()->clearPointerFocusKeepDnd();
 
     // make a new offer, etc
     updateDrag();

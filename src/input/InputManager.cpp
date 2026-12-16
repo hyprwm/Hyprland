@@ -1130,9 +1130,9 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
     double discrete = (e.deltaDiscrete != 0) ? (factor * e.deltaDiscrete / std::abs(e.deltaDiscrete)) : 0;
     double delta    = e.delta * factor;
 
-    if (e.source == 0 && factor != 0) {
+    if ((e.source == 0 && factor != 0) && ((*PEMULATEDISCRETE >= 1 && std::abs(e.deltaDiscrete) != 120) || *PEMULATEDISCRETE >= 2)) 
         // if an application supports v120, it should ignore discrete anyways
-        if ((*PEMULATEDISCRETE >= 1 && std::abs(e.deltaDiscrete) != 120) || *PEMULATEDISCRETE >= 2) {
+        {
 
             const int interval = factor != 0 ? std::round(120 * (1 / factor)) : 120;
 
@@ -1158,7 +1158,7 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
 
             delta = 15.0 * discrete * factor;
         }
-    }
+    
 
     int32_t value120      = std::round(factor * e.deltaDiscrete);
     int32_t deltaDiscrete = std::abs(discrete) != 0 && std::abs(discrete) < 1 ? std::copysign(1, discrete) : std::round(discrete);

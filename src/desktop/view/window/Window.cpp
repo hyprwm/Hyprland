@@ -1224,7 +1224,7 @@ void CWindow::mapWindow() {
         }
     }
 
-    if (Input::mgr()->m_lastFocusOnLS) // waybar fix
+    if (Input::mgr()->m_lastPointerHitOnLS) // waybar fix
         Input::mgr()->releaseAllMouseButtons();
 
     // registers the animated vars and stuff

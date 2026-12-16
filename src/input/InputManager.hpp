@@ -108,17 +108,16 @@ namespace Input {
 
     enum class eMouseMoveFlags : uint8_t {
 
-        MOUSE_MOVE_NONE                      = 0,
+        MOUSE_MOVE_NONE = 0,
         // explicit allowing of pointer/kb refocus when it otherwise would not be allowed
-        MOUSE_MOVE_OVERRIDE_POINTER_REFOCUS_ALLOWED   = 1 << 1,
-        MOUSE_MOVE_OVERRIDE_KEYBOARD_REFOCUS_ALLOWED  =  1 << 2,
-        MOUSE_MOVE_OVERRIDE_REFOCUS_ALLOWED           =  MOUSE_MOVE_OVERRIDE_POINTER_REFOCUS_ALLOWED | MOUSE_MOVE_OVERRIDE_KEYBOARD_REFOCUS_ALLOWED,
+        MOUSE_MOVE_OVERRIDE_POINTER_REFOCUS_ALLOWED  = 1 << 1,
+        MOUSE_MOVE_OVERRIDE_KEYBOARD_REFOCUS_ALLOWED = 1 << 2,
         // explicit disallowing allowing of pointer/kb refocus when it otherwise would be allowed
-        MOUSE_MOVE_OVERRIDE_POINTER_REFOCUS_DISALLOWED   = 1 << 3,
-        MOUSE_MOVE_OVERRIDE_KEYBOARD_REFOCUS_DISALLOWED  =  1 << 4,
-        MOUSE_MOVE_OVERRIDE_REFOCUS_DISALLOWED           =  MOUSE_MOVE_OVERRIDE_POINTER_REFOCUS_DISALLOWED | MOUSE_MOVE_OVERRIDE_KEYBOARD_REFOCUS_DISALLOWED,
+        MOUSE_MOVE_OVERRIDE_POINTER_REFOCUS_DISALLOWED  = 1 << 3,
+        MOUSE_MOVE_OVERRIDE_KEYBOARD_REFOCUS_DISALLOWED = 1 << 4,
 
-        MOUSE_MOVE_FORCE_REFOCUS             = 1 << 5,
+        // will force both pointer and kb to refocus
+        MOUSE_MOVE_FORCE_REFOCUS = 1 << 5,
         // mouse moved as a result of physical mouse input
         MOUSE_MOVE_MOUSE_INPUT = 1 << 6,
         // only move the pointer (not a full mouse move)
@@ -249,7 +248,7 @@ namespace Input {
 
         void        releaseAllMouseButtons();
 
-        bool m_lastFocusOnLS = false;
+        bool        m_lastPointerHitOnLS = false;
 
         // for hard input e.g. clicks
         bool m_hardInput = false;

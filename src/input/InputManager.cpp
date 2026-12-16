@@ -652,6 +652,8 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
 
     if (pFoundWindow) {
 
+        m_lastPointerHitOnLS = false;
+
         // change cursor icon if hovering over border
         if (*PRESIZEONBORDER && *PRESIZECURSORICON) {
             if (!Fullscreen::controller()->isFullscreen(pFoundWindow) && !pFoundWindow->hasPopupAt(mouseCoords))
@@ -710,32 +712,26 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
                 // even if mouse and keyboard weren't in sync before, they will be synced in pFoundWindow
 
                 if (allowKeyboardRefocus && allowMouseRefocus) {
-                    // still need to change pointerFocus in follow_mouse = 0 and mover over layer, then hover back over window case 
+                    // still need to change pointerFocus in follow_mouse = 0 and mover over layer, then hover back over window case
                     if (focusChange) {
                         Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
                         m_lastMouseFocus = pFoundWindow;
                     }
                     Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
-                    m_lastFocusOnLS = false;
                 }
 
                 if (Desktop::focusState()->surface() != foundSurface) {
-                    if (allowKeyboardRefocus) {
+                    if (allowKeyboardRefocus)
                         Desktop::focusState()->rawSurfaceFocus(foundSurface, pFoundWindow);
-                        m_lastFocusOnLS = false;
-                    }
                     if (allowMouseRefocus) {
                         Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
                         m_lastMouseFocus = pFoundWindow;
-                        m_lastFocusOnLS = false;
                     }
                 }
 
                 // fallback
-                if (Seat::mgr()->m_state.keyboardFocus == nullptr) {
+                if (Seat::mgr()->m_state.keyboardFocus == nullptr)
                     Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
-                    m_lastFocusOnLS  = false;
-                }
             } else {
 
                 if (FOLLOWMOUSE != 0) {
@@ -744,7 +740,6 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
                     if (allowMouseRefocus) {
                         Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
                         m_lastMouseFocus = pFoundWindow;
-                        m_lastFocusOnLS  = false;
                     }
                 }
 
@@ -755,6 +750,10 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
             }
         }
     } else {
+
+        if (pFoundLayerSurface)
+            m_lastPointerHitOnLS = true;
+
         if (*PRESIZEONBORDER && *PRESIZECURSORICON && m_borderIconDirection != BORDERICON_NONE) {
             m_borderIconDirection = BORDERICON_NONE;
             Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
@@ -764,9 +763,6 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
             (allowKeyboardRefocus || pFoundLayerSurface->m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE)) {
             Desktop::focusState()->rawSurfaceFocus(foundSurface);
         }
-
-        if (pFoundLayerSurface)
-            m_lastFocusOnLS = true;
     }
 
     if (!overridePos.has_value()) {
@@ -944,12 +940,12 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
     const auto mouseCoords = Input::mgr()->getMouseCoordsInternal();
     const auto w           = Desktop::viewState()->hitTest().windowAt(mouseCoords, Desktop::View::ALLOW_FLOATING | Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
 
-    if (w && !m_lastFocusOnLS && !SessionLock::mgr()->isSessionLocked() && w->presentation().checkInputOnDecorations(INPUT_TYPE_BUTTON, mouseCoords, e))
+    if (w && !m_lastPointerHitOnLS && !SessionLock::mgr()->isSessionLocked() && w->presentation().checkInputOnDecorations(INPUT_TYPE_BUTTON, mouseCoords, e))
         return;
 
     // clicking on border triggers resize
     // TODO detect click on LS properly
-    if (*PRESIZEONBORDER && !SessionLock::mgr()->isSessionLocked() && !m_lastFocusOnLS && e.state == WL_POINTER_BUTTON_STATE_PRESSED &&
+    if (*PRESIZEONBORDER && !SessionLock::mgr()->isSessionLocked() && !m_lastPointerHitOnLS && e.state == WL_POINTER_BUTTON_STATE_PRESSED &&
         (!w || !w->backend().traits().overrideRedirect)) {
         if (w && !Fullscreen::controller()->isFullscreen(w)) {
             const CBox real = w->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
@@ -1091,7 +1087,7 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
     if (!passEvent)
         return;
 
-    if (!m_lastFocusOnLS) {
+    if (!m_lastPointerHitOnLS) {
         const auto MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
         const auto PWINDOW = Desktop::viewState()->hitTest().windowAt(MOUSECOORDS, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 

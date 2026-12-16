@@ -1146,34 +1146,33 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
     double discrete = (e.deltaDiscrete != 0) ? (factor * e.deltaDiscrete / std::abs(e.deltaDiscrete)) : 0;
     double delta    = e.delta * factor;
 
-    if (e.source == 0 && factor != 0) {
-        // if an application supports v120, it should ignore discrete anyways
-        if ((*PEMULATEDISCRETE >= 1 && std::abs(e.deltaDiscrete) != 120) || *PEMULATEDISCRETE >= 2) {
+    if ((e.source == 0 && factor != 0) && ((*PEMULATEDISCRETE >= 1 && std::abs(e.deltaDiscrete) != 120) || *PEMULATEDISCRETE >= 2))
+    // if an application supports v120, it should ignore discrete anyways
+    {
 
-            const int interval = factor != 0 ? std::round(120 * (1 / factor)) : 120;
+        const int interval = factor != 0 ? std::round(120 * (1 / factor)) : 120;
 
-            // reset the accumulator when timeout is reached or direction/axis has changed
-            if (std::signbit(e.deltaDiscrete) != m_scrollWheelState.lastEventSign || e.axis != m_scrollWheelState.lastEventAxis ||
-                e.timeMs - m_scrollWheelState.lastEventTime > 500 /* 500ms taken from libinput default timeout */) {
+        // reset the accumulator when timeout is reached or direction/axis has changed
+        if (std::signbit(e.deltaDiscrete) != m_scrollWheelState.lastEventSign || e.axis != m_scrollWheelState.lastEventAxis ||
+            e.timeMs - m_scrollWheelState.lastEventTime > 500 /* 500ms taken from libinput default timeout */) {
 
-                m_scrollWheelState.accumulatedScroll = 0;
-                // send 1 discrete on first event for responsiveness
-                discrete = std::copysign(1, e.deltaDiscrete);
-            } else
-                discrete = 0;
+            m_scrollWheelState.accumulatedScroll = 0;
+            // send 1 discrete on first event for responsiveness
+            discrete = std::copysign(1, e.deltaDiscrete);
+        } else
+            discrete = 0;
 
-            for (int ac = m_scrollWheelState.accumulatedScroll; ac >= interval; ac -= interval) {
-                discrete += std::copysign(1, e.deltaDiscrete);
-                m_scrollWheelState.accumulatedScroll -= interval;
-            }
-
-            m_scrollWheelState.lastEventSign = std::signbit(e.deltaDiscrete);
-            m_scrollWheelState.lastEventAxis = e.axis;
-            m_scrollWheelState.lastEventTime = e.timeMs;
-            m_scrollWheelState.accumulatedScroll += std::abs(e.deltaDiscrete);
-
-            delta = 15.0 * discrete * factor;
+        for (int ac = m_scrollWheelState.accumulatedScroll; ac >= interval; ac -= interval) {
+            discrete += std::copysign(1, e.deltaDiscrete);
+            m_scrollWheelState.accumulatedScroll -= interval;
         }
+
+        m_scrollWheelState.lastEventSign = std::signbit(e.deltaDiscrete);
+        m_scrollWheelState.lastEventAxis = e.axis;
+        m_scrollWheelState.lastEventTime = e.timeMs;
+        m_scrollWheelState.accumulatedScroll += std::abs(e.deltaDiscrete);
+
+        delta = 15.0 * discrete * factor;
     }
 
     int32_t value120      = std::round(factor * e.deltaDiscrete);

@@ -43,6 +43,7 @@
 #include "../output/Damage.hpp"
 
 #include <numbers>
+#include <optional>
 #include <utility>
 #include <type_traits>
 
@@ -93,7 +94,7 @@ static void switchToWindow(PHLWINDOW PWINDOWTOCHANGETO, bool forceFSCycle = fals
         PWINDOWTOCHANGETO->warpCursor();
 
         if (*PNOWARPS == 0 || *PFOLLOWMOUSE < 2) {
-            Input::mgr()->refocusForced(PWINDOWTOCHANGETO);
+            Input::mgr()->refocus(PWINDOWTOCHANGETO, std::nullopt);
         }
 
         if (PLASTWINDOW && PLASTWINDOW->m_monitor != PWINDOWTOCHANGETO->m_monitor) {
@@ -128,7 +129,7 @@ static bool tryMoveFocusToMonitor(PHLMONITOR monitor) {
         PNEWWINDOW->warpCursor();
 
         if (*PNOWARPS == 0 || *PFOLLOWMOUSE < 2) {
-            Input::mgr()->refocusForced(PNEWWINDOW);
+            Input::mgr()->refocus(PNEWWINDOW, std::nullopt);
         }
     } else {
         Desktop::focusState()->rawWindowFocus(nullptr, Desktop::FOCUS_REASON_KEYBIND);
@@ -1276,7 +1277,7 @@ ActionResult Actions::layoutMessage(const std::string& msg) {
 
 ActionResult Actions::moveCursor(const Vector2D& pos) {
     Pointer::pointerController()->warpTo(pos, true);
-    Input::mgr()->simulateMouseMovement();
+    Input::mgr()->refocus(std::nullopt, std::nullopt, false);
     return {};
 }
 

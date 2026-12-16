@@ -65,7 +65,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
 
     m_touchData.lastTouchPos = TOUCH_COORDS;
 
-    refocus(TOUCH_COORDS);
+    refocus(std::nullopt, TOUCH_COORDS);
 
     if (m_clickBehavior == CLICKMODE_KILL) {
         IPointer::SButtonEvent e;
@@ -241,7 +241,7 @@ void CInputManager::onTouchMove(ITouch::SMotionEvent e, SP<ITouch> device) {
     // cursor motion drives pointer focus during mouse drags. Touch events are
     // not delivered to surfaces during the drag (mouse drags work likewise).
     if (PROTO::data->dndActive()) {
-        refocus(m_touchData.lastTouchPos);
+        refocus(std::nullopt, m_touchData.lastTouchPos);
         return;
     }
     if (m_touchData.touchFocusLockSurface) {

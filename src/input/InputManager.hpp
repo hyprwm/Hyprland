@@ -224,7 +224,7 @@ namespace Input {
 
         void        releaseAllMouseButtons();
 
-        bool        m_lastFocusOnLS = false;
+        bool        m_lastPointerHitOnLS = false;
 
         // for hard input e.g. clicks
         bool m_hardInput = false;

@@ -1111,7 +1111,7 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
         Pointer::pointerController()->warpTo(middle);
     }
 
-    if (!Input::mgr()->m_lastFocusOnLS) {
+    if (!Input::mgr()->m_lastPointerHitOnLS) {
         if (Desktop::focusState()->surface())
             Input::mgr()->sendMotionEventsToFocused();
     }

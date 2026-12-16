@@ -191,6 +191,7 @@ Checks: >
   -readability-isolate-declaration,
   -readability-inconsistent-declaration-parameter-name,
   -readability-inconsistent-ifelse-braces,
+  -readability-redundant-lambda-parameter-list,
   -clang-diagnostic-error,
 
 CheckOptions:

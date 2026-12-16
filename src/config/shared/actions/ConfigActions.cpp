@@ -1289,7 +1289,7 @@ ActionResult Actions::layoutMessage(const std::string& msg) {
 
 ActionResult Actions::moveCursor(const Vector2D& pos) {
     Pointer::pointerController()->warpTo(pos, true);
-    Input::mgr()->simulateMouseMovement();
+    Input::mgr()->refocus(std::nullopt, false);
     return {};
 }
 

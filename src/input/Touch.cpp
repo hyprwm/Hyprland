@@ -5,6 +5,7 @@
 #include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../config/ConfigValue.hpp"
+#include "../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../output/Monitor.hpp"
 #include "../state/MonitorState.hpp"
 #include "../devices/ITouch.hpp"
@@ -19,13 +20,11 @@ using namespace Input;
 void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     m_lastInputTouch = true;
 
-    static auto PSWIPETOUCH  = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch");
-    static auto PGAPSOUTDATA = CConfigValue<Config::IComplexConfigValue>("general:gaps_out");
-    auto* const PGAPSOUT     = sc<Config::CCssGapData*>((PGAPSOUTDATA.ptr()));
-    // TODO: WORKSPACERULE.gapsOut.value_or()
-    auto                 gapsOut     = *PGAPSOUT;
-    static auto          PBORDERSIZE = CConfigValue<Config::INTEGER>("general:border_size");
-    static auto          PSWIPEINVR  = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch_invert");
+    static auto          PSWIPETOUCH  = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch");
+    static auto          PGAPSOUTDATA = CConfigValue<Config::IComplexConfigValue>("general:gaps_out");
+    auto* const          PGAPSOUT     = sc<Config::CCssGapData*>(PGAPSOUTDATA.ptr());
+    static auto          PBORDERSIZE  = CConfigValue<Config::INTEGER>("general:border_size");
+    static auto          PSWIPEINVR   = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch_invert");
 
     Event::SCallbackInfo info;
     Event::bus()->m_events.input.touch.down.emit(e, info);
@@ -57,6 +56,10 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     if (PMONITOR != Desktop::focusState()->monitor())
         Desktop::focusState()->rawMonitorFocus(PMONITOR);
 
+    const auto PWORKSPACE = PMONITOR->getCurrentWorkspace();
+
+    const auto gapsOut = Config::workspaceRuleMgr()->getWorkspaceRuleFor(PWORKSPACE)->m_gapsOut.value_or(*PGAPSOUT);
+
     const auto TOUCH_COORDS = PMONITOR->m_position + (e.pos * PMONITOR->m_size);
 
     m_touchData.lastTouchPos = TOUCH_COORDS;
@@ -72,7 +75,6 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
 
     // TODO: Don't swipe if you touched a floating window.
     if (*PSWIPETOUCH && (m_foundLSToFocus.expired() || m_foundLSToFocus->m_layer <= 1) && !SessionLock::mgr()->isSessionLocked()) {
-        const auto   PWORKSPACE  = PMONITOR->getCurrentWorkspace();
         const auto   STYLE       = PWORKSPACE->m_renderOffset->getStyle();
         const bool   VERTANIMS   = STYLE == "slidevert" || STYLE.starts_with("slidefadevert");
         const double TARGETLEFT  = ((VERTANIMS ? gapsOut.m_top : gapsOut.m_left) + *PBORDERSIZE) / (VERTANIMS ? PMONITOR->m_size.y : PMONITOR->m_size.x);

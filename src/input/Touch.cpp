@@ -51,7 +51,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
 
     PMONITOR = PMONITOR ? PMONITOR : Desktop::focusState()->monitor();
 
-    if (!PMONITOR || !PMONITOR->m_activeWorkspace || PMONITOR->m_size.x <= 0 || PMONITOR->m_size.y <= 0)
+    if (!PMONITOR || !PMONITOR->getCurrentWorkspace() || PMONITOR->m_size.x <= 0 || PMONITOR->m_size.y <= 0)
         return;
 
     if (PMONITOR != Desktop::focusState()->monitor())
@@ -72,7 +72,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
 
     // TODO: Don't swipe if you touched a floating window.
     if (*PSWIPETOUCH && (m_foundLSToFocus.expired() || m_foundLSToFocus->m_layer <= 1) && !SessionLock::mgr()->isSessionLocked()) {
-        const auto   PWORKSPACE  = PMONITOR->m_activeWorkspace;
+        const auto   PWORKSPACE  = PMONITOR->getCurrentWorkspace();
         const auto   STYLE       = PWORKSPACE->m_renderOffset->getStyle();
         const bool   VERTANIMS   = STYLE == "slidevert" || STYLE.starts_with("slidefadevert");
         const double TARGETLEFT  = ((VERTANIMS ? gapsOut.m_top : gapsOut.m_left) + *PBORDERSIZE) / (VERTANIMS ? PMONITOR->m_size.y : PMONITOR->m_size.x);

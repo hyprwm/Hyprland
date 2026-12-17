@@ -58,8 +58,11 @@ void CBackgroundEffect::setResource(SP<CExtBackgroundEffectSurfaceV1> resource) 
 
         hlSurface->m_hasBackgroundEffect = true;
         hlSurface->m_blurRegion          = m_blurRegion;
-        auto box                         = hlSurface->getSurfaceBoxGlobal();
 
+        if (!m_surface->m_current.updated.bits.backgroundEffect)
+            return;
+
+        auto box = hlSurface->getSurfaceBoxGlobal();
         if (box.has_value())
             Render::renderer()->damageBox(*box);
     });

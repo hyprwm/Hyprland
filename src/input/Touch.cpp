@@ -61,7 +61,9 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
 
     m_touchData.lastTouchPos = TOUCH_COORDS;
 
-    refocus(TOUCH_COORDS);
+    // must not move pointer focus, but may move keyboard focus
+    // erstarr - why not use simulatemousemove here?
+    refocus(TOUCH_COORDS, eReFocusFlags::REFOCUS_POINTER_BAN | eReFocusFlags::REFOCUS_KEYBOARD_FORCE_SOFT);
 
     if (m_clickBehavior == CLICKMODE_KILL) {
         IPointer::SButtonEvent e;
@@ -71,7 +73,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     }
 
     // TODO: Don't swipe if you touched a floating window.
-    if (*PSWIPETOUCH && (m_foundLSToFocus.expired() || m_foundLSToFocus->m_layer <= 1) && !SessionLock::mgr()->isSessionLocked()) {
+    if (*PSWIPETOUCH && (m_foundLsToFocus.expired() || m_foundLsToFocus->m_layer <= 1) && !SessionLock::mgr()->isSessionLocked()) {
         const auto   PWORKSPACE  = PMONITOR->m_activeWorkspace;
         const auto   STYLE       = PWORKSPACE->m_renderOffset->getStyle();
         const bool   VERTANIMS   = STYLE == "slidevert" || STYLE.starts_with("slidefadevert");
@@ -111,7 +113,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     }
 
     // could have abovelock surface, thus only use lock if no ls found
-    if (SessionLock::mgr()->isSessionLocked() && m_foundLSToFocus.expired()) {
+    if (SessionLock::mgr()->isSessionLocked() && m_foundLsToFocus.expired()) {
         m_touchData.touchFocusLockSurface = SessionLock::mgr()->getSessionLockSurfaceForMonitor(PMONITOR->m_id);
         if (!m_touchData.touchFocusLockSurface) {
             LOG(Log::WARN, "The session is locked but can't find a lock surface");
@@ -123,7 +125,7 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
         m_touchData.touchFocusLockSurface.reset();
         m_touchData.touchFocusWindow  = m_foundWindowToFocus;
         m_touchData.touchFocusSurface = m_foundSurfaceToFocus;
-        m_touchData.touchFocusLS      = m_foundLSToFocus;
+        m_touchData.touchFocusLS      = m_foundLsToFocus;
     }
 
     Vector2D local;

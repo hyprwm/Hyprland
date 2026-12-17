@@ -1289,7 +1289,8 @@ ActionResult Actions::layoutMessage(const std::string& msg) {
 
 ActionResult Actions::moveCursor(const Vector2D& pos) {
     Pointer::pointerController()->warpTo(pos, true);
-    Input::mgr()->refocus(std::nullopt, false);
+    // may or may not refocus depending on the relevant config options
+    Input::mgr()->refocus(std::nullopt, Input::eReFocusFlags::REFOCUS_POINTER_FORCE_SOFT | Input::eReFocusFlags::REFOCUS_KEYBOARD_FORCE_SOFT);
     return {};
 }
 

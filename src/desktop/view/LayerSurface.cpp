@@ -336,9 +336,6 @@ void CLayerSurface::onCommit() {
     if (m_layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND || m_layer == ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM)
         PMONITOR->m_blurFBDirty = true;
 
-    CBox geomFixed = {m_geometry.x, m_geometry.y, m_geometry.width, m_geometry.height};
-    Render::renderer()->damageBox(geomFixed);
-
     if (m_layerSurface->m_current.committed != 0) {
         if (m_layerSurface->m_current.committed & CLayerShellResource::eCommittedState::STATE_LAYER && m_layerSurface->m_current.layer != m_layer) {
 
@@ -379,6 +376,8 @@ void CLayerSurface::onCommit() {
     } else {
         m_position = Vector2D(m_geometry.x, m_geometry.y);
 
+        const CBox OLD_GEOMETRY = m_geometry;
+
         // update geom if it changed
         if (m_layerSurface->m_surface->m_current.scale == 1 && PMONITOR->m_scale != 1.f && m_layerSurface->m_surface->m_current.viewport.hasDestination) {
             // fractional scaling. Dirty hack.
@@ -387,6 +386,16 @@ void CLayerSurface::onCommit() {
             // this is because some apps like e.g. rofi-lbonn can't fucking use the protocol correctly.
             m_geometry = {m_geometry.pos(), m_layerSurface->m_surface->m_current.size};
         }
+
+        const auto& STATE = m_layerSurface->m_surface->m_current;
+        // surface damage is mapped wrong for source viewports and rotated buffers, and subsurface restacks carry none
+        const bool DAMAGE_WHOLE_BOX = m_geometry != OLD_GEOMETRY || STATE.viewport.hasSource || STATE.transform % 2 == 1 || STATE.updated.bits.subsurfacePlacement;
+
+        if (m_geometry != OLD_GEOMETRY)
+            Render::renderer()->damageBox(OLD_GEOMETRY);
+
+        if (DAMAGE_WHOLE_BOX)
+            Render::renderer()->damageBox(m_geometry);
     }
 
     if (m_realPosition->goal() != m_geometry.pos()) {
@@ -441,6 +450,7 @@ void CLayerSurface::onCommit() {
     m_keyboardInteractivity = m_layerSurface->m_current.keyboardInteractivity;
 
     Render::renderer()->damageSurface(m_wlSurface->resource(), m_position.x, m_position.y);
+    subsurfaceHead()->recheckDamageForSubsurfaces();
 
     updateSurfaceScaleTransformDetails();
 }

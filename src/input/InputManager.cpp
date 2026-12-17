@@ -206,7 +206,7 @@ void CInputManager::onMouseWarp(IPointer::SMotionAbsoluteEvent e) {
 }
 
 void CInputManager::simulateMouseMovement() {
-    // force the mouseMoveUnified to report without making this a refocus
+    // force the mouseMoveUnified to report without making this a refocus (no focus change will occur)
     mouseMoveUnified(Time::millis(Time::steadyNow()), eMouseMoveFlags::MOUSE_MOVE_SIMULATED);
     Seat::mgr()->sendPointerFrame();
 }
@@ -276,14 +276,26 @@ void CInputManager::sendMotionEventsToFocused() {
     Seat::mgr()->setPointerFocus(surface, local);
 }
 
-void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags flags, const std::optional<Vector2D> overridePos) {
+void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags flag, const std::optional<Vector2D> overridePos) {
 
-    const bool MOUSE_INPUT  = flags & eMouseMoveFlags::MOUSE_MOVE_MOUSE_INPUT;
-    const bool POINTER_ONLY = flags & eMouseMoveFlags::MOUSE_MOVE_POINTER_ONLY;
-    const bool SIMULATED    = flags & eMouseMoveFlags::MOUSE_MOVE_SIMULATED;
+    const bool MOUSE_INPUT  = flag & eMouseMoveFlags::MOUSE_MOVE_MOUSE_INPUT;
+    const bool POINTER_ONLY = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_ONLY;
+    const bool SIMULATED    = flag & eMouseMoveFlags::MOUSE_MOVE_SIMULATED;
 
-    const bool FORCE_REFOCUS          = flags & eMouseMoveFlags::MOUSE_MOVE_FORCE_REFOCUS;
-    const bool EXPLICIT_ALLOW_REFOCUS = flags & eMouseMoveFlags::MOUSE_MOVE_OVERRIDE_REFOCUS_ALLOWED;
+    // it is assumed that force and disallow flags are passed at the same time
+
+    // erstarr todo: maybe turn this into a force policy variable??
+    const bool POINTER_REFOCUS_FORCE  = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE;
+    const bool KEYBOARD_REFOCUS_FORCE = flag & eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+
+    const bool POINTER_REFOCUS_FORCE_SOFT  = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE_SOFT;
+    const bool KEYBOARD_REFOCUS_FORCE_SOFT = flag & eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE_SOFT;
+
+    const bool POINTER_REFOCUS_BAN  = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_BAN;
+    const bool KEYBOARD_REFOCUS_BAN = flag & eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_BAN;
+
+    const bool FORCE_REFOCUS      = POINTER_REFOCUS_FORCE && KEYBOARD_REFOCUS_FORCE;
+    const bool FORCE_REFOCUS_SOFT = POINTER_REFOCUS_FORCE_SOFT && KEYBOARD_REFOCUS_FORCE_SOFT;
 
     if (!POINTER_ONLY)
         m_lastInputMouse = MOUSE_INPUT;
@@ -308,9 +320,10 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
 
     if (!POINTER_ONLY) {
         m_foundSurfaceToFocus.reset();
-        m_foundLSToFocus.reset();
+        m_foundLsToFocus.reset();
         m_foundWindowToFocus.reset();
     }
+
     SP<CWLSurfaceResource> foundSurface;
     Vector2D               surfaceCoords;
     Vector2D               surfacePos = Vector2D(-1337, -1337);
@@ -394,7 +407,7 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
         }
 
         if (FORCE_REFOCUS) {
-            m_foundLSToFocus      = pFoundLayerSurface;
+            m_foundLsToFocus      = pFoundLayerSurface;
             m_foundWindowToFocus  = pFoundWindow;
             m_foundSurfaceToFocus = foundSurface;
         }
@@ -615,6 +628,8 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
         }
     }
 
+    // now we handle surface/window pointer/kb focus/motion/...
+
     if (!foundSurface) {
         if (!m_emptyFocusCursorSet) {
             Pointer::Cursor::visibility()->requestFromName("left_ptr");
@@ -631,7 +646,7 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
 
     m_emptyFocusCursorSet = false;
 
-    Vector2D surfaceLocal = surfacePos == Vector2D(-1337, -1337) ? surfaceCoords : mouseCoords - surfacePos;
+    Vector2D surfaceLocal = (surfacePos == Vector2D(-1337, -1337)) ? surfaceCoords : (mouseCoords - surfacePos);
 
     if (pFoundWindow && pFoundWindow->backend().isX11()) {
         // a held button keeps the focus on this surface while the cursor may already be on another monitor (e.g. dragging),
@@ -647,8 +662,8 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
         return;
     }
 
-    bool allowMouseRefocus    = true;
-    bool allowKeyboardRefocus = true;
+    bool allowMouseRefocus    = !POINTER_REFOCUS_BAN;
+    bool allowKeyboardRefocus = !KEYBOARD_REFOCUS_BAN;
 
     if (!FORCE_REFOCUS && Desktop::focusState()->surface()) {
         const auto PLS = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_LAYER_SURFACE).surface(Desktop::focusState()->surface()).runLayer();
@@ -659,13 +674,15 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
 
     // set the values for use
     if (FORCE_REFOCUS) {
-        m_foundLSToFocus      = pFoundLayerSurface;
+        m_foundLsToFocus      = pFoundLayerSurface;
         m_foundWindowToFocus  = pFoundWindow;
         m_foundSurfaceToFocus = foundSurface;
     }
 
     if (Layout::mgr()->dragController()->target() && (!pFoundWindow || pFoundWindow->layoutTarget() != Layout::mgr()->dragController()->target())) {
         Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
+        if (!POINTER_ONLY && Seat::mgr()->state().pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
+            Seat::mgr()->sendPointerMotion(time, surfaceLocal);
         return;
     }
 
@@ -684,10 +701,10 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
 
         const bool FOLLOW_MOUSE_THRESHOLD_ENFORCING = (FOLLOWMOUSE != 0) && (*PFOLLOWMOUSETHRESHOLD > 0.0);
 
-        if (pFoundWindow->m_ruleApplicator->noFollowMouse().valueOrDefault() && !FORCE_REFOCUS) {
-            allowMouseRefocus = false;
+        if (pFoundWindow->m_ruleApplicator->noFollowMouse().valueOrDefault()) {
+            allowMouseRefocus = POINTER_REFOCUS_FORCE;
             // if window has noFollowMouse window rule, it also gates keyboard focus on hover action (not just mouse focus)
-            allowKeyboardRefocus = false;
+            allowKeyboardRefocus = KEYBOARD_REFOCUS_FORCE;
         }
 
         const auto updatePointerFocusThresholdLimit = [&]() {
@@ -709,14 +726,15 @@ void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags 
                 m_mousePosDelta += MOUSECOORDSFLOORED.distance(PREV_CURSOR_POS_FLOORED);
             }
 
-            // FORCE_FOCUS must override all other focus gates for both mouse and kb focus
-            allowMouseRefocus = (allowMouseRefocus && (m_mouseFocusCandidate == pFoundWindow && m_mousePosDelta > *PFOLLOWMOUSETHRESHOLD)) || FORCE_REFOCUS;
+            // force refocus must override all other focus gates for both mouse and kb focus
+            allowMouseRefocus =
+                (allowMouseRefocus && !POINTER_REFOCUS_BAN && (m_mouseFocusCandidate == pFoundWindow && m_mousePosDelta > *PFOLLOWMOUSETHRESHOLD)) || POINTER_REFOCUS_FORCE;
             // for mouse hover focus, keyboard focus is also to be gated with the same criteria as mouse focus at the least (it may have extra restrictions)
-            allowKeyboardRefocus = (allowKeyboardRefocus && allowMouseRefocus) || FORCE_REFOCUS;
+            allowKeyboardRefocus = (allowKeyboardRefocus && !KEYBOARD_REFOCUS_BAN && allowMouseRefocus) || KEYBOARD_REFOCUS_FORCE;
         };
 
         // If we are simulating mouse move, don't assume we went mouse to refocus the window/surface under it
-        if (!SIMULATED || EXPLICIT_ALLOW_REFOCUS || FORCE_REFOCUS) {
+        if (!SIMULATED || FORCE_REFOCUS_SOFT || FORCE_REFOCUS) {
 
             if ((FORCE_REFOCUS || FOLLOWMOUSE == 1)) {
 
@@ -1683,13 +1701,32 @@ bool CInputManager::shouldIgnoreVirtualKeyboard(SP<IKeyboard> pKeyboard) {
     return DISALLOWACTION;
 }
 
-void CInputManager::refocus(std::optional<PHLWINDOW> pwindow, std::optional<Vector2D> overridePos, const bool force) {
-    const auto WINDOW = pwindow.value_or(nullptr);
+void CInputManager::refocus(std::optional<PHLWINDOW> pwindow, std::optional<Vector2D> overridePos, const eReFocusFlags flag) {
 
+    // forces refocus by default
+    eMouseMoveFlags mouseMoveFlag = eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE | eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+
+    if (flag & eReFocusFlags::REFOCUS_POINTER_FORCE_SOFT) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE_SOFT;
+    } else if (flag & eReFocusFlags::REFOCUS_POINTER_BAN) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_BAN;
+    }
+
+    if (flag & eReFocusFlags::REFOCUS_KEYBOARD_FORCE_SOFT) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE_SOFT;
+    } else if (flag & eReFocusFlags::REFOCUS_KEYBOARD_BAN) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_BAN;
+    }
+
+    const auto WINDOW = pwindow.value_or(nullptr);
     if (WINDOW)
         m_forcedFocus = WINDOW;
 
-    mouseMoveUnified(0, force ? eMouseMoveFlags::MOUSE_MOVE_FORCE_REFOCUS : eMouseMoveFlags::MOUSE_MOVE_OVERRIDE_REFOCUS_ALLOWED, overridePos);
+    mouseMoveUnified(0, mouseMoveFlag, overridePos);
 
     if (WINDOW)
         m_forcedFocus.reset();

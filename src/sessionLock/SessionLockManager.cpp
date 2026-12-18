@@ -1,6 +1,8 @@
 #include "SessionLockManager.hpp"
+#include "../animation/AnimationManager.hpp"
 #include "../Compositor.hpp"
 #include "../config/ConfigValue.hpp"
+#include "../config/shared/animation/AnimationTree.hpp"
 #include "../protocols/FractionalScale.hpp"
 #include "../protocols/SessionLock.hpp"
 #include "../render/Renderer.hpp"
@@ -25,6 +27,8 @@ SSessionLockSurface::SSessionLockSurface(SP<CSessionLockSurface> surface_) : sur
 
     listeners.map = surface_->m_events.map.listen([this] {
         mapped = true;
+
+        SessionLock::mgr()->onLockscreenSurfaceMapped();
 
         Input::mgr()->simulateMouseMovement();
 
@@ -54,6 +58,46 @@ SSessionLockSurface::SSessionLockSurface(SP<CSessionLockSurface> surface_) : sur
 
 CSessionLockManager::CSessionLockManager() {
     m_listeners.newLock = PROTO::sessionLock->m_events.newLock.listen([this](const auto& lock) { this->onNewSessionLock(lock); });
+
+    Animation::mgr()->createAnimation(0.F, m_blurFade, Config::animationTree()->getAnimationPropertyConfig("fadeLockscreen"), AVARDAMAGE_NONE);
+    m_blurFade->setUpdateCallback([](auto) {
+        for (auto const& m : State::monitorState()->monitors())
+            Render::renderer()->damageMonitor(m);
+    });
+}
+
+bool CSessionLockManager::lockscreenBlurEnabled() {
+    static auto PSESSIONLOCKXRAY = CConfigValue<Config::BOOL>("misc:session_lock_xray");
+    static auto PSESSIONLOCKBLUR = CConfigValue<Config::BOOL>("misc:session_lock_blur");
+
+    return *PSESSIONLOCKBLUR && *PSESSIONLOCKXRAY;
+}
+
+void CSessionLockManager::setBlurFadeGoal(float goal) {
+    // without blur the fade is not visible, don't redraw every monitor for nothing
+    if (!lockscreenBlurEnabled()) {
+        m_blurFade->setValueAndWarp(goal);
+        return;
+    }
+
+    *m_blurFade = goal;
+}
+
+void CSessionLockManager::onLockscreenSurfaceMapped() {
+    setBlurFadeGoal(1.F);
+}
+
+float CSessionLockManager::blurFadeProgress() {
+    return m_blurFade->value();
+}
+
+bool CSessionLockManager::blurFadedIn() {
+    // curves can overshoot, so reaching 1.F mid-animation doesn't mean it will stay there
+    return !m_blurFade->isBeingAnimated() && m_blurFade->value() >= 1.F;
+}
+
+bool CSessionLockManager::blurFadingOut() {
+    return !isSessionLocked() && lockscreenBlurEnabled() && m_blurFade->value() > 0.F;
 }
 
 void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
@@ -78,6 +122,10 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
 
     LOG(Log::DEBUG, "Session got locked by {:x}", (uintptr_t)pLock.get());
 
+    // session was already locked (e.g. previous client died)
+    if (PROTO::sessionLock->isLocked())
+        m_blurFade->setValueAndWarp(1.F);
+
     m_sessionLock       = makeUnique<SSessionLock>();
     m_sessionLock->lock = pLock;
     m_sessionLock->lockTimer.reset();
@@ -95,6 +143,8 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
     m_sessionLock->listeners.unlock = pLock->m_events.unlockAndDestroy.listen([this] {
         m_events.unlock.emit();
 
+        setBlurFadeGoal(0.F);
+
         m_sessionLock.reset();
         Input::mgr()->refocus();
 
@@ -103,6 +153,10 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
     });
 
     m_sessionLock->listeners.destroy = pLock->m_events.destroyed.listen([this] {
+        // if the client died without unlocking, the session is still locked
+        if (!PROTO::sessionLock->isLocked())
+            setBlurFadeGoal(0.F);
+
         m_sessionLock.reset();
         Desktop::focusState()->rawSurfaceFocus(nullptr);
 
@@ -120,6 +174,8 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
     if (NOACTIVEMONS) {
         // Normally the locked event is sent after each output rendered a lock screen frame.
         // When there are no active outputs, send it right away.
+        // Nothing can be seen fading in, and the desktop must not be readable once an output comes back.
+        m_blurFade->setValueAndWarp(1.F);
         m_sessionLock->lock->sendLocked();
         m_sessionLock->hasSentLocked = true;
         return;
@@ -139,6 +195,8 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
 
             LOG(Log::WARN,
                 "Sending locked after a 5 second timeout. This happens when we failed to render a lock frame from the client for every output. Lockdead frames may be shown.");
+            // only report locked when the fade-in has finished
+            SessionLock::mgr()->m_blurFade->setValueAndWarp(1.F);
             SessionLock::mgr()->m_sessionLock->lock->sendLocked();
             SessionLock::mgr()->m_sessionLock->hasSentLocked = true;
         },
@@ -233,6 +291,7 @@ bool CSessionLockManager::clientLocked() {
 
 void CSessionLockManager::clearSessionLock() {
     m_events.unlock.emit();
+    setBlurFadeGoal(0.F);
     m_sessionLock = {};
 }
 

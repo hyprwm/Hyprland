@@ -324,6 +324,8 @@ namespace Render {
         void renderIMEPopup(CRenderContext& ctx, CInputPopup*, PHLMONITOR, const Time::steady_tp&);
         void renderSessionLockPrimer(CRenderContext& ctx, PHLMONITOR pMonitor);
         void renderSessionLockMissing(CRenderContext& ctx, PHLMONITOR pMonitor);
+        void renderSessionLockBlur(CRenderContext& ctx, PHLMONITOR pMonitor);
+        void renderAboveLockLayers(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time);
         void renderBackground(CRenderContext& ctx, PHLMONITOR pMonitor);
         void requestBackgroundResource();
         std::string                       resolveAssetPath(const std::string& file);

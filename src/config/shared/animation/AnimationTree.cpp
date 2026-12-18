@@ -50,6 +50,7 @@ void CAnimationTreeController::reset() {
     m_animationTree.createNode("fadePopupsIn", "fadePopups");
     m_animationTree.createNode("fadePopupsOut", "fadePopups");
     m_animationTree.createNode("fadeDpms", "fade");
+    m_animationTree.createNode("fadeLockscreen", "fade");
 
     // workspaces
     m_animationTree.createNode("workspacesIn", "workspaces");

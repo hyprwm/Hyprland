@@ -96,7 +96,7 @@ namespace Desktop::View {
     };
 
     using enum eWindowState;
-    EXPOSE_ENUM_AS_MASK(eWindowState, WindowState);
+    EXPOSE_ENUM_AS_MASK_WRAPPER(eWindowState, WindowState);
 
     enum class eWindowHints : uint8_t {
         WINDOW_HINT_NONE   = 0,
@@ -105,7 +105,7 @@ namespace Desktop::View {
     };
 
     using enum eWindowHints;
-    EXPOSE_ENUM_AS_MASK(eWindowHints, WindowHints);
+    EXPOSE_ENUM_AS_MASK_WRAPPER(eWindowHints, WindowHints);
 
     struct SWindowActiveEvent {
         PHLWINDOW    window = nullptr;

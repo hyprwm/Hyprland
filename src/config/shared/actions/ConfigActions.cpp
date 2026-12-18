@@ -554,13 +554,12 @@ ActionResult Actions::moveFocus(Math::eDirection dir) {
         default: break;
     }
 
-    const auto PWINDOWCANDIDATE =
-        Desktop::windowState()->query().inDirection({.origin             = box,
-                                                     .workspace          = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace,
-                                                     .direction          = dir,
-                                                     .floatingPreference = PLASTWINDOW->isFloating(),
-                                                     .ignoreWindow       = PLASTWINDOW,
-                                                     .useVectorAngles    = PLASTWINDOW->isFloating()});
+    const auto PWINDOWCANDIDATE = Desktop::windowState()->query().inDirection({.origin             = box,
+                                                                               .workspace          = PMONITOR->getCurrentWorkspace(),
+                                                                               .direction          = dir,
+                                                                               .floatingPreference = PLASTWINDOW->isFloating(),
+                                                                               .ignoreWindow       = PLASTWINDOW,
+                                                                               .useVectorAngles    = PLASTWINDOW->isFloating()});
     if (PWINDOWCANDIDATE)
         switchToWindow(PWINDOWCANDIDATE);
 
@@ -1128,7 +1127,7 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
         Pointer::pointerController()->warpTo(middle);
     }
 
-    if (!Input::mgr()->m_lastFocusOnLS) {
+    if (!Input::mgr()->m_lastPointerHitOnLS) {
         if (Desktop::focusState()->surface())
             Input::mgr()->sendMotionEventsToFocused();
     }
@@ -1294,7 +1293,8 @@ ActionResult Actions::layoutMessage(const std::string& msg) {
 
 ActionResult Actions::moveCursor(const Vector2D& pos) {
     Pointer::pointerController()->warpTo(pos, true);
-    Input::mgr()->simulateMouseMovement();
+    // may or may not refocus depending on the relevant config options
+    Input::mgr()->refocus(std::nullopt, Input::eReFocusFlags::REFOCUS_POINTER_FORCE_SOFT | Input::eReFocusFlags::REFOCUS_KEYBOARD_FORCE_SOFT);
     return {};
 }
 

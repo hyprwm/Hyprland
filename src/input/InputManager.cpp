@@ -167,7 +167,7 @@ void CInputManager::onMouseMoved(IPointer::SMotionEvent e) {
     if (PROTO::inputCapture->isCaptured())
         return;
 
-    mouseMoveUnified(e.timeMs, false, e.mouse);
+    mouseMoveUnified(e.timeMs, (e.mouse ? eMouseMoveFlags::MOUSE_MOVE_MOUSE_INPUT : eMouseMoveFlags::MOUSE_MOVE_NONE));
 
     m_lastCursorMovement.reset();
 
@@ -186,7 +186,7 @@ void CInputManager::onMouseWarp(IPointer::SMotionAbsoluteEvent e) {
 
     Pointer::mgr()->warpAbsolute(e.absolute, e.device, e.output);
 
-    mouseMoveUnified(e.timeMs, false, e.mouse);
+    mouseMoveUnified(e.timeMs, (e.mouse ? eMouseMoveFlags::MOUSE_MOVE_MOUSE_INPUT : eMouseMoveFlags::MOUSE_MOVE_NONE));
 
     m_lastCursorMovement.reset();
 
@@ -200,8 +200,9 @@ void CInputManager::onMouseWarp(IPointer::SMotionAbsoluteEvent e) {
 }
 
 void CInputManager::simulateMouseMovement() {
-    m_lastCursorPosFloored = m_lastCursorPosFloored - Vector2D(1, 1); // hack: force the mouseMoveUnified to report without making this a refocus.
-    mouseMoveUnified(Time::millis(Time::steadyNow()));
+    // force the mouseMoveUnified to report without making this a refocus (no focus change will occur)
+    mouseMoveUnified(Time::millis(Time::steadyNow()), eMouseMoveFlags::MOUSE_MOVE_SIMULATED);
+    Seat::mgr()->sendPointerFrame();
 }
 
 void CInputManager::sendMotionEventsToFocused() {
@@ -253,9 +254,29 @@ void CInputManager::sendMotionEventsToFocused() {
     Seat::mgr()->setPointerFocus(surface, local);
 }
 
-void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, std::optional<Vector2D> overridePos, bool pointerOnly) {
-    if (!pointerOnly)
-        m_lastInputMouse = mouse;
+void CInputManager::mouseMoveUnified(const uint32_t time, const eMouseMoveFlags flag, const std::optional<Vector2D> overridePos) {
+
+    const bool MOUSE_INPUT  = flag & eMouseMoveFlags::MOUSE_MOVE_MOUSE_INPUT;
+    const bool POINTER_ONLY = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_ONLY;
+    const bool SIMULATED    = flag & eMouseMoveFlags::MOUSE_MOVE_SIMULATED;
+
+    // it is assumed that force and disallow flags are passed at the same time
+
+    // erstarr todo: maybe turn this into a force policy variable??
+    const bool POINTER_REFOCUS_FORCE  = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE;
+    const bool KEYBOARD_REFOCUS_FORCE = flag & eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+
+    const bool POINTER_REFOCUS_FORCE_SOFT  = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE_SOFT;
+    const bool KEYBOARD_REFOCUS_FORCE_SOFT = flag & eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE_SOFT;
+
+    const bool POINTER_REFOCUS_BAN  = flag & eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_BAN;
+    const bool KEYBOARD_REFOCUS_BAN = flag & eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_BAN;
+
+    const bool FORCE_REFOCUS      = POINTER_REFOCUS_FORCE && KEYBOARD_REFOCUS_FORCE;
+    const bool FORCE_REFOCUS_SOFT = POINTER_REFOCUS_FORCE_SOFT && KEYBOARD_REFOCUS_FORCE_SOFT;
+
+    if (!POINTER_ONLY)
+        m_lastInputMouse = MOUSE_INPUT;
 
     if (Core::compositor()->m_isShuttingDown)
         return;
@@ -263,39 +284,34 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     Vector2D const mouseCoords        = overridePos.value_or(getMouseCoordsInternal());
     auto const     MOUSECOORDSFLOORED = mouseCoords.floor();
 
-    if (MOUSECOORDSFLOORED == m_lastCursorPosFloored && !refocus && !pointerOnly)
+    if ((!SIMULATED && MOUSECOORDSFLOORED == m_lastCursorPosFloored) && !FORCE_REFOCUS && !POINTER_ONLY)
         return;
 
     static auto PFOLLOWMOUSE          = CConfigValue<Config::INTEGER>("input:follow_mouse");
     static auto PFOLLOWMOUSETHRESHOLD = CConfigValue<Config::FLOAT>("input:follow_mouse_threshold");
-    static auto PMOUSEREFOCUS         = CConfigValue<Config::BOOL>("input:mouse_refocus");
     static auto PFOLLOWONDND          = CConfigValue<Config::BOOL>("misc:always_follow_on_dnd");
-    static auto PFLOATBEHAVIOR        = CConfigValue<Config::INTEGER>("input:float_switch_override_focus");
     static auto PMOUSEFOCUSMON        = CConfigValue<Config::BOOL>("misc:mouse_move_focuses_monitor");
     static auto PRESIZEONBORDER       = CConfigValue<Config::BOOL>("general:resize_on_border");
     static auto PRESIZECURSORICON     = CConfigValue<Config::BOOL>("general:hover_icon_on_border");
 
     const auto  FOLLOWMOUSE = *PFOLLOWONDND && PROTO::data->dndActive() ? 1 : *PFOLLOWMOUSE;
 
-    if (!pointerOnly) {
-        if (FOLLOWMOUSE == 1 && m_lastCursorMovement.getSeconds() < 0.5)
-            m_mousePosDelta += MOUSECOORDSFLOORED.distance(m_lastCursorPosFloored);
-        else
-            m_mousePosDelta = 0;
-
+    if (!POINTER_ONLY) {
         m_foundSurfaceToFocus.reset();
-        m_foundLSToFocus.reset();
+        m_foundLsToFocus.reset();
         m_foundWindowToFocus.reset();
     }
+
     SP<CWLSurfaceResource> foundSurface;
     Vector2D               surfaceCoords;
     Vector2D               surfacePos = Vector2D(-1337, -1337);
     std::optional<CBox>    heldSurfaceBox;
     PHLWINDOW              pFoundWindow;
     PHLLS                  pFoundLayerSurface;
-    const auto             FOCUS_REASON = refocus ? Desktop::FOCUS_REASON_CLICK : Desktop::FOCUS_REASON_FFM;
+    const auto             FOCUS_REASON            = FORCE_REFOCUS ? Desktop::FOCUS_REASON_CLICK : Desktop::FOCUS_REASON_FFM;
+    const auto             PREV_CURSOR_POS_FLOORED = m_lastCursorPosFloored;
 
-    if (!pointerOnly) {
+    if (!POINTER_ONLY) {
         Event::SCallbackInfo info;
         Event::bus()->m_events.input.mouse.move.emit(MOUSECOORDSFLOORED, info);
         if (info.cancelled)
@@ -323,10 +339,10 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         !SKIP_CURSOR_FRAME_SCHEDULE)
         CURSOR_MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_MOVE);
 
-    if (!pointerOnly && m_pointerConstraints.apply(time, mouseCoords))
+    if (!POINTER_ONLY && m_pointerConstraints.apply(time, mouseCoords))
         return;
 
-    if (!pointerOnly && PMONITOR != Desktop::focusState()->monitor() && (*PMOUSEFOCUSMON || refocus) && m_forcedFocus.expired())
+    if (!POINTER_ONLY && PMONITOR != Desktop::focusState()->monitor() && (*PMOUSEFOCUSMON || FORCE_REFOCUS) && m_forcedFocus.expired())
         Desktop::focusState()->rawMonitorFocus(PMONITOR);
 
     // IME popups essentially always exist on the top - they are transient,
@@ -352,7 +368,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         const auto PSESSIONLOCKSURFACE = SessionLock::mgr()->getSessionLockSurfaceForMonitor(PMONITOR->m_id);
         const auto foundLockSurface    = PSESSIONLOCKSURFACE ? PSESSIONLOCKSURFACE->surface->surface() : nullptr;
 
-        if (!pointerOnly)
+        if (!POINTER_ONLY)
             Desktop::focusState()->rawSurfaceFocus(foundLockSurface);
 
         // search for interactable abovelock surfaces for pointer focus, or use session lock surface if not found
@@ -368,26 +384,26 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             foundSurface  = foundLockSurface;
         }
 
-        if (refocus) {
-            m_foundLSToFocus      = pFoundLayerSurface;
+        if (FORCE_REFOCUS) {
+            m_foundLsToFocus      = pFoundLayerSurface;
             m_foundWindowToFocus  = pFoundWindow;
             m_foundSurfaceToFocus = foundSurface;
         }
 
         Seat::mgr()->setPointerFocus(foundSurface, surfaceCoords);
-        if (!pointerOnly && !m_pointerConstraints.apply(time, mouseCoords))
+        if (!POINTER_ONLY && !m_pointerConstraints.apply(time, mouseCoords))
             Seat::mgr()->sendPointerMotion(time, surfaceCoords);
 
         return;
     }
 
-    PHLWINDOW forcedFocus = m_forcedFocus.lock();
+    PHLWINDOW forcedFocusWindow = m_forcedFocus.lock();
 
-    if (!forcedFocus)
-        forcedFocus = Desktop::viewState()->query().forceFocus().runWindow();
+    if (!forcedFocusWindow)
+        forcedFocusWindow = Desktop::viewState()->query().forceFocus().runWindow();
 
-    if (forcedFocus && !foundSurface) {
-        pFoundWindow = forcedFocus;
+    if (forcedFocusWindow && !foundSurface) {
+        pFoundWindow = forcedFocusWindow;
         if (!pFoundWindow->backend().isX11())
             foundSurface = Desktop::viewState()->hitTest().windowSurfaceAt(mouseCoords, pFoundWindow, surfaceCoords);
         if (!foundSurface) {
@@ -408,7 +424,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         if (foundPopup) {
             surfacePos             = foundPopup->globalBox().pos();
             m_focusHeldByButtons   = true;
-            m_refocusHeldByButtons = refocus;
+            m_refocusHeldByButtons = FORCE_REFOCUS;
         } else {
             auto HLSurface = Desktop::View::CWLSurface::fromResource(foundSurface);
 
@@ -433,7 +449,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         }
     }
 
-    if (!pointerOnly)
+    if (!POINTER_ONLY)
         Layout::mgr()->moveMouse(getMouseCoordsInternal());
 
     if (Layout::mgr()->dragController()->exclusiveDeviceGrab()) {
@@ -444,18 +460,18 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     if (!foundSurface)
         foundSurface = Desktop::viewState()->hitTest().layerPopupSurfaceAt(mouseCoords, PMONITOR, &surfaceCoords, &pFoundLayerSurface);
 
-    // overlays are above fullscreen
+    // overlays are above fullscreen if exists
     if (!foundSurface)
         foundSurface =
             Desktop::viewState()->hitTest().layerSurfaceAt(mouseCoords, &PMONITOR->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY], &surfaceCoords, &pFoundLayerSurface);
 
-    // also top layers
+    // top layers also if they are allowed to be. Even if they are not, we check with this order in case if they are (just ordering anyway)
     if (!foundSurface)
         foundSurface =
             Desktop::viewState()->hitTest().layerSurfaceAt(mouseCoords, &PMONITOR->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_TOP], &surfaceCoords, &pFoundLayerSurface);
 
-    // then, we check if the workspace doesn't have a fullscreen window
-    const auto PWORKSPACE = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;
+    // then, we check if the workspace has a FS window
+    const auto PWORKSPACE = PMONITOR->getCurrentWorkspace();
 
     bool       windowIdealQueried = false;
     PHLWINDOW  pWindowIdeal;
@@ -471,7 +487,8 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
     const bool HAS_EXCLUSIVE_FULLSCREEN =
         (Fullscreen::controller()->hasFullscreen(PWORKSPACE) && Fullscreen::controller()->getFullscreenModes(PWORKSPACE).internal == Fullscreen::FSMODE_FULLSCREEN) ||
-        (Fullscreen::controller()->hasFullscreen(PMONITOR) && Fullscreen::controller()->getFullscreenModes(PMONITOR).internal == Fullscreen::FSMODE_FULLSCREEN);
+        // Monitor only considers a window FS if it is FSMODE_FULLSCREEN
+        Fullscreen::controller()->hasFullscreen(PMONITOR);
 
     if (HAS_EXCLUSIVE_FULLSCREEN) {
         const auto IS_LS_UNFOCUSABLE = pFoundLayerSurface &&
@@ -569,7 +586,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     // FIXME: This will be disabled during DnD operations because we do not exactly follow the spec
     // xdg-popup grabs should be keyboard-only, while they are absolute in our case...
     if (Seat::mgr()->m_seatGrab && !Seat::mgr()->m_seatGrab->accepts(foundSurface) && !PROTO::data->dndActive()) {
-        if (!pointerOnly && (m_hardInput || refocus)) {
+        if (!POINTER_ONLY && (m_hardInput || FORCE_REFOCUS)) {
             Seat::mgr()->setGrab(nullptr);
             return; // setGrab will refocus
         } else {
@@ -589,6 +606,8 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         }
     }
 
+    // now we handle surface/window pointer/kb focus/motion/...
+
     if (!foundSurface) {
         if (!m_emptyFocusCursorSet) {
             Render::renderer()->setCursorFromName("left_ptr");
@@ -597,7 +616,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
         Seat::mgr()->setPointerFocus(nullptr, {});
 
-        if (!pointerOnly && (refocus || !Desktop::focusState()->window())) // if we are forcing a refocus, and we don't find a surface, clear the kb focus too!
+        if (!POINTER_ONLY && (FORCE_REFOCUS || !Desktop::focusState()->window())) // if we are forcing a refocus, and we don't find a surface, clear the kb focus too
             Desktop::focusState()->rawWindowFocus(nullptr, FOCUS_REASON);
 
         return;
@@ -605,7 +624,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
     m_emptyFocusCursorSet = false;
 
-    Vector2D surfaceLocal = surfacePos == Vector2D(-1337, -1337) ? surfaceCoords : mouseCoords - surfacePos;
+    Vector2D surfaceLocal = (surfacePos == Vector2D(-1337, -1337)) ? surfaceCoords : (mouseCoords - surfacePos);
 
     if (pFoundWindow && pFoundWindow->backend().isX11()) {
         // a held button keeps the focus on this surface while the cursor may already be on another monitor (e.g. dragging),
@@ -616,14 +635,15 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             surfaceLocal = pFoundWindow->backend().surfaceLocalToBuffer(surfaceLocal);
     }
 
-    if (pointerOnly) {
+    if (POINTER_ONLY) {
         Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
         return;
     }
 
-    bool allowKeyboardRefocus = true;
+    bool allowMouseRefocus    = !POINTER_REFOCUS_BAN;
+    bool allowKeyboardRefocus = !KEYBOARD_REFOCUS_BAN;
 
-    if (!refocus && Desktop::focusState()->surface()) {
+    if (!FORCE_REFOCUS && Desktop::focusState()->surface()) {
         const auto PLS = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_LAYER_SURFACE).surface(Desktop::focusState()->surface()).runLayer();
 
         if (PLS && PLS->m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE)
@@ -631,14 +651,16 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     }
 
     // set the values for use
-    if (refocus) {
-        m_foundLSToFocus      = pFoundLayerSurface;
+    if (FORCE_REFOCUS) {
+        m_foundLsToFocus      = pFoundLayerSurface;
         m_foundWindowToFocus  = pFoundWindow;
         m_foundSurfaceToFocus = foundSurface;
     }
 
     if (Layout::mgr()->dragController()->target() && (!pFoundWindow || pFoundWindow->layoutTarget() != Layout::mgr()->dragController()->target())) {
         Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
+        if (!POINTER_ONLY && Seat::mgr()->m_state.pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
+            Seat::mgr()->sendPointerMotion(time, surfaceLocal);
         return;
     }
 
@@ -646,6 +668,9 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
         restoreCursorIconFor(pFoundWindow, mouseCoords);
 
     if (pFoundWindow) {
+
+        m_lastPointerHitOnLS = false;
+
         // change cursor icon if hovering over border
         if (*PRESIZEONBORDER && *PRESIZECURSORICON) {
             if (!Fullscreen::controller()->isFullscreen(pFoundWindow) && !pFoundWindow->hasPopupAt(mouseCoords))
@@ -659,55 +684,94 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
         }
 
-        if (FOLLOWMOUSE != 1 && !refocus) {
-            if (pFoundWindow != Desktop::focusState()->window() && Desktop::focusState()->window() &&
-                ((pFoundWindow->isFloating() && *PFLOATBEHAVIOR == 2) || (Desktop::focusState()->window()->isFloating() != pFoundWindow->isFloating() && *PFLOATBEHAVIOR != 0))) {
-                // enter if change floating style
-                if (FOLLOWMOUSE != 3 && allowKeyboardRefocus)
-                    Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
-                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
-            } else if (FOLLOWMOUSE == 2 || FOLLOWMOUSE == 3)
-                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
+        const bool FOLLOW_MOUSE_THRESHOLD_ENFORCING = (FOLLOWMOUSE != 0) && (*PFOLLOWMOUSETHRESHOLD > 0.0);
 
-            if (pFoundWindow == Desktop::focusState()->window())
-                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
-
-            if (FOLLOWMOUSE != 0 || pFoundWindow == Desktop::focusState()->window())
-                Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
-
-            if (Seat::mgr()->m_state.pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
-                Seat::mgr()->sendPointerMotion(time, surfaceLocal);
-
-            m_lastFocusOnLS = false;
-            return; // don't enter any new surfaces
-        } else {
-            auto lastFocus = m_lastMouseFocus.lock();
-
-            if (allowKeyboardRefocus && ((FOLLOWMOUSE != 3 && (*PMOUSEREFOCUS || lastFocus != pFoundWindow)) || refocus)) {
-                if (lastFocus != pFoundWindow || Desktop::focusState()->window() != pFoundWindow || Desktop::focusState()->surface() != foundSurface || refocus) {
-
-                    m_lastMouseFocus = pFoundWindow;
-
-                    // TODO: this looks wrong. When over a popup, it constantly is switching.
-                    // Temp fix until that's figured out. Otherwise spams windowrule lookups and other shit.
-                    if (m_lastMouseFocus.lock() != pFoundWindow || Desktop::focusState()->window() != pFoundWindow) {
-                        if (m_mousePosDelta > *PFOLLOWMOUSETHRESHOLD || refocus) {
-                            const bool hasNoFollowMouse = pFoundWindow && pFoundWindow->m_ruleApplicator->noFollowMouse().valueOrDefault();
-
-                            if (refocus || !hasNoFollowMouse)
-                                Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
-                        }
-                    } else
-                        Desktop::focusState()->rawSurfaceFocus(foundSurface, pFoundWindow);
-                }
-            }
+        if (pFoundWindow->m_ruleApplicator->noFollowMouse().valueOrDefault()) {
+            allowMouseRefocus = POINTER_REFOCUS_FORCE;
+            // if window has noFollowMouse window rule, it also gates keyboard focus on hover action (not just mouse focus)
+            allowKeyboardRefocus = KEYBOARD_REFOCUS_FORCE;
         }
 
-        if (Seat::mgr()->m_state.keyboardFocus == nullptr)
-            Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
+        const auto updatePointerFocusThresholdLimit = [&]() {
+            if (!FOLLOW_MOUSE_THRESHOLD_ENFORCING) {
+                m_mouseFocusCandidate = nullptr;
+                m_mousePosDelta       = 0;
+                return;
+            }
 
-        m_lastFocusOnLS = false;
+            if (pFoundWindow == m_lastMouseFocus) {
+                m_mouseFocusCandidate = nullptr;
+                m_mousePosDelta       = 0;
+            } else {
+                // new candidate
+                if (m_mouseFocusCandidate != pFoundWindow) {
+                    m_mouseFocusCandidate = pFoundWindow;
+                    m_mousePosDelta       = 0;
+                }
+                m_mousePosDelta += MOUSECOORDSFLOORED.distance(PREV_CURSOR_POS_FLOORED);
+            }
+
+            // force refocus must override all other focus gates for both mouse and kb focus
+            allowMouseRefocus =
+                (allowMouseRefocus && !POINTER_REFOCUS_BAN && (m_mouseFocusCandidate == pFoundWindow && m_mousePosDelta > *PFOLLOWMOUSETHRESHOLD)) || POINTER_REFOCUS_FORCE;
+            // for mouse hover focus, keyboard focus is also to be gated with the same criteria as mouse focus at the least (it may have extra restrictions)
+            allowKeyboardRefocus = (allowKeyboardRefocus && !KEYBOARD_REFOCUS_BAN && allowMouseRefocus) || KEYBOARD_REFOCUS_FORCE;
+        };
+
+        // If we are simulating mouse move, don't assume we went mouse to refocus the window/surface under it
+        if (!SIMULATED || FORCE_REFOCUS_SOFT || FORCE_REFOCUS) {
+
+            if ((FORCE_REFOCUS || FOLLOWMOUSE == 1)) {
+
+                const bool focusChange = (m_lastMouseFocus.lock() != pFoundWindow || Desktop::focusState()->window() != pFoundWindow);
+
+                updatePointerFocusThresholdLimit();
+
+                // even if mouse and keyboard weren't in sync before, they will be synced in pFoundWindow
+
+                if (allowKeyboardRefocus && allowMouseRefocus) {
+                    // still need to change pointerFocus in follow_mouse = 0 and mover over layer, then hover back over window case
+                    if (focusChange) {
+                        Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
+                        m_lastMouseFocus = pFoundWindow;
+                    }
+                    Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
+                }
+
+                if (Desktop::focusState()->surface() != foundSurface) {
+                    if (allowKeyboardRefocus)
+                        Desktop::focusState()->rawSurfaceFocus(foundSurface, pFoundWindow);
+                    if (allowMouseRefocus) {
+                        Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
+                        m_lastMouseFocus = pFoundWindow;
+                    }
+                }
+
+                // fallback
+                if (Seat::mgr()->m_state.keyboardFocus == nullptr)
+                    Desktop::focusState()->rawWindowFocus(pFoundWindow, FOCUS_REASON, foundSurface);
+            } else {
+
+                if (FOLLOWMOUSE != 0) {
+                    updatePointerFocusThresholdLimit();
+
+                    if (allowMouseRefocus) {
+                        Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
+                        m_lastMouseFocus = pFoundWindow;
+                    }
+                }
+
+                if (Seat::mgr()->m_state.pointerFocus == foundSurface && !m_pointerConstraints.apply(time, mouseCoords))
+                    Seat::mgr()->sendPointerMotion(time, surfaceLocal);
+
+                return; // don't enter any new surfaces
+            }
+        }
     } else {
+
+        if (pFoundLayerSurface)
+            m_lastPointerHitOnLS = true;
+
         if (*PRESIZEONBORDER && *PRESIZECURSORICON && m_borderIconDirection != BORDERICON_NONE) {
             m_borderIconDirection = BORDERICON_NONE;
             Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
@@ -717,14 +781,12 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
             (allowKeyboardRefocus || pFoundLayerSurface->m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE)) {
             Desktop::focusState()->rawSurfaceFocus(foundSurface);
         }
-
-        if (pFoundLayerSurface)
-            m_lastFocusOnLS = true;
     }
 
     if (!overridePos.has_value()) {
-        Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
-        if (!m_pointerConstraints.apply(time, mouseCoords))
+        if (allowMouseRefocus)
+            Seat::mgr()->setPointerFocus(foundSurface, surfaceLocal);
+        if ((allowMouseRefocus || Seat::mgr()->m_state.pointerFocus == foundSurface) && !m_pointerConstraints.apply(time, mouseCoords))
             Seat::mgr()->sendPointerMotion(time, surfaceLocal);
     }
 }
@@ -896,12 +958,12 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
     const auto mouseCoords = Input::mgr()->getMouseCoordsInternal();
     const auto w           = Desktop::viewState()->hitTest().windowAt(mouseCoords, Desktop::View::ALLOW_FLOATING | Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
 
-    if (w && !m_lastFocusOnLS && !SessionLock::mgr()->isSessionLocked() && w->presentation().checkInputOnDecorations(INPUT_TYPE_BUTTON, mouseCoords, e))
+    if (w && !m_lastPointerHitOnLS && !SessionLock::mgr()->isSessionLocked() && w->presentation().checkInputOnDecorations(INPUT_TYPE_BUTTON, mouseCoords, e))
         return;
 
     // clicking on border triggers resize
     // TODO detect click on LS properly
-    if (*PRESIZEONBORDER && !SessionLock::mgr()->isSessionLocked() && !m_lastFocusOnLS && e.state == WL_POINTER_BUTTON_STATE_PRESSED &&
+    if (*PRESIZEONBORDER && !SessionLock::mgr()->isSessionLocked() && !m_lastPointerHitOnLS && e.state == WL_POINTER_BUTTON_STATE_PRESSED &&
         (!w || !w->backend().traits().overrideRedirect)) {
         if (w && !Fullscreen::controller()->isFullscreen(w)) {
             const CBox real = w->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
@@ -1044,7 +1106,7 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
     if (!passEvent)
         return;
 
-    if (!m_lastFocusOnLS) {
+    if (!m_lastPointerHitOnLS) {
         const auto MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
         const auto PWINDOW = Desktop::viewState()->hitTest().windowAt(MOUSECOORDS, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
@@ -1087,34 +1149,33 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
     double discrete = (e.deltaDiscrete != 0) ? (factor * e.deltaDiscrete / std::abs(e.deltaDiscrete)) : 0;
     double delta    = e.delta * factor;
 
-    if (e.source == 0 && factor != 0) {
-        // if an application supports v120, it should ignore discrete anyways
-        if ((*PEMULATEDISCRETE >= 1 && std::abs(e.deltaDiscrete) != 120) || *PEMULATEDISCRETE >= 2) {
+    if ((e.source == 0 && factor != 0) && ((*PEMULATEDISCRETE >= 1 && std::abs(e.deltaDiscrete) != 120) || *PEMULATEDISCRETE >= 2))
+    // if an application supports v120, it should ignore discrete anyways
+    {
 
-            const int interval = factor != 0 ? std::round(120 * (1 / factor)) : 120;
+        const int interval = factor != 0 ? std::round(120 * (1 / factor)) : 120;
 
-            // reset the accumulator when timeout is reached or direction/axis has changed
-            if (std::signbit(e.deltaDiscrete) != m_scrollWheelState.lastEventSign || e.axis != m_scrollWheelState.lastEventAxis ||
-                e.timeMs - m_scrollWheelState.lastEventTime > 500 /* 500ms taken from libinput default timeout */) {
+        // reset the accumulator when timeout is reached or direction/axis has changed
+        if (std::signbit(e.deltaDiscrete) != m_scrollWheelState.lastEventSign || e.axis != m_scrollWheelState.lastEventAxis ||
+            e.timeMs - m_scrollWheelState.lastEventTime > 500 /* 500ms taken from libinput default timeout */) {
 
-                m_scrollWheelState.accumulatedScroll = 0;
-                // send 1 discrete on first event for responsiveness
-                discrete = std::copysign(1, e.deltaDiscrete);
-            } else
-                discrete = 0;
+            m_scrollWheelState.accumulatedScroll = 0;
+            // send 1 discrete on first event for responsiveness
+            discrete = std::copysign(1, e.deltaDiscrete);
+        } else
+            discrete = 0;
 
-            for (int ac = m_scrollWheelState.accumulatedScroll; ac >= interval; ac -= interval) {
-                discrete += std::copysign(1, e.deltaDiscrete);
-                m_scrollWheelState.accumulatedScroll -= interval;
-            }
-
-            m_scrollWheelState.lastEventSign = std::signbit(e.deltaDiscrete);
-            m_scrollWheelState.lastEventAxis = e.axis;
-            m_scrollWheelState.lastEventTime = e.timeMs;
-            m_scrollWheelState.accumulatedScroll += std::abs(e.deltaDiscrete);
-
-            delta = 15.0 * discrete * factor;
+        for (int ac = m_scrollWheelState.accumulatedScroll; ac >= interval; ac -= interval) {
+            discrete += std::copysign(1, e.deltaDiscrete);
+            m_scrollWheelState.accumulatedScroll -= interval;
         }
+
+        m_scrollWheelState.lastEventSign = std::signbit(e.deltaDiscrete);
+        m_scrollWheelState.lastEventAxis = e.axis;
+        m_scrollWheelState.lastEventTime = e.timeMs;
+        m_scrollWheelState.accumulatedScroll += std::abs(e.deltaDiscrete);
+
+        delta = 15.0 * discrete * factor;
     }
 
     int32_t value120      = std::round(factor * e.deltaDiscrete);
@@ -1886,15 +1947,36 @@ bool CInputManager::shouldIgnoreVirtualKeyboard(SP<IKeyboard> pKeyboard) {
     return DISALLOWACTION;
 }
 
-void CInputManager::refocus(std::optional<Vector2D> overridePos) {
-    mouseMoveUnified(0, true, false, overridePos);
+void CInputManager::refocus(std::optional<Vector2D> overridePos, const eReFocusFlags flag) {
+
+    // forces refocus by default
+    eMouseMoveFlags mouseMoveFlag = eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE | eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+
+    if (flag & eReFocusFlags::REFOCUS_POINTER_FORCE_SOFT) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE_SOFT;
+    } else if (flag & eReFocusFlags::REFOCUS_POINTER_BAN) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_POINTER_REFOCUS_BAN;
+    }
+
+    if (flag & eReFocusFlags::REFOCUS_KEYBOARD_FORCE_SOFT) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE_SOFT;
+    } else if (flag & eReFocusFlags::REFOCUS_KEYBOARD_BAN) {
+        mouseMoveFlag &= ~eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE;
+        mouseMoveFlag |= eMouseMoveFlags::MOUSE_MOVE_KEYBOARD_REFOCUS_BAN;
+    }
+
+    mouseMoveUnified(0, mouseMoveFlag, overridePos);
+    Seat::mgr()->sendPointerFrame();
 }
 
 void CInputManager::refocusPointer() {
     if (!anyHidHasCap(HID_INPUT_CAPABILITY_POINTER))
         return;
 
-    mouseMoveUnified(Time::millis(Time::steadyNow()), false, false, std::nullopt, true);
+    mouseMoveUnified(Time::millis(Time::steadyNow()), eMouseMoveFlags::MOUSE_MOVE_POINTER_ONLY);
 }
 
 bool CInputManager::refocusLastWindow(PHLMONITOR pMonitor) {

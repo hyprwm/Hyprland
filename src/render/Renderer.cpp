@@ -241,7 +241,7 @@ WP<Render::GL::CHyprOpenGLImpl> IHyprRenderer::glBackend() {
 }
 
 bool IHyprRenderer::shouldRenderWindow(PHLWINDOW pWindow, PHLMONITOR pMonitor) {
-    if (!pWindow->presentation().visibleOnMonitor(pMonitor))
+    if (!pWindow->presentation().intersectsMonitor(pMonitor))
         return false;
 
     const auto PWINDOWWORKSPACE = pWindow->presentation().workspace();

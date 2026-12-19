@@ -27,7 +27,6 @@ Feel like the API is missing something you'd like to use in your plugin? Open an
 #include "../ipc/s1/S1.hpp"
 #include "../version.h"
 #include "../config/values/types/IValue.hpp"
-#include "../event/EventBus.hpp"
 
 #include <any>
 #include <format>
@@ -76,6 +75,10 @@ struct SConfigValue;
 class Hypr_dummyClass {};
 extern "C" {
 struct lua_State;
+}
+
+namespace Event {
+    class CCustomEvent;
 }
 
 namespace Layout {
@@ -366,7 +369,7 @@ namespace HyprlandAPI {
 
         returns: true on success. False otherwise.
     */
-    APICALL bool addEvent(HANDLE handle, SP<Event::CEventBus::CCustomEvent> event);
+    APICALL bool addEvent(HANDLE handle, SP<Event::CCustomEvent> event);
 
     /*
         Remove a plugin-owned event from hl.on("<name>", ...)

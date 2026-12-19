@@ -331,7 +331,6 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         Core::compositor()->m_sessionActive = false;
         EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
         Render::renderer()                  = makeUnique<CTransactionTestRenderer>();
-        wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 0);
 
         std::array<int, 2> sockets{-1, -1};
         ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets.data()), 0);

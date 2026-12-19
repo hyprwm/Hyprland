@@ -63,6 +63,7 @@
 #include "gl/GLFramebuffer.hpp"
 #include "gl/GLTexture.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../pointer/cursor/CursorVisibilityController.hpp"
 
 using namespace Hyprutils::OS;
 using namespace NColorManagement;
@@ -1435,10 +1436,10 @@ WP<CShader> CHyprOpenGLImpl::renderScreenShaderInternal(CRenderContext& ctx) {
     shader->setUniformInt(SHADER_WL_OUTPUT, m_renderData.pMonitor->m_id);
     shader->setUniformFloat2(SHADER_FULL_SIZE, m_renderData.pMonitor->m_transformedSize.x, m_renderData.pMonitor->m_transformedSize.y);
     shader->setUniformFloat(SHADER_POINTER_INACTIVE_TIMEOUT, *PCURSORTIMEOUT);
-    shader->setUniformInt(SHADER_POINTER_HIDDEN, Render::renderer()->m_cursorHiddenByCondition);
+    shader->setUniformInt(SHADER_POINTER_HIDDEN, Pointer::Cursor::visibility()->hiddenByCondition());
     shader->setUniformInt(SHADER_POINTER_KILLING, Input::mgr()->getClickMode() == CLICKMODE_KILL);
-    shader->setUniformInt(SHADER_POINTER_SHAPE, Render::renderer()->lastCursorData().shape);
-    shader->setUniformInt(SHADER_POINTER_SHAPE_PREVIOUS, Render::renderer()->lastCursorData().shapePrevious);
+    shader->setUniformInt(SHADER_POINTER_SHAPE, Pointer::Cursor::visibility()->lastCursorData().shape);
+    shader->setUniformInt(SHADER_POINTER_SHAPE_PREVIOUS, Pointer::Cursor::visibility()->lastCursorData().shapePrevious);
     shader->setUniformFloat(SHADER_POINTER_SIZE, Pointer::Cursor::mgr()->getScaledSize());
 
     if (*PDT == 0) {
@@ -1463,7 +1464,7 @@ WP<CShader> CHyprOpenGLImpl::renderScreenShaderInternal(CRenderContext& ctx) {
         shader->setUniformInt(SHADER_POINTER_PRESSED_TOUCHED, m_pressedHistoryTouched);
 
         shader->setUniformFloat(SHADER_POINTER_LAST_ACTIVE, Input::mgr()->m_lastCursorMovement.getSeconds());
-        shader->setUniformFloat(SHADER_POINTER_SWITCH_TIME, Render::renderer()->lastCursorData().switchedTimer.getSeconds());
+        shader->setUniformFloat(SHADER_POINTER_SWITCH_TIME, Pointer::Cursor::visibility()->lastCursorData().switchedTimer.getSeconds());
 
     } else {
         shader->setUniformFloat2(SHADER_POINTER, 0.f, 0.f);

@@ -6,14 +6,15 @@
 
 #include "XSurface.hpp"
 
-#ifndef NO_XWAYLAND
-#include "Server.hpp"
-#include "XWM.hpp"
 #include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Desktop {
     class CWindowState;
 }
+
+#ifndef NO_XWAYLAND
+#include "Server.hpp"
+#include "XWM.hpp"
 #else
 namespace XWayland {
     class CXWaylandServer;

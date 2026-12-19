@@ -62,6 +62,9 @@
 #include "notification/NotificationOverlay.hpp"
 #include "MonitorFrameScheduler.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include <cstdint>
+#include <drm_fourcc.h>
+#include <hyprgraphics/egl/Egl.hpp>
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -151,6 +154,9 @@ void CMonitor::onConnect(bool noRule) {
 
         if (!event.presented) {
             m_damage.damageEntire();
+            static auto POVER = CConfigValue<Config::INTEGER>("render:use_overlay_plane");
+            if (*POVER)
+                m_overlayDamage.damageEntire();
             return;
         }
 
@@ -324,6 +330,7 @@ void CMonitor::onConnect(bool noRule) {
         LOG(Log::WARN, "state.commit() failed in CMonitor::onCommit");
 
     m_damage.setSize(m_transformedSize);
+    m_overlayDamage.setSize(m_transformedSize);
 
     LOG(Log::DEBUG, "Added new monitor with name {} at {:j0} with size {:j0}, pointer {:x}", m_name, m_position, m_pixelSize, rc<uintptr_t>(m_output.get()));
 
@@ -639,6 +646,7 @@ bool CMonitor::applyMonitorRuleSoft(Config::CMonitorRule&& pMonitorRule) {
     updateMatrix();
 
     m_damage.setSize(m_transformedSize);
+    m_overlayDamage.setSize(m_transformedSize);
 
     setMirror(m_activeMonitorRule.m_mirrorOf);
 
@@ -1052,11 +1060,19 @@ void CMonitor::scheduleFrame(Aquamarine::IOutput::scheduleFrameReason reason) {
 }
 
 void CMonitor::addDamage(const pixman_region32_t* rg) {
+    static auto POVER          = CConfigValue<Config::INTEGER>("render:use_overlay_plane");
+    const bool  overlayEnabled = *POVER != 0; // with the feature off, nothing ever drains the overlay ring
+
     if (m_cursorZoom->value() != 1.f && State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() == m_self) {
         m_damage.damageEntire();
+        if (overlayEnabled)
+            m_overlayDamage.damageEntire();
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
-    } else if (m_damage.damage(rg))
+    } else if (m_damage.damage(rg)) {
+        if (overlayEnabled)
+            m_overlayDamage.damage(rg);
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
+    }
 }
 
 void CMonitor::addDamage(const CRegion& rg) {
@@ -1064,14 +1080,22 @@ void CMonitor::addDamage(const CRegion& rg) {
 }
 
 void CMonitor::addDamage(const CBox& box) {
+    static auto POVER          = CConfigValue<Config::INTEGER>("render:use_overlay_plane");
+    const bool  overlayEnabled = *POVER != 0;
+
     if (m_cursorZoom->value() != 1.f && State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() == m_self) {
         m_damage.damageEntire();
+        if (overlayEnabled)
+            m_overlayDamage.damageEntire();
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
         return;
     }
 
-    if (m_damage.damage(box))
+    if (m_damage.damage(box)) {
+        if (overlayEnabled)
+            m_overlayDamage.damage(box); // see addDamage(pixman_region32_t*): the overlay ring mirrors the primary ring
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
+    }
 }
 
 bool CMonitor::shouldSkipScheduleFrameOnMouseEvent() {
@@ -1674,43 +1698,6 @@ uint32_t CMonitor::isSolitaryBlocked(bool full) {
         return reasons;
     }
 
-    // Monitor considers only FSMODE_FULLSCREEN as FS
-    if (Fullscreen::controller()->getFullscreenModes(m_self.lock()).internal != Fullscreen::FSMODE_FULLSCREEN) {
-        reasons |= SC_WINDOWED;
-        if (!full)
-            return reasons;
-    }
-
-    if (m_activeSpecialWorkspace) {
-        reasons |= SC_SPECIAL;
-        if (!full)
-            return reasons;
-    }
-
-    if (Notification::overlay()->hasAny()) {
-        reasons |= SC_NOTIFICATION;
-        if (!full)
-            return reasons;
-    }
-
-    if (ErrorOverlay::overlay()->active() && Desktop::focusState()->monitor() == m_self) {
-        reasons |= SC_ERRORBAR;
-        if (!full)
-            return reasons;
-    }
-
-    if (SessionLock::mgr()->isSessionLocked()) {
-        reasons |= SC_LOCK;
-        if (!full)
-            return reasons;
-    }
-
-    if (PROTO::data->dndActive()) {
-        reasons |= SC_DND;
-        if (!full)
-            return reasons;
-    }
-
     if (PWORKSPACE->m_alpha->value() != 1.f) {
         reasons |= SC_ALPHA;
         if (!full)
@@ -1723,7 +1710,20 @@ uint32_t CMonitor::isSolitaryBlocked(bool full) {
             return reasons;
     }
 
-    const auto PCANDIDATE = Fullscreen::controller()->getFullscreenWindow(m_self.lock());
+    // Monitor considers only FSMODE_FULLSCREEN as FS
+    if (Fullscreen::controller()->getFullscreenModes(PWORKSPACE).internal != Fullscreen::FSMODE_FULLSCREEN) {
+        reasons |= SC_WINDOWED;
+        if (!full)
+            return reasons;
+    }
+
+    if (SessionLock::mgr()->isSessionLocked()) {
+        reasons |= SC_LOCK;
+        if (!full)
+            return reasons;
+    }
+
+    const auto PCANDIDATE = Fullscreen::controller()->getFullscreenWindow(PWORKSPACE);
 
     if (!PCANDIDATE) {
         reasons |= SC_CANDIDATE;
@@ -1743,41 +1743,67 @@ uint32_t CMonitor::isSolitaryBlocked(bool full) {
             return reasons;
     }
 
-    for (auto const& overlayls : m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY]) {
-        if (overlayls->alpha()[LS_ALPHA_FADE]->goal() != 0.F) {
-            reasons |= SC_OVERLAYS;
+    if (!Render::renderer()->shouldUseOverlay(m_self.lock(), PWORKSPACE, true)) {
+        if (m_activeSpecialWorkspace) {
+            reasons |= SC_SPECIAL;
             if (!full)
                 return reasons;
         }
-    }
 
-    for (auto const& fadeout : Desktop::fadingOutState()->fadeouts()) {
-        if (!fadeout || fadeout->monitor() != m_self || fadeout->plane() < Desktop::eFadeoutPlane::FADEOUT_PLANE_WINDOW_OVER_FULLSCREEN)
-            continue;
-
-        reasons |= SC_FADEOUT;
-        if (!full)
-            return reasons;
-    }
-
-    for (auto const& w : Desktop::windowState()->windows()) {
-        if (w == PCANDIDATE || !w->mapped() || !w->acceptsInput() || !w->alphaNonZero())
-            continue;
-
-        if (w->m_workspace == PCANDIDATE->m_workspace && w->isFloating() && w->isAllowedOverFullscreen() && w->presentation().visibleOnMonitor(m_self.lock())) {
-            reasons |= SC_FLOAT;
+        if (Notification::overlay()->hasAny()) {
+            reasons |= SC_NOTIFICATION;
             if (!full)
                 return reasons;
         }
-    }
 
-    for (auto const& ws : State::Workspace::state()->workspaces()) {
-        if (ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != m_self)
-            continue;
+        if (ErrorOverlay::overlay()->active() && Desktop::focusState()->monitor() == m_self) {
+            reasons |= SC_ERRORBAR;
+            if (!full)
+                return reasons;
+        }
 
-        reasons |= SC_WORKSPACES;
-        if (!full)
-            return reasons;
+        if (PROTO::data->dndActive()) {
+            reasons |= SC_DND;
+            if (!full)
+                return reasons;
+        }
+
+        for (auto const& overlayls : m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY]) {
+            if (overlayls->alpha()[LS_ALPHA_FADE]->goal() != 0.F) {
+                reasons |= SC_OVERLAYS;
+                if (!full)
+                    return reasons;
+            }
+        }
+
+        for (auto const& fadeout : Desktop::fadingOutState()->fadeouts()) {
+            if (!fadeout || fadeout->monitor() != m_self || fadeout->plane() < Desktop::eFadeoutPlane::FADEOUT_PLANE_WINDOW_OVER_FULLSCREEN)
+                continue;
+
+            reasons |= SC_FADEOUT;
+            if (!full)
+                return reasons;
+        }
+
+        for (auto const& w : Desktop::windowState()->windows()) {
+            if (w == PCANDIDATE || !w->mapped() || !w->acceptsInput() || !w->alphaNonZero())
+                continue;
+
+            if (w->m_workspace == PCANDIDATE->m_workspace && w->isFloating() && w->isAllowedOverFullscreen() && w->presentation().visibleOnMonitor(m_self.lock())) {
+                reasons |= SC_FLOAT;
+                if (!full)
+                    return reasons;
+            }
+        }
+
+        for (auto const& ws : State::Workspace::state()->workspaces()) {
+            if (ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != m_self)
+                continue;
+
+            reasons |= SC_WORKSPACES;
+            if (!full)
+                return reasons;
+        }
     }
 
     // check if it did not open any subsurfaces or shit
@@ -1797,7 +1823,7 @@ void CMonitor::recheckSolitary() {
     if (isSolitaryBlocked())
         return;
 
-    m_solitaryClient = Fullscreen::controller()->getFullscreenWindow(m_self.lock());
+    m_solitaryClient = Fullscreen::controller()->getFullscreenWindow(PWORKSPACE);
 }
 
 uint8_t CMonitor::isTearingBlocked(bool full) {
@@ -2000,15 +2026,16 @@ bool CMonitor::attemptDirectScanout() {
         PSURFACE->presentFeedback(Time::steadyNow(), m_self.lock());
         PROTO::presentation->tagQueued(m_self.lock(), 0, m_tearingState.activelyTearing, m_vrrActive);
 
-        const bool CURSORUPDATED = m_scanoutNeedsCursorUpdate;
-        if (m_scanoutNeedsCursorUpdate) {
+        const bool overlayStaged = m_output->state->state().committed & Aquamarine::COutputState::AQ_OUTPUT_STATE_PLANE_STATE;
+        const bool CURSORUPDATED = m_scanoutNeedsCursorUpdate || overlayStaged;
+        if (CURSORUPDATED) {
             if (!m_output->test()) {
-                LOG(Log::TRACE, "attemptDirectScanout: failed basic test on cursor update");
+                LOG(Log::TRACE, "attemptDirectScanout: failed basic test on cursor/overlay update");
                 return false;
             }
 
             if (!m_output->commit()) {
-                LOG(Log::TRACE, "attemptDirectScanout: failed to commit cursor update");
+                LOG(Log::TRACE, "attemptDirectScanout: failed to commit cursor/overlay update");
                 m_lastScanout.reset();
                 return false;
             }
@@ -2136,6 +2163,8 @@ bool CMonitor::attemptDirectScanout() {
 }
 
 void CMonitor::handleDSleave() {
+    static auto POVER = CConfigValue<Config::INTEGER>("render:use_overlay_plane");
+
     LOG(Log::DEBUG, "Left a direct scanout.");
     m_lastScanout.reset();
     m_previousFSWindow.reset(); // recalc fs settings
@@ -2148,6 +2177,8 @@ void CMonitor::handleDSleave() {
     m_drmFormat   = m_prevDrmFormat;
     m_blurFBDirty = true;
     m_damage.damageEntire();
+    if (*POVER)
+        m_overlayDamage.damageEntire();
 
     // if swapchain in DS is an 8-bit format whilst we are configured for 10-bit, we may see a visible flicker
     // when leaving DS. Update the swapchain format here before any further rendering to avoid that
@@ -2644,11 +2675,11 @@ bool CMonitorState::test() {
     return m_owner->m_output->test();
 }
 
-bool CMonitorState::updateSwapchain() {
+bool CMonitorState::updateSwapchain(SP<Aquamarine::CSwapchain> swapchain, bool needsAlpha) {
     if (!m_owner->m_output)
         return false;
 
-    const auto& OPTIONS = m_owner->m_output->swapchain->currentOptions();
+    const auto& OPTIONS = swapchain->currentOptions();
     const auto& STATE   = m_owner->m_output->state->state();
     const auto& MODE    = STATE.mode ? STATE.mode : STATE.customMode;
     if (!MODE) {
@@ -2656,16 +2687,41 @@ bool CMonitorState::updateSwapchain() {
         return true;
     }
 
-    if (OPTIONS.format == m_owner->m_drmFormat && OPTIONS.scanout && OPTIONS.length == 3 && OPTIONS.size == MODE->pixelSize)
+    uint32_t drmFormat = m_owner->m_drmFormat;
+    if (needsAlpha) {
+        const auto& format = Hyprgraphics::Egl::getPixelFormatFromDRM(drmFormat);
+        if (!format->withAlpha) {
+            // TODO update and use Hyprgraphics
+            switch (drmFormat) {
+                case DRM_FORMAT_XRGB8888: drmFormat = DRM_FORMAT_ARGB8888; break;
+                case DRM_FORMAT_XBGR8888: drmFormat = DRM_FORMAT_ABGR8888; break;
+                case DRM_FORMAT_XRGB2101010: drmFormat = DRM_FORMAT_ARGB2101010; break;
+                case DRM_FORMAT_XBGR2101010: drmFormat = DRM_FORMAT_ABGR2101010; break;
+                case DRM_FORMAT_XRGB16161616F: drmFormat = DRM_FORMAT_ARGB16161616F; break;
+                case DRM_FORMAT_XBGR16161616F: drmFormat = DRM_FORMAT_ABGR16161616F; break;
+                default: drmFormat = DRM_FORMAT_ARGB8888;
+            }
+        }
+    }
+
+    if (OPTIONS.format == drmFormat && OPTIONS.scanout && OPTIONS.length == 3 && OPTIONS.size == MODE->pixelSize)
         return true;
 
     auto options    = OPTIONS;
-    options.format  = m_owner->m_drmFormat;
+    options.format  = drmFormat;
     options.scanout = true;
     options.length  = 3;
     options.size    = MODE->pixelSize;
-    return m_owner->m_output->swapchain->reconfigure(options);
+    return swapchain->reconfigure(options);
 }
+
+bool CMonitorState::updateSwapchain() {
+    if (!m_owner->m_output)
+        return false;
+
+    return updateSwapchain(m_owner->m_output->swapchain);
+}
+
 void CMonitorState::applyModeWithSwapchain(const SP<Aquamarine::SOutputMode>& mode) {
     m_owner->m_output->state->setMode(mode);
     updateSwapchain();

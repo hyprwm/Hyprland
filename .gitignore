@@ -13,6 +13,7 @@ hyprland.pc
 _deps
 
 build/
+build-tests/
 result*
 /.pre-commit-config.yaml
 /.vscode/

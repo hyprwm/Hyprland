@@ -31,6 +31,8 @@
 #include "./gl/blur/Provider.hpp"
 
 #include <cstdint>
+#include <hyprutils/math/Box.hpp>
+#include <hyprutils/math/Region.hpp>
 #include <ranges>
 #include <hyprutils/memory/SharedPtr.hpp>
 #include <hyprutils/memory/UniquePtr.hpp>
@@ -134,6 +136,28 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
     SRenderResult result{
         .finalDamage = m_context.m_data.damage,
     };
+
+    if (mode == RENDER_MODE_TO_OVERLAY) {
+        const auto plane = PMONITOR->m_output->getOverlayPlane();
+        if (!plane.has_value()) {
+            LOG(Log::ERR, "overlay: no overlay plane for {}", PMONITOR->m_name);
+        } else {
+            PMONITOR->m_output->state->setPlaneEnabled(plane->index, true);
+            PMONITOR->m_output->state->setPlaneBuffer(plane->index, m_context.m_currentBuffer);
+            PMONITOR->m_output->state->setPlaneGeometry(plane->index, {0, 0, PMONITOR->m_transformedSize.x, PMONITOR->m_transformedSize.y});
+            // submit the actual per-pass damage instead of the entire plane
+            CRegion planeDamage = m_context.m_data.damage.copy().intersect(CBox{{}, PMONITOR->m_transformedSize});
+            if (planeDamage.empty())
+                planeDamage = {0, 0, PMONITOR->m_transformedSize.x, PMONITOR->m_transformedSize.y}; // nothing tracked: treat as full damage, never skip a frame
+            PMONITOR->m_output->state->addPlaneDamage(plane->index, planeDamage);
+        }
+
+        mergeSurfaceBufferUses(m_pendingBufferUses, m_context.m_usedAsyncBuffers);
+        submitBufferUses(std::exchange(m_pendingBufferUses, {}), {}, {});
+        finishRender();
+        finished = true;
+        return result;
+    }
 
     if (mode == RENDER_MODE_NORMAL)
         PMONITOR->m_output->state->setBuffer(m_context.m_currentBuffer);

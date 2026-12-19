@@ -76,11 +76,12 @@ namespace Render {
         };
         std::vector<SCMSettingsCacheEntry> m_cmSettingsCache;
 
-        bool                               m_blockSurfaceFeedback = false;
-        bool                               m_renderingSnapshot    = false;
-        bool                               m_renderingCapture     = false;
-        bool                               m_captureTonemap       = false;
-        bool                               m_swapchainAcquired    = false;
+        bool                               m_blockSurfaceFeedback     = false;
+        bool                               m_renderingSnapshot        = false;
+        bool                               m_renderingCapture         = false;
+        bool                               m_swapchainAcquired        = false;
+        bool                               m_captureTonemap           = false;
+        bool                               m_overlaySwapchainAcquired = false;
 
         struct {
             bool fakeFrame            = false;

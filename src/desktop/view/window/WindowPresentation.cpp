@@ -469,7 +469,7 @@ bool CWindowPresentation::isInCurvedCorner(double x, double y) {
     return isInWindowCorner(Vector2D{x, y} - POSITION, SIZE, surfaceRounding(), roundingPower(), borderSize());
 }
 
-bool CWindowPresentation::visibleOnMonitor(PHLMONITOR monitor) {
+bool CWindowPresentation::intersectsMonitor(PHLMONITOR monitor) {
     CBox windowBox = {m_window.position(IGeometric::GEOMETRIC_CURRENT), m_window.size(IGeometric::GEOMETRIC_CURRENT)};
 
     if (m_window.isFloating())

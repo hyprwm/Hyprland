@@ -2,7 +2,6 @@
 #include "ForeignToplevelWlr.hpp"
 #include "../screenshare/ScreenshareManager.hpp"
 #include "../helpers/Format.hpp"
-#include "../render/Renderer.hpp"
 #include "../desktop/state/ViewState.hpp"
 #include "../render/Damage.hpp"
 

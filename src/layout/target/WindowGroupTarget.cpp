@@ -5,7 +5,6 @@
 #include "WindowTarget.hpp"
 #include "Target.hpp"
 
-#include "../../render/Renderer.hpp"
 #include "../../render/Damage.hpp"
 
 using namespace Layout;

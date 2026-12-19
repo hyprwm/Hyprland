@@ -2,7 +2,6 @@
 
 #include "../../../state/workspace/State.hpp"
 #include "../../../desktop/state/FocusState.hpp"
-#include "../../../render/Renderer.hpp"
 
 #include "../../UnifiedWorkspaceSwipeGesture.hpp"
 #include "../../../desktop/view/window/Window.hpp"

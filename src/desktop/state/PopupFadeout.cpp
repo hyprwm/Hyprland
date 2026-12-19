@@ -7,7 +7,6 @@
 #include "../../animation/AnimationManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../render/Framebuffer.hpp"
-#include "../../render/Renderer.hpp"
 #include "../../render/Damage.hpp"
 
 #include <algorithm>

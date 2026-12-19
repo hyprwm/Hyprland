@@ -3,7 +3,6 @@
 #include <unistd.h>
 #include "../output/Monitor.hpp"
 #include "../protocols/core/Output.hpp"
-#include "../render/Renderer.hpp"
 #include "../render/Damage.hpp"
 using namespace Hyprutils::OS;
 

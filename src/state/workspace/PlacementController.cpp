@@ -21,7 +21,6 @@
 #include "../../pointer/PointerManager.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../animation/WorkspaceAnimationController.hpp"
-#include "../../render/Renderer.hpp"
 #include "../../workspace/RegularWorkspace.hpp"
 #include "../../workspace/query/Query.hpp"
 #include "../../render/Damage.hpp"

@@ -21,7 +21,6 @@
 
 #include "../event/EventBus.hpp"
 #include "../output/Monitor.hpp"
-#include "../render/Renderer.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../render/Damage.hpp"
 #include <optional>

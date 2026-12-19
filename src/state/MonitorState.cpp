@@ -3,7 +3,6 @@
 
 #include "../event/EventBus.hpp"
 #include "../output/Monitor.hpp"
-#include "../render/Renderer.hpp"
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
 #include "../protocols/ColorManagement.hpp"
 #include "../output/MonitorFrameScheduler.hpp"
@@ -12,6 +11,7 @@
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/PointerController.hpp"
 #include "../render/Damage.hpp"
+#include "../config/ConfigValue.hpp"
 
 #include <unordered_set>
 

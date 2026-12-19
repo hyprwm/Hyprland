@@ -4,7 +4,6 @@
 #include "../view/window/Window.hpp"
 #include "../view/window/WindowPresentation.hpp"
 #include "../view/WLSurface.hpp"
-#include "../../render/Renderer.hpp"
 #include "../../ipc/s2/S2.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../seat/SeatManager.hpp"
@@ -15,6 +14,7 @@
 #include "../../event/EventBus.hpp"
 #include "../../workspace/query/Query.hpp"
 #include "../../render/Damage.hpp"
+#include "../../output/Monitor.hpp"
 
 using namespace Desktop;
 

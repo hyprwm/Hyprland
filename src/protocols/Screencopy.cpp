@@ -1,7 +1,6 @@
 #include "Screencopy.hpp"
 #include "../screenshare/ScreenshareManager.hpp"
 #include "core/Output.hpp"
-#include "../render/Renderer.hpp"
 #include "types/Buffer.hpp"
 #include "../helpers/Format.hpp"
 #include "../helpers/time/Time.hpp"

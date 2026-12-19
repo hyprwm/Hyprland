@@ -6,7 +6,6 @@
 #include "../../render/Texture.hpp"
 #include "../types/WLBuffer.hpp"
 #include "../../helpers/Format.hpp"
-#include "../../render/Renderer.hpp"
 #include <hyprgraphics/egl/Egl.hpp>
 
 using namespace Hyprgraphics::Egl;

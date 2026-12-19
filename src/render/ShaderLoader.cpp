@@ -7,7 +7,8 @@
 #include "../debug/log/Logger.hpp"
 #include "shaders/Shaders.hpp"
 #include "../helpers/fs/FsUtils.hpp"
-#include "Renderer.hpp"
+#include "../config/ConfigValue.hpp"
+#include "types.hpp"
 #include <optional>
 #include <sstream>
 #include <string>

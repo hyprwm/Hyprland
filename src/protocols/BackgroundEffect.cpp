@@ -1,6 +1,5 @@
 #include "BackgroundEffect.hpp"
 #include "../desktop/view/WLSurface.hpp"
-#include "../render/Renderer.hpp"
 #include "core/Compositor.hpp"
 #include "ext-background-effect-v1.hpp"
 #include "../render/Damage.hpp"

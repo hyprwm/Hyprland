@@ -5,7 +5,6 @@
 #include "../protocols/core/Compositor.hpp"
 #include "../output/Monitor.hpp"
 #include "../state/MonitorState.hpp"
-#include "../render/Renderer.hpp"
 #include "../render/Damage.hpp"
 
 CInputPopup::CInputPopup(SP<CInputMethodPopupV2> popup_) : m_popup(popup_) {

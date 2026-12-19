@@ -10,7 +10,6 @@
 #include "../../output/Monitor.hpp"
 #include "../../output/MonitorWindowTransaction.hpp"
 #include "../../render/Framebuffer.hpp"
-#include "../../render/Renderer.hpp"
 #include "../../render/Damage.hpp"
 
 #include <algorithm>

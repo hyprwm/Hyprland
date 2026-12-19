@@ -1,6 +1,5 @@
 #include "WindowState.hpp"
 #include "../../event/EventBus.hpp"
-#include "../../render/Renderer.hpp"
 #include "../view/window/Window.hpp"
 #include "../view/window/WindowFullscreenPolicy.hpp"
 #include "../view/window/WindowPresentation.hpp"

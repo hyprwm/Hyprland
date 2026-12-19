@@ -4,7 +4,6 @@
 #include "../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../output/MonitorWindowTransaction.hpp"
-#include "../../../render/Renderer.hpp"
 #include "../../../render/Damage.hpp"
 
 #include <utility>

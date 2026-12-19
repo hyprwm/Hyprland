@@ -40,6 +40,7 @@ namespace Monitor {
     class CMonitorResources;
     class CMonitorFrameScheduler;
     class COutputCommitCoordinator;
+    class CMonitorColorController;
     class CMonitorWindowTransaction;
     class CMonitor;
 
@@ -137,6 +138,7 @@ namespace Monitor {
 
         UP<CMonitorFrameScheduler>     m_frameScheduler;
         UP<COutputCommitCoordinator>   m_commitCoordinator;
+        UP<CMonitorColorController>    m_colorController;
         UP<CMonitorWindowTransaction>  m_windowTransaction;
 
         // mirroring
@@ -144,8 +146,7 @@ namespace Monitor {
         std::vector<PHLMONITORREF> m_mirrors;
 
         // ctm
-        Mat3x3 m_ctm        = Mat3x3::identity();
-        bool   m_ctmUpdated = false;
+        Mat3x3 m_ctm = Mat3x3::identity();
 
         // for tearing
         PHLWINDOWREF m_solitaryClient;
@@ -358,15 +359,7 @@ namespace Monitor {
 
         bool                                m_enabled = false;
 
-        PHLWINDOWREF                        m_previousFSWindow;
-        uint64_t                            m_previousFSDescId = 0;
-        PHLWINDOWREF                        m_autoHDRWindow;
-        bool                                m_needsHDRupdate         = false;
-        bool                                m_hdrMetadataFromSurface = false;
-        PHLWINDOWREF                        m_hdrMetadataWindow;
-
         NColorManagement::PImageDescription m_imageDescription = NColorManagement::CImageDescription::from(NColorManagement::SImageDescription{});
-        bool                                m_noShaderCTM      = false; // sets drm CTM, restore needed
 
         bool                                m_blurFBDirty        = true;
         bool                                m_blurFBShouldRender = false;

@@ -12,8 +12,8 @@
 #include "../notification/NotificationOverlay.hpp"
 #include "../output/Monitor.hpp"
 #include "../protocols/XDGOutput.hpp"
-#include "../render/Renderer.hpp"
 #include "../xwayland/XWayland.hpp"
+#include "../desktop/view/LayerArrangement.hpp"
 
 #include <vector>
 
@@ -72,7 +72,7 @@ void CMonitorLayoutController::arrange() const {
     State::monitorPositionController()->arrange(arrangeableMonitors, *PXWLFORCESCALEZERO);
 
     for (const auto& m : State::monitorState()->monitors()) {
-        Render::renderer()->arrangeLayersForMonitor(m->m_id);
+        Desktop::View::arrangeLayersForMonitor(m->m_id);
     }
 
     PROTO::xdgOutput->updateAllOutputs();

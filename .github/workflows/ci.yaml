@@ -76,3 +76,15 @@ jobs:
         run: |
           DEEPLINK="${{ github.server_url }}/${{ github.repository }}/commit/${{ env.SHA }}"
           echo -e "Format check failed on commit [${GITHUB_SHA:0:8}]($DEEPLINK) with files:\n$(<$GITHUB_WORKSPACE/failing-files.txt)" >> $GITHUB_STEP_SUMMARY
+
+  layering:
+    permissions: read-all
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    name: "Include Layering"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Check include layering
+        run: python3 scripts/checkLayering.py

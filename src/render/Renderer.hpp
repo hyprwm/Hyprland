@@ -113,7 +113,6 @@ namespace Render {
         WP<Render::GL::CHyprOpenGLImpl> glBackend();
 
         void                            renderMonitor(PHLMONITOR pMonitor, bool commit = true);
-        void                            arrangeLayersForMonitor(const MONITORID&);
         bool                            shouldRenderMonitor(PHLMONITOR);
         void                            ensureCursorRenderingMode();
         bool                            shouldRenderCursor();
@@ -294,7 +293,6 @@ namespace Render {
         void                 handleFullscreenSettings(PHLMONITOR pMonitor);
 
         // old private:
-        void arrangeLayerArray(PHLMONITOR, const std::vector<PHLLSREF>&, bool, CBox*);
         void renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const CBox& geometry);
         void renderWorkspace(CRenderContext& ctx, PHLWORKSPACE workspace, const Time::steady_tp& now, eSceneMode mode);
         void renderIME(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry);

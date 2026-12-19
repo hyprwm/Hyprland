@@ -10,6 +10,7 @@
 #include "../render/pass/TexPassElement.hpp"
 #include "../state/MonitorState.hpp"
 #include "../render/Damage.hpp"
+#include "../desktop/view/LayerArrangement.hpp"
 
 #include <algorithm>
 #include <format>
@@ -172,7 +173,7 @@ void COverlay::updateReservedArea(PHLMONITOR monitor) {
     }
 
     for (const auto& m : State::monitorState()->monitors()) {
-        Render::renderer()->arrangeLayersForMonitor(m->m_id);
+        Desktop::View::arrangeLayersForMonitor(m->m_id);
     }
 }
 

@@ -63,6 +63,7 @@
 #include "MonitorFrameScheduler.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../render/Damage.hpp"
+#include "../desktop/view/LayerArrangement.hpp"
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -345,7 +346,7 @@ void CMonitor::onConnect(bool noRule) {
     if (!Desktop::focusState()->monitor()) // set the last monitor if it isn't set yet
         Desktop::focusState()->rawMonitorFocus(m_self.lock());
 
-    Render::renderer()->arrangeLayersForMonitor(m_id);
+    Desktop::View::arrangeLayersForMonitor(m_id);
     Layout::mgr()->recalculateMonitor(m_self.lock());
 
     // ensure VRR (will enable if necessary)

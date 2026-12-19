@@ -19,6 +19,7 @@
 #include "popup/WaylandPopupBackend.hpp"
 #include "Popup.hpp"
 #include "../../render/Damage.hpp"
+#include "LayerArrangement.hpp"
 
 using namespace Desktop;
 using namespace Desktop::View;
@@ -151,7 +152,7 @@ void CLayerSurface::onDestroy() {
 
     // rearrange to fix the reserved areas
     if (PMONITOR) {
-        Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
+        Desktop::View::arrangeLayersForMonitor(PMONITOR->m_id);
         PMONITOR->m_scheduledRecalc = true;
 
         // and damage
@@ -205,7 +206,7 @@ void CLayerSurface::onMap() {
 
     PMONITOR->m_scheduledRecalc = true;
 
-    Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
+    Desktop::View::arrangeLayersForMonitor(PMONITOR->m_id);
 
     m_wlSurface->resource()->enter(PMONITOR->m_self.lock());
 
@@ -311,7 +312,7 @@ void CLayerSurface::onUnmap() {
 
     Input::mgr()->simulateMouseMovement();
 
-    Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
+    Desktop::View::arrangeLayersForMonitor(PMONITOR->m_id);
 }
 
 void CLayerSurface::onCommit() {
@@ -322,7 +323,7 @@ void CLayerSurface::onCommit() {
         // we're re-mapping if this is the case
         if (m_layerSurface->m_surface && !m_layerSurface->m_surface->m_current.texture) {
             m_geometry = {};
-            Render::renderer()->arrangeLayersForMonitor(monitorID());
+            Desktop::View::arrangeLayersForMonitor(monitorID());
         }
 
         return;
@@ -373,7 +374,7 @@ void CLayerSurface::onCommit() {
                 Input::mgr()->simulateMouseMovement();
         }
 
-        Render::renderer()->arrangeLayersForMonitor(PMONITOR->m_id);
+        Desktop::View::arrangeLayersForMonitor(PMONITOR->m_id);
 
         PMONITOR->m_scheduledRecalc = true;
     } else {

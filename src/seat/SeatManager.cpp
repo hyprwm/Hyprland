@@ -684,7 +684,11 @@ void CSeatManager::refocusGrab(bool keyboard, bool pointer) {
         // try to find a surf in focus first
         const auto MOUSE = Input::mgr()->getMouseCoordsInternal();
         for (auto const& s : m_seatGrab->m_surfs) {
-            auto hlSurf = Desktop::View::CWLSurface::fromResource(s.lock());
+            auto surf = s.lock();
+            if (!surf || !surf->m_mapped)
+                continue;
+
+            auto hlSurf = Desktop::View::CWLSurface::fromResource(surf);
             if (!hlSurf)
                 continue;
 
@@ -696,15 +700,29 @@ void CSeatManager::refocusGrab(bool keyboard, bool pointer) {
                 continue;
 
             if (keyboard)
-                setKeyboardFocus(s.lock());
+                Desktop::focusState()->rawSurfaceFocus(surf);
             if (pointer)
-                setPointerFocus(s.lock(), MOUSE - b->pos());
+                setPointerFocus(surf, MOUSE - b->pos());
             return;
         }
 
         SP<CWLSurfaceResource> surf = m_seatGrab->m_surfs.at(0).lock();
-        if (keyboard)
-            setKeyboardFocus(surf);
+        if (keyboard) {
+            SP<CWLSurfaceResource> kbSurf = nullptr;
+            for (auto const& s : m_seatGrab->m_surfs) {
+                auto candidate = s.lock();
+                if (!candidate || !candidate->m_mapped)
+                    continue;
+
+                kbSurf = candidate;
+                break;
+            }
+
+            if (kbSurf)
+                Desktop::focusState()->rawSurfaceFocus(kbSurf);
+            else
+                Desktop::focusState()->clearSurfaceFocus();
+        }
         if (pointer)
             setPointerFocus(surf, {});
     }

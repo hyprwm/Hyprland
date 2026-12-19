@@ -91,22 +91,24 @@ void CFocusGrab::eraseSurface(SP<CWLSurfaceResource> surface) {
 }
 
 void CFocusGrab::refocusKeyboard() {
-    auto keyboardSurface = Seat::mgr()->state().keyboardFocus;
-    if (keyboardSurface && isSurfaceCommitted(keyboardSurface.lock()))
+    auto keyboardSurface = Seat::mgr()->state().keyboardFocus.lock();
+    if (keyboardSurface && keyboardSurface->m_mapped && isSurfaceCommitted(keyboardSurface))
         return;
 
     SP<CWLSurfaceResource> surface = nullptr;
     for (auto const& [surf, state] : m_surfaces) {
-        if (state->m_state == CFocusGrabSurfaceState::Committed) {
-            surface = surf.lock();
-            break;
-        }
+        const auto S = surf.lock();
+        if (state->m_state != CFocusGrabSurfaceState::Committed || !S || !S->m_mapped)
+            continue;
+
+        surface = S;
+        break;
     }
 
     if (surface)
         Desktop::focusState()->rawSurfaceFocus(surface);
     else
-        LOG(Log::ERR, "CFocusGrab::refocusKeyboard called with no committed surfaces. This should never happen.");
+        Desktop::focusState()->clearSurfaceFocus();
 }
 
 void CFocusGrab::commit(bool removeOnly) {

@@ -1,7 +1,6 @@
 #include <helpers/memory/ManagerRegistry.hpp>
 
 #include <animation/AnimationManager.hpp>
-#include <config/shared/actions/ConfigActions.hpp>
 #include <config/shared/animation/AnimationTree.hpp>
 #include <config/shared/inotify/ConfigWatcher.hpp>
 #include <config/shared/monitor/MonitorRuleManager.hpp>
@@ -65,7 +64,6 @@ using HeadlessManagers = CManagerStage<FixtureManagers,                         
                                        SManaged<&Config::watcher>,                       //
                                        SManaged<&Config::workspaceRuleMgr>,              //
                                        SManaged<&Config::monitorRuleMgr>,                //
-                                       SManaged<&Config::Actions::state>,                //
                                        SManaged<&Config::animationTree>,                 //
                                        SManaged<&Config::Supplementary::refresher>,      //
                                        SManaged<&Layout::Supplementary::algoMatcher>,    //

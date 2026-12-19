@@ -8,6 +8,8 @@
 #include "../eventLoop/EventLoopTimer.hpp"
 
 #include <any>
+#include <expected>
+#include <string>
 #include <unordered_set>
 #include "../helpers/memory/ManagerRegistry.hpp"
 
@@ -47,6 +49,16 @@ namespace Keybinds {
         const CInputState& inputState() const;
         std::string_view   currentSubmap() const;
 
+        // "reset" or empty goes back to the default submap. Fails for submaps without binds.
+        std::expected<void, std::string> setSubmap(const std::string& submap);
+
+        // the bind being invoked, and the event that triggered it
+        SInvocationState&       invocation();
+        const SInvocationState& invocation() const;
+
+        // makes the bind being invoked fire again on release, if it was invoked by a press
+        void requestBindRelease();
+
       private:
         struct STimedBatch {
             std::vector<WP<CBind>> binds;
@@ -75,6 +87,8 @@ namespace Keybinds {
 
         CRegistry                      m_registry;
         CInputState                    m_inputState;
+        SInvocationState               m_invocation;
+        std::string                    m_currentSubmap;
         std::unordered_set<WP<CBind>>  m_shadowed;
 
         SP<EventLoop::CEventLoopTimer> m_longPressTimer;

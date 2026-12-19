@@ -35,8 +35,7 @@ static constexpr auto C_UNAVAIL  = CA::eActionErrorCode::UNAVAILABLE;
 static constexpr auto C_EXECFAIL = CA::eActionErrorCode::EXECUTION_FAILED;
 
 static int            requestBindRelease(lua_State* L, int results) {
-    if (CA::state()->m_bindInvocationDepth > 0 && CA::state()->m_passPressed == 1)
-        CA::state()->m_requestBindRelease = true;
+    Keybinds::mgr()->requestBindRelease();
 
     if (results != 1 || !lua_istable(L, -1))
         return results;

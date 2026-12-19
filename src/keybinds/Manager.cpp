@@ -5,7 +5,6 @@
 #include "../Compositor.hpp"
 #include "../config/ConfigManager.hpp"
 #include "../config/ConfigValue.hpp"
-#include "../config/shared/actions/ConfigActions.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../errorOverlay/Overlay.hpp"
@@ -18,6 +17,8 @@
 #include "../protocols/InputCapture.hpp"
 #include "../protocols/ShortcutsInhibit.hpp"
 #include "../protocols/core/DataDevice.hpp"
+#include "../ipc/s2/S2.hpp"
+#include "../event/EventBus.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -216,9 +217,9 @@ bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
 
     const auto MODIFIERS = Input::mgr()->getModsFromAllKBs();
 
-    Config::Actions::state()->m_timeLastMs    = KEY_EVENT.timeMs;
-    Config::Actions::state()->m_lastCode      = KEYCODE;
-    Config::Actions::state()->m_lastMouseCode = 0;
+    m_invocation.timeLastMs    = KEY_EVENT.timeMs;
+    m_invocation.lastCode      = KEYCODE;
+    m_invocation.lastMouseCode = 0;
 
     const bool DRAG_WAS_ACTIVE = Layout::mgr()->endDragTarget();
     cancelTimedBinds();
@@ -349,9 +350,9 @@ bool CKeybindManager::onMouseEvent(const IPointer::SButtonEvent& event, SP<IPoin
     const auto MODIFIERS = Input::mgr()->getModsFromAllKBs();
     const auto KEY       = SResolvedKey{.event = "mouse:" + std::to_string(event.button)};
 
-    Config::Actions::state()->m_lastMouseCode = event.button;
-    Config::Actions::state()->m_lastCode      = 0;
-    Config::Actions::state()->m_timeLastMs    = event.timeMs;
+    m_invocation.lastMouseCode = event.button;
+    m_invocation.lastCode      = 0;
+    m_invocation.timeLastMs    = event.timeMs;
 
     const bool DRAG_WAS_ACTIVE = captured ? false : Layout::mgr()->endDragTarget();
     cancelTimedBinds();
@@ -612,23 +613,21 @@ SBindResult CKeybindManager::invokeBind(const PBind& bind, bool pressed, SPresse
     const auto INPUT_KEY    = pressedInput ? std::optional{pressedInput->key} : std::nullopt;
     const auto INPUT_DEVICE = pressedInput ? pressedInput->device.lock() : nullptr;
 
-    auto&      actionState      = *Config::Actions::state();
-    const auto PREVIOUS_PRESSED = actionState.m_passPressed;
-    const bool OUTERMOST        = actionState.m_bindInvocationDepth++ == 0;
+    const auto PREVIOUS_PRESSED = m_invocation.passPressed;
+    const bool OUTERMOST        = m_invocation.bindInvocationDepth++ == 0;
     if (OUTERMOST)
-        actionState.m_requestBindRelease = false;
-    actionState.m_passPressed = sc<int>(pressed);
-    Hyprutils::Utils::CScopeGuard guard([PREVIOUS_PRESSED, OUTERMOST] {
-        auto& state         = *Config::Actions::state();
-        state.m_passPressed = PREVIOUS_PRESSED;
-        --state.m_bindInvocationDepth;
+        m_invocation.requestBindRelease = false;
+    m_invocation.passPressed = sc<int>(pressed);
+    Hyprutils::Utils::CScopeGuard guard([this, PREVIOUS_PRESSED, OUTERMOST] {
+        m_invocation.passPressed = PREVIOUS_PRESSED;
+        --m_invocation.bindInvocationDepth;
         if (OUTERMOST)
-            state.m_requestBindRelease = false;
+            m_invocation.requestBindRelease = false;
     });
 
     const std::string             SUBMAP_BEFORE{currentSubmap()};
     auto                          result = bind->invoke();
-    if (actionState.m_requestBindRelease)
+    if (m_invocation.requestBindRelease)
         result.followUp = BIND_FOLLOW_UP_TRIGGER_RELEASE;
 
     if (INPUT_KEY && pressed && result.followUp == BIND_FOLLOW_UP_TRIGGER_RELEASE) {
@@ -640,24 +639,23 @@ SBindResult CKeybindManager::invokeBind(const PBind& bind, bool pressed, SPresse
 
     const auto& RESET = bind->metadata().submapReset;
     if (!RESET.empty() && SUBMAP_BEFORE == currentSubmap())
-        Config::Actions::setSubmap(RESET);
+        setSubmap(RESET);
 
     return result;
 }
 
 void CKeybindManager::invokeReleaseCallbacks(std::vector<SPendingRelease>&& releases) {
     for (const auto& release : releases) {
-        auto&      state              = *Config::Actions::state();
-        const auto PREVIOUS_CODE      = state.m_lastCode;
-        const auto PREVIOUS_MOUSECODE = state.m_lastMouseCode;
-        const auto PREVIOUS_TIME      = state.m_timeLastMs;
-        state.m_lastCode              = release.actionCode;
-        state.m_lastMouseCode         = release.actionMouseCode;
-        state.m_timeLastMs            = release.actionTimeMs;
-        Hyprutils::Utils::CScopeGuard guard([&state, PREVIOUS_CODE, PREVIOUS_MOUSECODE, PREVIOUS_TIME] {
-            state.m_lastCode      = PREVIOUS_CODE;
-            state.m_lastMouseCode = PREVIOUS_MOUSECODE;
-            state.m_timeLastMs    = PREVIOUS_TIME;
+        const auto PREVIOUS_CODE      = m_invocation.lastCode;
+        const auto PREVIOUS_MOUSECODE = m_invocation.lastMouseCode;
+        const auto PREVIOUS_TIME      = m_invocation.timeLastMs;
+        m_invocation.lastCode         = release.actionCode;
+        m_invocation.lastMouseCode    = release.actionMouseCode;
+        m_invocation.timeLastMs       = release.actionTimeMs;
+        Hyprutils::Utils::CScopeGuard guard([this, PREVIOUS_CODE, PREVIOUS_MOUSECODE, PREVIOUS_TIME] {
+            m_invocation.lastCode      = PREVIOUS_CODE;
+            m_invocation.lastMouseCode = PREVIOUS_MOUSECODE;
+            m_invocation.timeLastMs    = PREVIOUS_TIME;
         });
         invokeBind(release.bind, false, m_inputState.find(release.key, release.device.lock()));
     }
@@ -681,7 +679,7 @@ void CKeybindManager::invokeDeferredBinds(const SResolvedKey& key, const SP<IHID
 
         if (bind->hasFlag(BIND_FLAG_LONG_PRESS)) {
             const auto ACTIVE_KEYBOARD = keyboard ? keyboard : Seat::mgr()->m_keyboard.lock();
-            const auto ELAPSED         = Config::Actions::state()->m_timeLastMs - PRESSED_AT;
+            const auto ELAPSED         = m_invocation.timeLastMs - PRESSED_AT;
             if (!ACTIVE_KEYBOARD || ELAPSED < sc<uint32_t>(std::max(ACTIVE_KEYBOARD->m_repeatDelay, 0)))
                 continue;
         }
@@ -845,7 +843,38 @@ const CInputState& CKeybindManager::inputState() const {
 }
 
 std::string_view CKeybindManager::currentSubmap() const {
-    return Config::Actions::state()->m_currentSubmap;
+    return m_currentSubmap;
+}
+
+std::expected<void, std::string> CKeybindManager::setSubmap(const std::string& submap) {
+    if (submap == "reset" || submap.empty()) {
+        m_currentSubmap = "";
+        IPC::Socket2::sock()->postEvent({.event = "submap", .data = ""});
+        Event::bus()->m_events.keybinds.submap.emit(std::string(""));
+        return {};
+    }
+
+    if (m_registry.hasSubmap(submap)) {
+        m_currentSubmap = submap;
+        IPC::Socket2::sock()->postEvent({.event = "submap", .data = submap});
+        Event::bus()->m_events.keybinds.submap.emit(submap);
+        return {};
+    }
+
+    return std::unexpected(std::format("Cannot set submap {}, submap doesn't exist (wasn't registered!)", submap));
+}
+
+SInvocationState& CKeybindManager::invocation() {
+    return m_invocation;
+}
+
+const SInvocationState& CKeybindManager::invocation() const {
+    return m_invocation;
+}
+
+void CKeybindManager::requestBindRelease() {
+    if (m_invocation.bindInvocationDepth > 0 && m_invocation.passPressed == 1)
+        m_invocation.requestBindRelease = true;
 }
 
 void CKeybindManager::updateXKBTranslationState() {

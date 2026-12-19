@@ -163,26 +163,30 @@ void CWindowTarget::updatePos(uint8_t flags) {
         auto* const       PGAPSIN     = sc<Config::CCssGapData*>((PGAPSINDATA.ptr()));
         auto              gapsIn      = (WORKSPACERULE && WORKSPACERULE->m_gapsIn.has_value()) ? WORKSPACERULE->m_gapsIn.value() : *PGAPSIN;
 
-        const static auto REQUESTEDRATIO          = CConfigValue<Config::VEC2>("layout:single_window_aspect_ratio");
-        const static auto REQUESTEDRATIOTOLERANCE = CConfigValue<Config::FLOAT>("layout:single_window_aspect_ratio_tolerance");
+        const static auto GLOBALREQUESTEDRATIO          = CConfigValue<Config::VEC2>("layout:single_window_aspect_ratio");
+        const static auto GLOBALREQUESTEDRATIOTOLERANCE = CConfigValue<Config::FLOAT>("layout:single_window_aspect_ratio_tolerance");
 
-        Vector2D          ratioPadding;
+        const auto REQUESTEDRATIO = WORKSPACERULE && WORKSPACERULE->m_singleWindowAspectRatio.has_value() ? *WORKSPACERULE->m_singleWindowAspectRatio : *GLOBALREQUESTEDRATIO;
+        const auto REQUESTEDRATIOTOLERANCE =
+            WORKSPACERULE && WORKSPACERULE->m_singleWindowAspectRatioTolerance.has_value() ? *WORKSPACERULE->m_singleWindowAspectRatioTolerance : *GLOBALREQUESTEDRATIOTOLERANCE;
 
-        if ((*REQUESTEDRATIO).y != 0 && m_space->algorithm()->tiledTargets() <= 1 && m_window) {
+        Vector2D ratioPadding;
+
+        if (REQUESTEDRATIO.y != 0 && m_space->algorithm()->tiledTargets() <= 1 && m_window) {
             const Vector2D originalSize = MONITOR_WORKAREA.size();
 
-            const double   requestedRatio = (*REQUESTEDRATIO).x / (*REQUESTEDRATIO).y;
+            const double   requestedRatio = REQUESTEDRATIO.x / REQUESTEDRATIO.y;
             const double   originalRatio  = originalSize.x / originalSize.y;
 
             if (requestedRatio > originalRatio) {
                 double padding = originalSize.y - (originalSize.x / requestedRatio);
 
-                if (padding / 2 > (*REQUESTEDRATIOTOLERANCE) * originalSize.y)
+                if (padding / 2 > REQUESTEDRATIOTOLERANCE * originalSize.y)
                     ratioPadding = Vector2D{0., padding};
             } else if (requestedRatio < originalRatio) {
                 double padding = originalSize.x - (originalSize.y * requestedRatio);
 
-                if (padding / 2 > (*REQUESTEDRATIOTOLERANCE) * originalSize.x)
+                if (padding / 2 > REQUESTEDRATIOTOLERANCE * originalSize.x)
                     ratioPadding = Vector2D{padding, 0.};
             }
         }

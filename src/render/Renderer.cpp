@@ -2356,6 +2356,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     static auto                                  PDAMAGEBLINK        = CConfigValue<Config::BOOL>("debug:damage_blink");
     static auto                                  PSOLDAMAGE          = CConfigValue<Config::BOOL>("debug:render_solitary_wo_damage");
     static auto                                  PVFR                = CConfigValue<Config::BOOL>("debug:vfr");
+    static auto                                  POVER               = CConfigValue<Config::INTEGER>("render:use_overlay_plane");
 
     static int                                   damageBlinkCleanup = 0; // because double-buffered
 
@@ -2450,7 +2451,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     // has to go through the damage ring, otherwise older buffers will keep the previous zoom
     if (pMonitor->m_zoomController.shouldDamageEntire(renderOptions.mouseZoomFactor)) {
         pMonitor->m_damage.damageEntire();
-        pMonitor->m_overlayDamage.damageEntire();
+        if (*POVER)
+            pMonitor->m_overlayDamage.damageEntire();
     }
 
     bool overlayPassDone = false;
@@ -2459,6 +2461,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
         if (usingOverlay && renderOverlayPass(pMonitor, NOW, renderOptions))
             overlayPassDone = true;
         if (pMonitor->attemptDirectScanout()) {
+            if (!overlayPassDone && *POVER)
+                pMonitor->m_overlayDamage.rotate();
             return;
         } else if (!pMonitor->m_lastScanout.expired() || pMonitor->m_directScanoutIsActive)
             pMonitor->handleDSleave();
@@ -2591,6 +2595,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
         if (plane.has_value()) {
             pMonitor->m_output->state->setPlaneEnabled(plane->index, false);
         }
+        if (*POVER)
+            pMonitor->m_overlayDamage.rotate();
     }
 
     CRegion    frameDamage{renderResult.finalDamage};

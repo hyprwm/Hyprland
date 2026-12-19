@@ -21,6 +21,7 @@
 #include "../../desktop/view/Group.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../helpers/math/Expression.hpp"
+#include "../../render/Damage.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -57,8 +58,8 @@ void CWindowTarget::updatePos(uint8_t flags) {
         return window()->grouping().group() ? window()->grouping().group()->current() : window();
     };
 
-    Render::renderer()->damageWindow(m_window.lock());
-    CScopeGuard x([this] { Render::renderer()->damageWindow(m_window.lock()); });
+    Render::Damage::window(m_window.lock());
+    CScopeGuard x([this] { Render::Damage::window(m_window.lock()); });
 
     if (!m_space || !m_space->workspace())
         return;
@@ -142,7 +143,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
 
     /* Non-Fs Tiled Windows */
 
-    Render::renderer()->damageWindow(window());
+    Render::Damage::window(window());
 
     const auto VISUAL_BOX = visualAllocation(m_window.lock());
     auto       calcPos    = VISUAL_BOX.pos();
@@ -476,7 +477,7 @@ void CWindowTarget::sendWindowSize(bool force) {
 }
 
 void CWindowTarget::damageEntire() {
-    Render::renderer()->damageWindow(m_window.lock());
+    Render::Damage::window(m_window.lock());
 }
 
 void CWindowTarget::warpPositionSize() {

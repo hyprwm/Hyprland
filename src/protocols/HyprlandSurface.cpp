@@ -3,6 +3,7 @@
 #include "../render/Renderer.hpp"
 #include "core/Compositor.hpp"
 #include "hyprland-surface-v1.hpp"
+#include "../render/Damage.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <wayland-server.h>
 
@@ -63,7 +64,7 @@ void CHyprlandSurface::setResource(SP<CHyprlandSurfaceV1> resource) {
             auto box                  = surface->getSurfaceBoxGlobal();
 
             if (box.has_value())
-                Render::renderer()->damageBox(*box);
+                Render::Damage::box(*box);
 
             if (!m_resource)
                 PROTO::hyprlandSurface->destroySurface(this);

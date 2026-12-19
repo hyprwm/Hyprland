@@ -5,6 +5,7 @@
 #include "../../../output/Monitor.hpp"
 #include "../../../output/MonitorWindowTransaction.hpp"
 #include "../../../render/Renderer.hpp"
+#include "../../../render/Damage.hpp"
 
 #include <utility>
 
@@ -113,7 +114,7 @@ void CWindow::applyPendingGeometry() {
     }
 
     const auto SELF = m_self.lock();
-    Render::renderer()->damageWindow(SELF);
+    Render::Damage::window(SELF);
 
     setOpeningAnimToMove(m_realPosition, PENDING->box.pos());
     setOpeningAnimToMove(m_realSize, PENDING->box.size());
@@ -131,7 +132,7 @@ void CWindow::applyPendingGeometry() {
     if (!m_pendingGeometry)
         presentation().applyPendingState();
     presentation().updateDecorations();
-    Render::renderer()->damageWindow(SELF);
+    Render::Damage::window(SELF);
 }
 
 void CWindow::discardPendingGeometry() {

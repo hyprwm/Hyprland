@@ -9,6 +9,7 @@
 #include "../render/pass/RectPassElement.hpp"
 #include "../render/pass/TexPassElement.hpp"
 #include "../state/MonitorState.hpp"
+#include "../render/Damage.hpp"
 
 #include <algorithm>
 #include <format>
@@ -62,7 +63,7 @@ COverlay::COverlay() {
         if (!m_isCreated)
             return;
 
-        Render::renderer()->damageMonitor(Desktop::focusState()->monitor());
+        Render::Damage::monitor(Desktop::focusState()->monitor());
         updateReservedArea(mon);
         m_monitorChanged = true;
     });
@@ -72,7 +73,7 @@ COverlay::COverlay() {
             return;
 
         if (m_fadeOpacity->isBeingAnimated() || m_monitorChanged)
-            Render::renderer()->damageBox(m_damageBox);
+            Render::Damage::box(m_damageBox);
     });
 }
 
@@ -151,7 +152,7 @@ void COverlay::createQueued() {
     m_queued        = "";
     m_queuedDestroy = false;
 
-    Render::renderer()->damageMonitor(PMONITOR);
+    Render::Damage::monitor(PMONITOR);
 
     updateReservedArea(PMONITOR);
 }
@@ -220,7 +221,7 @@ void COverlay::draw(Render::CRenderContext& ctx) {
     m_damageBox.y      = sc<int>(PMONITOR->m_position.y + (TOPBAR ? 0 : PMONITOR->m_transformedSize.y - m_damageBox.height));
 
     if (m_fadeOpacity->isBeingAnimated() || m_monitorChanged)
-        Render::renderer()->damageBox(m_damageBox);
+        Render::Damage::box(m_damageBox);
 
     m_monitorChanged = false;
 

@@ -23,6 +23,7 @@
 #include "../output/Monitor.hpp"
 #include "../render/Renderer.hpp"
 #include "../debug/log/Logger.hpp"
+#include "../render/Damage.hpp"
 #include <optional>
 
 using namespace Fullscreen;
@@ -536,7 +537,7 @@ void CFullscreenController::setWindowFullscreenModeInternal(const PHLWINDOW wind
     }
 
     if (window->isFloating() && WINDOW_FS_MODE.internal == FSMODE_NONE && mode != FSMODE_NONE)
-        Render::renderer()->damageWindow(window);
+        Render::Damage::window(window);
 
     if (context == FULLSCREEN_MUTATION_NORMAL && hasFullscreen(WORKSPACE) && !isFullscreen(window) && !layoutAware) {
 

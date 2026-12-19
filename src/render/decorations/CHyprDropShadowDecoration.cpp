@@ -11,6 +11,7 @@
 #include "../pass/TextureMatteElement.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../desktop/view/window/Window.hpp"
+#include "../Damage.hpp"
 
 CHyprDropShadowDecoration::CHyprDropShadowDecoration(PHLWINDOW pWindow) : IHyprWindowDecoration(pWindow), m_window(pWindow) {
     ;
@@ -109,7 +110,7 @@ void CHyprDropShadowDecoration::damageEntire() {
         }
     }
 
-    Render::renderer()->damageRegion(shadowRegion);
+    Render::Damage::region(shadowRegion);
 }
 
 void CHyprDropShadowDecoration::updateWindow(PHLWINDOW pWindow) {

@@ -8,6 +8,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../render/Framebuffer.hpp"
 #include "../../render/Renderer.hpp"
+#include "../../render/Damage.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +25,7 @@ static bool shouldBlurPopup() {
 
 static void damageFadeoutMonitor(PHLMONITORREF monitor) {
     if (const auto MONITOR = monitor.lock(); MONITOR)
-        Render::renderer()->damageMonitor(MONITOR);
+        Render::Damage::monitor(MONITOR);
 }
 
 template <typename T>

@@ -41,6 +41,7 @@
 #include "../state/workspace/State.hpp"
 #include "../state/workspace/Resolver.hpp"
 #include "../helpers/math/Expression.hpp"
+#include "../render/Damage.hpp"
 
 #include <numbers>
 #include <utility>
@@ -306,7 +307,7 @@ ActionResult Actions::pinWindow(eTogglableAction action, std::optional<PHLWINDOW
     IPC::Socket2::sock()->postEvent({.event = "pin", .data = std::format("{:x},{}", rc<uintptr_t>(window.get()), sc<int>(wantPin))});
     Event::bus()->m_events.window.pin.emit(window);
 
-    Render::renderer()->damageWindow(window, true);
+    Render::Damage::window(window, true);
 
     return {};
 }
@@ -405,7 +406,7 @@ ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optiona
     const auto POLDWS = window->m_workspace;
 
     updateRelativeCursorCoords();
-    Render::renderer()->damageWindow(window);
+    Render::Damage::window(window);
 
     if (silent) {
         const auto OLDMIDDLE = window->middle();

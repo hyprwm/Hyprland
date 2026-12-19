@@ -59,6 +59,7 @@
 #include "trackpad/TrackpadGestures.hpp"
 #include "../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../render/Damage.hpp"
 
 #include <aquamarine/input/Input.hpp>
 #include <hyprutils/string/VarList.hpp>
@@ -339,7 +340,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     const auto CURSOR_MONITOR_REF         = CURSOR_MONITOR ? CURSOR_MONITOR->m_self.lock() : nullptr;
 
     if (CURSOR_MONITOR && CURSOR_MONITOR->m_cursorZoom->value() != 1.f)
-        Render::renderer()->damageMonitor(CURSOR_MONITOR);
+        Render::Damage::monitor(CURSOR_MONITOR);
 
     if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && Render::renderer()->shouldRenderCursor() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
         !SKIP_CURSOR_FRAME_SCHEDULE)

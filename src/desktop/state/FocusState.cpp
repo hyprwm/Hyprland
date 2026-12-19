@@ -14,6 +14,7 @@
 #include "../../layout/target/WindowTarget.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../workspace/query/Query.hpp"
+#include "../../render/Damage.hpp"
 
 using namespace Desktop;
 
@@ -58,7 +59,7 @@ static SFullscreenWorkspaceFocusResult onFullscreenWorkspaceFocusWindow(PHLWINDO
         pWindow->fullscreenPolicy().setAllowedOverFullscreen(true);
         pWindow->updateFullscreenInputState();
         Animation::Workspace::setFullscreenFloatingFade(pWindow, 1.F);
-        Render::renderer()->damageWindow(pWindow);
+        Render::Damage::window(pWindow);
         return {};
     }
 

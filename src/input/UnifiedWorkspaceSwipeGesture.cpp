@@ -8,6 +8,7 @@
 #include "../layout/space/Space.hpp"
 #include "../layout/algorithm/Algorithm.hpp"
 #include "../fullscreen/FullscreenController.hpp"
+#include "../render/Damage.hpp"
 
 using namespace Input;
 
@@ -85,8 +86,8 @@ void CUnifiedWorkspaceSwipeGesture::restore(const SParticipant& participant) {
         return;
 
     if (const auto ORIGINAL = m_monitor.lock(); ORIGINAL && ORIGINAL != MONITOR)
-        Render::renderer()->damageMonitor(ORIGINAL);
-    Render::renderer()->damageMonitor(MONITOR);
+        Render::Damage::monitor(ORIGINAL);
+    Render::Damage::monitor(MONITOR);
     if (OFFSET)
         WORKSPACE->m_renderOffset->setValueAndWarp(participant.offset);
     if (ALPHA)
@@ -265,7 +266,7 @@ void CUnifiedWorkspaceSwipeGesture::update(double delta) {
 
         m_delta = 0;
         releaseOtherParticipants(nullptr);
-        Render::renderer()->damageMonitor(m_monitor.lock());
+        Render::Damage::monitor(m_monitor.lock());
         setPreviewOffset(m_workspaceBegin, Vector2D(0.0, 0.0));
         return;
     }
@@ -284,7 +285,7 @@ void CUnifiedWorkspaceSwipeGesture::update(double delta) {
 
         if ((BEGIN_ID && LEFT_ID && LEFT_ID->value > *BEGIN_ID) || !PWORKSPACE) {
             if (*PSWIPENEW) {
-                Render::renderer()->damageMonitor(m_monitor.lock());
+                Render::Damage::monitor(m_monitor.lock());
 
                 if (VERTANIMS)
                     setPreviewOffset(m_workspaceBegin, Vector2D(0.0, ((-m_delta) / SWIPEDISTANCE) * YDISTANCE));
@@ -314,7 +315,7 @@ void CUnifiedWorkspaceSwipeGesture::update(double delta) {
 
         if ((BEGIN_ID && RIGHT_ID && RIGHT_ID->value < *BEGIN_ID) || !PWORKSPACE) {
             if (*PSWIPENEW) {
-                Render::renderer()->damageMonitor(m_monitor.lock());
+                Render::Damage::monitor(m_monitor.lock());
 
                 if (VERTANIMS)
                     setPreviewOffset(m_workspaceBegin, Vector2D(0.0, ((-m_delta) / SWIPEDISTANCE) * YDISTANCE));
@@ -341,7 +342,7 @@ void CUnifiedWorkspaceSwipeGesture::update(double delta) {
         PWORKSPACE->updateWindowDecos();
     }
 
-    Render::renderer()->damageMonitor(m_monitor.lock());
+    Render::Damage::monitor(m_monitor.lock());
 
     m_workspaceBegin->updateWindowDecos();
 
@@ -515,7 +516,7 @@ bool CUnifiedWorkspaceSwipeGesture::endSegment() {
         LOG(Log::DEBUG, "Ended swipe to the right");
     }
 
-    Render::renderer()->damageMonitor(m_monitor.lock());
+    Render::Damage::monitor(m_monitor.lock());
 
     finishParticipants(m_delta < 0 ? PWORKSPACEL : PWORKSPACER);
     restoreLayers();

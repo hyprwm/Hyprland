@@ -9,6 +9,7 @@
 #include <src/render/Context.hpp>
 #include <src/render/OpenGL.hpp>
 #include <src/render/Renderer.hpp>
+#include <src/render/Damage.hpp>
 #include <src/render/gl/GLFramebuffer.hpp>
 
 #include <array>
@@ -92,7 +93,7 @@ static int arm(lua_State* L) {
     });
     // Trigger a frame without repainting the sampled edges: partial-update tests must
     // read what the client's own damage actually refreshed in the retained framebuffer.
-    Render::renderer()->damageBox(CBox{MONITOR->m_position, {1, 1}});
+    Render::Damage::box(CBox{MONITOR->m_position, {1, 1}});
     return 0;
 }
 

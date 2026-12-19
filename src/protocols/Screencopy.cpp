@@ -5,6 +5,7 @@
 #include "types/Buffer.hpp"
 #include "../helpers/Format.hpp"
 #include "../helpers/time/Time.hpp"
+#include "../render/Damage.hpp"
 #include <hyprgraphics/egl/Egl.hpp>
 
 using namespace Hyprgraphics::Egl;
@@ -130,7 +131,7 @@ void CScreencopyFrame::shareFrame(CZwlrScreencopyFrameV1* pFrame, wl_resource* b
     const auto& PBUFFER = PBUFFERRES->m_buffer.lock();
 
     if (!withDamage)
-        Render::renderer()->damageMonitor(m_session->monitor());
+        Render::Damage::monitor(m_session->monitor());
 
     auto error = m_frame->share(PBUFFER, {}, [this, withDamage, self = m_self](eScreenshareResult result) {
         if (self.expired() || !good())

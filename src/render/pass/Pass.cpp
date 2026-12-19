@@ -16,6 +16,7 @@
 #include "BackdropScopePassElement.hpp"
 #include "macros.hpp"
 #include "../../desktop/view/window/Window.hpp"
+#include "../Damage.hpp"
 
 using namespace Render;
 
@@ -275,7 +276,7 @@ CRegion CRenderPass::render(CRenderContext& ctx, const CRegion& damage_) {
         if (!ctx.readOnlyEffects())
             EventLoop::mgr()->doLater([] {
                 for (auto& m : State::monitorState()->monitors()) {
-                    Render::renderer()->damageMonitor(m);
+                    Render::Damage::monitor(m);
                 }
             });
     }

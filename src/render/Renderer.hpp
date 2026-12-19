@@ -114,13 +114,6 @@ namespace Render {
 
         void                            renderMonitor(PHLMONITOR pMonitor, bool commit = true);
         void                            arrangeLayersForMonitor(const MONITORID&);
-        void                            damageSurface(SP<CWLSurfaceResource>, double, double, double scale = 1.0);
-        void                            damageWindow(PHLWINDOW, bool forceFull = false);
-        void                            damageBox(const CBox&, bool skipFrameSchedule = false);
-        void                            damageBox(const int& x, const int& y, const int& w, const int& h);
-        void                            damageRegion(const CRegion&);
-        void                            damageMonitor(PHLMONITOR);
-        void                            damageMirrorsWith(PHLMONITOR, const CRegion&);
         bool                            shouldRenderMonitor(PHLMONITOR);
         void                            ensureCursorRenderingMode();
         bool                            shouldRenderCursor();

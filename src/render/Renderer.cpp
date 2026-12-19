@@ -1430,7 +1430,7 @@ void IHyprRenderer::requestBackgroundResource() {
     // doesn't have to be ASP as it's passed
     SP<CMainLoopExecutor> executor = makeShared<CMainLoopExecutor>([this] {
         for (const auto& m : State::monitorState()->monitors()) {
-            damageMonitor(m);
+            Damage::monitor(m);
         }
     });
 
@@ -2924,37 +2924,9 @@ void IHyprRenderer::arrangeLayersForMonitor(const MONITORID& monitor) {
     PMONITOR->m_reservedArea.addType(Desktop::RESERVED_DYNAMIC_TYPE_LS, Desktop::CReservedArea{ORIGINAL_USABLE_AREA, usableArea});
 
     // damage the monitor if can
-    damageMonitor(PMONITOR);
+    Damage::monitor(PMONITOR);
 
     Layout::mgr()->invalidateMonitorGeometries(PMONITOR);
-}
-
-void IHyprRenderer::damageSurface(SP<CWLSurfaceResource> pSurface, double x, double y, double scale) {
-    Damage::surface(pSurface, x, y, scale);
-}
-
-void IHyprRenderer::damageWindow(PHLWINDOW pWindow, bool forceFull) {
-    Damage::window(pWindow, forceFull);
-}
-
-void IHyprRenderer::damageMonitor(PHLMONITOR pMonitor) {
-    Damage::monitor(pMonitor);
-}
-
-void IHyprRenderer::damageBox(const CBox& box, bool skipFrameSchedule) {
-    Damage::box(box, skipFrameSchedule);
-}
-
-void IHyprRenderer::damageBox(const int& x, const int& y, const int& w, const int& h) {
-    Damage::box(CBox{x, y, w, h});
-}
-
-void IHyprRenderer::damageRegion(const CRegion& rg) {
-    Damage::region(rg);
-}
-
-void IHyprRenderer::damageMirrorsWith(PHLMONITOR pMonitor, const CRegion& pRegion) {
-    Damage::mirrorsWith(pMonitor, pRegion);
 }
 
 void IHyprRenderer::renderDragIcon(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time) {

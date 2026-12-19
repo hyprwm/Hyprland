@@ -103,7 +103,7 @@ void CHyprDropShadowDecoration::damageEntire() {
     CRegion shadowRegion(shadowBox);
 
     for (auto const& m : State::monitorState()->monitors()) {
-        if (!Render::renderer()->shouldRenderWindow(PWINDOW, m)) {
+        if (!PWINDOW->presentation().visibleOn(m)) {
             const CRegion monitorRegion({m->m_position, m->m_size});
             shadowRegion.subtract(monitorRegion);
         }

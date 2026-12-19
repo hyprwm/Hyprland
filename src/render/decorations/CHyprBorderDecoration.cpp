@@ -145,7 +145,7 @@ void CHyprBorderDecoration::damageEntire() {
         if (borderExtents.intersection(monitorBox).empty())
             continue;
 
-        if (!Render::renderer()->shouldRenderWindow(m_window.lock(), m)) {
+        if (!m_window->presentation().visibleOn(m)) {
             const CRegion monitorRegion(monitorBox);
             borderRegion.subtract(monitorRegion);
         }

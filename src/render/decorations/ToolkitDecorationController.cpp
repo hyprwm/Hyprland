@@ -119,7 +119,7 @@ void CDecorationController::renderFor(PHLMONITOR monitor) {
 
     for (const auto& deco : liveDecorations()) {
         const auto WINDOW = deco->window();
-        if (!WINDOW || !Render::renderer()->shouldRenderWindow(WINDOW, monitor))
+        if (!WINDOW || !WINDOW->presentation().visibleOn(monitor))
             continue;
 
         deco->renderIfNeeded();

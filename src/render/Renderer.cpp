@@ -208,8 +208,8 @@ IHyprRenderer::IHyprRenderer() {
                     continue;
                 }
 
-                // windows can pass shouldRenderWindow and still be skipped at alpha 0 (e.g. inactive group members)
-                if (!w->wlSurface() || !w->wlSurface()->resource() || (shouldRenderWindow(w.lock()) && w->presentation().renderPresentation().alphaVisible))
+                // windows can be visible and still be skipped at alpha 0 (e.g. inactive group members)
+                if (!w->wlSurface() || !w->wlSurface()->resource() || (w->presentation().visible() && w->presentation().renderPresentation().alphaVisible))
                     continue;
 
                 w->wlSurface()->resource()->breadthfirst(
@@ -260,7 +260,7 @@ bool IHyprRenderer::shouldRenderMonitor(PHLMONITOR monitor) {
 
 bool IHyprRenderer::shouldRenderWindowInScene(PHLWINDOW window, PHLMONITOR monitor, PHLWORKSPACE workspace, eSceneMode mode) {
     if (mode == eSceneMode::MONITOR)
-        return sceneSelectsWindow(mode, {.monitorVisible = shouldRenderWindow(window, monitor)});
+        return sceneSelectsWindow(mode, {.monitorVisible = window->presentation().visibleOn(monitor)});
 
     return sceneSelectsWindow(mode,
                               {
@@ -479,7 +479,7 @@ void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMoni
         const auto PWORKSPACE           = w->presentation().workspace();
         const bool IGNORE_SPECIAL_CHECK = (w->presentation().movingFromMonitor() && (PWORKSPACE && !PWORKSPACE->visible()))
             // If the window is currently on a special workspace but is visible on this normal workspace, we should render it in this workspace as well
-            || (!SPECIAL && PWORKSPACE->m_monitor != pMonitor && w->presentation().onSpecialWorkspace() && shouldRenderWindow(w.lock(), pMonitor));
+            || (!SPECIAL && PWORKSPACE->m_monitor != pMonitor && w->presentation().onSpecialWorkspace() && w->presentation().visibleOn(pMonitor));
 
         if (!IGNORE_SPECIAL_CHECK && SPECIAL != w->presentation().onSpecialWorkspace())
             continue;
@@ -551,7 +551,7 @@ static bool popupInputAllowsRendering(WP<Desktop::View::CPopup> popup) {
     if (Fullscreen::controller()->getPresentedFullscreenWindow(WINDOW->presentation().workspace()) && !Fullscreen::controller()->isAllowedOverPresentedFullscreen(WINDOW))
         return false;
 
-    return Render::renderer()->shouldRenderWindow(WINDOW);
+    return WINDOW->presentation().visible();
 }
 
 static bool shouldRenderPopup(WP<Desktop::View::CPopup> popup, bool workspaceScene) {
@@ -3003,7 +3003,7 @@ void IHyprRenderer::damageWindow(PHLWINDOW pWindow, bool forceFull) {
     windowBox = pWindow->effects().transformBoxForDamage(windowBox);
 
     for (auto const& m : State::monitorState()->monitors()) {
-        if (forceFull || shouldRenderWindow(pWindow, m)) { // only damage if window is rendered on monitor
+        if (forceFull || pWindow->presentation().visibleOn(m)) { // only damage if window is rendered on monitor
             CBox fixedDamageBox = {windowBox.x - m->m_position.x, windowBox.y - m->m_position.y, windowBox.width, windowBox.height};
             fixedDamageBox.scale(m->m_scale).round();
             m->addDamage(fixedDamageBox);
@@ -3346,7 +3346,7 @@ SP<IFramebuffer> IHyprRenderer::makeSnapshotFB(PHLWINDOW pWindow, eSceneMode mod
     if (!PMONITOR || !PMONITOR->m_output || PMONITOR->m_pixelSize.x <= 0 || PMONITOR->m_pixelSize.y <= 0)
         return nullptr;
 
-    if (!WORKSPACE && !shouldRenderWindow(pWindow))
+    if (!WORKSPACE && !pWindow->presentation().visible())
         return nullptr; // ignore, window is not being rendered
 
     LOG(Log::DEBUG, "renderer: making a snapshot of {:x}", rc<uintptr_t>(pWindow.get()));

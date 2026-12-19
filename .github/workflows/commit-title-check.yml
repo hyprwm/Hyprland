@@ -49,6 +49,11 @@ jobs:
                 }
               }
             }`;
+            // A segment must not start with an uppercase letter, e.g. `componentName` is fine, `ComponentName` is not.
+            const segment = String.raw`[^\s/:,\p{Lu}][^\s/:,]*`;
+            const component = `${segment}(?:/${segment}){0,2}`;
+            const titleRegex = new RegExp(`^${component}(?:, ${component})*: `, 'u');
+
             let cursor = null;
             let head = null;
             let invalidCount = 0;
@@ -65,10 +70,9 @@ jobs:
 
               for (const { commit } of pr.commits.nodes) {
                 const title = commit.message.split(/\r?\n/, 1)[0];
-                const prefix = title.match(/^([^\s/:]+(?:\/[^\s/:]+){0,2}): /u)?.[1];
                 const reasons = [];
-                if (!prefix || prefix !== prefix.toLowerCase())
-                  reasons.push('expected a lowercase component with zero to two slashes, followed by `: `');
+                if (!titleRegex.test(title))
+                  reasons.push('expected one or more comma-separated components with zero to two slashes each, followed by `: `');
                 if ([...title].length > 72)
                   reasons.push('title exceeds 72 characters');
                 if (!reasons.length)
@@ -95,7 +99,7 @@ jobs:
                 'Some commit titles do not follow the naming convention.',
                 '',
                 'Please use `area/component: description` or `area: description` for broad changes. The area is usually the name of the first directory you are in after `src/`.',
-                'Component segments must be nonempty and lowercase, with at most two slashes. The entire title must be at most 72 characters.',
+                'Multiple components can be listed as `a, b, c: description`. Component segments must be nonempty and must not start with an uppercase letter, with at most two slashes per component. The entire title must be at most 72 characters.',
                 '',
                 ...invalid,
                 ...(invalidCount > invalid.length ? [`- …and ${invalidCount - invalid.length} more invalid commit titles.`] : []),

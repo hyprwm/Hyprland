@@ -5,6 +5,7 @@
 #include "../../helpers/signal/Signal.hpp"
 #include "../../helpers/time/Timer.hpp"
 #include "../../../protocols/cursor-shape-v1.hpp"
+#include "PressHistory.hpp"
 
 #include <optional>
 #include <string>
@@ -38,21 +39,24 @@ namespace Pointer::Cursor {
             std::string                                  name;
         };
 
-        void               requestSurface(SP<Desktop::View::CWLSurface> surf, int hotspotX, int hotspotY, bool force = false);
-        void               requestFromName(const std::string& name, bool force = false);
+        void                 requestSurface(SP<Desktop::View::CWLSurface> surf, int hotspotX, int hotspotY, bool force = false);
+        void                 requestFromName(const std::string& name, bool force = false);
 
-        void               ensureRenderingMode();
-        bool               shouldRender() const;
-        bool               hiddenByCondition() const;
+        void                 ensureRenderingMode();
+        bool                 shouldRender() const;
+        bool                 hiddenByCondition() const;
 
-        const SCursorData& lastCursorData() const;
-        void               forgetSurface(const Desktop::View::CWLSurface* surf);
+        const SCursorData&   lastCursorData() const;
+        void                 forgetSurface(const Desktop::View::CWLSurface* surf);
+
+        const CPressHistory& pressHistory() const;
 
       private:
         static int       onTicker(void* data);
         void             setHidden(bool hide);
 
         SCursorData      m_lastCursorData;
+        CPressHistory    m_pressHistory;
         wl_event_source* m_ticker = nullptr;
 
         bool             m_hidden            = false;
@@ -69,6 +73,8 @@ namespace Pointer::Cursor {
         struct {
             CHyprSignalListener keyboardKey;
             CHyprSignalListener mouseMove;
+            CHyprSignalListener mouseButton;
+            CHyprSignalListener touchDown;
         } m_listeners;
     };
 

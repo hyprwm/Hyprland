@@ -11,6 +11,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../protocols/InputCapture.hpp"
 #include "../../state/MonitorState.hpp"
+#include "../../desktop/state/FocusState.hpp"
 
 #include <algorithm>
 #include <unordered_map>
@@ -41,6 +42,23 @@ CVisibilityController::CVisibilityController() {
         m_hiddenConditions.hiddenOnTouch    = Input::mgr()->m_lastInputTouch;
         m_hiddenConditions.hiddenOnTablet   = Input::mgr()->m_lastInputTablet;
         ensureRenderingMode();
+    });
+
+    m_listeners.mouseButton = Event::bus()->m_events.input.mouse.button.listen([this](IPointer::SButtonEvent e, Event::SCallbackInfo&) {
+        if (e.state != WL_POINTER_BUTTON_STATE_PRESSED)
+            return;
+
+        m_pressHistory.push(Pointer::mgr()->untransformedPosition(), Input::mgr()->getClickMode() == CLICKMODE_KILL, false);
+    });
+
+    m_listeners.touchDown = Event::bus()->m_events.input.touch.down.listen([this](ITouch::SDownEvent e, Event::SCallbackInfo&) {
+        auto PMONITOR = State::monitorState()->query().name(!e.device->m_boundOutput.empty() ? e.device->m_boundOutput : "").run();
+
+        PMONITOR = PMONITOR ? PMONITOR : Desktop::focusState()->monitor();
+
+        const auto TOUCH_COORDS = PMONITOR->m_position + (e.pos * PMONITOR->m_size);
+
+        m_pressHistory.push(TOUCH_COORDS, Input::mgr()->getClickMode() == CLICKMODE_KILL, true);
     });
 
     m_ticker = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, onTicker, this);
@@ -191,6 +209,10 @@ bool CVisibilityController::shouldRender() const {
 
 bool CVisibilityController::hiddenByCondition() const {
     return m_hiddenByCondition;
+}
+
+const CPressHistory& CVisibilityController::pressHistory() const {
+    return m_pressHistory;
 }
 
 const CVisibilityController::SCursorData& CVisibilityController::lastCursorData() const {

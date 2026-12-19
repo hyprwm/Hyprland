@@ -68,6 +68,7 @@
 #include "../state/workspace/State.hpp"
 #include "../token/TokenManager.hpp"
 #include "../xwayland/XWayland.hpp"
+#include "../pointer/cursor/CursorVisibilityController.hpp"
 
 #include <cstdlib>
 
@@ -164,6 +165,7 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
 using NormalStage = CManagerStage<PriorityStage,                                  //
                                   SManaged<&Render::GL::gl>,                      //
                                   SManaged<&Render::renderer, SRendererFactory>,  //
+                                  SManaged<&Pointer::Cursor::visibility>,         //
                                   SManaged<&PROTO::mgr>,                          //
                                   SManaged<&Seat::mgr>,                           //
                                   SManaged<&SessionLock::mgr>,                    //

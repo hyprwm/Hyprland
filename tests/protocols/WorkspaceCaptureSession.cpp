@@ -481,8 +481,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         Animation::mgr()        = makeUnique<Animation::CHyprAnimationManager>();
         Config::animationTree() = makeUnique<Config::CAnimationTreeController>();
         Render::renderer()      = makeUnique<CSessionTestRenderer>();
-        wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 0);
-        Screenshare::mgr() = makeUnique<Screenshare::CScreenshareManager>();
+        Screenshare::mgr()      = makeUnique<Screenshare::CScreenshareManager>();
 
         m_monitor              = makeMonitor({1080, 1920});
         m_monitor->m_size      = {540, 960};

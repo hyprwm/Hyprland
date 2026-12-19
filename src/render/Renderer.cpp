@@ -31,7 +31,6 @@
 #include "../protocols/core/Compositor.hpp"
 #include "../protocols/DRMSyncobj.hpp"
 #include "../protocols/LinuxDMABUF.hpp"
-#include "../protocols/InputCapture.hpp"
 #include "../errorOverlay/Overlay.hpp"
 #include "../debug/Overlay.hpp"
 #include "../notification/NotificationOverlay.hpp"
@@ -39,7 +38,6 @@
 #include "../layout/space/Space.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "../event/EventBus.hpp"
-#include "../helpers/CursorShapes.hpp"
 #include "../helpers/MainLoopExecutor.hpp"
 #include "../output/Monitor.hpp"
 #include "../output/OutputCommitCoordinator.hpp"
@@ -66,6 +64,7 @@
 #include "../protocols/types/SurfaceState.hpp"
 #include "types.hpp"
 #include "../output/MonitorColorController.hpp"
+#include "../pointer/cursor/CursorVisibilityController.hpp"
 #include <hyprgraphics/color/Color.hpp>
 #include <hyprutils/math/Mat3x3.hpp>
 #include <hyprutils/math/Region.hpp>
@@ -92,12 +91,6 @@ UP<IHyprRenderer>& Render::renderer() {
 
 extern "C" {
 #include <xf86drm.h>
-}
-
-static int cursorTicker(void* data) {
-    Render::renderer()->ensureCursorRenderingMode();
-    wl_event_source_timer_update(Render::renderer()->m_cursorTicker, 500);
-    return 0;
 }
 
 IHyprRenderer::IHyprRenderer() {
@@ -150,35 +143,10 @@ IHyprRenderer::IHyprRenderer() {
     if (m_nvidia)
         LOG(Log::WARN, "NVIDIA detected, please remember to follow nvidia instructions on the wiki");
 
-    // cursor hiding stuff
-
-    m_listeners.keyboardKey = Event::bus()->m_events.input.keyboard.key.listen([this](IKeyboard::SKeyEvent e, Event::SCallbackInfo&) {
-        if (m_cursorHiddenConditions.hiddenOnKeyboard)
-            return;
-
-        m_cursorHiddenConditions.hiddenOnKeyboard = true;
-        ensureCursorRenderingMode();
-    });
-
-    m_listeners.mouseMove = Event::bus()->m_events.input.mouse.move.listen([this](Vector2D pos, Event::SCallbackInfo&) {
-        if (!m_cursorHiddenConditions.hiddenOnKeyboard && m_cursorHiddenConditions.hiddenOnTouch == Input::mgr()->m_lastInputTouch &&
-            m_cursorHiddenConditions.hiddenOnTablet == Input::mgr()->m_lastInputTablet && !m_cursorHiddenConditions.hiddenOnTimeout)
-            return;
-
-        m_cursorHiddenConditions.hiddenOnKeyboard = false;
-        m_cursorHiddenConditions.hiddenOnTimeout  = false;
-        m_cursorHiddenConditions.hiddenOnTouch    = Input::mgr()->m_lastInputTouch;
-        m_cursorHiddenConditions.hiddenOnTablet   = Input::mgr()->m_lastInputTablet;
-        ensureCursorRenderingMode();
-    });
-
     m_listeners.windowUpdateRules = Event::bus()->m_events.window.updateRules.listen([this](PHLWINDOW window) {
         if (window->m_ruleApplicator->renderUnfocused().valueOrDefault())
             addWindowToRenderUnfocused(window);
     });
-
-    m_cursorTicker = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, cursorTicker, nullptr);
-    wl_event_source_timer_update(m_cursorTicker, 500);
 
     m_renderUnfocusedTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
@@ -219,8 +187,7 @@ IHyprRenderer::IHyprRenderer() {
 }
 
 IHyprRenderer::~IHyprRenderer() {
-    if (m_cursorTicker)
-        wl_event_source_remove(m_cursorTicker);
+    ;
 }
 
 WP<Render::GL::CHyprOpenGLImpl> IHyprRenderer::glBackend() {
@@ -2345,7 +2312,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
             sendFrameEventsToWorkspace(pMonitor, pMonitor->m_activeSpecialWorkspace, NOW);
     }
 
-    renderCursor = renderCursor && shouldRenderCursor();
+    renderCursor = renderCursor && Pointer::Cursor::visibility()->shouldRender();
 
     if (renderCursor) {
         TRACY_GPU_ZONE("RenderCursor");
@@ -2486,133 +2453,6 @@ void IHyprRenderer::renderDragIcon(CRenderContext& ctx, PHLMONITOR pMonitor, con
     PROTO::data->renderDND(ctx, pMonitor, time);
 }
 
-void IHyprRenderer::setCursorSurface(SP<Desktop::View::CWLSurface> surf, int hotspotX, int hotspotY, bool force) {
-    m_cursorHasSurface = surf && surf->resource();
-
-    m_lastCursorData.name     = "";
-    m_lastCursorData.surf     = surf;
-    m_lastCursorData.hotspotX = hotspotX;
-    m_lastCursorData.hotspotY = hotspotY;
-
-    if (m_cursorHidden && !force)
-        return;
-
-    Pointer::Cursor::mgr()->setCursorSurface(surf, {hotspotX, hotspotY});
-}
-
-void IHyprRenderer::setCursorFromName(const std::string& name, bool force) {
-    m_cursorHasSurface = true;
-
-    if (name == m_lastCursorData.name && !force)
-        return;
-
-    m_lastCursorData.name = name;
-
-    static auto getShapeOrDefault = [](std::string_view name) -> wpCursorShapeDeviceV1Shape {
-        const auto it = std::ranges::find(CURSOR_SHAPE_NAMES, name);
-
-        if (it == CURSOR_SHAPE_NAMES.end()) {
-            // clang-format off
-            static const auto overrites = std::unordered_map<std::string_view, wpCursorShapeDeviceV1Shape> {
-              {"top_side",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_N_RESIZE},
-              {"bottom_side",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_S_RESIZE},
-              {"left_side",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_W_RESIZE},
-              {"right_side",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_E_RESIZE},
-              {"top_left_corner",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NW_RESIZE},
-              {"bottom_left_corner",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SW_RESIZE},
-              {"top_right_corner",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NE_RESIZE},
-              {"bottom_right_corner",  WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SE_RESIZE},
-            };
-            // clang-format on
-
-            if (overrites.contains(name))
-                return overrites.at(name);
-
-            return WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT;
-        }
-
-        return sc<wpCursorShapeDeviceV1Shape>(std::distance(CURSOR_SHAPE_NAMES.begin(), it));
-    };
-
-    const auto newShape = getShapeOrDefault(name);
-
-    if (newShape != m_lastCursorData.shape) {
-        m_lastCursorData.shapePrevious = m_lastCursorData.shape;
-        m_lastCursorData.switchedTimer.reset();
-    }
-
-    m_lastCursorData.shape = newShape;
-
-    m_lastCursorData.surf.reset();
-
-    if (m_cursorHidden && !force)
-        return;
-
-    Pointer::Cursor::mgr()->setCursorFromName(name);
-}
-
-void IHyprRenderer::ensureCursorRenderingMode() {
-    static auto PINVISIBLE     = CConfigValue<Config::BOOL>("cursor:invisible");
-    static auto PCURSORTIMEOUT = CConfigValue<Config::FLOAT>("cursor:inactive_timeout");
-    static auto PHIDEONTOUCH   = CConfigValue<Config::BOOL>("cursor:hide_on_touch");
-    static auto PHIDEONTABLET  = CConfigValue<Config::BOOL>("cursor:hide_on_tablet");
-    static auto PHIDEONKEY     = CConfigValue<Config::BOOL>("cursor:hide_on_key_press");
-
-    if (*PCURSORTIMEOUT <= 0)
-        m_cursorHiddenConditions.hiddenOnTimeout = false;
-    if (*PHIDEONTOUCH == 0)
-        m_cursorHiddenConditions.hiddenOnTouch = false;
-    if (*PHIDEONTABLET == 0)
-        m_cursorHiddenConditions.hiddenOnTablet = false;
-    if (*PHIDEONKEY == 0)
-        m_cursorHiddenConditions.hiddenOnKeyboard = false;
-
-    if (*PCURSORTIMEOUT > 0)
-        m_cursorHiddenConditions.hiddenOnTimeout = *PCURSORTIMEOUT < Input::mgr()->m_lastCursorMovement.getSeconds();
-
-    m_cursorHiddenByCondition =
-        m_cursorHiddenConditions.hiddenOnTimeout || m_cursorHiddenConditions.hiddenOnTouch || m_cursorHiddenConditions.hiddenOnTablet || m_cursorHiddenConditions.hiddenOnKeyboard;
-
-    const bool HIDE = m_cursorHiddenByCondition || (*PINVISIBLE != 0) || PROTO::inputCapture->isCaptured();
-
-    if (HIDE == m_cursorHidden)
-        return;
-
-    if (HIDE)
-        LOG(Log::DEBUG, "Hiding the cursor (hl-mandated)");
-    else
-        LOG(Log::DEBUG, "Showing the cursor (hl-mandated)");
-
-    for (auto const& m : State::monitorState()->monitors()) {
-        if (!Pointer::mgr()->softwareLockedFor(m))
-            continue;
-
-        Pointer::mgr()->damageCursor(m, m->shouldSkipScheduleFrameOnMouseEvent());
-    }
-
-    setCursorHidden(HIDE);
-}
-
-void IHyprRenderer::setCursorHidden(bool hide) {
-
-    if (hide == m_cursorHidden)
-        return;
-
-    m_cursorHidden = hide;
-
-    if (hide) {
-        Pointer::mgr()->resetCursorImage();
-        return;
-    }
-
-    if (m_lastCursorData.surf.has_value())
-        setCursorSurface(m_lastCursorData.surf.value(), m_lastCursorData.hotspotX, m_lastCursorData.hotspotY, true);
-    else if (!m_lastCursorData.name.empty())
-        setCursorFromName(m_lastCursorData.name, true);
-    else
-        setCursorFromName("left_ptr", true);
-}
-
 SP<ITexture> IHyprRenderer::screencopyDeniedTexture() const {
     return m_screencopyDeniedTexture;
 }
@@ -2621,25 +2461,12 @@ uint IHyprRenderer::failedAssetsCount() const {
     return m_failedAssetsNo;
 }
 
-const IHyprRenderer::SCursorData& IHyprRenderer::lastCursorData() const {
-    return m_lastCursorData;
-}
-
-void IHyprRenderer::forgetCursorSurface(const Desktop::View::CWLSurface* surf) {
-    if (m_lastCursorData.surf && m_lastCursorData.surf->get() == surf)
-        m_lastCursorData.surf.reset();
-}
-
 void IHyprRenderer::requestScreenShaderReload() {
     m_reloadScreenShader = true;
 }
 
 bool IHyprRenderer::consumeScreenShaderReload() {
     return std::exchange(m_reloadScreenShader, false);
-}
-
-bool IHyprRenderer::shouldRenderCursor() {
-    return !m_cursorHidden && m_cursorHasSurface;
 }
 
 static int handleCrashLoop(void* data) {

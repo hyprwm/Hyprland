@@ -24,6 +24,7 @@
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"
 #include "../render/Damage.hpp"
+#include "cursor/CursorVisibilityController.hpp"
 #include <climits>
 #include <cstring>
 #include <gbm.h>
@@ -151,12 +152,12 @@ bool CPointerManager::isCursorOn(const SP<SMonitorPointerState>& state) {
 
 bool CPointerManager::softwareLockedFor(PHLMONITOR mon) {
     auto const state = stateFor(mon);
-    return state->softwareLocks > 0 || (state->hardwareFailed && isCursorOn(state) && Render::renderer()->shouldRenderCursor());
+    return state->softwareLocks > 0 || (state->hardwareFailed && isCursorOn(state) && Pointer::Cursor::visibility()->shouldRender());
 }
 
 bool CPointerManager::hasVisibleHWCursor(PHLMONITOR pMonitor) {
     auto const state = stateFor(pMonitor);
-    return state->softwareLocks == 0 && !state->hardwareFailed && hasCursor() && Render::renderer()->shouldRenderCursor();
+    return state->softwareLocks == 0 && !state->hardwareFailed && hasCursor() && Pointer::Cursor::visibility()->shouldRender();
 }
 
 Vector2D CPointerManager::position() {

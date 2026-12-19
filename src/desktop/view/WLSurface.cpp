@@ -6,6 +6,7 @@
 #include "../../protocols/LayerShell.hpp"
 #include "../../protocols/FractionalScale.hpp"
 #include "../../render/Renderer.hpp"
+#include "../../pointer/cursor/CursorVisibilityController.hpp"
 
 #include <cmath>
 
@@ -138,8 +139,8 @@ void CWLSurface::destroy() {
     m_view.reset();
     m_inert = true;
 
-    if (Render::renderer())
-        Render::renderer()->forgetCursorSurface(this);
+    if (Pointer::Cursor::visibility())
+        Pointer::Cursor::visibility()->forgetSurface(this);
 
     m_resource.reset();
 

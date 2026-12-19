@@ -60,6 +60,7 @@
 #include "../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../render/Damage.hpp"
+#include "../pointer/cursor/CursorVisibilityController.hpp"
 
 #include <aquamarine/input/Input.hpp>
 #include <hyprutils/string/VarList.hpp>
@@ -92,7 +93,7 @@ CInputManager::CInputManager() {
         if (!cursorImageUnlocked())
             return;
 
-        Render::renderer()->setCursorFromName(m_cursorSurfaceInfo.name);
+        Pointer::Cursor::visibility()->requestFromName(m_cursorSurfaceInfo.name);
     });
 
     m_listeners.newIdleInhibitor = PROTO::idleInhibit->m_events.newIdleInhibitor.listen([this](const auto& data) { newIdleInhibitor(data); });
@@ -117,7 +118,7 @@ CInputManager::CInputManager() {
         }
 
         m_cursorImageOverridden = true;
-        Render::renderer()->setCursorFromName(shape);
+        Pointer::Cursor::visibility()->requestFromName(shape);
     });
 
     m_cursorSurfaceInfo.wlSurface = Desktop::View::CWLSurface::create();
@@ -342,7 +343,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     if (CURSOR_MONITOR && CURSOR_MONITOR->m_cursorZoom->value() != 1.f)
         Render::Damage::monitor(CURSOR_MONITOR);
 
-    if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && Render::renderer()->shouldRenderCursor() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
+    if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && Pointer::Cursor::visibility()->shouldRender() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
         !SKIP_CURSOR_FRAME_SCHEDULE)
         CURSOR_MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_MOVE);
 
@@ -614,7 +615,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
 
     if (!foundSurface) {
         if (!m_emptyFocusCursorSet) {
-            Render::renderer()->setCursorFromName("left_ptr");
+            Pointer::Cursor::visibility()->requestFromName("left_ptr");
             m_emptyFocusCursorSet = true;
         }
 
@@ -821,7 +822,7 @@ void CInputManager::processMouseRequest(const Seat::CSeatManager::SSetCursorEven
     if (!cursorImageUnlocked())
         return;
 
-    Render::renderer()->setCursorSurface(m_cursorSurfaceInfo.wlSurface, event.hotspot.x, event.hotspot.y);
+    Pointer::Cursor::visibility()->requestSurface(m_cursorSurfaceInfo.wlSurface, event.hotspot.x, event.hotspot.y);
 }
 
 void CInputManager::restoreCursorIcon() {
@@ -843,22 +844,22 @@ void CInputManager::restoreCursorIconFor(PHLWINDOW window, const Vector2D& coord
 
     // the app doesn't own the cursor over decorations
     if (VECNOTINRECT(coords, BOX.x, BOX.y, BOX.x + BOX.width, BOX.y + BOX.height))
-        Render::renderer()->setCursorFromName("left_ptr");
+        Pointer::Cursor::visibility()->requestFromName("left_ptr");
     else
         restoreCursorIconToApp();
 }
 
 void CInputManager::restoreCursorIconToApp() {
     if (m_cursorSurfaceInfo.hidden) {
-        Render::renderer()->setCursorSurface(nullptr, 0, 0);
+        Pointer::Cursor::visibility()->requestSurface(nullptr, 0, 0);
         return;
     }
 
     if (m_cursorSurfaceInfo.name.empty()) {
         if (m_cursorSurfaceInfo.wlSurface->exists())
-            Render::renderer()->setCursorSurface(m_cursorSurfaceInfo.wlSurface, m_cursorSurfaceInfo.vHotspot.x, m_cursorSurfaceInfo.vHotspot.y);
+            Pointer::Cursor::visibility()->requestSurface(m_cursorSurfaceInfo.wlSurface, m_cursorSurfaceInfo.vHotspot.x, m_cursorSurfaceInfo.vHotspot.y);
     } else
-        Render::renderer()->setCursorFromName(m_cursorSurfaceInfo.name);
+        Pointer::Cursor::visibility()->requestFromName(m_cursorSurfaceInfo.name);
 }
 
 bool CInputManager::cursorImageUnlocked() {
@@ -874,7 +875,7 @@ void CInputManager::setClickMode(eClickBehaviorMode mode) {
         case CLICKMODE_DEFAULT:
             LOG(Log::DEBUG, "SetClickMode: DEFAULT");
             m_clickBehavior = CLICKMODE_DEFAULT;
-            Render::renderer()->setCursorFromName("left_ptr", true);
+            Pointer::Cursor::visibility()->requestFromName("left_ptr", true);
             break;
 
         case CLICKMODE_KILL:

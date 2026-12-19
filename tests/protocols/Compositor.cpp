@@ -9,6 +9,7 @@
 #include <pointer/PointerManager.hpp>
 #include <protocols/InputMethodV2.hpp>
 #include <protocols/PresentationTime.hpp>
+#include <protocols/Viewporter.hpp>
 #include <protocols/core/Compositor.hpp>
 #include <protocols/core/Seat.hpp>
 #include <protocols/core/Subcompositor.hpp>
@@ -226,6 +227,42 @@ TEST_F(CSurfaceCommitTest, ColorRepresentationOnlyCommitReselectsTexture) {
     surf->m_pending.updated.bits.colorRepresentation = true;
     commit(surf);
     EXPECT_EQ(surf->m_current.texture, buf->m_texture);
+}
+
+TEST_F(CSurfaceCommitTest, ViewportOnlyCommitResizesInputRegion) {
+    auto       surf     = surface();
+    const auto id       = m_nextID++;
+    auto       viewport = makeUnique<CViewportResource>(makeShared<CWpViewport>(m_client, 1, id), surf);
+    request(id, 2, {8, 8});
+    commit(surf);
+    EXPECT_TRUE(surf->m_current.effectiveInputRegion().empty());
+    attach(surf, buffer());
+    surf->map();
+    ASSERT_EQ(surf->m_current.size, Vector2D(8, 8));
+
+    request(id, 2, {32, 24});
+    commit(surf);
+    EXPECT_TRUE(surf->m_current.effectiveInputRegion().containsPoint({24, 20}));
+
+    viewport.reset();
+    commit(surf);
+    EXPECT_FALSE(surf->m_current.viewport.hasDestination);
+    EXPECT_EQ(surf->m_current.size, Vector2D(16, 16));
+}
+
+TEST_F(CSurfaceCommitTest, QueuedBufferUsesLastCommittedViewport) {
+    auto              surf = surface();
+    const auto        id   = m_nextID++;
+    CViewportResource viewport{makeShared<CWpViewport>(m_client, 1, id), surf};
+    auto              listener = surf->m_events.stateCommit.listen([&](auto state) {
+        if (state->buffer)
+            surf->m_stateQueue.lock(state, LOCK_REASON_FIFO);
+    });
+    attach(surf, buffer());
+    request(id, 2, {32, 24});
+    commit(surf);
+    surf->m_stateQueue.unlockFirst(LOCK_REASON_FIFO);
+    EXPECT_EQ(surf->m_current.size, Vector2D(32, 24));
 }
 
 TEST_F(CSurfaceCommitTest, SynchronizedNullBufferUnmapsOnlyOnParentCommit) {

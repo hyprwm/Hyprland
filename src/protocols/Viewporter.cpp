@@ -57,7 +57,7 @@ CViewportResource::CViewportResource(SP<CWpViewport> resource_, SP<CWLSurfaceRes
     });
 
     m_listeners.surfacePrecommit = m_surface->m_events.precommit.listen([this] {
-        if (!m_surface || !m_surface->m_pending.buffer)
+        if (!m_surface)
             return;
 
         if (m_surface->m_pending.viewport.hasSource) {
@@ -100,8 +100,8 @@ CViewportResource::~CViewportResource() {
     if (!m_surface)
         return;
 
-    m_surface->m_pending.viewport.hasDestination = false;
-    m_surface->m_pending.viewport.hasSource      = false;
+    m_surface->m_pending.viewport              = {};
+    m_surface->m_pending.updated.bits.viewport = true;
 }
 
 bool CViewportResource::good() {

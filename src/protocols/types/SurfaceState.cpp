@@ -121,6 +121,7 @@ void SSurfaceState::cancelFenceWaiter() {
 
 void SSurfaceState::mergeFrom(SSurfaceState& ref) {
     updated.all |= ref.updated.all;
+    size = ref.size;
 
     if (ref.updated.bits.buffer) {
         if (!presentationFeedbacks.empty())
@@ -128,7 +129,6 @@ void SSurfaceState::mergeFrom(SSurfaceState& ref) {
 
         buffer     = ref.buffer;
         texture    = ref.texture;
-        size       = ref.size;
         bufferSize = ref.bufferSize;
     }
 
@@ -183,6 +183,7 @@ void SSurfaceState::mergeFrom(SSurfaceState& ref) {
 
 void SSurfaceState::updateFrom(SSurfaceState& ref) {
     updated = ref.updated;
+    size    = ref.size;
 
     if (ref.updated.bits.buffer) {
         if (!presentationFeedbacks.empty())
@@ -190,7 +191,6 @@ void SSurfaceState::updateFrom(SSurfaceState& ref) {
 
         buffer     = ref.buffer;
         texture    = ref.texture;
-        size       = ref.size;
         bufferSize = ref.bufferSize;
     }
 

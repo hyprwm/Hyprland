@@ -210,7 +210,7 @@ bool IHyprRenderer::shouldRenderMonitor(PHLMONITOR monitor) {
  */
 bool IHyprRenderer::shouldUseOverlay(PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, bool isSolitary) {
     static auto POVER = CConfigValue<Config::INTEGER>("render:use_overlay_plane");
-    if (!*POVER || Screenshare::mgr()->isOutputBeingSSd(pMonitor))
+    if (!*POVER || Screenshare::mgr()->isOutputBeingCaptured(pMonitor))
         return false;
 
     if (*POVER == 1)

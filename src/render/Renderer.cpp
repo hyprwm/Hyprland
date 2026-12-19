@@ -334,12 +334,23 @@ bool IHyprRenderer::shouldRenderWindow(PHLWINDOW pWindow) {
 
 bool IHyprRenderer::shouldRenderMonitor(PHLMONITOR monitor) {
     static auto PDAMAGETRACKINGMODE = CConfigValue<Config::INTEGER>("debug:damage_tracking");
-    bool        hasChanged          = monitor->m_output->needsFrame || monitor->m_damage.hasChanged();
+    bool        hasChanged          = monitor->m_output->needsFrame || monitor->m_damage.hasChanged() || monitor->m_overlayDamage.hasChanged();
 
     if (!hasChanged && *PDAMAGETRACKINGMODE != DAMAGE_TRACKING_NONE && monitor->m_forceFullFrames == 0)
         return false;
 
     return true;
+}
+
+/**
+* isSolitary = true when checked from isSolitaryBlocked
+ */
+bool IHyprRenderer::shouldUseOverlay(PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, bool isSolitary) {
+    static auto POVER = CConfigValue<Config::INTEGER>("render:use_overlay_plane");
+    if (!*POVER || Screenshare::mgr()->isOutputBeingSSd(pMonitor))
+        return false;
+
+    return *POVER == 1 || isSolitary || !pMonitor->m_solitaryClient.expired();
 }
 
 bool IHyprRenderer::shouldRenderWindowInScene(PHLWINDOW window, PHLMONITOR monitor, PHLWORKSPACE workspace, eSceneMode mode) {
@@ -1158,12 +1169,12 @@ void IHyprRenderer::renderMonitorBackground(CRenderContext& ctx, PHLMONITOR pMon
 }
 
 void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& time, const Vector2D& translate,
-                                                 const float& scale) {
-    renderAllClientsForWorkspace(ctx, pMonitor, pWorkspace, time, eSceneMode::MONITOR, translate, scale);
+                                                 const float& scale, eRenderLayers layers) {
+    renderAllClientsForWorkspace(ctx, pMonitor, pWorkspace, time, eSceneMode::MONITOR, translate, scale, layers);
 }
 
 void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& time, eSceneMode mode,
-                                                 const Vector2D& translate, const float& scale) {
+                                                 const Vector2D& translate, const float& scale, eRenderLayers layers) {
     static auto PXPMODE          = CConfigValue<Config::BOOL>("render:xp_mode");
     static auto PSESSIONLOCKXRAY = CConfigValue<Config::BOOL>("misc:session_lock_xray");
 
@@ -1221,103 +1232,109 @@ void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR
     }
 
     const auto SHELL_WORKSPACE = mode == eSceneMode::MONITOR ? nullptr : pWorkspace;
-    if LIKELY (sceneIncludesShell(mode) && !*PXPMODE) {
-        renderMonitorBackground(ctx, pMonitor, time, SHELL_WORKSPACE, mode);
+    if (layers & RL_BOTTOM) {
+        if LIKELY (sceneIncludesShell(mode) && !*PXPMODE) {
+            renderMonitorBackground(ctx, pMonitor, time, SHELL_WORKSPACE, mode);
 
-        Event::bus()->m_events.render.stage.emit({RENDER_POST_WALLPAPER, pMonitor, ctx});
+            Event::bus()->m_events.render.stage.emit({RENDER_POST_WALLPAPER, pMonitor, ctx});
 
-        for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM]) {
-            renderLayer(ctx, ls.lock(), pMonitor, time, false, false, mode != eSceneMode::MONITOR);
+            for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM]) {
+                renderLayer(ctx, ls.lock(), pMonitor, time, false, false, mode != eSceneMode::MONITOR);
+            }
+            renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_BOTTOM, SHELL_WORKSPACE, mode);
         }
-        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_BOTTOM, SHELL_WORKSPACE, mode);
+
+        // pre window pass
+        if (preBlurQueued(ctx))
+            addPassElement(ctx, makeUnique<CPreBlurElement>());
     }
 
-    // pre window pass
-    if (preBlurQueued(ctx))
-        addPassElement(ctx, makeUnique<CPreBlurElement>());
-
-    if UNLIKELY /* subjective? */ (Fullscreen::controller()->getPresentedFullscreenWindow(pWorkspace))
-        renderWorkspaceWindowsFullscreen(ctx, pMonitor, pWorkspace, time, mode);
-    else
-        renderWorkspaceWindows(ctx, pMonitor, pWorkspace, time, mode);
-
-    // and then special
-    if UNLIKELY (mode == eSceneMode::MONITOR && pMonitor->m_specialDim->value() != 0.F) {
-        CRectPassElement::SRectData data;
-        data.box   = {translate.x, translate.y, pMonitor->m_transformedSize.x * scale, pMonitor->m_transformedSize.y * scale};
-        data.color = CHyprColor(0, 0, 0, pMonitor->m_specialDim->value());
-
-        addPassElement(ctx, makeUnique<CRectPassElement>(data));
+    if (layers & RL_NORMAL) {
+        if UNLIKELY /* subjective? */ (Fullscreen::controller()->getPresentedFullscreenWindow(pWorkspace))
+            renderWorkspaceWindowsFullscreen(ctx, pMonitor, pWorkspace, time, mode);
+        else
+            renderWorkspaceWindows(ctx, pMonitor, pWorkspace, time, mode);
     }
 
-    if UNLIKELY (mode == eSceneMode::MONITOR && pMonitor->m_specialBlur->value() != 0.F) {
-        CRectPassElement::SRectData data;
-        data.box   = {translate.x, translate.y, pMonitor->m_transformedSize.x * scale, pMonitor->m_transformedSize.y * scale};
-        data.color = CHyprColor(0, 0, 0, 0);
-        data.blur  = true;
-        data.blurA = pMonitor->m_specialBlur->value();
+    if (layers & RL_TOP) {
+        // and then special
+        if UNLIKELY (mode == eSceneMode::MONITOR && pMonitor->m_specialDim->value() != 0.F) {
+            CRectPassElement::SRectData data;
+            data.box   = {translate.x, translate.y, pMonitor->m_transformedSize.x * scale, pMonitor->m_transformedSize.y * scale};
+            data.color = CHyprColor(0, 0, 0, pMonitor->m_specialDim->value());
 
-        addPassElement(ctx, makeUnique<CRectPassElement>(data));
-    }
+            addPassElement(ctx, makeUnique<CRectPassElement>(data));
+        }
 
-    // special
-    if (mode == eSceneMode::MONITOR) {
-        for (auto const& ws : State::Workspace::state()->workspaces()) {
-            if (!ws || ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != pMonitor)
+        if UNLIKELY (mode == eSceneMode::MONITOR && pMonitor->m_specialBlur->value() != 0.F) {
+            CRectPassElement::SRectData data;
+            data.box   = {translate.x, translate.y, pMonitor->m_transformedSize.x * scale, pMonitor->m_transformedSize.y * scale};
+            data.color = CHyprColor(0, 0, 0, 0);
+            data.blur  = true;
+            data.blurA = pMonitor->m_specialBlur->value();
+
+            addPassElement(ctx, makeUnique<CRectPassElement>(data));
+        }
+
+        // special
+        if (mode == eSceneMode::MONITOR) {
+            for (auto const& ws : State::Workspace::state()->workspaces()) {
+                if (!ws || ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != pMonitor)
+                    continue;
+
+                if (Fullscreen::controller()->getPresentedFullscreenWindow(ws.lock()))
+                    renderWorkspaceWindowsFullscreen(ctx, pMonitor, ws.lock(), time, mode);
+                else
+                    renderWorkspaceWindows(ctx, pMonitor, ws.lock(), time, mode);
+            }
+        }
+
+        // pinned always above
+        for (auto const& w : Desktop::windowState()->windows()) {
+            if (w->isHidden() && !w->mapped())
                 continue;
 
-            if (Fullscreen::controller()->getPresentedFullscreenWindow(ws.lock()))
-                renderWorkspaceWindowsFullscreen(ctx, pMonitor, ws.lock(), time, mode);
-            else
-                renderWorkspaceWindows(ctx, pMonitor, ws.lock(), time, mode);
+            if (!(w->m_state & WINDOW_STATE_PINNED) || !w->isFloating())
+                continue;
+
+            if (!shouldRenderWindowInScene(w, pMonitor, pWorkspace, mode))
+                continue;
+
+            // render the bad boy
+            renderWindow(ctx, w, pMonitor, w->presentation().renderPresentation(mode), time, true, RENDER_PASS_ALL);
         }
-    }
 
-    // pinned always above
-    for (auto const& w : Desktop::windowState()->windows()) {
-        if (w->isHidden() && !w->mapped())
-            continue;
+        if (mode != eSceneMode::MONITOR)
+            renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_WINDOW_PINNED, pWorkspace, mode);
 
-        if (!(w->m_state & WINDOW_STATE_PINNED) || !w->isFloating())
-            continue;
+        Event::bus()->m_events.render.stage.emit({RENDER_POST_WINDOWS, pMonitor, ctx});
 
-        if (!shouldRenderWindowInScene(w, pMonitor, pWorkspace, mode))
-            continue;
-
-        // render the bad boy
-        renderWindow(ctx, w, pMonitor, w->presentation().renderPresentation(mode), time, true, RENDER_PASS_ALL);
-    }
-
-    if (mode != eSceneMode::MONITOR)
-        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_WINDOW_PINNED, pWorkspace, mode);
-
-    Event::bus()->m_events.render.stage.emit({RENDER_POST_WINDOWS, pMonitor, ctx});
-
-    if (!sceneIncludesShell(mode)) {
-        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_POPUP, pWorkspace, mode);
-        return;
-    }
-
-    // Render surfaces above windows for monitor
-    for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_TOP]) {
-        renderLayer(ctx, ls.lock(), pMonitor, time, false, false, mode != eSceneMode::MONITOR);
-    }
-    renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_TOP, SHELL_WORKSPACE, mode);
-
-    for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY]) {
-        renderLayer(ctx, ls.lock(), pMonitor, time, false, false, mode != eSceneMode::MONITOR);
-    }
-    renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_OVERLAY, SHELL_WORKSPACE, mode);
-
-    for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
-        for (auto const& ls : lsl) {
-            renderLayer(ctx, ls.lock(), pMonitor, time, true, false, mode != eSceneMode::MONITOR);
+        if (!sceneIncludesShell(mode)) {
+            renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_POPUP, pWorkspace, mode);
+            return;
         }
-    }
-    renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_POPUP, SHELL_WORKSPACE, mode);
 
-    if (mode == eSceneMode::MONITOR)
-        renderDragIcon(ctx, pMonitor, time);
+        // Render surfaces above windows for monitor
+        for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_TOP]) {
+            renderLayer(ctx, ls.lock(), pMonitor, time, false, false, mode != eSceneMode::MONITOR);
+        }
+        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_TOP, SHELL_WORKSPACE, mode);
+
+        for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY]) {
+            renderLayer(ctx, ls.lock(), pMonitor, time, false, false, mode != eSceneMode::MONITOR);
+        }
+        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_OVERLAY, SHELL_WORKSPACE, mode);
+
+        for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
+            for (auto const& ls : lsl) {
+                renderLayer(ctx, ls.lock(), pMonitor, time, true, false, mode != eSceneMode::MONITOR);
+            }
+        }
+        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_POPUP, SHELL_WORKSPACE, mode);
+
+        if (mode == eSceneMode::MONITOR)
+            renderDragIcon(ctx, pMonitor, time);
+    }
 }
 
 void IHyprRenderer::renderIME(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry) {
@@ -1875,12 +1892,26 @@ bool IHyprRenderer::beginRender(PHLMONITOR pMonitor, CRegion& damage, eRenderMod
     int bufferAge = 0;
 
     if (!buffer) {
-        m_context.m_currentBuffer = pMonitor->m_output->swapchain->next(&bufferAge);
+        if (m_context.m_mode == RENDER_MODE_TO_OVERLAY) {
+            const auto plane = pMonitor->m_output->getOverlayPlane();
+            if (!plane.has_value() || !plane->swapchain) {
+                LOG(Log::ERR, "Failed to acquire overlay swapchain for {}", pMonitor->m_name);
+                return false;
+            }
+            LOG(Log::TRACE, "Got overlay swapchain for {}, plane id={}", pMonitor->m_name, plane->id);
+            pMonitor->m_state.updateSwapchain(plane->swapchain, true);
+            m_context.m_currentBuffer            = plane->swapchain->next(&bufferAge);
+            m_context.m_overlaySwapchainAcquired = true;
+            addPassElement(m_context, makeUnique<CClearPassElement>(CClearPassElement::SClearData{CHyprColor{0, 0, 0, 0}}));
+        } else {
+            m_context.m_currentBuffer     = pMonitor->m_output->swapchain->next(&bufferAge);
+            m_context.m_swapchainAcquired = true;
+        }
+
         if (!m_context.m_currentBuffer) {
             LOG(Log::ERR, "Failed to acquire swapchain buffer for {}", pMonitor->m_name);
             return false;
         }
-        m_context.m_swapchainAcquired = true;
     } else
         m_context.m_currentBuffer = buffer;
 
@@ -1898,6 +1929,15 @@ bool IHyprRenderer::beginRender(PHLMONITOR pMonitor, CRegion& damage, eRenderMod
 
         if (pMonitor->needsACopyFB())
             damage.add(pMonitor->resources()->pendingMirrorFBDamage());
+    } else if (m_context.m_mode == RENDER_MODE_TO_OVERLAY) {
+        // same damage ring handling as the primary plane: the transaction takes the
+        // ring's current damage out and getBufferDamage() asks for everything the
+        // reused buffer still shows. the transaction is kept open in
+        // m_overlayTransaction instead of being committed here: commitOverlayRender
+        // (called after the pass ran) feeds the drawn damage back and commits, while
+        // abortOverlayRender rolls back if the render was aborted.
+        m_overlayTransaction.emplace(pMonitor->m_overlayDamage.beginTransaction());
+        damage = m_overlayTransaction->getBufferDamage(bufferAge);
     }
 
     const auto res = beginRenderInternal(m_context, pMonitor, damage, simple);
@@ -1921,12 +1961,65 @@ bool IHyprRenderer::beginRender(PHLMONITOR pMonitor, CRegion& damage, eRenderMod
     return true;
 }
 
+void IHyprRenderer::commitOverlayRender(PHLMONITOR pMonitor, const CRegion& drawnDamage) {
+    if (!m_overlayTransaction)
+        return;
+
+    // the transaction holds the ring damage taken at begin time; putting it back
+    // into the ring's current set makes it part of the rotation below.
+    m_overlayTransaction->rollback();
+    m_overlayTransaction.reset();
+
+    // feed the damage the pass actually drew back into the ring. a reused buffer
+    // must be fully redrawn, and the pass only covers what was asked for.
+    pMonitor->m_overlayDamage.damage(drawnDamage);
+
+    // rotate current (taken + drawn) into the ring history
+    pMonitor->m_overlayDamage.rotate();
+}
+
+void IHyprRenderer::abortOverlayRender() {
+    if (!m_overlayTransaction)
+        return;
+
+    // the buffer was not submitted: put the taken damage back so the next frame retries
+    m_overlayTransaction->rollback();
+    m_overlayTransaction.reset();
+}
+
+bool IHyprRenderer::renderOverlayPass(PHLMONITOR pMonitor, const Time::steady_tp& now, const SRenderOptions& options) {
+    CRegion overlayDamage;
+    CBox    overlayRenderBox = {0, 0, sc<int>(pMonitor->m_transformedSize.x), sc<int>(pMonitor->m_transformedSize.y)};
+    if (!beginRender(pMonitor, overlayDamage, RENDER_MODE_TO_OVERLAY, {}, nullptr, false, options)) {
+        LOG(Log::ERR, "renderer: couldn't beginRender() to overlay!");
+        // avoid stale content on the plane
+        const auto& plane = pMonitor->m_output->getOverlayPlane();
+        if (plane.has_value()) {
+            pMonitor->m_output->state->setPlaneEnabled(plane->index, false);
+        }
+        return false;
+    }
+
+    renderWorkspace(m_context, pMonitor, pMonitor->m_activeWorkspace, now, overlayRenderBox, RL_OVERLAY);
+    const auto overlayResult = endRender();
+    commitOverlayRender(pMonitor, overlayResult.finalDamage);
+    return true;
+}
+
 void IHyprRenderer::abortRender() {
     if (!m_context.active())
         return;
 
+    abortOverlayRender();
+
     if (m_context.m_swapchainAcquired)
         m_context.m_data.pMonitor->m_output->swapchain->rollback();
+
+    if (m_context.m_overlaySwapchainAcquired) {
+        const auto plane = m_context.m_data.pMonitor->m_output->getOverlayPlane();
+        if (plane.has_value() && plane->swapchain)
+            plane->swapchain->rollback();
+    }
 
     finishRender();
 }
@@ -2298,7 +2391,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     // needsFrame can be cleared by commits that didnt consume our damage like a
     // commit while a pageflip was in flight, so pending damage must keep the frame alive.
-    if (!pMonitor->m_output->needsFrame && pMonitor->m_forceFullFrames == 0 && !pMonitor->m_damage.hasChanged())
+    if (!pMonitor->m_output->needsFrame && pMonitor->m_forceFullFrames == 0 && !pMonitor->m_damage.hasChanged() && !pMonitor->m_overlayDamage.hasChanged())
         return;
 
     if (!pMonitor->m_commitCoordinator->canBeginFrame()) {
@@ -2317,39 +2410,10 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     if (pMonitor->m_output->state->state().presentationMode != presentationMode)
         pMonitor->m_output->state->setPresentationMode(presentationMode);
 
-    if (canAttemptDirectScanout) {
-        handleFullscreenSettings(pMonitor);
-        if (pMonitor->attemptDirectScanout()) {
-            return;
-        } else if (!pMonitor->m_lastScanout.expired() || pMonitor->m_directScanoutIsActive)
-            pMonitor->handleDSleave();
-    }
-
-    Event::bus()->m_events.render.pre.emit(pMonitor);
-
     const auto NOW = Time::steadyNow();
+    CRegion    damage, finalDamage;
 
-    if (!shouldRenderMonitor(pMonitor) && damageBlinkCleanup == 0)
-        return;
-
-    if (*PDAMAGETRACKINGMODE == -1) {
-        LOG(Log::CRIT, "Damage tracking mode -1 ????");
-        return;
-    }
-
-    Event::bus()->m_events.render.stage.emit({RENDER_PRE, pMonitor, std::nullopt});
-
-    pMonitor->m_renderingActive = true;
-    CScopeGuard renderingGuard([pMonitor] { pMonitor->m_renderingActive = false; });
-
-    // Most frames have no fading-out windows or layers for this monitor.
-    if (!Desktop::fadingOutState()->fadeouts().empty())
-        Desktop::fadingOutState()->cleanupForMonitor(pMonitor);
-
-    // TODO: this is getting called with extents being 0,0,0,0 should it be?
-    // potentially can save on resources.
-
-    TRACY_GPU_ZONE("Render");
+    bool       usingOverlay = shouldUseOverlay(pMonitor, pMonitor->m_activeWorkspace);
 
     // read after frameTick(), which can change the zoom
     const float ZOOMFACTOR = pMonitor->m_cursorZoom->value();
@@ -2373,10 +2437,46 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     }
 
     // has to go through the damage ring, otherwise older buffers will keep the previous zoom
-    if (pMonitor->m_zoomController.shouldDamageEntire(renderOptions.mouseZoomFactor))
+    if (pMonitor->m_zoomController.shouldDamageEntire(renderOptions.mouseZoomFactor)) {
         pMonitor->m_damage.damageEntire();
+        pMonitor->m_overlayDamage.damageEntire();
+    }
 
-    CRegion                                           damage, finalDamage;
+    bool overlayPassDone = false;
+    if (canAttemptDirectScanout) {
+        handleFullscreenSettings(pMonitor);
+        if (usingOverlay && renderOverlayPass(pMonitor, NOW, renderOptions))
+            overlayPassDone = true;
+        if (pMonitor->attemptDirectScanout()) {
+            return;
+        } else if (!pMonitor->m_lastScanout.expired() || pMonitor->m_directScanoutIsActive)
+            pMonitor->handleDSleave();
+    }
+
+    Event::bus()->m_events.render.pre.emit(pMonitor);
+
+    if (!shouldRenderMonitor(pMonitor) && damageBlinkCleanup == 0)
+        return;
+
+    if (*PDAMAGETRACKINGMODE == -1) {
+        LOG(Log::CRIT, "Damage tracking mode -1 ????");
+        return;
+    }
+
+    Event::bus()->m_events.render.stage.emit({RENDER_PRE, pMonitor, std::nullopt});
+
+    pMonitor->m_renderingActive = true;
+    CScopeGuard renderingGuard([pMonitor] { pMonitor->m_renderingActive = false; });
+
+    // Most frames have no fading-out windows or layers for this monitor.
+    if (!Desktop::fadingOutState()->fadeouts().empty())
+        Desktop::fadingOutState()->cleanupForMonitor(pMonitor);
+
+    // TODO: this is getting called with extents being 0,0,0,0 should it be?
+    // potentially can save on resources.
+
+    TRACY_GPU_ZONE("Render");
+
     std::optional<Monitor::CDamageRing::CTransaction> damageTransaction;
     if (!beginRender(pMonitor, damage, RENDER_MODE_NORMAL, {}, nullptr, false, renderOptions, &damageTransaction)) {
         LOG(Log::ERR, "renderer: couldn't beginRender()!");
@@ -2413,7 +2513,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
                      RENDER_PASS_MAIN /* solitary = no popups */);
     else if (!finalDamage.empty()) {
         const bool    IS_MIRROR = pMonitor->isMirror();
-        CMonitorScene scene(pMonitor);
+        CMonitorScene scene(pMonitor, usingOverlay ? RL_PRIMARY : RL_ALL);
         scene.draw(ctx, NOW);
 
         if (IS_MIRROR)
@@ -2471,6 +2571,16 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     const auto renderResult = endRender();
 
     TRACY_GPU_COLLECT;
+
+    if (usingOverlay) {
+        if (!overlayPassDone)
+            renderOverlayPass(pMonitor, NOW, renderOptions);
+    } else {
+        const auto& plane = pMonitor->m_output->getOverlayPlane();
+        if (plane.has_value()) {
+            pMonitor->m_output->state->setPlaneEnabled(plane->index, false);
+        }
+    }
 
     CRegion    frameDamage{renderResult.finalDamage};
 
@@ -2797,7 +2907,7 @@ bool IHyprRenderer::commitPendingAndDoExplicitSync(PHLMONITOR pMonitor, std::opt
     return ok;
 }
 
-void IHyprRenderer::renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const CBox& geometry) {
+void IHyprRenderer::renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const CBox& geometry, eRenderLayers layers) {
     Vector2D translate = {geometry.x, geometry.y};
     float    scale     = sc<float>(geometry.width) / pMonitor->m_transformedSize.x;
 
@@ -2809,7 +2919,7 @@ void IHyprRenderer::renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PH
         translate = Vector2D{};
     }
 
-    renderAllClientsForWorkspace(ctx, pMonitor, pWorkspace, now, translate, scale);
+    renderAllClientsForWorkspace(ctx, pMonitor, pWorkspace, now, translate, scale, layers);
 }
 
 void IHyprRenderer::renderWorkspace(CRenderContext& ctx, PHLWORKSPACE workspace, const Time::steady_tp& now, eSceneMode mode) {

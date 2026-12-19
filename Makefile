@@ -7,7 +7,7 @@ CMAKE_GENERATE_CMD = cmake -Wno-unused-cli $(CMAKE_ARGS) -S . -B $(BUILDDIR)
 CMAKE_BUILD_CMD = cmake --build $(BUILDDIR) --config $(CMAKE_BUILD_TYPE) --target all -j`nproc 2>/dev/null || getconf NPROCESSORS_CONF`
 
 .DEFAULT: stub
-.PHONY: stub cmake cmake_smartbuild release debug nopch clean all install uninstall installheaders man asan format-check format-fix gtest hyprtest test
+.PHONY: stub cmake cmake_smartbuild release debug nopch clean all install uninstall installheaders man asan format-check format-fix layering-check gtest hyprtest test
 
 stub:
 	@echo "Do not run $(MAKE) directly without any arguments. Please refer to the wiki on how to compile Hyprland."
@@ -129,6 +129,9 @@ format-fix:
 		! -path "hyprctl/hw-protocols/*" \
 		! -path "hyprtester/protocols/*" \
 		| xargs clang-format -i
+
+layering-check:
+	@python3 scripts/checkLayering.py
 
 gtest: debug
 	./build/hyprland_gtests

@@ -62,6 +62,9 @@
 #include "notification/NotificationOverlay.hpp"
 #include "MonitorFrameScheduler.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include <cstdint>
+#include <drm_fourcc.h>
+#include <hyprgraphics/egl/Egl.hpp>
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -151,6 +154,7 @@ void CMonitor::onConnect(bool noRule) {
 
         if (!event.presented) {
             m_damage.damageEntire();
+            m_overlayDamage.damageEntire();
             return;
         }
 
@@ -324,6 +328,7 @@ void CMonitor::onConnect(bool noRule) {
         LOG(Log::WARN, "state.commit() failed in CMonitor::onCommit");
 
     m_damage.setSize(m_transformedSize);
+    m_overlayDamage.setSize(m_transformedSize);
 
     LOG(Log::DEBUG, "Added new monitor with name {} at {:j0} with size {:j0}, pointer {:x}", m_name, m_position, m_pixelSize, rc<uintptr_t>(m_output.get()));
 
@@ -639,6 +644,7 @@ bool CMonitor::applyMonitorRuleSoft(Config::CMonitorRule&& pMonitorRule) {
     updateMatrix();
 
     m_damage.setSize(m_transformedSize);
+    m_overlayDamage.setSize(m_transformedSize);
 
     setMirror(m_activeMonitorRule.m_mirrorOf);
 
@@ -1054,9 +1060,12 @@ void CMonitor::scheduleFrame(Aquamarine::IOutput::scheduleFrameReason reason) {
 void CMonitor::addDamage(const pixman_region32_t* rg) {
     if (m_cursorZoom->value() != 1.f && State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() == m_self) {
         m_damage.damageEntire();
+        m_overlayDamage.damageEntire();
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
-    } else if (m_damage.damage(rg))
+    } else if (m_damage.damage(rg)) {
+        m_overlayDamage.damage(rg);
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
+    }
 }
 
 void CMonitor::addDamage(const CRegion& rg) {
@@ -1066,12 +1075,15 @@ void CMonitor::addDamage(const CRegion& rg) {
 void CMonitor::addDamage(const CBox& box) {
     if (m_cursorZoom->value() != 1.f && State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() == m_self) {
         m_damage.damageEntire();
+        m_overlayDamage.damageEntire();
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
         return;
     }
 
-    if (m_damage.damage(box))
+    if (m_damage.damage(box)) {
+        m_overlayDamage.damage(box); // see addDamage(pixman_region32_t*): the overlay ring mirrors the primary ring
         scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
+    }
 }
 
 bool CMonitor::shouldSkipScheduleFrameOnMouseEvent() {
@@ -2148,6 +2160,7 @@ void CMonitor::handleDSleave() {
     m_drmFormat   = m_prevDrmFormat;
     m_blurFBDirty = true;
     m_damage.damageEntire();
+    m_overlayDamage.damageEntire();
 
     // if swapchain in DS is an 8-bit format whilst we are configured for 10-bit, we may see a visible flicker
     // when leaving DS. Update the swapchain format here before any further rendering to avoid that
@@ -2644,11 +2657,11 @@ bool CMonitorState::test() {
     return m_owner->m_output->test();
 }
 
-bool CMonitorState::updateSwapchain() {
+bool CMonitorState::updateSwapchain(SP<Aquamarine::CSwapchain> swapchain, bool needsAlpha) {
     if (!m_owner->m_output)
         return false;
 
-    const auto& OPTIONS = m_owner->m_output->swapchain->currentOptions();
+    const auto& OPTIONS = swapchain->currentOptions();
     const auto& STATE   = m_owner->m_output->state->state();
     const auto& MODE    = STATE.mode ? STATE.mode : STATE.customMode;
     if (!MODE) {
@@ -2656,16 +2669,41 @@ bool CMonitorState::updateSwapchain() {
         return true;
     }
 
-    if (OPTIONS.format == m_owner->m_drmFormat && OPTIONS.scanout && OPTIONS.length == 3 && OPTIONS.size == MODE->pixelSize)
+    uint32_t drmFormat = m_owner->m_drmFormat;
+    if (needsAlpha) {
+        const auto& format = Hyprgraphics::Egl::getPixelFormatFromDRM(drmFormat);
+        if (!format->withAlpha) {
+            // TODO update and use Hyprgraphics
+            switch (drmFormat) {
+                case DRM_FORMAT_XRGB8888: drmFormat = DRM_FORMAT_ARGB8888; break;
+                case DRM_FORMAT_XBGR8888: drmFormat = DRM_FORMAT_ABGR8888; break;
+                case DRM_FORMAT_XRGB2101010: drmFormat = DRM_FORMAT_ARGB2101010; break;
+                case DRM_FORMAT_XBGR2101010: drmFormat = DRM_FORMAT_ABGR2101010; break;
+                case DRM_FORMAT_XRGB16161616F: drmFormat = DRM_FORMAT_ARGB16161616F; break;
+                case DRM_FORMAT_XBGR16161616F: drmFormat = DRM_FORMAT_ABGR16161616F; break;
+                default: drmFormat = DRM_FORMAT_ARGB8888;
+            }
+        }
+    }
+
+    if (OPTIONS.format == drmFormat && OPTIONS.scanout && OPTIONS.length == 3 && OPTIONS.size == MODE->pixelSize)
         return true;
 
     auto options    = OPTIONS;
-    options.format  = m_owner->m_drmFormat;
+    options.format  = drmFormat;
     options.scanout = true;
     options.length  = 3;
     options.size    = MODE->pixelSize;
-    return m_owner->m_output->swapchain->reconfigure(options);
+    return swapchain->reconfigure(options);
 }
+
+bool CMonitorState::updateSwapchain() {
+    if (!m_owner->m_output)
+        return false;
+
+    return updateSwapchain(m_owner->m_output->swapchain);
+}
+
 void CMonitorState::applyModeWithSwapchain(const SP<Aquamarine::SOutputMode>& mode) {
     m_owner->m_output->state->setMode(mode);
     updateSwapchain();

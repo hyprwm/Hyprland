@@ -22,7 +22,6 @@
 #include "../config/ConfigManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../desktop/view/LayerSurface.hpp"
-#include "../desktop/state/FocusState.hpp"
 #include "../protocols/LayerShell.hpp"
 #include "../protocols/core/Compositor.hpp"
 #include "../protocols/ColorManagement.hpp"
@@ -34,10 +33,8 @@
 #include "../helpers/env/Env.hpp"
 #include "../helpers/MainLoopExecutor.hpp"
 #include "../i18n/Engine.hpp"
-#include "../event/EventBus.hpp"
 #include "../screenshare/ScreenshareManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
-#include "../state/MonitorState.hpp"
 #include "errorOverlay/Overlay.hpp"
 #include "helpers/Color.hpp"
 #include "macros.hpp"
@@ -309,29 +306,6 @@ EGLDeviceEXT CHyprOpenGLImpl::eglDeviceFromDRMFD(int drmFD) {
     return EGL_NO_DEVICE_EXT;
 }
 
-void CHyprOpenGLImpl::addLastPressToHistory(const Vector2D& pos, bool killing, bool touch) {
-    // shift the new pos and time in
-    std::ranges::rotate(m_pressedHistoryPositions, m_pressedHistoryPositions.end() - 1);
-    m_pressedHistoryPositions[0] = pos;
-
-    std::ranges::rotate(m_pressedHistoryTimers, m_pressedHistoryTimers.end() - 1);
-    m_pressedHistoryTimers[0].reset();
-
-    // shift killed flag in
-    m_pressedHistoryKilled <<= 1;
-    m_pressedHistoryKilled |= killing ? 1 : 0;
-#if POINTER_PRESSED_HISTORY_LENGTH < 32
-    m_pressedHistoryKilled &= (1U << POINTER_PRESSED_HISTORY_LENGTH) - 1;
-#endif
-
-    // shift touch flag in
-    m_pressedHistoryTouched <<= 1;
-    m_pressedHistoryTouched |= touch ? 1 : 0;
-#if POINTER_PRESSED_HISTORY_LENGTH < 32
-    m_pressedHistoryTouched &= (1U << POINTER_PRESSED_HISTORY_LENGTH) - 1;
-#endif
-}
-
 CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(Core::compositor()->m_drmRenderNode.fd >= 0 ? Core::compositor()->m_drmRenderNode.fd : Core::compositor()->m_drm.fd) {
     const std::string EGLEXTENSIONS = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
 
@@ -452,23 +426,6 @@ CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(Core::compositor()->m_drmRenderNode
     initDRMFormats();
 
     RASSERT(eglMakeCurrent(m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT), "Couldn't unset current EGL!");
-
-    m_listeners.mouseButton = Event::bus()->m_events.input.mouse.button.listen([this](IPointer::SButtonEvent e, Event::SCallbackInfo&) {
-        if (e.state != WL_POINTER_BUTTON_STATE_PRESSED)
-            return;
-
-        addLastPressToHistory(Pointer::mgr()->untransformedPosition(), Input::mgr()->getClickMode() == CLICKMODE_KILL, false);
-    });
-
-    m_listeners.touchDown = Event::bus()->m_events.input.touch.down.listen([this](ITouch::SDownEvent e, Event::SCallbackInfo&) {
-        auto PMONITOR = State::monitorState()->query().name(!e.device->m_boundOutput.empty() ? e.device->m_boundOutput : "").run();
-
-        PMONITOR = PMONITOR ? PMONITOR : Desktop::focusState()->monitor();
-
-        const auto TOUCH_COORDS = PMONITOR->m_position + (e.pos * PMONITOR->m_size);
-
-        addLastPressToHistory(TOUCH_COORDS, Input::mgr()->getClickMode() == CLICKMODE_KILL, true);
-    });
 
     m_finalScreenShader = makeShared<CShader>();
 
@@ -1443,11 +1400,12 @@ WP<CShader> CHyprOpenGLImpl::renderScreenShaderInternal(CRenderContext& ctx) {
     shader->setUniformFloat(SHADER_POINTER_SIZE, Pointer::Cursor::mgr()->getScaledSize());
 
     if (*PDT == 0) {
-        PHLMONITORREF pMonitor = m_renderData.pMonitor;
-        Vector2D      p        = ((Pointer::mgr()->untransformedPosition() - pMonitor->m_position) * pMonitor->m_scale);
+        const auto&   PRESS_HISTORY = Pointer::Cursor::visibility()->pressHistory();
+        PHLMONITORREF pMonitor      = m_renderData.pMonitor;
+        Vector2D      p             = ((Pointer::mgr()->untransformedPosition() - pMonitor->m_position) * pMonitor->m_scale);
         shader->setUniformFloat2(SHADER_POINTER, p.x / pMonitor->m_transformedSize.x, p.y / pMonitor->m_transformedSize.y);
 
-        std::vector<float> pressedPos = m_pressedHistoryPositions | std::views::transform([&](const Vector2D& vec) {
+        std::vector<float> pressedPos = PRESS_HISTORY.positions() | std::views::transform([&](const Vector2D& vec) {
                                             Vector2D pPressed = ((vec - pMonitor->m_position) * pMonitor->m_scale);
                                             return std::array<float, 2>{pPressed.x / pMonitor->m_transformedSize.x, pPressed.y / pMonitor->m_transformedSize.y};
                                         }) |
@@ -1456,12 +1414,12 @@ WP<CShader> CHyprOpenGLImpl::renderScreenShaderInternal(CRenderContext& ctx) {
         shader->setUniform2fv(SHADER_POINTER_PRESSED_POSITIONS, pressedPos.size(), pressedPos);
 
         std::vector<float> pressedTime =
-            m_pressedHistoryTimers | std::views::transform([](const CTimer& timer) { return timer.getSeconds(); }) | std::ranges::to<std::vector<float>>();
+            PRESS_HISTORY.timers() | std::views::transform([](const CTimer& timer) { return timer.getSeconds(); }) | std::ranges::to<std::vector<float>>();
 
         shader->setUniform1fv(SHADER_POINTER_PRESSED_TIMES, pressedTime.size(), pressedTime);
 
-        shader->setUniformInt(SHADER_POINTER_PRESSED_KILLED, m_pressedHistoryKilled);
-        shader->setUniformInt(SHADER_POINTER_PRESSED_TOUCHED, m_pressedHistoryTouched);
+        shader->setUniformInt(SHADER_POINTER_PRESSED_KILLED, sc<GLint>(PRESS_HISTORY.killedMask()));
+        shader->setUniformInt(SHADER_POINTER_PRESSED_TOUCHED, sc<GLint>(PRESS_HISTORY.touchedMask()));
 
         shader->setUniformFloat(SHADER_POINTER_LAST_ACTIVE, Input::mgr()->m_lastCursorMovement.getSeconds());
         shader->setUniformFloat(SHADER_POINTER_SWITCH_TIME, Pointer::Cursor::visibility()->lastCursorData().switchedTimer.getSeconds());

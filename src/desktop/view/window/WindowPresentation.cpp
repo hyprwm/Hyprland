@@ -15,7 +15,6 @@
 #include "../../../render/decorations/CHyprInnerGlowDecoration.hpp"
 #include "../../../render/decorations/DecorationPositioner.hpp"
 #include "../../../render/WindowRenderPresentation.hpp"
-#include "../../../render/Renderer.hpp"
 #include "../../../render/scene/SceneSelection.hpp"
 #include "../../state/FocusState.hpp"
 #include "../../../state/MonitorState.hpp"
@@ -370,14 +369,14 @@ void CWindowPresentation::discardPendingState() {
         return;
 
     const auto SELF = m_window.m_self.lock();
-    if (Render::renderer() && SELF)
+    if (SELF)
         Render::Damage::window(SELF);
     const auto WORKSPACE = std::exchange(m_heldWorkspace, std::nullopt);
     m_heldFullscreen.reset();
     const auto ALPHA = std::exchange(m_pendingFullscreenAlpha, std::nullopt);
     if (ALPHA)
         applyFullscreenAlpha(*ALPHA);
-    if (Render::renderer() && SELF)
+    if (SELF)
         Render::Damage::window(SELF);
 }
 

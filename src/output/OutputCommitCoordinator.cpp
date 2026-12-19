@@ -8,6 +8,7 @@
 #include "../desktop/view/window/Window.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../render/Damage.hpp"
+#include "MonitorColorController.hpp"
 
 #include <cerrno>
 #include <cstring>
@@ -238,7 +239,7 @@ void COutputCommitCoordinator::failed(SFrame&& frame, bool rollbackSwapchain) {
         }
         m_monitor->m_output->state->setBuffer(nullptr);
         m_monitor->m_lastScanout.reset();
-        m_monitor->m_previousFSWindow.reset();
+        m_monitor->m_colorController->invalidate();
     }
 
     m_monitor->m_tearingState.busy = false;

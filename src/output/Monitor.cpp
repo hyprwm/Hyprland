@@ -64,6 +64,7 @@
 #include "../desktop/view/window/Window.hpp"
 #include "../render/Damage.hpp"
 #include "../desktop/view/LayerArrangement.hpp"
+#include "MonitorColorController.hpp"
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -101,6 +102,7 @@ CMonitor::CMonitor(SP<Aquamarine::IOutput> output_) : m_name(output_->name), m_s
     m_dpmsBlackOpacity->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
 
     m_commitCoordinator = makeUnique<COutputCommitCoordinator>(this);
+    m_colorController   = makeUnique<CMonitorColorController>(this);
 }
 
 CMonitor::~CMonitor() {
@@ -1656,8 +1658,8 @@ void CMonitor::scheduleDone() {
 }
 
 void CMonitor::setCTM(const Mat3x3& ctm_) {
-    m_ctm        = ctm_;
-    m_ctmUpdated = true;
+    m_ctm = ctm_;
+    m_colorController->markCTMDirty();
     scheduleFrame(Aquamarine::IOutput::scheduleFrameReason::AQ_SCHEDULE_NEEDS_FRAME);
 }
 
@@ -2140,7 +2142,7 @@ bool CMonitor::attemptDirectScanout() {
 void CMonitor::handleDSleave() {
     LOG(Log::DEBUG, "Left a direct scanout.");
     m_lastScanout.reset();
-    m_previousFSWindow.reset(); // recalc fs settings
+    m_colorController->invalidate(); // recalc fs settings
     m_directScanoutIsActive = false;
 
     // reset DRM format, but only if needed since it might modeset
@@ -2510,7 +2512,7 @@ bool CMonitor::canNoShaderCM(bool forDSmode) {
 }
 
 bool CMonitor::doesNoShaderCM() {
-    return m_noShaderCTM;
+    return m_colorController->noShaderCTM();
 }
 
 static std::vector<uint16_t> resampleInterleavedToKms(const SVCGTTable16& t, size_t gammaSize) {

@@ -8,6 +8,7 @@
 #include "../../render/Renderer.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../output/Monitor.hpp"
+#include "window/WindowPresentation.hpp"
 
 using namespace Desktop;
 using namespace Desktop::View;
@@ -106,7 +107,7 @@ bool CSubsurface::mapped() const {
 bool CSubsurface::focusAvailable() const {
     if (!m_windowParent.expired()) {
         const auto WINDOW = m_windowParent.lock();
-        return WINDOW->mapped() && WINDOW->acceptsInput() && Render::renderer()->shouldRenderWindow(WINDOW);
+        return WINDOW->mapped() && WINDOW->acceptsInput() && WINDOW->presentation().visible();
     }
     if (m_popupParent)
         return m_popupParent->mapped() && m_popupParent->acceptsInput();

@@ -87,6 +87,8 @@ namespace Desktop::View {
         float                                             roundingPower();
         bool                                              isInCurvedCorner(double x, double y);
         bool                                              intersectsMonitor(PHLMONITOR monitor);
+        bool                                              visibleOn(PHLMONITOR pMonitor) const; // presented on the monitor right now, including animations
+        bool                                              visible() const;                      // presented anywhere. Coarser than visibleOn: no geometry or alpha checks
 
         float                                             dimPercent() const;
         void                                              setDimPercent(float percent);

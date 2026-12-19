@@ -18,6 +18,7 @@
 #include "../../../render/Renderer.hpp"
 #include "../../../render/scene/SceneSelection.hpp"
 #include "../../state/FocusState.hpp"
+#include "../../../state/MonitorState.hpp"
 
 #include <algorithm>
 #include <array>
@@ -476,6 +477,101 @@ bool CWindowPresentation::intersectsMonitor(PHLMONITOR monitor) {
         windowBox = m_window.getFullWindowBoundingBox();
 
     return !windowBox.intersection({monitor->m_position, monitor->m_size}).empty();
+}
+
+bool CWindowPresentation::visibleOn(PHLMONITOR pMonitor) const {
+    const auto pWindow = m_window.m_self.lock();
+
+    if (!pWindow->presentation().intersectsMonitor(pMonitor))
+        return false;
+
+    const auto PWINDOWWORKSPACE = pWindow->presentation().workspace();
+    const auto PWINDOWMONITOR   = pWindow->presentation().monitor();
+    if (!PWINDOWWORKSPACE)
+        return false;
+
+    if (pWindow->m_state & WINDOW_STATE_PINNED)
+        return true;
+
+    // if the window is being moved to a workspace that is not invisible, and the alpha is > 0.F, render it.
+    if (pWindow->presentation().movingFromMonitor() && pWindow->presentation().alpha(WINDOW_ALPHA_MOVE_TO_WORKSPACE)->isBeingAnimated() &&
+        pWindow->presentation().alphaValue(WINDOW_ALPHA_MOVE_TO_WORKSPACE) > 0.F && !PWINDOWWORKSPACE->visible())
+        return true;
+
+    if (PWINDOWWORKSPACE && PWINDOWWORKSPACE->m_monitor == pMonitor) {
+        if (PWINDOWWORKSPACE->m_renderOffset->isBeingAnimated() || PWINDOWWORKSPACE->m_alpha->isBeingAnimated() || PWINDOWWORKSPACE->m_forceRendering)
+            return true;
+
+        // if hidden behind fullscreen
+        if (Fullscreen::controller()->getPresentedFullscreenWindow(PWINDOWWORKSPACE) && !Fullscreen::controller()->isAllowedOverPresentedFullscreen(pWindow) &&
+            pWindow->presentation().alphaValue(WINDOW_ALPHA_FADE) * pWindow->presentation().alphaValue(WINDOW_ALPHA_FULLSCREEN) == 0)
+            return false;
+
+        if (!PWINDOWWORKSPACE->m_renderOffset->isBeingAnimated() && !PWINDOWWORKSPACE->m_alpha->isBeingAnimated() && !PWINDOWWORKSPACE->visible())
+            return false;
+    }
+
+    if (PWINDOWMONITOR == pMonitor)
+        return true;
+
+    if (!PWINDOWWORKSPACE->visible() && PWINDOWMONITOR != pMonitor)
+        return false;
+
+    // if not, check if it maybe is active on a different monitor.
+    if (PWINDOWWORKSPACE->visible() && pWindow->isFloating() /* tiled windows can't be multi-ws */)
+        return !Fullscreen::controller()->isPresentedFullscreen(pWindow); // Do not draw fullscreen windows on other monitors
+
+    if (pMonitor->m_activeSpecialWorkspace == PWINDOWWORKSPACE)
+        return true;
+
+    // if window is tiled and it's flying in, don't render on other mons (for slide)
+    if (!pWindow->isFloating() && pWindow->positionAnimation()->isBeingAnimated() && pWindow->presentation().animatingIn() && PWINDOWMONITOR != pMonitor)
+        return false;
+
+    if (pWindow->positionAnimation()->isBeingAnimated()) {
+        if (PWINDOWWORKSPACE && PWINDOWWORKSPACE->type() != Workspace::eWorkspaceType::SPECIAL && PWINDOWWORKSPACE->m_renderOffset->isBeingAnimated())
+            return false;
+        // render window if window and monitor intersect
+        // (when moving out of or through a monitor)
+        CBox windowBox = pWindow->getFullWindowBoundingBox();
+        if (PWINDOWWORKSPACE && PWINDOWWORKSPACE->m_renderOffset->isBeingAnimated())
+            windowBox.translate(PWINDOWWORKSPACE->m_renderOffset->value());
+        windowBox.translate(pWindow->presentation().floatingOffset());
+
+        const CBox monitorBox = {pMonitor->m_position, pMonitor->m_size};
+        if (!windowBox.intersection(monitorBox).empty() && (PWINDOWWORKSPACE == pMonitor->m_activeWorkspace || pWindow->presentation().movingFromMonitor()))
+            return true;
+    }
+
+    return false;
+}
+
+bool CWindowPresentation::visible() const {
+    const auto pWindow = m_window.m_self.lock();
+
+    if (!validMapped(pWindow))
+        return false;
+
+    const auto PWORKSPACE = pWindow->presentation().workspace();
+
+    if (!PWORKSPACE)
+        return false;
+
+    if ((pWindow->m_state & WINDOW_STATE_PINNED) || PWORKSPACE->m_forceRendering)
+        return true;
+
+    if (PWORKSPACE && PWORKSPACE->visible())
+        return true;
+
+    for (auto const& m : State::monitorState()->monitors()) {
+        if (PWORKSPACE && PWORKSPACE->m_monitor == m && (PWORKSPACE->m_renderOffset->isBeingAnimated() || PWORKSPACE->m_alpha->isBeingAnimated()))
+            return true;
+
+        if (m->m_activeSpecialWorkspace == PWORKSPACE)
+            return true;
+    }
+
+    return false;
 }
 
 float CWindowPresentation::dimPercent() const {

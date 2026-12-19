@@ -330,6 +330,7 @@ namespace Render {
         friend class Render::GL::CHyprOpenGLImpl;
         friend class Screenshare::CScreenshareFrame;
         friend class Monitor::CMonitor;
+        friend class Monitor::CMonitorColorController;
         friend class CMonitorScene;
 
       private:

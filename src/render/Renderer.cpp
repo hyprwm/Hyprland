@@ -213,7 +213,18 @@ bool IHyprRenderer::shouldUseOverlay(PHLMONITOR pMonitor, PHLWORKSPACE pWorkspac
     if (!*POVER || Screenshare::mgr()->isOutputBeingSSd(pMonitor))
         return false;
 
-    return *POVER == 1 || isSolitary || !pMonitor->m_solitaryClient.expired();
+    if (*POVER == 1)
+        return true;
+
+    if (!isSolitary && pMonitor->m_solitaryClient.expired())
+        return false;
+
+    if (*POVER == 3) {
+        const auto FS_WINDOW = Fullscreen::controller()->getFullscreenWindow(pWorkspace);
+        return FS_WINDOW && FS_WINDOW->getContentType() == CONTENT_TYPE_GAME;
+    }
+
+    return true;
 }
 
 bool IHyprRenderer::shouldRenderWindowInScene(PHLWINDOW window, PHLMONITOR monitor, PHLWORKSPACE workspace, eSceneMode mode) {

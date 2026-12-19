@@ -497,7 +497,7 @@ APICALL bool HyprlandAPI::removeLayerEffect(HANDLE handle, uint16_t idx) {
     return true;
 }
 
-APICALL bool HyprlandAPI::addEvent(HANDLE handle, SP<Event::CEventBus::CCustomEvent> event) {
+APICALL bool HyprlandAPI::addEvent(HANDLE handle, SP<Event::CCustomEvent> event) {
     auto* const PLUGIN = Plugins::system()->getPluginByHandle(handle);
 
     if (!PLUGIN)

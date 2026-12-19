@@ -7,7 +7,6 @@
 #include "../animation/AnimationManager.hpp"
 #include "../bell/BellPlayer.hpp"
 #include "../config/ConfigManager.hpp"
-#include "../config/shared/actions/ConfigActions.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
 #include "../config/shared/inotify/ConfigWatcher.hpp"
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
@@ -130,7 +129,6 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
                                     SManaged<&Config::watcher>,                       //
                                     SManaged<&Config::workspaceRuleMgr>,              //
                                     SManaged<&Config::monitorRuleMgr>,                //
-                                    SManaged<&Config::Actions::state>,                //
                                     SManaged<&Config::animationTree>,                 //
                                     SManaged<&Config::Supplementary::refresher>,      //
                                     SManaged<&Layout::Supplementary::algoMatcher>,    //

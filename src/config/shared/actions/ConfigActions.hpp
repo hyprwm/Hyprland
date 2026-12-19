@@ -9,7 +9,6 @@
 #include "../../../input/Keys.hpp"
 #include "../../../helpers/math/Direction.hpp"
 #include "../ConfigErrors.hpp"
-#include "../../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Fullscreen {
     enum eFullscreenMode : int8_t;
@@ -113,20 +112,4 @@ namespace Config::Actions {
     ActionResult moveIntoOrCreateGroup(Math::eDirection dir, std::optional<PHLWINDOW> window = std::nullopt /* Active */);
 
     ActionResult releaseInputCapture();
-
-    class CActionState : public Core::Manager<> {
-      public:
-        CActionState()  = default;
-        ~CActionState() = default;
-
-        int         m_passPressed         = -1; // -1 = dynamic (press+release), 0 = released, 1 = pressed
-        int         m_bindInvocationDepth = 0;
-        bool        m_requestBindRelease  = false;
-        uint32_t    m_lastCode            = 0;  // last keycode (keyboard event), 0 if last was mouse
-        uint32_t    m_lastMouseCode       = 0;  // last mouse button code, 0 if last was keyboard
-        uint32_t    m_timeLastMs          = 0;  // timestamp of last key/mouse event
-        std::string m_currentSubmap       = ""; // current keybind submap name
-    };
-
-    UP<CActionState>& state();
 };

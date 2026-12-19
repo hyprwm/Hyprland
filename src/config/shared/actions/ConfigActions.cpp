@@ -49,11 +49,6 @@
 using namespace Config;
 using namespace Config::Actions;
 
-UP<CActionState>& Actions::state() {
-    static UP<CActionState> p;
-    return p;
-}
-
 static bool resolveToggle(eTogglableAction action, bool current) {
     switch (action) {
         case TOGGLE_ACTION_ENABLE: return true;
@@ -1554,13 +1549,13 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
 
     auto        constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
-    const auto& S             = *Config::Actions::state();
+    const auto& S             = Keybinds::mgr()->invocation();
     const auto  XWTOXW        = window->backend().isX11() && Desktop::focusState()->window() && Desktop::focusState()->window()->backend().isX11();
     const auto  LASTMOUSESURF = Seat::mgr()->state().pointerFocus.lock();
     const auto  LASTKBSURF    = Seat::mgr()->state().keyboardFocus.lock();
 
     if (!XWTOXW) {
-        if (S.m_lastCode != 0)
+        if (S.lastCode != 0)
             Seat::mgr()->setKeyboardFocus(window->wlSurface()->resource());
         else
             Seat::mgr()->setPointerFocus(window->wlSurface()->resource(), {1, 1});
@@ -1568,23 +1563,23 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
 
     Seat::mgr()->sendKeyboardMods(Input::mgr()->hyprlandModsToXkb(Seat::mgr()->m_keyboard.lock(), Input::mgr()->getModsFromAllKBs()), 0, 0, 0);
 
-    if (S.m_passPressed == 1) {
-        if (S.m_lastCode != 0)
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+    if (S.passPressed == 1) {
+        if (S.lastCode != 0)
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, S.lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
         else
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
-    } else if (S.m_passPressed == 0) {
-        if (S.m_lastCode != 0)
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.timeLastMs, S.lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
+    } else if (S.passPressed == 0) {
+        if (S.lastCode != 0)
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, S.lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         else
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.timeLastMs, S.lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
     } else {
-        if (S.m_lastCode != 0) {
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, S.m_lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+        if (S.lastCode != 0) {
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, S.lastCode - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, S.lastCode - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         } else {
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, S.m_lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.timeLastMs, S.lastMouseCode, WL_POINTER_BUTTON_STATE_PRESSED);
+            Seat::mgr()->sendPointerButton(S.timeLastMs, S.lastMouseCode, WL_POINTER_BUTTON_STATE_RELEASED);
         }
     }
 
@@ -1592,7 +1587,7 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
         return {};
 
     if (window->backend().isX11()) {
-        if (S.m_lastCode != 0)
+        if (S.lastCode != 0)
             Seat::mgr()->forgetKeyboardFocus();
         else
             Seat::mgr()->forgetPointerFocus();
@@ -1600,7 +1595,7 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
 
     const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
 
-    if (S.m_lastCode != 0)
+    if (S.lastCode != 0)
         Seat::mgr()->setKeyboardFocus(LASTKBSURF);
     else
         Seat::mgr()->setPointerFocus(LASTMOUSESURF, SL);
@@ -1618,7 +1613,7 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
 
     auto        constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
-    const auto& S           = *Config::Actions::state();
+    const auto& S           = Keybinds::mgr()->invocation();
     const auto  LASTSURFACE = Desktop::focusState()->surface();
 
     if (window) {
@@ -1637,23 +1632,23 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
 
     Seat::mgr()->sendKeyboardMods(Seat::mgr()->m_keyboard ? Input::mgr()->hyprlandModsToXkb(Seat::mgr()->m_keyboard.lock(), modMask) : 0, 0, 0, 0);
 
-    if (S.m_passPressed == 1) {
+    if (S.passPressed == 1) {
         if (!isMouse)
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
         else
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
-    } else if (S.m_passPressed == 0) {
+            Seat::mgr()->sendPointerButton(S.timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
+    } else if (S.passPressed == 0) {
         if (!isMouse)
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         else
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
     } else {
         if (!isMouse) {
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
-            Seat::mgr()->sendKeyboardKey(S.m_timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_PRESSED);
+            Seat::mgr()->sendKeyboardKey(S.timeLastMs, key - 8, WL_KEYBOARD_KEY_STATE_RELEASED);
         } else {
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
-            Seat::mgr()->sendPointerButton(S.m_timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
+            Seat::mgr()->sendPointerButton(S.timeLastMs, key, WL_POINTER_BUTTON_STATE_PRESSED);
+            Seat::mgr()->sendPointerButton(S.timeLastMs, key, WL_POINTER_BUTTON_STATE_RELEASED);
         }
     }
 
@@ -1681,19 +1676,19 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
 
 ActionResult Actions::sendKeyState(Input::ModifierMask modMask, uint32_t key, uint32_t keyState, std::optional<PHLWINDOW> w) {
     // keyState: 0 = up, 1 = down, 2 = repeat (down+down)
-    const int oldPassPressed = Config::Actions::state()->m_passPressed;
+    const int oldPassPressed = Keybinds::mgr()->invocation().passPressed;
 
     if (keyState == 1 || keyState == 2)
-        Config::Actions::state()->m_passPressed = 1;
+        Keybinds::mgr()->invocation().passPressed = 1;
     else
-        Config::Actions::state()->m_passPressed = 0;
+        Keybinds::mgr()->invocation().passPressed = 0;
 
     auto result = Actions::pass(modMask, key, w);
 
     if (keyState == 2 && result.has_value())
         result = Actions::pass(modMask, key, w);
 
-    Config::Actions::state()->m_passPressed = oldPassPressed;
+    Keybinds::mgr()->invocation().passPressed = oldPassPressed;
 
     return result;
 }
@@ -1712,7 +1707,7 @@ ActionResult Actions::global(const std::string& action, const std::optional<bool
     if (!PROTO::globalShortcuts->isTaken(APPID, NAME))
         return {};
 
-    bool pressed = Config::Actions::state()->m_passPressed;
+    bool pressed = Keybinds::mgr()->invocation().passPressed;
     if (event.has_value())
         pressed = event.value();
 
@@ -1722,7 +1717,7 @@ ActionResult Actions::global(const std::string& action, const std::optional<bool
 }
 
 ActionResult Actions::mouse(const std::string& action) {
-    const bool PRESSED = Config::Actions::state()->m_passPressed == 1;
+    const bool PRESSED = Keybinds::mgr()->invocation().passPressed == 1;
 
     if (!PRESSED) {
         if (Layout::mgr()->dragController()->target())
@@ -1767,21 +1762,10 @@ ActionResult Actions::mouse(const std::string& action) {
 }
 
 ActionResult Actions::setSubmap(const std::string& submap) {
-    if (submap == "reset" || submap.empty()) {
-        Config::Actions::state()->m_currentSubmap = "";
-        IPC::Socket2::sock()->postEvent({.event = "submap", .data = ""});
-        Event::bus()->m_events.keybinds.submap.emit(std::string(""));
-        return {};
-    }
+    if (auto result = Keybinds::mgr()->setSubmap(submap); !result)
+        return std::unexpected(result.error());
 
-    if (Keybinds::mgr()->registry().hasSubmap(submap)) {
-        Config::Actions::state()->m_currentSubmap = submap;
-        IPC::Socket2::sock()->postEvent({.event = "submap", .data = submap});
-        Event::bus()->m_events.keybinds.submap.emit(submap);
-        return {};
-    }
-
-    return std::unexpected(std::format("Cannot set submap {}, submap doesn't exist (wasn't registered!)", submap));
+    return {};
 }
 
 ActionResult Actions::cycleNext(const bool next, std::optional<bool> onlyTiled, std::optional<bool> onlyFloating, std::optional<PHLWINDOW> w) {

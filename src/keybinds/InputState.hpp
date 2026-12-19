@@ -30,6 +30,16 @@ namespace Keybinds {
         std::vector<WP<CBind>> armedReleaseBinds;
     };
 
+    // the bind currently being invoked, and the event that triggered it
+    struct SInvocationState {
+        int      passPressed         = -1; // -1 = dynamic (press+release), 0 = released, 1 = pressed
+        int      bindInvocationDepth = 0;
+        bool     requestBindRelease  = false;
+        uint32_t lastCode            = 0; // last keycode (keyboard event), 0 if last was mouse
+        uint32_t lastMouseCode       = 0; // last mouse button code, 0 if last was keyboard
+        uint32_t timeLastMs          = 0; // timestamp of last key/mouse event
+    };
+
     struct SPendingRelease {
         SResolvedKey key;
         WP<IHID>     device;

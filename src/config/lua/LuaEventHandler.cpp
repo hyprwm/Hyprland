@@ -10,6 +10,7 @@
 #include "../../event/EventBus.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../desktop/view/window/WindowStateTracker.hpp"
+#include "../../devices/IKeyboard.hpp"
 #include <expected>
 #include <vector>
 

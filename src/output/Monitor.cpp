@@ -1686,43 +1686,6 @@ uint32_t CMonitor::isSolitaryBlocked(bool full) {
         return reasons;
     }
 
-    // Monitor considers only FSMODE_FULLSCREEN as FS
-    if (Fullscreen::controller()->getFullscreenModes(m_self.lock()).internal != Fullscreen::FSMODE_FULLSCREEN) {
-        reasons |= SC_WINDOWED;
-        if (!full)
-            return reasons;
-    }
-
-    if (m_activeSpecialWorkspace) {
-        reasons |= SC_SPECIAL;
-        if (!full)
-            return reasons;
-    }
-
-    if (Notification::overlay()->hasAny()) {
-        reasons |= SC_NOTIFICATION;
-        if (!full)
-            return reasons;
-    }
-
-    if (ErrorOverlay::overlay()->active() && Desktop::focusState()->monitor() == m_self) {
-        reasons |= SC_ERRORBAR;
-        if (!full)
-            return reasons;
-    }
-
-    if (SessionLock::mgr()->isSessionLocked()) {
-        reasons |= SC_LOCK;
-        if (!full)
-            return reasons;
-    }
-
-    if (PROTO::data->dndActive()) {
-        reasons |= SC_DND;
-        if (!full)
-            return reasons;
-    }
-
     if (PWORKSPACE->m_alpha->value() != 1.f) {
         reasons |= SC_ALPHA;
         if (!full)
@@ -1735,7 +1698,20 @@ uint32_t CMonitor::isSolitaryBlocked(bool full) {
             return reasons;
     }
 
-    const auto PCANDIDATE = Fullscreen::controller()->getFullscreenWindow(m_self.lock());
+    // Monitor considers only FSMODE_FULLSCREEN as FS
+    if (Fullscreen::controller()->getFullscreenModes(PWORKSPACE).internal != Fullscreen::FSMODE_FULLSCREEN) {
+        reasons |= SC_WINDOWED;
+        if (!full)
+            return reasons;
+    }
+
+    if (SessionLock::mgr()->isSessionLocked()) {
+        reasons |= SC_LOCK;
+        if (!full)
+            return reasons;
+    }
+
+    const auto PCANDIDATE = Fullscreen::controller()->getFullscreenWindow(PWORKSPACE);
 
     if (!PCANDIDATE) {
         reasons |= SC_CANDIDATE;
@@ -1755,41 +1731,67 @@ uint32_t CMonitor::isSolitaryBlocked(bool full) {
             return reasons;
     }
 
-    for (auto const& overlayls : m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY]) {
-        if (overlayls->alpha()[LS_ALPHA_FADE]->goal() != 0.F) {
-            reasons |= SC_OVERLAYS;
+    if (!Render::renderer()->shouldUseOverlay(m_self.lock(), PWORKSPACE, true)) {
+        if (m_activeSpecialWorkspace) {
+            reasons |= SC_SPECIAL;
             if (!full)
                 return reasons;
         }
-    }
 
-    for (auto const& fadeout : Desktop::fadingOutState()->fadeouts()) {
-        if (!fadeout || fadeout->monitor() != m_self || fadeout->plane() < Desktop::eFadeoutPlane::FADEOUT_PLANE_WINDOW_OVER_FULLSCREEN)
-            continue;
-
-        reasons |= SC_FADEOUT;
-        if (!full)
-            return reasons;
-    }
-
-    for (auto const& w : Desktop::windowState()->windows()) {
-        if (w == PCANDIDATE || !w->mapped() || !w->acceptsInput() || !w->alphaNonZero())
-            continue;
-
-        if (w->m_workspace == PCANDIDATE->m_workspace && w->isFloating() && w->isAllowedOverFullscreen() && w->presentation().visibleOnMonitor(m_self.lock())) {
-            reasons |= SC_FLOAT;
+        if (Notification::overlay()->hasAny()) {
+            reasons |= SC_NOTIFICATION;
             if (!full)
                 return reasons;
         }
-    }
 
-    for (auto const& ws : State::Workspace::state()->workspaces()) {
-        if (ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != m_self)
-            continue;
+        if (ErrorOverlay::overlay()->active() && Desktop::focusState()->monitor() == m_self) {
+            reasons |= SC_ERRORBAR;
+            if (!full)
+                return reasons;
+        }
 
-        reasons |= SC_WORKSPACES;
-        if (!full)
-            return reasons;
+        if (PROTO::data->dndActive()) {
+            reasons |= SC_DND;
+            if (!full)
+                return reasons;
+        }
+
+        for (auto const& overlayls : m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY]) {
+            if (overlayls->alpha()[LS_ALPHA_FADE]->goal() != 0.F) {
+                reasons |= SC_OVERLAYS;
+                if (!full)
+                    return reasons;
+            }
+        }
+
+        for (auto const& fadeout : Desktop::fadingOutState()->fadeouts()) {
+            if (!fadeout || fadeout->monitor() != m_self || fadeout->plane() < Desktop::eFadeoutPlane::FADEOUT_PLANE_WINDOW_OVER_FULLSCREEN)
+                continue;
+
+            reasons |= SC_FADEOUT;
+            if (!full)
+                return reasons;
+        }
+
+        for (auto const& w : Desktop::windowState()->windows()) {
+            if (w == PCANDIDATE || !w->mapped() || !w->acceptsInput() || !w->alphaNonZero())
+                continue;
+
+            if (w->m_workspace == PCANDIDATE->m_workspace && w->isFloating() && w->isAllowedOverFullscreen() && w->presentation().visibleOnMonitor(m_self.lock())) {
+                reasons |= SC_FLOAT;
+                if (!full)
+                    return reasons;
+            }
+        }
+
+        for (auto const& ws : State::Workspace::state()->workspaces()) {
+            if (ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != m_self)
+                continue;
+
+            reasons |= SC_WORKSPACES;
+            if (!full)
+                return reasons;
+        }
     }
 
     // check if it did not open any subsurfaces or shit
@@ -1809,7 +1811,7 @@ void CMonitor::recheckSolitary() {
     if (isSolitaryBlocked())
         return;
 
-    m_solitaryClient = Fullscreen::controller()->getFullscreenWindow(m_self.lock());
+    m_solitaryClient = Fullscreen::controller()->getFullscreenWindow(PWORKSPACE);
 }
 
 uint8_t CMonitor::isTearingBlocked(bool full) {
@@ -2012,15 +2014,16 @@ bool CMonitor::attemptDirectScanout() {
         PSURFACE->presentFeedback(Time::steadyNow(), m_self.lock());
         PROTO::presentation->tagQueued(m_self.lock(), 0, m_tearingState.activelyTearing, m_vrrActive);
 
-        const bool CURSORUPDATED = m_scanoutNeedsCursorUpdate;
-        if (m_scanoutNeedsCursorUpdate) {
+        const bool overlayStaged = m_output->state->state().committed & Aquamarine::COutputState::AQ_OUTPUT_STATE_PLANE_STATE;
+        const bool CURSORUPDATED = m_scanoutNeedsCursorUpdate || overlayStaged;
+        if (CURSORUPDATED) {
             if (!m_output->test()) {
-                LOG(Log::TRACE, "attemptDirectScanout: failed basic test on cursor update");
+                LOG(Log::TRACE, "attemptDirectScanout: failed basic test on cursor/overlay update");
                 return false;
             }
 
             if (!m_output->commit()) {
-                LOG(Log::TRACE, "attemptDirectScanout: failed to commit cursor update");
+                LOG(Log::TRACE, "attemptDirectScanout: failed to commit cursor/overlay update");
                 m_lastScanout.reset();
                 return false;
             }

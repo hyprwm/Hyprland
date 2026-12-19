@@ -102,6 +102,17 @@ namespace Render {
             RT_VK = 2,
         };
 
+        enum eRenderLayers : uint8_t {
+            RL_NONE   = 0,
+            RL_BOTTOM = 1 << 0, // everything below regular windows + pre blur
+            RL_NORMAL = 1 << 1, // regular windows
+            RL_TOP    = 1 << 2, // everything above regular windows
+
+            RL_ALL     = RL_BOTTOM | RL_NORMAL | RL_TOP,
+            RL_PRIMARY = RL_BOTTOM | RL_NORMAL,
+            RL_OVERLAY = RL_TOP,
+        };
+
         virtual eType                   type() = 0;
         WP<Render::GL::CHyprOpenGLImpl> glBackend();
 
@@ -244,8 +255,17 @@ namespace Render {
         // otherwise, it will be the one used.
         bool beginRender(PHLMONITOR pMonitor, CRegion& damage, eRenderMode mode = RENDER_MODE_NORMAL, SP<IHLBuffer> buffer = {}, SP<IFramebuffer> fb = nullptr, bool simple = false,
                          const SRenderOptions& options = {}, std::optional<Monitor::CDamageRing::CTransaction>* damageTransaction = nullptr);
+        // the overlay ring transaction is deferred until the render finished, so the damage actually
+        // drawn into the overlay buffer can be fed back into the ring before the commit
+        void commitOverlayRender(PHLMONITOR pMonitor, const CRegion& drawnDamage);
+        void abortOverlayRender();
+        bool renderOverlayPass(PHLMONITOR pMonitor, const Time::steady_tp& now, const SRenderOptions& options = {});
 
-        virtual bool beginRenderInternal(CRenderContext& ctx, PHLMONITOR pMonitor, CRegion& damage, bool simple = false) {
+        // overlay ring transaction, opened by beginRender(RENDER_MODE_TO_OVERLAY) and closed by
+        // commitOverlayRender / abortOverlayRender once the pass has run
+        std::optional<Monitor::CDamageRing::CTransaction> m_overlayTransaction;
+
+        virtual bool                                      beginRenderInternal(CRenderContext& ctx, PHLMONITOR pMonitor, CRegion& damage, bool simple = false) {
             return false;
         };
         virtual bool beginFullFakeRenderInternal(CRenderContext& ctx, PHLMONITOR pMonitor, CRegion& damage, SP<IFramebuffer> fb, bool simple = false) {
@@ -264,8 +284,10 @@ namespace Render {
         SP<ITexture>         m_lockDead3Texture;
         SP<ITexture>         m_lockTtyTextTexture;
 
+        virtual bool         shouldUseOverlay(PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, bool isSolitary = false);
+
         // old private:
-        void renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const CBox& geometry);
+        void renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const CBox& geometry, eRenderLayers layers = RL_ALL);
         void renderWorkspace(CRenderContext& ctx, PHLWORKSPACE workspace, const Time::steady_tp& now, eSceneMode mode);
         void renderIME(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry);
         void renderWorkspaceWindowsFullscreen(CRenderContext& ctx, PHLMONITOR, PHLWORKSPACE,
@@ -275,9 +297,9 @@ namespace Render {
                                     const Time::steady_tp&); // renders workspace windows (no fullscreen) (tiled, floating, pinned, but no special)
         void renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR, PHLWORKSPACE, const Time::steady_tp&, eSceneMode);
         void renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const Vector2D& translate = {0, 0},
-                                          const float& scale = 1.f);
+                                          const float& scale = 1.f, eRenderLayers layers = RL_ALL);
         void renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, eSceneMode mode,
-                                          const Vector2D& translate = {0, 0}, const float& scale = 1.f);
+                                          const Vector2D& translate = {0, 0}, const float& scale = 1.f, eRenderLayers layers = RL_ALL);
         void renderWindow(CRenderContext& ctx, PHLWINDOW, PHLMONITOR, const SWindowRenderPresentation&, const Time::steady_tp&, bool, eRenderPassMode, bool ignorePosition = false,
                           bool standalone = false);
         void renderLayer(CRenderContext& ctx, PHLLS, PHLMONITOR, const Time::steady_tp&, bool popups = false, bool lockscreen = false, bool workspaceScene = false);

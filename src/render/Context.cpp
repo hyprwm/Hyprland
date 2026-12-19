@@ -80,12 +80,13 @@ void CRenderContext::reset() {
     m_backdropCaptures.clear();
     m_cmSettingsCache.clear();
     m_sceneResources.reset();
-    m_frameTime            = {};
-    m_blockSurfaceFeedback = false;
-    m_renderingSnapshot    = false;
-    m_renderingCapture     = false;
-    m_captureTonemap       = false;
-    m_swapchainAcquired    = false;
-    m_gl                   = {};
-    m_active               = false;
+    m_frameTime                = {};
+    m_blockSurfaceFeedback     = false;
+    m_renderingSnapshot        = false;
+    m_renderingCapture         = false;
+    m_captureTonemap           = false;
+    m_swapchainAcquired        = false;
+    m_overlaySwapchainAcquired = false;
+    m_gl                       = {};
+    m_active                   = false;
 }

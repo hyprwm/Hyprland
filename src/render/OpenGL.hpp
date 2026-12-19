@@ -183,6 +183,7 @@ namespace Render::GL {
             uint8_t                wrapX = WRAP_CLAMP_TO_EDGE, wrapY = WRAP_CLAMP_TO_EDGE;
             bool                   cmBackToSRGB   = false;
             bool                   finalMonitorCM = false;
+            bool                   keepAlpha      = false; /* the target has alpha (overlay plane): don't force RGBX sampling */
 
             uint8_t                discardMode    = DISCARD_OPAQUE;
             float                  discardOpacity = 0.f;
@@ -225,6 +226,7 @@ namespace Render::GL {
         void renderBorder(CRenderContext& ctx, const CBox&, const Config::CGradientValueData&, const Config::CGradientValueData&, float lerp, SBorderRenderData data);
         void renderTextureMatte(CRenderContext& ctx, SP<ITexture> tex, const CBox& pBox, SP<IFramebuffer> matte);
         void renderTexturePrimitive(CRenderContext& ctx, SP<ITexture> tex, const CBox& box);
+        bool overlayNeedsCM(CRenderContext& ctx);
 
         void setViewport(GLint x, GLint y, GLsizei width, GLsizei height);
         void setCapStatus(int cap, bool status);

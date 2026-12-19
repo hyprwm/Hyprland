@@ -240,14 +240,6 @@ WP<Render::GL::CHyprOpenGLImpl> IHyprRenderer::glBackend() {
     return Render::GL::gl();
 }
 
-bool IHyprRenderer::shouldRenderWindow(PHLWINDOW pWindow, PHLMONITOR pMonitor) {
-    return pWindow->presentation().visibleOn(pMonitor);
-}
-
-bool IHyprRenderer::shouldRenderWindow(PHLWINDOW pWindow) {
-    return pWindow && pWindow->presentation().visible();
-}
-
 bool IHyprRenderer::shouldRenderMonitor(PHLMONITOR monitor) {
     static auto PDAMAGETRACKINGMODE = CConfigValue<Config::INTEGER>("debug:damage_tracking");
     bool        hasChanged          = monitor->m_output->needsFrame || monitor->m_damage.hasChanged();

@@ -8,6 +8,7 @@
 #include "../render/Renderer.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../debug/log/Logger.hpp"
+#include "../render/Damage.hpp"
 
 #include <cerrno>
 #include <cstring>
@@ -180,7 +181,7 @@ void COutputCommitCoordinator::submitted(SFrame& frame, bool async) {
         if (!frame.copyFBPrepared)
             m_monitor->resources()->markMirrorFBStale(frame.renderedDamage);
         if (!m_monitor->m_mirrors.empty())
-            Render::renderer()->damageMirrorsWith(m_monitor->m_self.lock(), frame.renderedDamage);
+            Render::Damage::mirrorsWith(m_monitor->m_self.lock(), frame.renderedDamage);
     } else if (!frame.copyFBPrepared)
         m_monitor->resources()->markMirrorFBStale();
 

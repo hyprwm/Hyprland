@@ -62,6 +62,7 @@
 #include "notification/NotificationOverlay.hpp"
 #include "MonitorFrameScheduler.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../render/Damage.hpp"
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -83,20 +84,20 @@ using namespace Monitor;
 
 CMonitor::CMonitor(SP<Aquamarine::IOutput> output_) : m_name(output_->name), m_state(this), m_output(output_), m_imageDescription(getDefaultImageDescription()) {
     Animation::mgr()->createAnimation(0.f, m_specialFade, Config::animationTree()->getAnimationPropertyConfig("specialWorkspaceIn"), AVARDAMAGE_NONE);
-    m_specialFade->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
+    m_specialFade->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
     Animation::mgr()->createAnimation(0.f, m_specialDim, Config::animationTree()->getAnimationPropertyConfig("specialWorkspaceIn"), AVARDAMAGE_NONE);
-    m_specialDim->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
+    m_specialDim->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
     Animation::mgr()->createAnimation(0.f, m_specialBlur, Config::animationTree()->getAnimationPropertyConfig("specialWorkspaceIn"), AVARDAMAGE_NONE);
-    m_specialBlur->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
+    m_specialBlur->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
     static auto PZOOMFACTOR = CConfigValue<Config::FLOAT>("cursor:zoom_factor");
     Animation::mgr()->createAnimation(*PZOOMFACTOR, m_cursorZoom, Config::animationTree()->getAnimationPropertyConfig("zoomFactor"), AVARDAMAGE_NONE);
-    m_cursorZoom->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
+    m_cursorZoom->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
     Animation::mgr()->createAnimation(0.F, m_zoomAnimProgress, Config::animationTree()->getAnimationPropertyConfig("monitorAdded"), AVARDAMAGE_NONE);
-    m_zoomAnimProgress->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
+    m_zoomAnimProgress->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
     Animation::mgr()->createAnimation(0.F, m_backgroundOpacity, Config::animationTree()->getAnimationPropertyConfig("monitorAdded"), AVARDAMAGE_NONE);
-    m_backgroundOpacity->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
+    m_backgroundOpacity->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
     Animation::mgr()->createAnimation(0.F, m_dpmsBlackOpacity, Config::animationTree()->getAnimationPropertyConfig("fadeDpms"), AVARDAMAGE_NONE);
-    m_dpmsBlackOpacity->setUpdateCallback([this](auto) { Render::renderer()->damageMonitor(m_self.lock()); });
+    m_dpmsBlackOpacity->setUpdateCallback([this](auto) { Render::Damage::monitor(m_self.lock()); });
 
     m_commitCoordinator = makeUnique<COutputCommitCoordinator>(this);
 }
@@ -185,7 +186,7 @@ void CMonitor::onConnect(bool noRule) {
                 if (!self)
                     return;
 
-                Render::renderer()->damageMonitor(self.lock());
+                Render::Damage::monitor(self.lock());
             });
         }
 
@@ -568,7 +569,7 @@ void CMonitor::onImageDescriptionChanged() {
         PROTO::colorManagement->onMonitorImageDescriptionChanged(m_self);
     m_blurFBDirty = true;
     // the output's colour transform changed, so everything already composited is stale
-    Render::renderer()->damageMonitor(m_self.lock());
+    Render::Damage::monitor(m_self.lock());
     m_events.imageDescriptionChanged.emit();
 }
 
@@ -1384,7 +1385,7 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
 
     pWorkspace->m_events.activeChanged.emit();
 
-    Render::renderer()->damageMonitor(m_self.lock());
+    Render::Damage::monitor(m_self.lock());
 
     Animation::Workspace::setFullscreenFadeAnimation(
         pWorkspace, Fullscreen::controller()->hasFullscreen(pWorkspace) ? Animation::Workspace::ANIMATION_TYPE_IN : Animation::Workspace::ANIMATION_TYPE_OUT);
@@ -1422,7 +1423,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
 
     setSpecialWorkspaceVisualState(!!pWorkspace);
 
-    Render::renderer()->damageMonitor(m_self.lock());
+    Render::Damage::monitor(m_self.lock());
 
     auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
@@ -1480,7 +1481,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
         PMONITOR->setSpecialWorkspaceVisualState(false);
         PMONITOR->m_activeSpecialWorkspace.reset();
         Layout::mgr()->recalculateMonitor(PMONITOR, Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
-        Render::renderer()->damageMonitor(PMONITOR);
+        Render::Damage::monitor(PMONITOR);
         if ((flag & WORKSPACE_CHANGE_NO_FOCUS) && (Desktop::focusState()->monitor() == PMONITOR && !isFocusedWindowPinnedOn(PMONITOR))) {
             // leave focus behind
             if (const auto PLAST = PMONITOR->m_activeWorkspace->getLastFocusedWindow(); PLAST)
@@ -1562,7 +1563,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
     IPC::Socket2::sock()->postEvent({"activespecial", std::format("{},{}", pWorkspace->addressableName(), m_name)});
     IPC::Socket2::sock()->postEvent({"activespecialv2", std::format("{},{},{}", pWorkspace->addressableName(), pWorkspace->displayName(), m_name)});
 
-    Render::renderer()->damageMonitor(m_self.lock());
+    Render::Damage::monitor(m_self.lock());
 
     Animation::Workspace::setFullscreenFadeAnimation(
         pWorkspace, Fullscreen::controller()->hasFullscreen(pWorkspace) ? Animation::Workspace::ANIMATION_TYPE_IN : Animation::Workspace::ANIMATION_TYPE_OUT);
@@ -2280,7 +2281,7 @@ void CMonitor::commitDPMSState(bool state) {
     }
 
     if (state)
-        Render::renderer()->damageMonitor(m_self.lock());
+        Render::Damage::monitor(m_self.lock());
 }
 
 void CMonitor::debugLastPresentation(const std::string& message) {

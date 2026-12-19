@@ -11,6 +11,7 @@
 #include "../state/MonitorState.hpp"
 #include "../animation/AnimationManager.hpp"
 #include "../render/Renderer.hpp"
+#include "../render/Damage.hpp"
 
 using namespace Notification;
 
@@ -51,7 +52,7 @@ CNotificationOverlay::CNotificationOverlay() {
         if (m_notifications.empty())
             return;
 
-        Render::renderer()->damageBox(m_lastDamage);
+        Render::Damage::box(m_lastDamage);
     });
 }
 
@@ -161,10 +162,10 @@ SP<CNotification> CNotificationOverlay::addNotification(const std::string& text,
         const auto damage = notificationDamageForMonitor(focusedMonitor);
 
         if (damage.width > 0 && damage.height > 0)
-            Render::renderer()->damageBox(damage);
+            Render::Damage::box(damage);
 
         if (m_lastDamage.width > 0 && m_lastDamage.height > 0)
-            Render::renderer()->damageBox(m_lastDamage);
+            Render::Damage::box(m_lastDamage);
     }
 
     scheduleFrames();
@@ -297,15 +298,15 @@ void CNotificationOverlay::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor
     // Draw the notifications
     if (m_notifications.empty()) {
         if (m_lastDamage.width > 0 && m_lastDamage.height > 0)
-            Render::renderer()->damageBox(m_lastDamage);
+            Render::Damage::box(m_lastDamage);
         m_lastDamage = {};
         return;
     }
 
     CBox damage = drawNotifications(ctx, pMonitor);
 
-    Render::renderer()->damageBox(damage);
-    Render::renderer()->damageBox(m_lastDamage);
+    Render::Damage::box(damage);
+    Render::Damage::box(m_lastDamage);
 
     pMonitor->scheduleFrame();
 

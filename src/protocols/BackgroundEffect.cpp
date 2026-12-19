@@ -3,6 +3,7 @@
 #include "../render/Renderer.hpp"
 #include "core/Compositor.hpp"
 #include "ext-background-effect-v1.hpp"
+#include "../render/Damage.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <wayland-server.h>
 
@@ -51,7 +52,7 @@ void CBackgroundEffect::setResource(SP<CExtBackgroundEffectSurfaceV1> resource) 
             hlSurface->m_blurRegion.clear();
             auto box = hlSurface->getSurfaceBoxGlobal();
             if (box.has_value())
-                Render::renderer()->damageBox(*box);
+                Render::Damage::box(*box);
             PROTO::backgroundEffect->destroyEffect(this);
             return;
         }
@@ -61,7 +62,7 @@ void CBackgroundEffect::setResource(SP<CExtBackgroundEffectSurfaceV1> resource) 
         auto box                         = hlSurface->getSurfaceBoxGlobal();
 
         if (box.has_value())
-            Render::renderer()->damageBox(*box);
+            Render::Damage::box(*box);
     });
 
     m_listeners.surfaceDestroyed = m_surface->m_events.destroy.listen([this] {

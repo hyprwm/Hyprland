@@ -19,6 +19,7 @@
 #include "../../../render/scene/SceneSelection.hpp"
 #include "../../state/FocusState.hpp"
 #include "../../../state/MonitorState.hpp"
+#include "../../../render/Damage.hpp"
 
 #include <algorithm>
 #include <array>
@@ -370,14 +371,14 @@ void CWindowPresentation::discardPendingState() {
 
     const auto SELF = m_window.m_self.lock();
     if (Render::renderer() && SELF)
-        Render::renderer()->damageWindow(SELF);
+        Render::Damage::window(SELF);
     const auto WORKSPACE = std::exchange(m_heldWorkspace, std::nullopt);
     m_heldFullscreen.reset();
     const auto ALPHA = std::exchange(m_pendingFullscreenAlpha, std::nullopt);
     if (ALPHA)
         applyFullscreenAlpha(*ALPHA);
     if (Render::renderer() && SELF)
-        Render::renderer()->damageWindow(SELF);
+        Render::Damage::window(SELF);
 }
 
 void CWindowPresentation::animateWorkspaceMove(PHLWORKSPACE source, bool wasVisible) {

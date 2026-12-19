@@ -6,6 +6,7 @@
 #include "../../../animation/WorkspaceAnimationController.hpp"
 #include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../desktop/view/window/Window.hpp"
+#include "../../../render/Damage.hpp"
 
 constexpr const float MAX_DISTANCE = 250.F;
 
@@ -55,7 +56,7 @@ void CFullscreenTrackpadGesture::update(const ITrackpadGesture::STrackpadGesture
     if (!m_window)
         return;
 
-    Render::renderer()->damageWindow(m_window.lock());
+    Render::Damage::window(m_window.lock());
 
     m_lastDelta += distance(e);
 
@@ -68,7 +69,7 @@ void CFullscreenTrackpadGesture::update(const ITrackpadGesture::STrackpadGesture
 
     Render::decorationPositioner()->onWindowUpdate(m_window.lock());
 
-    Render::renderer()->damageWindow(m_window.lock());
+    Render::Damage::window(m_window.lock());
 }
 
 void CFullscreenTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd& e) {
@@ -79,7 +80,7 @@ void CFullscreenTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd
 
     if (COMPLETION < 0.2F) {
         // revert the animation
-        Render::renderer()->damageWindow(m_window.lock());
+        Render::Damage::window(m_window.lock());
         Animation::Workspace::overrideFullscreenFadeAmount(m_window->m_workspace, m_originalMode == Fullscreen::FSMODE_NONE ? 1.F : 0.F, m_window.lock());
         Fullscreen::controller()->setFullscreenMode(m_window.lock(), !Fullscreen::controller()->isFullscreen(m_window.lock()) ? m_originalMode : Fullscreen::FSMODE_NONE);
         return;

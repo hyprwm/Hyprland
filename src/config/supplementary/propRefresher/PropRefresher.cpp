@@ -19,6 +19,7 @@
 #include "../../../event/EventBus.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../desktop/state/WindowState.hpp"
+#include "../../../render/Damage.hpp"
 #include <algorithm>
 
 using namespace Config;
@@ -74,7 +75,7 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
             if (!m)
                 continue;
 
-            Render::renderer()->damageMonitor(m);
+            Render::Damage::monitor(m);
         }
     }
 
@@ -117,7 +118,7 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
                 continue;
 
             m->requestFullFrames(2);
-            Render::renderer()->damageMonitor(m);
+            Render::Damage::monitor(m);
             m->scheduleFrame();
         }
     }
@@ -142,14 +143,14 @@ void CPropRefresher::refreshProp(const bool execdAsScheduled) {
 
         for (auto const& m : State::monitorState()->monitors()) {
             Layout::mgr()->recalculateMonitor(m);
-            Render::renderer()->damageMonitor(m);
+            Render::Damage::monitor(m);
         }
     }
 
     if (m_propsTripped & REFRESH_CURSOR_ZOOMS) {
         for (auto const& m : State::monitorState()->monitors()) {
             *(m->m_cursorZoom) = *PZOOMFACTOR;
-            Render::renderer()->damageMonitor(m);
+            Render::Damage::monitor(m);
         }
     }
 

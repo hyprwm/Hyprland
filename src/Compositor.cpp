@@ -69,6 +69,7 @@
 #include "init/Managers.hpp"
 #include "render/decorations/ToolkitDecorationController.hpp"
 #include "desktop/view/window/Window.hpp"
+#include "render/Damage.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -547,7 +548,7 @@ void CCompositor::initAllSignals() {
 
                 for (auto const& m : State::monitorState()->monitors()) {
                     m->m_activeMonitorRule = {}; // rules were lost
-                    Render::renderer()->damageMonitor(m);
+                    Render::Damage::monitor(m);
                 }
 
                 Config::monitorRuleMgr()->scheduleReload();

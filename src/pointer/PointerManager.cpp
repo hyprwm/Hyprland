@@ -23,6 +23,7 @@
 #include "../helpers/Drm.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"
+#include "../render/Damage.hpp"
 #include <climits>
 #include <cstring>
 #include <gbm.h>
@@ -1282,7 +1283,7 @@ void CPointerManager::damageCursor(PHLMONITOR pMonitor, bool skipFrameSchedule) 
         if (b.empty())
             return;
 
-        Render::renderer()->damageBox(b, skipFrameSchedule);
+        Render::Damage::box(b, skipFrameSchedule);
 
         return;
     }

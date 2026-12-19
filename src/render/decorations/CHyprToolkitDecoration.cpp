@@ -30,6 +30,7 @@
 #include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"
 #include "../pass/TexPassElement.hpp"
+#include "../Damage.hpp"
 
 using namespace Render;
 
@@ -144,7 +145,7 @@ void CHyprToolkitDecoration::damageEntire() {
     if (!WINDOW)
         return;
 
-    Render::renderer()->damageBox(renderBox(WINDOW->presentation().renderPresentation()));
+    Render::Damage::box(renderBox(WINDOW->presentation().renderPresentation()));
 }
 
 bool CHyprToolkitDecoration::onInputOnDeco(const eInputType type, const Vector2D& coords, std::any data) {
@@ -358,7 +359,7 @@ void CHyprToolkitDecoration::flushDamage() {
 
     if (WINDOW && !m_pendingDamage.empty()) {
         m_pendingDamage.translate(renderBox(WINDOW->presentation().renderPresentation()).pos());
-        Render::renderer()->damageRegion(m_pendingDamage);
+        Render::Damage::region(m_pendingDamage);
     }
 
     m_pendingDamage.clear();

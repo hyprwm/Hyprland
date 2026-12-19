@@ -4,6 +4,7 @@
 #include "../helpers/Format.hpp"
 #include "../render/Renderer.hpp"
 #include "../desktop/state/ViewState.hpp"
+#include "../render/Damage.hpp"
 
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprgraphics/egl/Egl.hpp>
@@ -130,7 +131,7 @@ void CToplevelExportFrame::shareFrame(wl_resource* buffer, bool ignoreDamage) {
     const auto& PBUFFER = PBUFFERRES->m_buffer.lock();
 
     if (ignoreDamage)
-        Render::renderer()->damageMonitor(m_session->monitor());
+        Render::Damage::monitor(m_session->monitor());
 
     auto error = m_frame->share(PBUFFER, {}, [this, ignoreDamage, self = m_self](eScreenshareResult result) {
         if (self.expired() || !good())

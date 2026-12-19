@@ -11,6 +11,7 @@
 #include "../../render/Renderer.hpp"
 
 #include "../../debug/log/Logger.hpp"
+#include "../../render/Damage.hpp"
 
 using namespace Layout;
 
@@ -84,13 +85,13 @@ SP<CSpace> CAlgorithm::space() const {
 void CAlgorithm::setFloating(SP<ITarget> target, bool floating, bool reposition) {
     removeTarget(target);
 
-    Render::renderer()->damageWindow(target->window());
+    Render::Damage::window(target->window());
 
     target->setFloating(floating);
 
     moveTarget(target, std::nullopt, reposition);
 
-    Render::renderer()->damageWindow(target->window());
+    Render::Damage::window(target->window());
 }
 
 size_t CAlgorithm::tiledTargets() const {

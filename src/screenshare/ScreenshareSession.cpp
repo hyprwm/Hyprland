@@ -6,6 +6,7 @@
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../event/EventBus.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../render/Damage.hpp"
 
 using namespace Screenshare;
 
@@ -71,7 +72,7 @@ CScreenshareSession::CScreenshareSession(SP<CWorkspaceCaptureSource> workspace, 
             m_events.constraintsChanged.emit();
 
         PMONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_NEEDS_FRAME);
-        Render::renderer()->damageMonitor(PMONITOR);
+        Render::Damage::monitor(PMONITOR);
     });
 
     init();

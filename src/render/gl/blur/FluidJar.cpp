@@ -13,6 +13,7 @@
 #include "../../../event/EventBus.hpp"
 #include "../../../helpers/Color.hpp"
 #include "../../../helpers/cm/ColorManagement.hpp"
+#include "../../Damage.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -560,7 +561,7 @@ void CFluidJarBlurMaterial::scheduleNextFrame(const SState& state) const {
     const auto window = state.window.lock();
     if (!window)
         return;
-    Render::renderer()->damageWindow(window);
+    Render::Damage::window(window);
 }
 
 void CFluidJarBlurMaterial::pruneStates() {

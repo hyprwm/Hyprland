@@ -4,6 +4,7 @@
 #include "../output/Monitor.hpp"
 #include "../protocols/core/Output.hpp"
 #include "../render/Renderer.hpp"
+#include "../render/Damage.hpp"
 using namespace Hyprutils::OS;
 
 CGammaControl::CGammaControl(SP<CZwlrGammaControlV1> resource_, wl_resource* output) : m_resource(resource_) {
@@ -156,7 +157,7 @@ void CGammaControl::applyToMonitor() {
         m_monitor->m_output->state->setGammaLut({});
     }
 
-    Render::renderer()->damageMonitor(m_monitor.lock());
+    Render::Damage::monitor(m_monitor.lock());
 }
 
 PHLMONITOR CGammaControl::getMonitor() {

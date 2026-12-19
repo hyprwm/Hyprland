@@ -18,6 +18,7 @@
 #include "../../state/MonitorState.hpp"
 #include "popup/WaylandPopupBackend.hpp"
 #include "Popup.hpp"
+#include "../../render/Damage.hpp"
 
 using namespace Desktop;
 using namespace Desktop::View;
@@ -71,7 +72,7 @@ PHLLS CLayerSurface::fromView(SP<IView> v) {
 void CLayerSurface::registerCallbacks() {
     m_alpha.get(LS_ALPHA_FADE)->setUpdateCallback([this](auto) {
         if (m_ruleApplicator->dimAround().valueOrDefault() && m_monitor)
-            Render::renderer()->damageMonitor(m_monitor.lock());
+            Render::Damage::monitor(m_monitor.lock());
     });
 }
 
@@ -155,7 +156,7 @@ void CLayerSurface::onDestroy() {
 
         // and damage
         CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-        Render::renderer()->damageBox(geomFixed);
+        Render::Damage::box(geomFixed);
     }
 
     m_layerSurface.reset();
@@ -232,7 +233,7 @@ void CLayerSurface::onMap() {
     m_position = Vector2D(m_geometry.x, m_geometry.y);
 
     CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    Render::renderer()->damageBox(geomFixed);
+    Render::Damage::box(geomFixed);
 
     m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
     m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
@@ -302,11 +303,11 @@ void CLayerSurface::onUnmap() {
         Seat::mgr()->setKeyboardFocus(Desktop::focusState()->surface());
 
     CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    Render::renderer()->damageBox(geomFixed);
+    Render::Damage::box(geomFixed);
 
     geomFixed = {m_geometry.x + sc<int>(PMONITOR->m_position.x), m_geometry.y + sc<int>(PMONITOR->m_position.y), sc<int>(m_layerSurface->m_surface->m_current.size.x),
                  sc<int>(m_layerSurface->m_surface->m_current.size.y)};
-    Render::renderer()->damageBox(geomFixed);
+    Render::Damage::box(geomFixed);
 
     Input::mgr()->simulateMouseMovement();
 
@@ -336,7 +337,7 @@ void CLayerSurface::onCommit() {
         PMONITOR->m_blurFBDirty = true;
 
     CBox geomFixed = {m_geometry.x, m_geometry.y, m_geometry.width, m_geometry.height};
-    Render::renderer()->damageBox(geomFixed);
+    Render::Damage::box(geomFixed);
 
     if (m_layerSurface->m_current.committed != 0) {
         if (m_layerSurface->m_current.committed & CLayerShellResource::eCommittedState::STATE_LAYER && m_layerSurface->m_current.layer != m_layer) {
@@ -439,7 +440,7 @@ void CLayerSurface::onCommit() {
 
     m_keyboardInteractivity = m_layerSurface->m_current.keyboardInteractivity;
 
-    Render::renderer()->damageSurface(m_wlSurface->resource(), m_position.x, m_position.y);
+    Render::Damage::surface(m_wlSurface->resource(), m_position.x, m_position.y);
 
     updateSurfaceScaleTransformDetails();
 }

@@ -6,6 +6,7 @@
 #include "../../../render/Renderer.hpp"
 #include "../../../workspace/WorkspaceUtils.hpp"
 #include "../../../desktop/view/window/Window.hpp"
+#include "../../../render/Damage.hpp"
 
 #include <cmath>
 
@@ -129,7 +130,7 @@ void CSpecialWorkspaceGesture::update(const ITrackpadGesture::STrackpadGestureUp
         return;
     }
 
-    Render::renderer()->damageMonitor(m_monitor.lock());
+    Render::Damage::monitor(m_monitor.lock());
 
     m_lastDelta += distance(e);
 
@@ -190,7 +191,7 @@ void CSpecialWorkspaceGesture::finish(bool close) {
             resumed                    = true;
         }
         if (resumed && isActiveSpecialOnMonitor(WORKSPACE, OWNER))
-            Render::renderer()->damageMonitor(OWNER);
+            Render::Damage::monitor(OWNER);
         return;
     }
 

@@ -287,7 +287,7 @@ void CInputManager::newTablet(SP<Aquamarine::ITablet> pDevice) {
     const auto PNEWTABLET = m_tablets.emplace_back(CTablet::create(pDevice));
     registerHID(PNEWTABLET, pDevice->getName());
 
-    Pointer::mgr()->attachTablet(PNEWTABLET);
+    m_deviceEventRouter.attachTablet(PNEWTABLET);
 
     PNEWTABLET->m_events.destroy.listenStatic([this, tablet = PNEWTABLET.get()] {
         auto TABLET = tablet->m_self;

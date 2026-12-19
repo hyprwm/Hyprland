@@ -1386,7 +1386,7 @@ void CInputManager::setupMouse(SP<IPointer> mauz) {
             sc<int>(libinput_device_config_accel_get_default_profile(LIBINPUTDEV)));
     }
 
-    Pointer::mgr()->attachPointer(mauz);
+    m_deviceEventRouter.attachPointer(mauz);
 
     mauz->m_connected = true;
 
@@ -1409,10 +1409,10 @@ void CInputManager::setPointerConfigs() {
         if (HASCONFIG) {
             const auto ENABLED = HASCONFIG && Config::mgr()->deviceConfigExplicitlySet(devname, "enabled") ? Config::mgr()->getDeviceInt(devname, "enabled") : true;
             if (ENABLED && !m->m_connected) {
-                Pointer::mgr()->attachPointer(m);
+                m_deviceEventRouter.attachPointer(m);
                 m->m_connected = true;
             } else if (!ENABLED && m->m_connected) {
-                Pointer::mgr()->detachPointer(m);
+                m_deviceEventRouter.detachPointer(m);
                 m->m_connected = false;
             }
 
@@ -1971,6 +1971,10 @@ CPointerConstraintController& CInputManager::pointerConstraints() {
     return m_pointerConstraints;
 }
 
+CDeviceEventRouter& CInputManager::deviceEventRouter() {
+    return m_deviceEventRouter;
+}
+
 bool CInputManager::hasHeldButtons() {
     return !m_currentlyHeldButtons.empty();
 }
@@ -2055,7 +2059,7 @@ void CInputManager::newTouchDevice(SP<Aquamarine::ITouch> pDevice) {
     registerHID(PNEWDEV, PNEWDEV->m_deviceName);
 
     setTouchDeviceConfigs(PNEWDEV);
-    Pointer::mgr()->attachTouch(PNEWDEV);
+    m_deviceEventRouter.attachTouch(PNEWDEV);
 
     PNEWDEV->m_events.destroy.listenStatic([this, dev = PNEWDEV.get()] {
         auto PDEV = dev->m_self.lock();

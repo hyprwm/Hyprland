@@ -18,6 +18,7 @@
 #include "../seat/SeatManager.hpp"
 #include "../helpers/memory/ManagerRegistry.hpp"
 #include "../keybinds/MouseBindMode.hpp"
+#include "DeviceEventRouter.hpp"
 
 namespace NProtocols {
     class CProtocolManager;
@@ -196,6 +197,7 @@ namespace Input {
 
         // constraints
         CPointerConstraintController& pointerConstraints();
+        CDeviceEventRouter&           deviceEventRouter();
 
         //
         void              newIdleInhibitor(std::any);
@@ -241,6 +243,7 @@ namespace Input {
         bool                         m_emptyFocusCursorSet = false;
 
         CPointerConstraintController m_pointerConstraints;
+        CDeviceEventRouter           m_deviceEventRouter;
 
         // for refocus to be forced
         PHLWINDOWREF          m_forcedFocus;

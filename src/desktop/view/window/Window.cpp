@@ -35,7 +35,7 @@
 #include "../../history/WindowHistoryTracker.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
 #include "../../../config/ConfigValue.hpp"
-#include "../../../config/shared/actions/ConfigActions.hpp"
+#include "../../../actions/Actions.hpp"
 #include "../../../config/ConfigManager.hpp"
 #include "../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../config/shared/workspace/WorkspaceRuleManager.hpp"
@@ -1269,7 +1269,7 @@ void CWindow::mapWindow() {
                     const auto PMONITORFROMID = m_monitor.lock();
 
                     if (m_monitor != PMONITOR && !monitorSilent) // NOLINTNEXTLINE
-                        Config::Actions::focusMonitor(PMONITORFROMID);
+                        Actions::focusMonitor(PMONITORFROMID);
 
                     PMONITOR = PMONITORFROMID;
 
@@ -1402,7 +1402,7 @@ void CWindow::mapWindow() {
                     if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL && pWorkspace->m_monitor)
                         pWorkspace->m_monitor->setSpecialWorkspace(pWorkspace);
                     else if (PMONITOR->m_activeWorkspace != pWorkspace && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)) // NOLINTNEXTLINE
-                        Config::Actions::changeWorkspace(pWorkspace);
+                        Actions::changeWorkspace(pWorkspace);
 
                     PMONITOR = Desktop::focusState()->monitor();
                 }
@@ -1422,7 +1422,7 @@ void CWindow::mapWindow() {
         const auto PMONITORFROMID = m_monitor.lock();
 
         if (m_monitor != PMONITOR) { // NOLINTNEXTLINE
-            Config::Actions::focusMonitor(PMONITORFROMID);
+            Actions::focusMonitor(PMONITORFROMID);
             PMONITOR = PMONITORFROMID;
         }
         m_workspace = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;

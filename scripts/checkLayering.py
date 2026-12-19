@@ -32,7 +32,7 @@ LAYERS = [
     ("model", ["desktop", "workspace", "output", "state"]),
     ("policy", ["layout", "fullscreen", "input", "keybinds", "hotkeys", "sessionLock", "permissions", "pointer", "animation"]),
     ("presentation", ["render", "errorOverlay", "notification", "debug", "screenshare", "hyprtoolkit", "anr", "bell"]),
-    ("frontend", ["config", "ipc", "plugins", "init", "nag", "Compositor.hpp", "Compositor.cpp", "main.cpp"]),
+    ("frontend", ["actions", "config", "ipc", "plugins", "init", "nag", "Compositor.hpp", "Compositor.cpp", "main.cpp"]),
 ]
 
 SOURCE_EXTENSIONS = (".cpp", ".hpp")

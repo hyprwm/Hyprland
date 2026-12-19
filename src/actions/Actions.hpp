@@ -4,17 +4,17 @@
 #include <string>
 #include <optional>
 
-#include "../../../desktop/DesktopTypes.hpp"
-#include "../../../workspace/HLWorkspace.hpp"
-#include "../../../input/Keys.hpp"
-#include "../../../helpers/math/Direction.hpp"
-#include "../ConfigErrors.hpp"
+#include "../desktop/DesktopTypes.hpp"
+#include "../workspace/HLWorkspace.hpp"
+#include "../input/Keys.hpp"
+#include "../helpers/math/Direction.hpp"
+#include "../config/shared/ConfigErrors.hpp"
 
 namespace Fullscreen {
     enum eFullscreenMode : int8_t;
 }
 
-namespace Config::Actions {
+namespace Actions {
     struct SActionResult {
         bool passEvent = false;
     };

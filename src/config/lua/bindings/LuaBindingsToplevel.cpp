@@ -333,7 +333,7 @@ static int hlDispatch(lua_State* L) {
     if (caller->guardedPCall(L, 0, 1, 0, CLuaCaller::LUA_TIMEOUT_DISPATCH_MS, "hl.dispatch") != LUA_OK) {
         const auto ERR = caller->errorToString(L, -1);
         lua_pop(L, 1);
-        return Internal::dispatcherError(L, std::format("hl.dispatch: {}", ERR), Config::Actions::eActionErrorLevel::ERROR, Config::Actions::eActionErrorCode::LUA_ERROR);
+        return Internal::dispatcherError(L, std::format("hl.dispatch: {}", ERR), Actions::eActionErrorLevel::ERROR, Actions::eActionErrorCode::LUA_ERROR);
     }
 
     if (lua_isnil(L, -1)) {

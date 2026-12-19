@@ -6,7 +6,7 @@
 #include "Check.hpp"
 
 #include "../../supplementary/executor/Executor.hpp"
-#include "../../shared/actions/ConfigActions.hpp"
+#include "../../../actions/Actions.hpp"
 
 #include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../state/MonitorState.hpp"
@@ -21,7 +21,7 @@ using namespace Config;
 using namespace Config::Lua;
 using namespace Config::Lua::Bindings;
 
-namespace CA = Config::Actions;
+namespace CA = Actions;
 
 //
 static constexpr auto ERR        = CA::eActionErrorLevel::ERROR;

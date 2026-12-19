@@ -456,12 +456,12 @@ TEST(ConfigLuaBindingsInternal, parseDirectionAliases) {
 }
 
 TEST(ConfigLuaBindingsInternal, parseToggleAliases) {
-    EXPECT_EQ(Internal::parseToggleStr(""), Config::Actions::TOGGLE_ACTION_TOGGLE);
-    EXPECT_EQ(Internal::parseToggleStr("toggle"), Config::Actions::TOGGLE_ACTION_TOGGLE);
-    EXPECT_EQ(Internal::parseToggleStr("enable"), Config::Actions::TOGGLE_ACTION_ENABLE);
-    EXPECT_EQ(Internal::parseToggleStr("on"), Config::Actions::TOGGLE_ACTION_ENABLE);
-    EXPECT_EQ(Internal::parseToggleStr("disable"), Config::Actions::TOGGLE_ACTION_DISABLE);
-    EXPECT_EQ(Internal::parseToggleStr("off"), Config::Actions::TOGGLE_ACTION_DISABLE);
+    EXPECT_EQ(Internal::parseToggleStr(""), Actions::TOGGLE_ACTION_TOGGLE);
+    EXPECT_EQ(Internal::parseToggleStr("toggle"), Actions::TOGGLE_ACTION_TOGGLE);
+    EXPECT_EQ(Internal::parseToggleStr("enable"), Actions::TOGGLE_ACTION_ENABLE);
+    EXPECT_EQ(Internal::parseToggleStr("on"), Actions::TOGGLE_ACTION_ENABLE);
+    EXPECT_EQ(Internal::parseToggleStr("disable"), Actions::TOGGLE_ACTION_DISABLE);
+    EXPECT_EQ(Internal::parseToggleStr("off"), Actions::TOGGLE_ACTION_DISABLE);
 }
 
 TEST(ConfigLuaBindingsInternal, argStrConvertsStringsAndNumbers) {
@@ -1053,7 +1053,7 @@ TEST(ConfigLuaBindingsInternal, bindResultReadsWhatResultWritersWrite) {
     EXPECT_TRUE(SUCCESS.passEvent);
     EXPECT_EQ(SUCCESS.followUp, Keybinds::BIND_FOLLOW_UP_TRIGGER_RELEASE);
 
-    Internal::pushErrorResult(L, Config::Actions::SActionError{"boom", Config::Actions::eActionErrorLevel::ERROR, Config::Actions::eActionErrorCode::LUA_ERROR});
+    Internal::pushErrorResult(L, Actions::SActionError{"boom", Actions::eActionErrorLevel::ERROR, Actions::eActionErrorCode::LUA_ERROR});
     const auto FAILURE = Internal::bindResultFromTable(L, -1);
     lua_pop(L, 1);
     EXPECT_FALSE(FAILURE.success);

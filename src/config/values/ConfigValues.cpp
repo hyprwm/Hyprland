@@ -707,7 +707,7 @@ std::vector<SP<IValue>> Values::getConfigValues() {
                 "invisible surfaces",
                 0, {.min = 0, .max = 2, .map = OptionMap{{"always", 0}, {"ignore_unfocused", 1}, {"never", 2}}}),
         MS<Int>("render:use_overlay_plane", "Use overlay plane for 'render above' surfaces", 0,
-                {.min = 0, .max = 2, .map = OptionMap{{"disable", 0}, {"always", 1}, {"solitary", 2}}}),
+                {.min = 0, .max = 3, .map = OptionMap{{"disable", 0}, {"always", 1}, {"solitary", 2}, {"game", 3}}}),
 
         /*
          * cursor:

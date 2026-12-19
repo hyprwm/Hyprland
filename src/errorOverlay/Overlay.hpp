@@ -68,6 +68,7 @@ namespace ErrorOverlay {
 
         struct {
             CHyprSignalListener monitorFocused;
+            CHyprSignalListener monitorFocusedDeferred;
             CHyprSignalListener renderPre;
         } m_listeners;
     };

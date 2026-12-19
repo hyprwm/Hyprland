@@ -361,7 +361,6 @@ namespace Render {
         struct {
             CHyprSignalListener keyboardKey;
             CHyprSignalListener mouseMove;
-            CHyprSignalListener monitorFocused;
             CHyprSignalListener windowUpdateRules;
         } m_listeners;
 

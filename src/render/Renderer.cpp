@@ -1,7 +1,6 @@
 #include "Renderer.hpp"
 #include "../desktop/view/Subsurface.hpp"
 #include "Damage.hpp"
-#include "../desktop/view/LayerArrangement.hpp"
 #include "../Compositor.hpp"
 #include "../helpers/math/Math.hpp"
 #include <algorithm>
@@ -174,16 +173,6 @@ IHyprRenderer::IHyprRenderer() {
         m_cursorHiddenConditions.hiddenOnTouch    = Input::mgr()->m_lastInputTouch;
         m_cursorHiddenConditions.hiddenOnTablet   = Input::mgr()->m_lastInputTablet;
         ensureCursorRenderingMode();
-    });
-
-    m_listeners.monitorFocused = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
-        EventLoop::mgr()->doLater([this]() {
-            if (!ErrorOverlay::overlay()->active())
-                return;
-            for (auto& m : State::monitorState()->monitors()) {
-                Desktop::View::arrangeLayersForMonitor(m->m_id);
-            }
-        });
     });
 
     m_listeners.windowUpdateRules = Event::bus()->m_events.window.updateRules.listen([this](PHLWINDOW window) {

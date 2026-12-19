@@ -11,6 +11,7 @@
 #include "../state/MonitorState.hpp"
 #include "../render/Damage.hpp"
 #include "../desktop/view/LayerArrangement.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 
 #include <algorithm>
 #include <format>
@@ -67,6 +68,16 @@ COverlay::COverlay() {
         Render::Damage::monitor(Desktop::focusState()->monitor());
         updateReservedArea(mon);
         m_monitorChanged = true;
+    });
+
+    m_listeners.monitorFocusedDeferred = Event::bus()->m_events.monitor.focused.listen([](PHLMONITOR mon) {
+        EventLoop::mgr()->doLater([]() {
+            if (!ErrorOverlay::overlay()->active())
+                return;
+            for (auto& m : State::monitorState()->monitors()) {
+                Desktop::View::arrangeLayersForMonitor(m->m_id);
+            }
+        });
     });
 
     m_listeners.renderPre = Event::bus()->m_events.render.pre.listen([this](PHLMONITOR mon) {

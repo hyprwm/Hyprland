@@ -121,8 +121,6 @@ namespace Render {
         void                            damageRegion(const CRegion&);
         void                            damageMonitor(PHLMONITOR);
         void                            damageMirrorsWith(PHLMONITOR, const CRegion&);
-        bool                            shouldRenderWindow(PHLWINDOW, PHLMONITOR);
-        bool                            shouldRenderWindow(PHLWINDOW);
         bool                            shouldRenderMonitor(PHLMONITOR);
         void                            ensureCursorRenderingMode();
         bool                            shouldRenderCursor();

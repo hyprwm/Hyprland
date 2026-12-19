@@ -2,7 +2,7 @@
 #include "PointerTransformer.hpp"
 #include "../Compositor.hpp"
 #include "../config/ConfigValue.hpp"
-#include "../config/shared/actions/ConfigActions.hpp"
+#include "../actions/Actions.hpp"
 #include "../config/ConfigManager.hpp"
 #include "../protocols/PointerGestures.hpp"
 #include "../protocols/RelativePointer.hpp"
@@ -1092,7 +1092,7 @@ static void onActivityAndWakeDpms() {
     PROTO::idle->onActivity();
 
     if (!Core::compositor()->m_dpmsStateOn && *PMOUSEDPMS) // NOLINTNEXTLINE
-        Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
+        Actions::dpms(Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
 }
 
 void CPointerManager::attachPointer(SP<IPointer> pointer) {

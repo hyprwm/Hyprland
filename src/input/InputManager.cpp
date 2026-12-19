@@ -7,7 +7,7 @@
 #include <ranges>
 #include <algorithm>
 #include "../config/ConfigValue.hpp"
-#include "../config/shared/actions/ConfigActions.hpp"
+#include "../actions/Actions.hpp"
 #include "../config/ConfigManager.hpp"
 
 #include "../desktop/view/WLSurface.hpp"
@@ -1216,7 +1216,7 @@ void CInputManager::setupKeyboard(SP<IKeyboard> keeb) {
             PROTO::idle->onActivity();
 
         if (PKEEB->m_enabled && *PDPMS && !Core::compositor()->m_dpmsStateOn) // NOLINTNEXTLINE
-            Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
+            Actions::dpms(Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
     keeb->m_keyboardEvents.modifiers.listenStatic([this, keeb = keeb.get()] {
@@ -1228,7 +1228,7 @@ void CInputManager::setupKeyboard(SP<IKeyboard> keeb) {
             PROTO::idle->onActivity();
 
         if (PKEEB->m_enabled && *PDPMS && !Core::compositor()->m_dpmsStateOn) // NOLINTNEXTLINE
-            Config::Actions::dpms(Config::Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
+            Actions::dpms(Actions::TOGGLE_ACTION_ENABLE, std::nullopt);
     });
 
     keeb->m_keyboardEvents.keymap.listenStatic([keeb = keeb.get()] {

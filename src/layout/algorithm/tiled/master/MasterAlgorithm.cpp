@@ -7,7 +7,7 @@
 #include "../../../target/WindowTarget.hpp"
 
 #include "../../../../config/ConfigValue.hpp"
-#include "../../../../config/shared/actions/ConfigActions.hpp"
+#include "../../../../actions/Actions.hpp"
 #include "../../../../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../../../../desktop/state/FocusState.hpp"
 #include "../../../../desktop/state/WindowState.hpp"
@@ -666,7 +666,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
             return noTarget("no window");
 
         if (PWINDOW->layoutTarget()->floating()) {
-            Config::Actions::swapNext(true);
+            Actions::swapNext(true);
             return {};
         }
 
@@ -683,7 +683,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
             return noTarget("no window");
 
         if (PWINDOW->layoutTarget()->floating()) {
-            Config::Actions::swapNext(false);
+            Actions::swapNext(false);
             return {};
         }
 

@@ -13,7 +13,7 @@ using namespace Config;
 using namespace Config::Lua;
 using namespace Config::Lua::Bindings;
 
-namespace CA = Config::Actions;
+namespace CA = Actions;
 
 namespace {
     constexpr const char* LUA_WINDOW_MT    = "HL.Window";

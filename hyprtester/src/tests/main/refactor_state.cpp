@@ -250,7 +250,7 @@ SUBTEST(checkCursorWarpWhenSwitchingMonitor, bool noWarps, int warpOnChangeWorks
     else
         EXPECT(getFromSocket("/cursorpos"), "5, 5");
 
-    // TODO: uncomment after #15649 is resolved. Might need an additional fix in ConfigActions to pass:
+    // TODO: uncomment after #15649 is resolved. Might need an additional fix in Actions to pass:
     // focusing with `hl.dsp.focus({ monitor = ... })` should trigger proper workspace switching.
     /*
     OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ monitor = '{}' }})", TEST_MONITOR_LEFT)));

@@ -122,6 +122,7 @@ namespace XWayland {
         SP<CX11DataDevice> getDataDevice();
         SP<IDataOffer>     createX11DataOffer(SP<CWLSurfaceResource> surf, SP<IDataSource> source);
         void               updateWorkArea(int x, int y, int w, int h);
+        int32_t            applyScale(double val);
 
       private:
         void                 setCursor(unsigned char* pixData, uint32_t stride, const Vector2D& size, const Vector2D& hotspot);
@@ -184,6 +185,7 @@ namespace XWayland {
         void         readProp(SP<CXWaylandSurface> XSURF, uint32_t atom, xcb_get_property_reply_t* reply);
 
         SXSelection* getSelection(xcb_atom_t atom);
+        int32_t      applyUnScale(double val);
 
         //
         UP<CXCBConnection>                        m_connection;
@@ -191,6 +193,7 @@ namespace XWayland {
         xcb_screen_t*                             m_screen = nullptr;
 
         xcb_window_t                              m_wmWindow;
+        double                                    m_scale = 1.0;
 
         wl_event_source*                          m_eventSource = nullptr;
 

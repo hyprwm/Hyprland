@@ -449,7 +449,7 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
         const bool  XRAY                = XRAY_RULE.hasValue() ? XRAY_RULE.valueOrDefault() : *PBLURXRAY;
         const auto  PWORKSPACE          = w->presentation().workspace();
         const bool  ON_ACTIVE_WORKSPACE = PWORKSPACE && (PWORKSPACE == pMonitor->m_activeWorkspace || PWORKSPACE == pMonitor->m_activeSpecialWorkspace);
-        if (!ON_ACTIVE_WORKSPACE || !w->mapped() || w->isHidden() || !w->presentation().renderPresentation().alphaVisible || !shouldRenderWindow(w, pMonitor) ||
+        if (!ON_ACTIVE_WORKSPACE || !w->mapped() || w->isHidden() || !w->presentation().renderPresentation().alphaVisible || !w->presentation().visibleOn(pMonitor) ||
             ((w->isFloating() || w->presentation().onSpecialWorkspace()) && !XRAY) || !windowShouldBeBlurred(w))
             continue;
 

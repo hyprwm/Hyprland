@@ -2018,7 +2018,7 @@ TEST_F(CMonitorWindowTransactionTest, IncomingWorkspaceAndBothTileSizesPublishTo
         commit(order == 1 ? second : first, {200, 300}, {200, 300});
         transaction.onPreRender();
         EXPECT_EQ(second->m_workspace, active);
-        EXPECT_FALSE(Render::renderer()->shouldRenderWindow(second, m_monitor));
+        EXPECT_FALSE(second->presentation().visibleOn(m_monitor));
         EXPECT_EQ(first->size(IGeometric::GEOMETRIC_CURRENT), Vector2D(400, 300));
         transaction.onPostRender();
 
@@ -2027,7 +2027,7 @@ TEST_F(CMonitorWindowTransactionTest, IncomingWorkspaceAndBothTileSizesPublishTo
         else
             commit(order == 1 ? first : second, {200, 300}, {200, 300});
         transaction.onPreRender();
-        EXPECT_TRUE(Render::renderer()->shouldRenderWindow(second, m_monitor));
+        EXPECT_TRUE(second->presentation().visibleOn(m_monitor));
         EXPECT_EQ(first->geometricBox(IGeometric::GEOMETRIC_CURRENT), firstGoal);
         EXPECT_EQ(second->geometricBox(IGeometric::GEOMETRIC_CURRENT), secondGoal);
         EXPECT_FLOAT_EQ(second->presentation().alphaValue(WINDOW_ALPHA_MOVE_FROM_WORKSPACE), 1.F);

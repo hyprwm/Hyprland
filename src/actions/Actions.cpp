@@ -25,7 +25,6 @@
 #include "../layout/LayoutManager.hpp"
 #include "../layout/space/Space.hpp"
 #include "../layout/target/Target.hpp"
-#include "../render/Renderer.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
 #include "../protocols/IdleNotify.hpp"

@@ -12,7 +12,6 @@
 #include "../PresentationTime.hpp"
 #include "../DRMSyncobj.hpp"
 #include "../types/DMABuffer.hpp"
-#include "../../render/Renderer.hpp"
 #include "config/ConfigValue.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
 #include "../../state/MonitorState.hpp"

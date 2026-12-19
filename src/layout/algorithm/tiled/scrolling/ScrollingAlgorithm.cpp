@@ -13,7 +13,6 @@
 #include "../../../../desktop/view/Group.hpp"
 #include "../../../../config/ConfigValue.hpp"
 #include "../../../../config/shared/workspace/WorkspaceRuleManager.hpp"
-#include "../../../../render/Renderer.hpp"
 #include "../../../../state/MonitorState.hpp"
 #include "../../../../input/InputManager.hpp"
 #include "../../../../pointer/PointerManager.hpp"

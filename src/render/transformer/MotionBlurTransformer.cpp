@@ -8,8 +8,9 @@
 #include "../../eventLoop/EventLoopTimer.hpp"
 #include "../../fullscreen/FullscreenController.hpp"
 #include "../../workspace/presentation/WorkspacePresentable.hpp"
-#include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"
+#include "../Context.hpp"
+#include "../../output/Monitor.hpp"
 
 #include <algorithm>
 #include <chrono>

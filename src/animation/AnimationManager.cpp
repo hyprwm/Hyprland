@@ -12,7 +12,6 @@
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../fullscreen/FullscreenController.hpp"
 #include "../fullscreen/FullscreenTypes.hpp"
-#include "../render/Renderer.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"
 #include "../render/Damage.hpp"

@@ -1,6 +1,5 @@
 #include "FloatGesture.hpp"
 
-#include "../../../render/Renderer.hpp"
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../render/decorations/DecorationPositioner.hpp"

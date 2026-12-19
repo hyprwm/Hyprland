@@ -1,7 +1,6 @@
 #include "ScreenshareManager.hpp"
 #include "WorkspaceCaptureSource.hpp"
 #include "../render/OpenGL.hpp"
-#include "../render/Renderer.hpp"
 #include "../ipc/s2/S2.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../event/EventBus.hpp"

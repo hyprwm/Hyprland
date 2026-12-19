@@ -3,10 +3,10 @@
 #include "../../../state/workspace/State.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../desktop/state/FocusState.hpp"
-#include "../../../render/Renderer.hpp"
 #include "../../../workspace/WorkspaceUtils.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../render/Damage.hpp"
+#include "../../../output/Monitor.hpp"
 
 #include <cmath>
 

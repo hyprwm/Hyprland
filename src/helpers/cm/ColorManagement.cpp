@@ -2,7 +2,6 @@
 #include "../../macros.hpp"
 #include "../Color.hpp"
 #include "../TransferFunction.hpp"
-#include "../../render/Renderer.hpp"
 #include "render/types.hpp"
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <map>

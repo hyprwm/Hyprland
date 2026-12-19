@@ -1,5 +1,4 @@
 #include "ScreenshareManager.hpp"
-#include "../render/Renderer.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "../protocols/core/Seat.hpp"

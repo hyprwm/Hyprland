@@ -5,7 +5,6 @@
 #include "../fullscreen/FullscreenController.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/GlobalWindowController.hpp"
-#include "../render/Renderer.hpp"
 #include "../ipc/s2/S2.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"

@@ -6,7 +6,6 @@
 #include "Window.hpp"
 #include "WindowPresentation.hpp"
 #include "../../../input/InputManager.hpp"
-#include "../../../render/Renderer.hpp"
 #include "../../../render/transformer/MotionBlurTransformer.hpp"
 #include "../../../render/transformer/TransformerList.hpp"
 #include "../../../render/transformer/WobbleTransformer.hpp"

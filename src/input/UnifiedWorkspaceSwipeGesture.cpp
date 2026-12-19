@@ -4,11 +4,13 @@
 #include "../state/workspace/Resolver.hpp"
 #include "../state/workspace/State.hpp"
 #include "../desktop/state/FocusState.hpp"
-#include "../render/Renderer.hpp"
 #include "../layout/space/Space.hpp"
 #include "../layout/algorithm/Algorithm.hpp"
 #include "../fullscreen/FullscreenController.hpp"
 #include "../render/Damage.hpp"
+#include "../output/Monitor.hpp"
+#include "../desktop/view/LayerSurface.hpp"
+#include "../config/ConfigValue.hpp"
 
 using namespace Input;
 

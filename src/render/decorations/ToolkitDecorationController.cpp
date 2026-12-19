@@ -17,7 +17,6 @@
 #include "../../hyprtoolkit/Host.hpp"
 #include "../../sessionLock/SessionLockManager.hpp"
 #include "../OpenGL.hpp"
-#include "../Renderer.hpp"
 
 using namespace Toolkit;
 

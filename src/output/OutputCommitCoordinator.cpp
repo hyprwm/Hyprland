@@ -5,7 +5,6 @@
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../screenshare/ScreenshareManager.hpp"
 #include "../protocols/PresentationTime.hpp"
-#include "../render/Renderer.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../render/Damage.hpp"

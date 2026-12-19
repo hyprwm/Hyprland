@@ -5,11 +5,11 @@
 #include "../../config/ConfigValue.hpp"
 #include "../../protocols/core/Compositor.hpp"
 #include "../../protocols/core/Subcompositor.hpp"
-#include "../../render/Renderer.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "window/WindowPresentation.hpp"
 #include "../../render/Damage.hpp"
+#include "LayerSurface.hpp"
 
 using namespace Desktop;
 using namespace Desktop::View;

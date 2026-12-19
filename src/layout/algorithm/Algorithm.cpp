@@ -8,7 +8,6 @@
 #include "../../desktop/history/WindowHistoryTracker.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../output/Monitor.hpp"
-#include "../../render/Renderer.hpp"
 
 #include "../../debug/log/Logger.hpp"
 #include "../../render/Damage.hpp"

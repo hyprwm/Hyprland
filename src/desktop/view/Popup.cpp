@@ -17,6 +17,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../state/MonitorState.hpp"
 #include "window/Window.hpp"
+#include "window/WindowPresentation.hpp"
 #include <array>
 #include <ranges>
 
@@ -87,7 +88,7 @@ bool CPopup::focusAvailable() const {
 
     if (!m_windowOwner.expired()) {
         const auto WINDOW = m_windowOwner.lock();
-        return WINDOW->mapped() && WINDOW->acceptsInput() && Render::renderer()->shouldRenderWindow(WINDOW);
+        return WINDOW->mapped() && WINDOW->acceptsInput() && WINDOW->presentation().visible();
     }
 
     if (!m_layerOwner.expired())

@@ -1618,7 +1618,7 @@ void CWindow::captureCloseSnapshots() {
     const bool FOR_TRANSACTION = !m_target->floating() && m_monitor && m_monitor->m_windowTransaction && (*PTIMEOUT > 0 || m_monitor->m_windowTransaction->hasPendingChanges());
     const bool WANT_SNAPSHOT   = FOR_TRANSACTION || !m_ruleApplicator->noAnim().valueOrDefault();
     m_closeSnapshots           = SCloseSnapshots{
-        .monitor   = WANT_SNAPSHOT && Render::renderer()->shouldRenderWindow(m_self.lock()) ? Render::renderer()->makeSnapshotFB(m_self.lock()) : nullptr,
+        .monitor   = WANT_SNAPSHOT && presentation().visible() ? Render::renderer()->makeSnapshotFB(m_self.lock()) : nullptr,
         .workspace = WANT_SNAPSHOT ? Render::renderer()->makeSnapshotFB(m_self.lock(), Render::eSceneMode::WORKSPACE_WINDOWS) : nullptr,
     };
 }

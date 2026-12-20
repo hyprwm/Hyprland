@@ -1,5 +1,5 @@
 #include <render/SurfaceGeometry.hpp>
-#include <render/SurfaceDamage.hpp>
+#include <output/SurfaceDamage.hpp>
 
 #include <gtest/gtest.h>
 #include <limits>
@@ -36,8 +36,8 @@ TEST(SurfaceGeometry, OffsetSubsurfaceEdgeDamageCoversProjectedTrailingPixels) {
         CRegion        damage{CHILD.x - 1, 0, 1, CHILD.y};
         damage.add(CBox{0, CHILD.y - 1, CHILD.x, 1});
         damage.scale(FACTOR);
-        Render::clipSurfaceDamage(damage, CHILD * FACTOR);
-        const auto PIXELS = Render::surfaceDamageToPixels(damage, POSITION, scale);
+        Monitor::clipSurfaceDamage(damage, CHILD * FACTOR);
+        const auto PIXELS = Monitor::surfaceDamageToPixels(damage, POSITION, scale);
         CRegion    expected{DRAW.x + DRAW.w - 1, DRAW.y, 1, DRAW.h};
         expected.add(CBox{DRAW.x, DRAW.y + DRAW.h - 1, DRAW.w, 1});
         EXPECT_TRUE(expected.subtract(PIXELS).empty());

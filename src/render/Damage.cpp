@@ -1,5 +1,5 @@
 #include "Damage.hpp"
-#include "SurfaceDamage.hpp"
+#include "../output/SurfaceDamage.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../desktop/view/Subsurface.hpp"
@@ -50,7 +50,7 @@ void Render::Damage::surface(SP<CWLSurfaceResource> pSurface, double x, double y
             // Match the window-local offset and size used by CSurfacePassElement.
             position += SUBSURFACE->coordsRelativeToParent() * (PROJECTION - Vector2D{1, 1});
             damage.scale(PROJECTION);
-            clipSurfaceDamage(damage, pSurface->m_current.size * PROJECTION);
+            Monitor::clipSurfaceDamage(damage, pSurface->m_current.size * PROJECTION);
         }
     }
     const auto EXTENTS = damage.getExtents().translate(position);
@@ -61,7 +61,7 @@ void Render::Damage::surface(SP<CWLSurfaceResource> pSurface, double x, double y
         if (!EXTENTS.overlaps(m->logicalBox()))
             continue;
 
-        m->addDamage(surfaceDamageToPixels(damage, position - m->m_position, m->m_scale));
+        m->addDamage(Monitor::surfaceDamageToPixels(damage, position - m->m_position, m->m_scale));
     }
 
     static auto PLOGDAMAGE = CConfigValue<Config::BOOL>("debug:log_damage");

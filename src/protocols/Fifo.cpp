@@ -72,7 +72,7 @@ CFifoResource::CFifoResource(UP<CWpFifoV1>&& resource_, SP<CWLSurfaceResource> s
             const auto sub = dynamicPointerCast<CSubsurfaceRole>(m_surface->m_role);
             if (sub) {
                 const auto subsurface = sub->m_subsurface.lock();
-                if (subsurface && subsurface->m_sync)
+                if (subsurface && subsurface->synchronized())
                     return;
             }
         }

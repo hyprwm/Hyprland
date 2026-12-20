@@ -10,7 +10,7 @@
 #include "../../output/Monitor.hpp"
 
 #include "../../debug/log/Logger.hpp"
-#include "../../render/Damage.hpp"
+#include "../../output/Damage.hpp"
 
 using namespace Layout;
 
@@ -84,13 +84,13 @@ SP<CSpace> CAlgorithm::space() const {
 void CAlgorithm::setFloating(SP<ITarget> target, bool floating, bool reposition) {
     removeTarget(target);
 
-    Render::Damage::window(target->window());
+    Monitor::Damage::window(target->window());
 
     target->setFloating(floating);
 
     moveTarget(target, std::nullopt, reposition);
 
-    Render::Damage::window(target->window());
+    Monitor::Damage::window(target->window());
 }
 
 size_t CAlgorithm::tiledTargets() const {

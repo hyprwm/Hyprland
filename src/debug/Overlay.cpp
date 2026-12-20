@@ -6,7 +6,7 @@
 #include "../animation/AnimationManager.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../state/MonitorState.hpp"
-#include "../render/Damage.hpp"
+#include "../output/Damage.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -492,10 +492,10 @@ void COverlay::draw(Render::CRenderContext& ctx) {
 
     if (cacheUpdated || newDrawnBox != m_lastDrawnBox) {
         if (m_lastDrawnBox.width > 0 && m_lastDrawnBox.height > 0)
-            Render::Damage::box(m_lastDrawnBox);
+            Monitor::Damage::box(m_lastDrawnBox);
 
         if (newDrawnBox.width > 0 && newDrawnBox.height > 0)
-            Render::Damage::box(newDrawnBox);
+            Monitor::Damage::box(newDrawnBox);
 
         m_lastDrawnBox = newDrawnBox;
     }

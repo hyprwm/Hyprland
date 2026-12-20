@@ -2,7 +2,7 @@
 #include "../desktop/view/WLSurface.hpp"
 #include "alpha-modifier-v1.hpp"
 #include "core/Compositor.hpp"
-#include "../render/Damage.hpp"
+#include "../output/Damage.hpp"
 
 CAlphaModifier::CAlphaModifier(UP<CWpAlphaModifierSurfaceV1>&& resource, SP<CWLSurfaceResource> surface) : m_surface(surface) {
     setResource(std::move(resource));
@@ -39,7 +39,7 @@ void CAlphaModifier::setResource(UP<CWpAlphaModifierSurfaceV1>&& resource) {
             auto box                 = surface->getSurfaceBoxGlobal();
 
             if (box.has_value())
-                Render::Damage::box(*box);
+                Monitor::Damage::box(*box);
 
             if (!m_resource)
                 PROTO::alphaModifier->destroyAlphaModifier(this);

@@ -10,7 +10,7 @@
 #include "../input/InputManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/PointerController.hpp"
-#include "../render/Damage.hpp"
+#include "../output/Damage.hpp"
 #include "../config/ConfigValue.hpp"
 
 #include <unordered_set>
@@ -130,7 +130,7 @@ void CMonitorStateTracker::add(PHLMONITOR mon) {
 
     mon->updateSurfaceScaleTransformDetails();
 
-    Render::Damage::monitor(mon);
+    Monitor::Damage::monitor(mon);
     mon->m_frameScheduler->onFrame();
 
     if (PROTO::colorManagement && Core::compositor()->shouldChangePreferredImageDescription()) {

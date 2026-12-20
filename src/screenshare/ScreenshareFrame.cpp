@@ -21,7 +21,7 @@
 #include "../fullscreen/FullscreenController.hpp"
 #include "../desktop/state/WindowState.hpp"
 #include "../desktop/state/LayerState.hpp"
-#include "../render/Damage.hpp"
+#include "../output/Damage.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <hyprgraphics/egl/Egl.hpp>
 #include <hyprland-workspace-image-capture-source-v1.hpp>
@@ -141,7 +141,7 @@ eScreenshareError CScreenshareFrame::share(SP<IHLBuffer> buffer, const CRegion& 
         const auto PMONITOR = m_session->monitor();
         if (PMONITOR)
             PMONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_NEEDS_FRAME);
-        Render::Damage::monitor(PMONITOR);
+        Monitor::Damage::monitor(PMONITOR);
     }
 
     // TODO: add a damage ring for output damage since last shared frame

@@ -14,7 +14,7 @@
 #include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"
 #include "../../state/MonitorState.hpp"
-#include "../Damage.hpp"
+#include "../../output/Damage.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -152,7 +152,7 @@ void CHyprBorderDecoration::damageEntire() {
         }
     }
 
-    Render::Damage::region(borderRegion);
+    Monitor::Damage::region(borderRegion);
 }
 
 eDecorationLayer CHyprBorderDecoration::getDecorationLayer() {

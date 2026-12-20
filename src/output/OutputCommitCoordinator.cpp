@@ -7,7 +7,7 @@
 #include "../protocols/PresentationTime.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../debug/log/Logger.hpp"
-#include "../render/Damage.hpp"
+#include "Damage.hpp"
 #include "MonitorColorController.hpp"
 
 #include <cerrno>
@@ -181,7 +181,7 @@ void COutputCommitCoordinator::submitted(SFrame& frame, bool async) {
         if (!frame.copyFBPrepared)
             m_monitor->resources()->markMirrorFBStale(frame.renderedDamage);
         if (!m_monitor->m_mirrors.empty())
-            Render::Damage::mirrorsWith(m_monitor->m_self.lock(), frame.renderedDamage);
+            Monitor::Damage::mirrorsWith(m_monitor->m_self.lock(), frame.renderedDamage);
     } else if (!frame.copyFBPrepared)
         m_monitor->resources()->markMirrorFBStale();
 

@@ -29,7 +29,7 @@
 #include "./gl/GLTexture.hpp"
 #include "./gl/blur/Factory.hpp"
 #include "./gl/blur/Provider.hpp"
-#include "Damage.hpp"
+#include "../output/Damage.hpp"
 
 #include <cstdint>
 #include <ranges>
@@ -475,7 +475,7 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
     if (!hasWindows)
         return;
 
-    Render::Damage::monitor(pMonitor);
+    Monitor::Damage::monitor(pMonitor);
     pMonitor->m_blurFBShouldRender = true;
 }
 

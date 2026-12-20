@@ -5,7 +5,7 @@
 #include "WindowTarget.hpp"
 #include "Target.hpp"
 
-#include "../../render/Damage.hpp"
+#include "../../output/Damage.hpp"
 
 using namespace Layout;
 
@@ -69,7 +69,7 @@ std::optional<Vector2D> CWindowGroupTarget::maxSize() {
 }
 
 void CWindowGroupTarget::damageEntire() {
-    Render::Damage::window(m_group->current());
+    Monitor::Damage::window(m_group->current());
 }
 
 void CWindowGroupTarget::warpPositionSize() {

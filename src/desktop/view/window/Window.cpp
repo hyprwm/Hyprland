@@ -68,7 +68,7 @@
 #include "../../../output/MonitorWindowTransaction.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../state/ViewState.hpp"
-#include "../../../render/Damage.hpp"
+#include "../../../output/Damage.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/string/Numeric.hpp>
@@ -971,12 +971,12 @@ void CWindow::onConfigureRequest(const CBox& box) {
         return;
     }
 
-    Render::Damage::window(m_self.lock());
+    Monitor::Damage::window(m_self.lock());
 
     if (!m_target->floating() || Fullscreen::controller()->isFullscreen(m_self.lock()) || Layout::mgr()->dragController()->target() == layoutTarget() ||
         m_requestSuppression.x11ConfigureRequest) {
         sendWindowSize(true);
-        Render::Damage::window(m_self.lock());
+        Monitor::Damage::window(m_self.lock());
         return;
     }
 
@@ -1015,7 +1015,7 @@ void CWindow::onConfigureRequest(const CBox& box) {
 
     m_fullscreenPolicy->setAllowedOverFullscreen(true);
 
-    Render::Damage::window(m_self.lock());
+    Monitor::Damage::window(m_self.lock());
 }
 
 void CWindow::warpCursor(bool force) {
@@ -1713,7 +1713,7 @@ void CWindow::unmapWindow() {
 
     Layout::mgr()->removeTarget(m_target);
 
-    Render::Damage::window(m_self.lock());
+    Monitor::Damage::window(m_self.lock());
 
     // do this after onWindowRemoved because otherwise it'll think the window is invalid
     m_isMapped = false;
@@ -1821,7 +1821,7 @@ void CWindow::commitWindow(bool initialCommit) {
     if (!m_backend->isX11() && !Fullscreen::controller()->isFullscreen(m_self.lock()) && m_target->floating()) {
         const auto HINTS = m_backend->geometryHints(eBackendState::BACKEND_STATE_CURRENT);
         if (clampWindowSize(HINTS.minSize, HINTS.maxSize))
-            Render::Damage::window(m_self.lock());
+            Monitor::Damage::window(m_self.lock());
     }
 
     if (!m_workspace->visible())
@@ -1831,7 +1831,7 @@ void CWindow::commitWindow(bool initialCommit) {
     const bool HADDAMAGE = !wlSurface()->resource()->m_current.damage.empty() || !wlSurface()->resource()->m_current.bufferDamage.empty();
 
     const auto POSITION = position(GEOMETRIC_CURRENT);
-    Render::Damage::surface(wlSurface()->resource(), POSITION.x, POSITION.y, 1.0 / m_backend->surfaceScale());
+    Monitor::Damage::surface(wlSurface()->resource(), POSITION.x, POSITION.y, 1.0 / m_backend->surfaceScale());
 
     if (!m_backend->isX11()) {
         subsurfaceHead()->recheckDamageForSubsurfaces();
@@ -1938,14 +1938,14 @@ void CWindow::unmanagedSetGeometry(const CBox& box) {
 
     if (Fullscreen::controller()->isFullscreen(m_self.lock()) || !m_target->floating()) {
         sendWindowSize(true);
-        Render::Damage::window(m_self.lock());
+        Monitor::Damage::window(m_self.lock());
         return;
     }
 
     if (abs(std::floor(POS.x) - box.x) > 2 || abs(std::floor(POS.y) - box.y) > 2 || abs(std::floor(SIZ.x) - box.w) > 2 || abs(std::floor(SIZ.y) - box.h) > 2) {
         LOG(Log::DEBUG, "Unmanaged window {} requests geometry update to {:j} {:j}", m_self.lock(), box.pos(), box.size());
 
-        Render::Damage::window(m_self.lock());
+        Monitor::Damage::window(m_self.lock());
 
         acknowledgeClientGeometry(box);
         layoutTarget()->setPositionGlobal(box, Layout::TARGET_UPDATE_NO_CLIENT_CONFIGURE);
@@ -1957,7 +1957,7 @@ void CWindow::unmanagedSetGeometry(const CBox& box) {
 
         Desktop::windowState()->raise(m_self.lock());
         m_presentation->updateDecorations();
-        Render::Damage::window(m_self.lock());
+        Monitor::Damage::window(m_self.lock());
     }
 }
 

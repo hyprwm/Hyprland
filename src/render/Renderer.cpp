@@ -1,6 +1,6 @@
 #include "Renderer.hpp"
 #include "../desktop/view/Subsurface.hpp"
-#include "Damage.hpp"
+#include "../output/Damage.hpp"
 #include "../Compositor.hpp"
 #include "../helpers/math/Math.hpp"
 #include <algorithm>
@@ -1384,7 +1384,7 @@ void IHyprRenderer::requestBackgroundResource() {
     // doesn't have to be ASP as it's passed
     SP<CMainLoopExecutor> executor = makeShared<CMainLoopExecutor>([this] {
         for (const auto& m : State::monitorState()->monitors()) {
-            Damage::monitor(m);
+            Monitor::Damage::monitor(m);
         }
     });
 

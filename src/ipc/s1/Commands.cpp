@@ -82,7 +82,7 @@ using namespace Hyprutils::String;
 #include "../../layout/algorithm/TiledAlgorithm.hpp"
 #include "../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../desktop/view/window/Window.hpp"
-#include "../../render/Damage.hpp"
+#include "../../output/Damage.hpp"
 
 using namespace Render::GL;
 using namespace IPC::Socket1;
@@ -2195,5 +2195,5 @@ void IPC::Socket1::refreshState() {
     }
 
     for (const auto& monitor : State::monitorState()->monitors())
-        Render::Damage::monitor(monitor);
+        Monitor::Damage::monitor(monitor);
 }

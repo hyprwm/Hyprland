@@ -8,7 +8,7 @@
 #include "../../input/InputManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "window/WindowPresentation.hpp"
-#include "../../render/Damage.hpp"
+#include "../../output/Damage.hpp"
 #include "LayerSurface.hpp"
 
 using namespace Desktop;
@@ -181,7 +181,7 @@ void CSubsurface::checkSiblingDamage() {
             continue;
 
         const auto COORDS = n->coordsGlobal();
-        Render::Damage::surface(n->wlSurface()->resource(), COORDS.x, COORDS.y, SCALE);
+        Monitor::Damage::surface(n->wlSurface()->resource(), COORDS.x, COORDS.y, SCALE);
     }
 }
 
@@ -199,14 +199,14 @@ void CSubsurface::recheckDamageForSubsurfaces(int depth) {
         if (!GEOMETRYUNCHANGED) {
             // damage the old area to clear stale pixels
             if (n->m_hasLastRecheckGeometry)
-                Render::Damage::box(CBox{n->m_lastRecheckGlobalPos, n->m_lastRecheckGlobalSize}.expand(4));
+                Monitor::Damage::box(CBox{n->m_lastRecheckGlobalPos, n->m_lastRecheckGlobalSize}.expand(4));
 
             n->m_lastRecheckGlobalPos   = COORDS;
             n->m_lastRecheckGlobalSize  = SIZE;
             n->m_hasLastRecheckGeometry = true;
 
             // damage the new area
-            Render::Damage::box(CBox{COORDS, SIZE}.expand(4));
+            Monitor::Damage::box(CBox{COORDS, SIZE}.expand(4));
         }
 
         // recurse into children to handle nested subsurface trees
@@ -230,7 +230,7 @@ void CSubsurface::onCommit() {
     // damageSurface consumes damage, so snapshot it for the tearing check below
     const bool HADDAMAGE = !m_wlSurface->resource()->m_current.damage.empty() || !m_wlSurface->resource()->m_current.bufferDamage.empty();
 
-    Render::Damage::surface(m_wlSurface->resource(), COORDS.x, COORDS.y);
+    Monitor::Damage::surface(m_wlSurface->resource(), COORDS.x, COORDS.y);
 
     if (m_popupParent && !m_popupParent->inert() && m_popupParent->wlSurface())
         m_popupParent->recheckTree();
@@ -289,7 +289,7 @@ void CSubsurface::onMap() {
     const auto COORDS = coordsGlobal();
     CBox       box{COORDS, m_lastSize};
     box.expand(4);
-    Render::Damage::box(box);
+    Monitor::Damage::box(box);
 
     if (!m_windowParent.expired())
         m_windowParent->updateSurfaceScaleTransformDetails();
@@ -322,7 +322,7 @@ void CSubsurface::damageLastArea() {
 
     CBox           box{COORDS, m_lastSize};
     box.expand(4);
-    Render::Damage::box(box);
+    Monitor::Damage::box(box);
 }
 
 Vector2D CSubsurface::coordsRelativeToParent() const {

@@ -10,7 +10,7 @@
 #include "../../../render/transformer/TransformerList.hpp"
 #include "../../../render/transformer/WobbleTransformer.hpp"
 #include "../../../output/Monitor.hpp"
-#include "../../../render/Damage.hpp"
+#include "../../../output/Damage.hpp"
 
 using namespace Desktop::View;
 
@@ -47,7 +47,7 @@ void CWindowEffectsController::damageMotionBlur(bool allowStale) const {
 
     CBox damage = STATE->extents();
     damage.expand(4.F);
-    Render::Damage::box(damage);
+    Monitor::Damage::box(damage);
 }
 
 void CWindowEffectsController::recordMotionBlur(const CBox& previous, const CBox& current) {

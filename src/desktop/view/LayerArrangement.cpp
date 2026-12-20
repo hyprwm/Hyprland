@@ -3,7 +3,7 @@
 #include "../../layout/LayoutManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../protocols/LayerShell.hpp"
-#include "../../render/Damage.hpp"
+#include "../../output/Damage.hpp"
 #include "../../state/MonitorState.hpp"
 
 using namespace Desktop::View;
@@ -178,7 +178,7 @@ void Desktop::View::arrangeLayersForMonitor(const MONITORID& monitor) {
     PMONITOR->m_reservedArea.addType(Desktop::RESERVED_DYNAMIC_TYPE_LS, Desktop::CReservedArea{ORIGINAL_USABLE_AREA, usableArea});
 
     // damage the monitor if can
-    Render::Damage::monitor(PMONITOR);
+    Monitor::Damage::monitor(PMONITOR);
 
     Layout::mgr()->invalidateMonitorGeometries(PMONITOR);
 }

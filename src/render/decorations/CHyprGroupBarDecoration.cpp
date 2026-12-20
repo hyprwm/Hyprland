@@ -16,7 +16,7 @@
 #include "../../config/ConfigValue.hpp"
 #include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"
-#include "../Damage.hpp"
+#include "../../output/Damage.hpp"
 #include <pango/pangocairo.h>
 
 using namespace Render;
@@ -97,7 +97,7 @@ void CHyprGroupBarDecoration::updateWindow(PHLWINDOW pWindow) {
 void CHyprGroupBarDecoration::damageEntire() {
     auto box = assignedBoxGlobal();
     box.translate(m_window->presentation().floatingOffset());
-    Render::Damage::box(box);
+    Monitor::Damage::box(box);
 }
 
 void CHyprGroupBarDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor, float const& a, const Render::SWindowRenderPresentation& presentation) {

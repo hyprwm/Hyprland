@@ -1,5 +1,5 @@
 #include "Damage.hpp"
-#include "../output/SurfaceDamage.hpp"
+#include "SurfaceDamage.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../desktop/view/Subsurface.hpp"
@@ -7,13 +7,13 @@
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
-#include "../output/Monitor.hpp"
+#include "Monitor.hpp"
 #include "../protocols/core/Compositor.hpp"
 #include "../state/MonitorState.hpp"
 
 using namespace Desktop::View;
 
-void Render::Damage::surface(SP<CWLSurfaceResource> pSurface, double x, double y, double scale) {
+void Monitor::Damage::surface(SP<CWLSurfaceResource> pSurface, double x, double y, double scale) {
     if (!pSurface)
         return; // wut?
 
@@ -50,7 +50,7 @@ void Render::Damage::surface(SP<CWLSurfaceResource> pSurface, double x, double y
             // Match the window-local offset and size used by CSurfacePassElement.
             position += SUBSURFACE->coordsRelativeToParent() * (PROJECTION - Vector2D{1, 1});
             damage.scale(PROJECTION);
-            Monitor::clipSurfaceDamage(damage, pSurface->m_current.size * PROJECTION);
+            clipSurfaceDamage(damage, pSurface->m_current.size * PROJECTION);
         }
     }
     const auto EXTENTS = damage.getExtents().translate(position);
@@ -61,7 +61,7 @@ void Render::Damage::surface(SP<CWLSurfaceResource> pSurface, double x, double y
         if (!EXTENTS.overlaps(m->logicalBox()))
             continue;
 
-        m->addDamage(Monitor::surfaceDamageToPixels(damage, position - m->m_position, m->m_scale));
+        m->addDamage(surfaceDamageToPixels(damage, position - m->m_position, m->m_scale));
     }
 
     static auto PLOGDAMAGE = CConfigValue<Config::BOOL>("debug:log_damage");
@@ -70,7 +70,7 @@ void Render::Damage::surface(SP<CWLSurfaceResource> pSurface, double x, double y
         LOG(Log::DEBUG, "Damage: Surface (extents): xy: {}, {} wh: {}, {}", EXTENTS.x, EXTENTS.y, EXTENTS.w, EXTENTS.h);
 }
 
-void Render::Damage::window(PHLWINDOW pWindow, bool forceFull) {
+void Monitor::Damage::window(PHLWINDOW pWindow, bool forceFull) {
     CBox       windowBox        = pWindow->getFullWindowBoundingBox();
     const auto PWINDOWWORKSPACE = pWindow->presentation().workspace();
     if (PWINDOWWORKSPACE && PWINDOWWORKSPACE->m_renderOffset->isBeingAnimated() && !(pWindow->m_state & WINDOW_STATE_PINNED))
@@ -92,7 +92,7 @@ void Render::Damage::window(PHLWINDOW pWindow, bool forceFull) {
         LOG(Log::DEBUG, "Damage: Window ({}): xy: {}, {} wh: {}, {}", pWindow->metadata().title(), windowBox.x, windowBox.y, windowBox.width, windowBox.height);
 }
 
-void Render::Damage::monitor(PHLMONITOR pMonitor) {
+void Monitor::Damage::monitor(PHLMONITOR pMonitor) {
     if (!pMonitor || pMonitor->isMirror())
         return;
 
@@ -105,7 +105,7 @@ void Render::Damage::monitor(PHLMONITOR pMonitor) {
         LOG(Log::DEBUG, "Damage: Monitor {}", pMonitor->m_name);
 }
 
-void Render::Damage::box(const CBox& box, bool skipFrameSchedule) {
+void Monitor::Damage::box(const CBox& box, bool skipFrameSchedule) {
     for (auto const& m : State::monitorState()->monitors()) {
         if (m->isMirror())
             continue; // don't damage mirrors traditionally
@@ -122,11 +122,11 @@ void Render::Damage::box(const CBox& box, bool skipFrameSchedule) {
         LOG(Log::DEBUG, "Damage: Box: xy: {}, {} wh: {}, {}", box.x, box.y, box.w, box.h);
 }
 
-void Render::Damage::region(const CRegion& rg) {
+void Monitor::Damage::region(const CRegion& rg) {
     rg.forEachRect([](const auto& RECT) { box(CBox{RECT.x1, RECT.y1, RECT.x2 - RECT.x1, RECT.y2 - RECT.y1}); });
 }
 
-void Render::Damage::mirrorsWith(PHLMONITOR pMonitor, const CRegion& pRegion) {
+void Monitor::Damage::mirrorsWith(PHLMONITOR pMonitor, const CRegion& pRegion) {
     for (auto const& mirror : pMonitor->m_mirrors) {
         const auto monitor = mirror.lock();
         if (!monitor)

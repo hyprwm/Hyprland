@@ -60,7 +60,7 @@
 #include "trackpad/TrackpadGestures.hpp"
 #include "../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../desktop/view/window/Window.hpp"
-#include "../render/Damage.hpp"
+#include "../output/Damage.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "DeviceConfig.hpp"
 
@@ -343,7 +343,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     const auto CURSOR_MONITOR_REF         = CURSOR_MONITOR ? CURSOR_MONITOR->m_self.lock() : nullptr;
 
     if (CURSOR_MONITOR && CURSOR_MONITOR->m_cursorZoom->value() != 1.f)
-        Render::Damage::monitor(CURSOR_MONITOR);
+        Monitor::Damage::monitor(CURSOR_MONITOR);
 
     if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && Pointer::Cursor::visibility()->shouldRender() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
         !SKIP_CURSOR_FRAME_SCHEDULE)

@@ -17,7 +17,7 @@
 #include "../../../../fullscreen/FullscreenController.hpp"
 #include "../../../../fullscreen/handler/FullscreenHandler.hpp"
 #include "../../../../desktop/view/window/Window.hpp"
-#include "../../../../render/Damage.hpp"
+#include "../../../../output/Damage.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -1040,7 +1040,7 @@ void CMasterAlgorithm::calculateWorkspace() {
         return;
 
     Hyprutils::Utils::CScopeGuard x([this] {
-        Render::Damage::monitor(m_parent->space()->workspace()->m_monitor.lock());
+        Monitor::Damage::monitor(m_parent->space()->workspace()->m_monitor.lock());
 
         if (!m_forceWarps)
             return;

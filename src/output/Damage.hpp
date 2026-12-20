@@ -5,7 +5,7 @@
 
 class CWLSurfaceResource;
 
-namespace Render::Damage {
+namespace Monitor::Damage {
     void monitor(PHLMONITOR pMonitor);
     void window(PHLWINDOW pWindow, bool forceFull = false);
     // skipFrameSchedule skips the damage entirely, as adding damage always schedules a frame

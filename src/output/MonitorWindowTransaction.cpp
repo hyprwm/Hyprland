@@ -14,7 +14,7 @@
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/Types.hpp"
 #include "../layout/LayoutManager.hpp"
-#include "../render/Damage.hpp"
+#include "Damage.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -36,7 +36,7 @@ static void releaseFullscreen(std::vector<SP<Fullscreen::SFullscreenPresentation
         WORKSPACE->m_fullscreenPresentation.reset();
         Animation::Workspace::applyFullscreenFade(WORKSPACE);
         if (WORKSPACE->m_monitor)
-            Render::Damage::monitor(WORKSPACE->m_monitor.lock());
+            Monitor::Damage::monitor(WORKSPACE->m_monitor.lock());
     }
 }
 

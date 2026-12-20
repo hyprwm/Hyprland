@@ -4,7 +4,7 @@
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../desktop/view/window/WindowPresentation.hpp"
 #include "../../../layout/LayoutManager.hpp"
-#include "../../../render/Damage.hpp"
+#include "../../../output/Damage.hpp"
 
 void CMoveTrackpadGesture::begin(const ITrackpadGesture::STrackpadGestureBegin& e) {
     ITrackpadGesture::begin(e);
@@ -27,13 +27,13 @@ void CMoveTrackpadGesture::update(const ITrackpadGesture::STrackpadGestureUpdate
 
     // tiled window -> displace, then execute a move dispatcher on end.
 
-    Render::Damage::window(m_window.lock());
+    Monitor::Damage::window(m_window.lock());
 
     // funny name but works on tiled too lmao
     m_lastDelta += DELTA;
     m_window->presentation().setFloatingOffset((m_lastDelta * 0.5F).clamp(Vector2D{-100.F, -100.F}, Vector2D{100.F, 100.F}));
 
-    Render::Damage::window(m_window.lock());
+    Monitor::Damage::window(m_window.lock());
 }
 
 void CMoveTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd& e) {

@@ -17,7 +17,7 @@
 #include "../../render/Renderer.hpp"
 #include "../../xwayland/Dnd.hpp"
 #include "../../event/EventBus.hpp"
-#include "../../render/Damage.hpp"
+#include "../../output/Damage.hpp"
 using namespace Hyprutils::OS;
 
 static constexpr uint32_t DND_ACTIONS = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY | WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE | WL_DATA_DEVICE_MANAGER_DND_ACTION_ASK;
@@ -871,7 +871,7 @@ void CWLDataDeviceProtocol::renderDND(Render::CRenderContext& ctx, PHLMONITOR pM
     Render::IHyprRenderer::addPassElement(ctx, makeUnique<CTexPassElement>(std::move(data)));
 
     CBox damageBox = CBox{surfacePos, m_dnd.dndSurface->m_current.size}.expand(5);
-    Render::Damage::box(damageBox);
+    Monitor::Damage::box(damageBox);
 
     m_dnd.dndSurface->frame(when);
 }

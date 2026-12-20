@@ -8,7 +8,7 @@
 #include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"
 #include "../OpenGL.hpp"
-#include "../Damage.hpp"
+#include "../../output/Damage.hpp"
 
 CHyprInnerGlowDecoration::CHyprInnerGlowDecoration(PHLWINDOW pWindow) : IHyprWindowDecoration(pWindow), m_window(pWindow) {
     ;
@@ -85,7 +85,7 @@ void CHyprInnerGlowDecoration::damageEntire() {
         windowBox.translate(PWORKSPACE->m_renderOffset->value());
     windowBox.translate(PWINDOW->presentation().floatingOffset());
 
-    Render::Damage::region(CRegion(windowBox));
+    Monitor::Damage::region(CRegion(windowBox));
 }
 
 void CHyprInnerGlowDecoration::updateWindow(PHLWINDOW pWindow) {

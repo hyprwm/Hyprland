@@ -7,7 +7,7 @@
 #include "../../animation/AnimationManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../render/Framebuffer.hpp"
-#include "../../render/Damage.hpp"
+#include "../../output/Damage.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +24,7 @@ static bool shouldBlurPopup() {
 
 static void damageFadeoutMonitor(PHLMONITORREF monitor) {
     if (const auto MONITOR = monitor.lock(); MONITOR)
-        Render::Damage::monitor(MONITOR);
+        Monitor::Damage::monitor(MONITOR);
 }
 
 template <typename T>

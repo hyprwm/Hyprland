@@ -5,7 +5,6 @@
 #include "../../protocols/core/Compositor.hpp"
 #include "../../protocols/LayerShell.hpp"
 #include "../../protocols/FractionalScale.hpp"
-#include "../../render/Renderer.hpp"
 #include "../../pointer/cursor/CursorVisibilityController.hpp"
 
 #include <cmath>

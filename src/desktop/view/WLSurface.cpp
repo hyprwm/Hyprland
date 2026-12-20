@@ -1,5 +1,5 @@
 #include "WLSurface.hpp"
-#include "../../render/SurfaceDamage.hpp"
+#include "../../output/SurfaceDamage.hpp"
 #include "LayerSurface.hpp"
 #include "window/Window.hpp"
 #include "../../protocols/core/Compositor.hpp"
@@ -120,7 +120,7 @@ CRegion CWLSurface::computeDamage(const std::optional<CBox>& box) const {
     }
 
     if (boxSize)
-        Render::clipSurfaceDamage(damage, *boxSize);
+        Monitor::clipSurfaceDamage(damage, *boxSize);
 
     return damage;
 }

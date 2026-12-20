@@ -4,7 +4,7 @@
 
 using namespace Hyprutils::Math;
 
-void Render::clipSurfaceDamage(CRegion& damage, const Vector2D& size) {
+void Monitor::clipSurfaceDamage(CRegion& damage, const Vector2D& size) {
     // An integral client size can leave a fractional logical strip covered by its projected texture.
     if (!damage.empty() && size != size.floor()) {
         // Whole-region unions avoid repeatedly merging individual rectangles in fragmented damage.
@@ -17,7 +17,7 @@ void Render::clipSurfaceDamage(CRegion& damage, const Vector2D& size) {
     damage.intersect(CBox{{}, {std::ceil(size.x), std::ceil(size.y)}});
 }
 
-CRegion Render::surfaceDamageToPixels(const CRegion& damage, const Vector2D& position, double scale) {
+CRegion Monitor::surfaceDamageToPixels(const CRegion& damage, const Vector2D& position, double scale) {
     auto       pixels = damage.copy().scale(scale);
     const auto OFFSET = position * scale;
 

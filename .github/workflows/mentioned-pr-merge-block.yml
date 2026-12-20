@@ -1,0 +1,165 @@
+name: Mentioned PR Merge Block
+
+# Blocks the merge of a PR whose description explicitly requires other hyprwm
+# PRs until every such PR is merged (or the requirement is removed from this
+# PR's description).
+
+# This complements mentioned-pr-gate.yml, which verifies the referenced PRs
+# are buildable before the build workflows run. This workflow enforces the
+# stricter rule that a passing build is NOT enough: while any referenced PR
+# is still unmerged, the merge stays blocked.
+
+# NOTE: GitHub only blocks the merge button on checks that are listed as
+# required in the branch protection / ruleset settings. To enforce this, add
+# the check "Block merge until mentioned PRs are merged" (job name) as a
+# required status check for the target branch. Without that, the check still
+# runs and comments, but the merge button is not blocked.
+
+# Triggers:
+# - pull_request: opened/synchronize/ready_for_review/reopened (new head to
+#   re-evaluate) and edited (the description itself changed — adding or
+#   removing a requirement). closed is ignored; there is nothing to gate.
+# - check_suite completed: a referenced PR can get merged at any time; when a
+#   check run on this PR's head completes, re-evaluate so a now-satisfied
+#   requirement unblocks the merge without waiting for a new push.
+#   (app_id == null filters out GitHub's own internal suites.)
+on:
+  pull_request:
+    types: [opened, edited, synchronize, ready_for_review, reopened]
+  check_suite:
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: mentioned-pr-merge-block-${{ github.event.pull_request.number || github.event.check_suite.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  merge-block:
+    name: "Block merge until mentioned PRs are merged"
+    runs-on: ubuntu-latest
+    # pull_request: skip 'closed' (nothing to gate once the PR is closed).
+    # check_suite: the resolve step skips suites not attached to a PR.
+    if: >-
+      github.event_name == 'check_suite' ||
+      (github.event_name == 'pull_request' && github.event.action != 'closed')
+    steps:
+      - name: Checkout (scripts only)
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            .github/scripts
+          sparse-checkout-cone-mode: false
+
+      # Only PR metadata (description) is read via the API; the PR's own code
+      # is never executed here.
+      - name: Resolve the PR and its mentioned requirements
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR_FROM_EVENT: ${{ github.event.pull_request.number }}
+          SUITE_PR: ${{ github.event.check_suite.pull_requests[0].number }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            pr="$PR_FROM_EVENT"
+          else
+            # check_suite: only re-evaluate when the suite belongs to a PR.
+            pr="$SUITE_PR"
+            if [ -z "$pr" ]; then
+              echo "Check suite is not attached to a pull request; nothing to block."
+              echo "pr=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          # Same resolution rules as the build gate: hyprwm-owned repos only,
+          # lines that explicitly mark the PR as required/needed, and
+          # same-repo references are ignored (they are references, not
+          # requirements).
+          mentions=$(gh api "repos/${{ github.repository }}/pulls/${pr}" --jq .body \
+            | bash .github/scripts/resolve-mentioned-prs.sh \
+            | { grep -v "^hyprwm/Hyprland " || true; })
+
+          {
+            echo "pr=$pr"
+            echo "mentions<<MENTIONS_EOF"
+            printf '%s\n' "$mentions"
+            echo "MENTIONS_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "PR #$pr mentions:"
+          printf '%s\n' "${mentions:-(none)}"
+
+      - name: Block merge if any mentioned PR is not merged
+        if: steps.resolve.outputs.mentions != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.resolve.outputs.pr }}
+          MENTIONS: ${{ steps.resolve.outputs.mentions }}
+        run: |
+          marker='<!-- hyprland-mentioned-pr-merge-block -->'
+          unmerged=""
+          satisfied=""
+          while read -r repo num; do
+            [ -n "$repo" ] || continue
+            merged=$(gh api "repos/${repo}/pulls/${num}" --jq .merged 2>/dev/null) || merged="unknown"
+            if [ "$merged" = "true" ]; then
+              satisfied="${satisfied}- ${repo}#${num}: merged"$'\n'
+            else
+              # "unknown" (PR unreadable: deleted, or not accessible with the
+              # current token) keeps the merge blocked — never pass blindly.
+              if [ "$merged" = "unknown" ]; then
+                unmerged="${unmerged}- ${repo}#${num}: unreadable (deleted, or not accessible with the current token)"$'\n'
+              else
+                unmerged="${unmerged}- ${repo}#${num}: not merged"$'\n'
+              fi
+            fi
+          done <<< "$MENTIONS"
+
+          if [ -n "$unmerged" ]; then
+            status="blocked"
+            body=$(cat <<EOF
+          ${marker}
+          **Merge blocked:** this PR's description explicitly requires pull request(s) that are not merged yet:
+
+          ${unmerged}
+          The merge stays blocked until every required PR above is merged, or the requirement is removed from this PR's description.
+
+          (The build may still pass — it builds against the unmerged PRs' code. This check enforces that the requirements are actually merged before this PR lands.)
+
+          _Re-run: push a commit, edit the description, or merge a required PR._
+          EOF
+            )
+          else
+            status="ok"
+            body=$(cat <<EOF
+          ${marker}
+          **Merge unblocked:** all pull requests required by this PR's description are merged:
+
+          ${satisfied}
+          EOF
+            )
+          fi
+
+          # Replace the existing bot comment if there is one, otherwise create.
+          # On fork PRs the token may be read-only; never fail the job over commenting.
+          if ! existing=$(gh api "repos/${{ github.repository }}/issues/${PR}/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\") | select(.body | contains(\"${marker}\")) | .id" | head -1 2>/dev/null); then
+            existing=""
+          fi
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${existing}" --field body="$body" >/dev/null 2>&1 || true
+          else
+            gh api --method POST "repos/${{ github.repository }}/issues/${PR}/comments" --field body="$body" >/dev/null 2>&1 || true
+          fi
+
+          if [ "$status" = "blocked" ]; then
+            echo "::error::Merge blocked: required pull request(s) are not merged yet."
+            exit 1
+          fi
+          echo "Merge block check passed: all mentioned requirements are merged."

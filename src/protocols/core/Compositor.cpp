@@ -175,7 +175,7 @@ CWLSurfaceResource::CWLSurfaceResource(SP<CWlSurface> resource_) : m_resource(re
         // commit isnt dropped as empty. mark the t1 parent.
         if (m_role->role() == SURFACE_ROLE_SUBSURFACE) {
             const auto SUB = sc<CSubsurfaceRole*>(m_role.get())->m_subsurface.lock();
-            if (SUB && SUB->m_sync && SUB->m_parent) {
+            if (SUB && SUB->m_parent && SUB->synchronized()) {
                 if (const auto PARENT = SUB->t1Parent())
                     PARENT->m_pending.updated.bits.subsurface = true;
             }
@@ -689,7 +689,7 @@ void CWLSurfaceResource::commitState(SSurfaceState& state) {
 
     if (m_role->role() == SURFACE_ROLE_SUBSURFACE) {
         auto subsurface = sc<CSubsurfaceRole*>(m_role.get())->m_subsurface.lock();
-        if (subsurface->m_sync)
+        if (subsurface->synchronized())
             return;
 
         m_events.commit.emit();
@@ -699,7 +699,7 @@ void CWLSurfaceResource::commitState(SSurfaceState& state) {
             [](SP<CWLSurfaceResource> surf, const Vector2D& offset, void* data) {
                 if (surf->m_role->role() == SURFACE_ROLE_SUBSURFACE) {
                     auto subsurface = sc<CSubsurfaceRole*>(surf->m_role.get())->m_subsurface.lock();
-                    if (!subsurface->m_sync)
+                    if (!subsurface->synchronized())
                         return;
                 }
                 surf->m_events.commit.emit();

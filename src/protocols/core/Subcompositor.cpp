@@ -168,6 +168,30 @@ SP<CWLSurfaceResource> CWLSubsurfaceResource::t1Parent() {
     return surf;
 }
 
+bool CWLSubsurfaceResource::synchronized() {
+    if (m_sync)
+        return true;
+
+    // a desynced subsurface is still effectively synchronized if any of its parents is
+    SP<CWLSurfaceResource>              surf = m_parent.lock();
+    std::vector<SP<CWLSurfaceResource>> surfacesVisited;
+
+    while (surf && surf->m_role->role() == SURFACE_ROLE_SUBSURFACE &&
+           std::ranges::find_if(surfacesVisited, [surf](const auto& other) { return surf == other; }) == surfacesVisited.end()) {
+        surfacesVisited.emplace_back(surf);
+        const auto subsurface = sc<CSubsurfaceRole*>(surf->m_role.get())->m_subsurface.lock();
+        if (!subsurface)
+            return false;
+
+        if (subsurface->m_sync)
+            return true;
+
+        surf = subsurface->m_parent.lock();
+    }
+
+    return false;
+}
+
 CWLSubcompositorResource::CWLSubcompositorResource(SP<CWlSubcompositor> resource_) : m_resource(resource_) {
     if UNLIKELY (!good())
         return;

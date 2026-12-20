@@ -36,8 +36,9 @@ class CWLSubsurfaceResource {
     Vector2D                  posRelativeToParent();
     bool                      good();
     SP<CWLSurfaceResource>    t1Parent();
+    bool                      synchronized();
 
-    bool                      m_sync = false;
+    bool                      m_sync = true;
     Vector2D                  m_position;
 
     WP<CWLSurfaceResource>    m_surface;

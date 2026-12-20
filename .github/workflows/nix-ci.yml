@@ -3,29 +3,48 @@ name: Nix
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
+  mentioned-pr-gate:
+    uses: ./.github/workflows/mentioned-pr-gate.yml
+    secrets: inherit
+
   update-inputs:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     uses: ./.github/workflows/nix-update-inputs.yml
     secrets: inherit
 
+  # The flake ref stays github:<repo>?ref=<ref>. On pull_request events that is
+  # refs/pull/<n>/merge, which resolves on the base repo even for fork PRs.
+  # The gate's outputs add --override-input flags for any PRs this PR's
+  # description says it depends on, so the dependency is built from that PR
+  # instead of its default branch.
   hyprland:
+    needs: mentioned-pr-gate
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork)
     uses: hyprwm/actions/.github/workflows/nix.yml@main
     secrets: inherit
     with:
       checkout: false
-      command: nix build 'github:${{ github.repository }}?ref=${{ github.ref }}' -L --extra-substituters "https://hyprland.cachix.org"
+      command: >-
+        nix build 'github:${{ github.repository }}?ref=${{ github.ref }}'
+        ${{ needs.mentioned-pr-gate.outputs.mentioned_pr_nix_overrides }}
+        -L --extra-substituters "https://hyprland.cachix.org"
 
   xdph:
+    needs: [mentioned-pr-gate, hyprland]
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork)
-    needs: hyprland
     uses: hyprwm/actions/.github/workflows/nix.yml@main
     secrets: inherit
     with:
       checkout: false
-      command: nix build 'github:${{ github.repository }}?ref=${{ github.ref }}#xdg-desktop-portal-hyprland' -L --extra-substituters "https://hyprland.cachix.org"
+      command: >-
+        nix build 'github:${{ github.repository }}?ref=${{ github.ref }}#xdg-desktop-portal-hyprland'
+        ${{ needs.mentioned-pr-gate.outputs.mentioned_pr_nix_overrides }}
+        -L --extra-substituters "https://hyprland.cachix.org"
 
   test:
+    needs: mentioned-pr-gate
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork)
     uses: ./.github/workflows/nix-test.yml
     secrets: inherit
+    with:
+      mentioned_pr_nix_overrides: ${{ needs.mentioned-pr-gate.outputs.mentioned_pr_nix_overrides }}

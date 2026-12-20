@@ -2,6 +2,12 @@ name: Nix (Test)
 
 on:
   workflow_call:
+    inputs:
+      mentioned_pr_nix_overrides:
+        description: "nix --override-input flags for PRs this branch depends on"
+        required: false
+        type: string
+        default: ""
     secrets:
       CACHIX_AUTH_TOKEN:
         required: false
@@ -15,7 +21,10 @@ jobs:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Run test VM
-        run: nix build 'github:${{ github.repository }}?ref=${{ github.ref }}#checks.x86_64-linux.tests' -L --extra-substituters "https://hyprland.cachix.org"
+        run: >-
+          nix build 'github:${{ github.repository }}?ref=${{ github.ref }}#checks.x86_64-linux.tests'
+          ${{ inputs.mentioned_pr_nix_overrides }}
+          -L --extra-substituters "https://hyprland.cachix.org"
 
       - name: Check exit status
         run: |

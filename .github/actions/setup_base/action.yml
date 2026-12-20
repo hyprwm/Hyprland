@@ -5,6 +5,10 @@ inputs:
     description: 'Install xorg dependencies'
     required: false
     default: false
+  MENTIONED_PR_REFS:
+    description: 'Space-separated <repo-name>=<pull-number> pairs (e.g. "aquamarine=305") of PRs this branch depends on; those dependencies are checked out at their PR head instead of the default branch'
+    required: false
+    default: ''
 
 runs:
   using: "composite"
@@ -71,43 +75,75 @@ runs:
           librsvg \
           re2
 
-    - name: Get hyprwayland-scanner-git
+    - name: Checkout Hyprland
+      uses: actions/checkout@v6
+      with:
+        submodules: recursive
+
+    # Fix an issue with actions/checkout where the checkout repo is not mark as safe
+    - name: Mark directory as safe for git
+      shell: bash
+      run: |
+        git config --global --add safe.directory /__w/Hyprland/Hyprland
+
+    # Clone all hyprwm dependencies up front so that mentioned-PR overrides
+    # (MENTIONED_PR_REFS) can be applied before any of them is built.
+    - name: Clone hyprwm dependencies
       shell: bash
       run: |
         git clone https://github.com/hyprwm/hyprwayland-scanner --recursive
+        git clone https://github.com/hyprwm/hyprwire --recursive
+        git clone https://github.com/hyprwm/hyprutils
+        git clone https://github.com/hyprwm/hyprgraphics
+        git clone https://github.com/hyprwm/aquamarine
+        git clone https://github.com/hyprwm/hyprtoolkit-lua
+
+    # If this branch's PR description mentions PRs in any of these repos,
+    # check the mentioned PR out instead of the dependency default branch.
+    - name: Apply mentioned PR overrides
+      shell: bash
+      env:
+        MENTIONED_PR_REFS: ${{ inputs.MENTIONED_PR_REFS }}
+      run: |
+        for dep in hyprwayland-scanner hyprwire hyprutils hyprgraphics aquamarine hyprtoolkit-lua; do
+          bash .github/scripts/apply-mentioned-pr.sh "$dep"
+        done
+
+    - name: Build hyprwayland-scanner
+      shell: bash
+      run: |
         cd hyprwayland-scanner
         cmake --no-warn-unused-cli -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -S . -B ./build
         cmake --build ./build --config Release --target all -j`nproc 2>/dev/null || getconf NPROCESSORS_CONF`
         cmake --install build
 
-    - name: Get hyprwire-git
+    - name: Build hyprwire
       shell: bash
       run: |
-        git clone https://github.com/hyprwm/hyprwire --recursive
         cd hyprwire
         cmake --no-warn-unused-cli -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -S . -B ./build
         cmake --build ./build --config Release --target all -j`nproc 2>/dev/null || getconf NPROCESSORS_CONF`
         cmake --install build
 
-    - name: Get hyprutils-git
+    - name: Build hyprutils
       shell: bash
       run: |
-        git clone https://github.com/hyprwm/hyprutils && cd hyprutils && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target hyprutils && cmake --install build
+        cd hyprutils && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target hyprutils && cmake --install build
 
-    - name: Get hyprgraphics-git
+    - name: Build hyprgraphics
       shell: bash
       run: |
-        git clone https://github.com/hyprwm/hyprgraphics && cd hyprgraphics && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target hyprgraphics && cmake --install build
+        cd hyprgraphics && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target hyprgraphics && cmake --install build
 
-    - name: Get aquamarine-git
+    - name: Build aquamarine
       shell: bash
       run: |
-        git clone https://github.com/hyprwm/aquamarine && cd aquamarine && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target aquamarine && cmake --install build
+        cd aquamarine && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target aquamarine && cmake --install build
 
-    - name: Get hyprtoolkit-lua-git
+    - name: Build hyprtoolkit-lua
       shell: bash
       run: |
-        git clone https://github.com/hyprwm/hyprtoolkit-lua && cd hyprtoolkit-lua && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -DBUILD_TESTING=OFF -B build && cmake --build build && cmake --install build
+        cd hyprtoolkit-lua && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -DBUILD_TESTING=OFF -B build && cmake --build build && cmake --install build
 
     - name: Get Xorg pacman pkgs
       shell: bash
@@ -119,14 +155,3 @@ runs:
           xorg-setxkbmap \
           xorg-xkbcomp \
           xorg-xwayland
-
-    - name: Checkout Hyprland
-      uses: actions/checkout@v6
-      with:
-        submodules: recursive
-
-    # Fix an issue with actions/checkout where the checkout repo is not mark as safe
-    - name: Mark directory as safe for git
-      shell: bash
-      run: |
-        git config --global --add safe.directory /__w/Hyprland/Hyprland

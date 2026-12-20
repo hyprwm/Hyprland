@@ -11,6 +11,7 @@
 #include "../config/ConfigManager.hpp"
 
 #include "../desktop/view/WLSurface.hpp"
+#include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/WindowState.hpp"
 #include "../protocols/CursorShape.hpp"
@@ -55,7 +56,7 @@
 
 #include "../event/EventBus.hpp"
 
-#include "../render/Renderer.hpp"
+#include "../render/decorations/DecorationPositioner.hpp"
 #include "trackpad/TrackpadGestures.hpp"
 #include "../pointer/cursor/CursorShapeOverrideController.hpp"
 #include "../desktop/view/window/Window.hpp"

@@ -17,7 +17,6 @@
 #include "../protocols/InputCapture.hpp"
 #include "../protocols/ShortcutsInhibit.hpp"
 #include "../protocols/core/DataDevice.hpp"
-#include "../ipc/s2/S2.hpp"
 #include "../event/EventBus.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -849,14 +848,12 @@ std::string_view CKeybindManager::currentSubmap() const {
 std::expected<void, std::string> CKeybindManager::setSubmap(const std::string& submap) {
     if (submap == "reset" || submap.empty()) {
         m_currentSubmap = "";
-        IPC::Socket2::sock()->postEvent({.event = "submap", .data = ""});
         Event::bus()->m_events.keybinds.submap.emit(std::string(""));
         return {};
     }
 
     if (m_registry.hasSubmap(submap)) {
         m_currentSubmap = submap;
-        IPC::Socket2::sock()->postEvent({.event = "submap", .data = submap});
         Event::bus()->m_events.keybinds.submap.emit(submap);
         return {};
     }

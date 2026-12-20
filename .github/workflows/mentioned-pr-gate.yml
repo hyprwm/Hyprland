@@ -1,0 +1,176 @@
+name: Mentioned PR Gate
+
+# Blocks PRs whose descriptions explicitly require other hyprwm PRs until
+# every such PR is verifiable: not a draft, not closed-unmerged, and passing
+# the checks defined in its own project. Mentions that are not marked as
+# required/needed (bare "Closes ..."/"See ..." references), mentions of
+# non-hyprwm repos, and mentions of already-merged PRs (whose changes the
+# build's dependency versions already contain) are ignored.
+#
+# Invoked as a reusable workflow by the build workflows (ci.yaml, nix-ci.yml),
+# which gate their build jobs on this job via `needs`. It also exposes the
+# mentions as outputs so those workflows can check out / override the
+# mentioned PRs instead of the dependency default branches:
+#   mentioned_pr_refs           "<repo>=<num>" pairs, e.g. "aquamarine=305"
+#   mentioned_pr_nix_overrides  single-line nix --override-input flags
+#   mentioned_prs               "<owner/repo> <num>" lines (failure comment)
+
+on:
+  workflow_call:
+    outputs:
+      mentioned_pr_refs:
+        description: "Space-separated <repo-name>=<pull-number> pairs"
+        value: ${{ jobs.gate.outputs.mentioned_pr_refs }}
+      mentioned_pr_nix_overrides:
+        description: "Single-line nix --override-input flags for the mentioned PRs"
+        value: ${{ jobs.gate.outputs.mentioned_pr_nix_overrides }}
+      mentioned_prs:
+        description: "Newline-separated <owner/repo> <pull-number> pairs"
+        value: ${{ jobs.gate.outputs.mentioned_prs }}
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  # PRs group by PR number; non-PR events (where the number is empty) fall
+  # back to the run id so concurrent pushes don't cancel each other.
+  group: mentioned-pr-gate-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: "Verify mentioned PRs"
+    runs-on: ubuntu-latest
+    outputs:
+      mentioned_pr_refs: ${{ steps.resolve.outputs.refs }}
+      mentioned_pr_nix_overrides: ${{ steps.resolve.outputs.nix_overrides }}
+      mentioned_prs: ${{ steps.resolve.outputs.list }}
+    steps:
+      - name: Checkout (scripts and flake.lock only)
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            .github/scripts
+            flake.lock
+          sparse-checkout-cone-mode: false
+
+      # Only PR metadata (description, state) is read via the API; the PR's
+      # own code is never executed here.
+      - name: Resolve mentioned PRs
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # On push / workflow_dispatch (and any event without a PR payload)
+          # there is nothing to gate; succeed with empty outputs.
+          if [ -z "$PR_NUMBER" ]; then
+            echo "Not a pull request event; nothing to gate."
+            exit 0
+          fi
+
+          # The parser already restricts matches to hyprwm-owned repos and to
+          # lines that explicitly mark the PR as required/needed/depended-on.
+          # References to other hyprwm/Hyprland PRs are excluded here: they
+          # are references ("Closes #...", "See ..."), not build dependencies.
+          gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}" --jq .body \
+            | bash .github/scripts/resolve-mentioned-prs.sh \
+            | { grep -v "^hyprwm/Hyprland " || true; } > mentioned-prs-all.txt
+
+          refs=""
+          nix_overrides=""
+          : > mentioned-prs.txt
+          while read -r repo num; do
+            [ -n "$repo" ] || continue
+            short=${repo##*/}
+
+            # A merged PR only needs gating/overriding when the dependency
+            # versions CI builds against don't already contain its changes:
+            # - the CMake build clones the repo's default branch,
+            # - the nix build evaluates the flake.lock-pinned rev.
+            # If either version already contains the merge commit, skip it.
+            containment=$(bash .github/scripts/mentioned-pr-containment.sh "$repo" "$num" \
+              "$(jq -r --arg n "$short" '.nodes[$n].locked.rev // empty' flake.lock 2>/dev/null)")
+            merged=$(sed -n 's/^merged=//p' <<<"$containment")
+            in_default=$(sed -n 's/^in_default=//p' <<<"$containment")
+            in_flake=$(sed -n 's/^in_flake=//p' <<<"$containment")
+
+            if [ "$merged" = "true" ]; then
+              # Skip only when the default-branch version verifiably contains
+              # the merge commit. An "unknown" flake rev (repo not in
+              # flake.lock, or an API hiccup) keeps it gated.
+              if [ "$in_default" = "true" ] && [ "$in_flake" != "false" ]; then
+                echo "${repo}#${num}: already merged and contained in the built dependency version; no override needed."
+                continue
+              fi
+              echo "${repo}#${num}: merged but NOT verifiably contained in the built dependency version; keeping it gated/overridden."
+            fi
+
+            echo "${repo} ${num}" >> mentioned-prs.txt
+            refs="${refs}${short}=${num} "
+            nix_overrides="${nix_overrides}--override-input ${short} github:${repo}/refs/pull/${num}/head "
+          done < mentioned-prs-all.txt
+
+          {
+            echo "refs<<MENTIONS_EOF"
+            echo "${refs% }"
+            echo "MENTIONS_EOF"
+            echo "nix_overrides<<MENTIONS_EOF"
+            echo "${nix_overrides% }"
+            echo "MENTIONS_EOF"
+            echo "list<<MENTIONS_EOF"
+            cat mentioned-prs.txt
+            echo "MENTIONS_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Found mentioned PRs:"
+          cat mentioned-prs.txt || echo "(none)"
+
+      - name: Verify mentioned PRs
+        if: steps.resolve.outputs.list != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_WAIT_SECONDS: '900'
+        run: |
+          rc=0
+          while read -r repo num; do
+            [ -n "$repo" ] || continue
+            bash .github/scripts/check-mentioned-pr.sh "$repo" "$num" || rc=1
+          done < mentioned-prs.txt
+          exit $rc
+
+      - name: Comment on failure
+        if: failure() && steps.resolve.outputs.list != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          marker='<!-- hyprland-mentioned-pr-gate -->'
+          body=$(cat <<EOF
+          ${marker}
+          This PR depends on other pull request(s) that are not ready to be built against:
+
+          $(cat mentioned-prs.txt)
+
+          A mentioned PR blocks CI when it is:
+
+          - a draft,
+          - closed without being merged,
+          - or failing the checks defined in its own project.
+
+          Please wait for the mentioned PR(s) to pass their checks (or get merged), or remove the dependency note from this PR's description if it is no longer needed.
+
+          Once the mentioned PR(s) are ready, push a new commit or edit this description to re-run the check.
+          EOF
+          )
+          # Replace the existing bot comment if there is one, otherwise create.
+          # On fork PRs the token may be read-only; never fail the job over commenting.
+          if ! existing=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\") | select(.body | contains(\"${marker}\")) | .id" | head -1 2>/dev/null); then
+            existing=""
+          fi
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${existing}" --field body="$body" >/dev/null 2>&1 || true
+          else
+            gh api --method POST "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --field body="$body" >/dev/null 2>&1 || true
+          fi

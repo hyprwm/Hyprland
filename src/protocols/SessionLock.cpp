@@ -5,7 +5,6 @@
 #include "core/Compositor.hpp"
 #include "core/Output.hpp"
 #include "../output/Monitor.hpp"
-#include "../render/Renderer.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 

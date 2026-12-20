@@ -11,7 +11,6 @@
 #include "eventLoop/EventLoopManager.hpp"
 #include "permissions/DynamicPermissionManager.hpp"
 #include "protocols/WaylandProtocol.hpp"
-#include "render/Renderer.hpp"
 #include "state/MonitorState.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include <algorithm>

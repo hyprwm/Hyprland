@@ -350,6 +350,14 @@ SUBTEST(multimonFocus) {
         SPAWN_KITTY(win);
     }
 
+    // Test that a new workspace appears on the same monitor even though
+    // workspace 8 is empty
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'emptym' })"));
+    {
+        auto str = getFromSocket("/activeworkspace");
+        ASSERT_CONTAINS(str, ") on monitor HEADLESS-2:\n");
+    }
+
     // Test that focus of a workspace with no windows works.
     OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 8 })"));
     auto str = getFromSocket("/activeworkspace");

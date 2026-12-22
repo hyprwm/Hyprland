@@ -1,5 +1,6 @@
 #include <algorithm>
 #include "../../../state/workspace/PlacementController.hpp"
+#include "../../../output/MonitorScanoutController.hpp"
 #include <cmath>
 #include <ranges>
 #include <utility>
@@ -509,8 +510,8 @@ void CWindow::onUnmap() {
 
     const auto PMONITOR = m_monitor.lock();
 
-    if (PMONITOR && PMONITOR->m_solitaryClient == m_self)
-        PMONITOR->m_solitaryClient.reset();
+    if (PMONITOR && PMONITOR->scanout().m_solitaryClient == m_self)
+        PMONITOR->scanout().m_solitaryClient.reset();
 
     m_effects->reset();
 
@@ -1436,14 +1437,14 @@ void CWindow::commitWindow(bool initialCommit) {
 void CWindow::tearOnSurfaceCommit(SP<CWLSurfaceResource> surface, bool hadDamage) {
     const auto PMONITOR = m_monitor.lock();
 
-    if (!hadDamage || !surface || !PMONITOR || PMONITOR->m_solitaryClient.lock() != m_self.lock() || !canBeTorn() || !PMONITOR->m_tearingState.canTear ||
+    if (!hadDamage || !surface || !PMONITOR || PMONITOR->scanout().m_solitaryClient.lock() != m_self.lock() || !canBeTorn() || !PMONITOR->scanout().m_tearingState.canTear ||
         !surface->m_current.texture)
         return;
 
-    if (PMONITOR->m_tearingState.busy)
-        PMONITOR->m_tearingState.frameScheduledWhileBusy = true;
+    if (PMONITOR->scanout().m_tearingState.busy)
+        PMONITOR->scanout().m_tearingState.frameScheduledWhileBusy = true;
     else {
-        PMONITOR->m_tearingState.nextRenderTorn = true;
+        PMONITOR->scanout().m_tearingState.nextRenderTorn = true;
         Render::renderer()->renderMonitor(PMONITOR);
     }
 }

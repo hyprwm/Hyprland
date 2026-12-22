@@ -18,6 +18,7 @@
 #include "protocols/platform/types/SurfaceRole.hpp"
 #include "gpu/Texture.hpp"
 #include "../../../desktop/view/window/Window.hpp"
+#include "../../../output/MonitorScanoutController.hpp"
 #include <cstring>
 
 using namespace NColorManagement;
@@ -783,7 +784,7 @@ bool CWLSurfaceResource::isTearing() {
 
             auto box = m_hlSurface->getSurfaceBoxGlobal();
             if (box && !box->intersection({m->m_position, m->m_size}).empty()) {
-                if (m->m_tearingState.activelyTearing)
+                if (m->scanout().m_tearingState.activelyTearing)
                     return true;
             }
         }
@@ -792,7 +793,7 @@ bool CWLSurfaceResource::isTearing() {
             if (!m)
                 continue;
 
-            if (m->m_tearingState.activelyTearing)
+            if (m->scanout().m_tearingState.activelyTearing)
                 return true;
         }
     }
@@ -861,9 +862,9 @@ void CWLSurfaceResource::presentFeedback(const Time::steady_tp& when, PHLMONITOR
     auto FEEDBACK = makeUnique<CQueuedPresentationData>(m_self.lock(), std::move(m_current.presentationFeedbacks));
     FEEDBACK->attachMonitor(pMonitor);
     FEEDBACK->presented();
-    if (!pMonitor->m_lastScanout.expired()) {
+    if (!pMonitor->scanout().m_lastScanout.expired()) {
         const auto WINDOW = m_hlSurface ? Desktop::View::CWindow::fromView(m_hlSurface->view()) : nullptr;
-        if (WINDOW == pMonitor->m_lastScanout)
+        if (WINDOW == pMonitor->scanout().m_lastScanout)
             FEEDBACK->setPresentationType(true);
     }
     PROTO::presentation->queueData(std::move(FEEDBACK));

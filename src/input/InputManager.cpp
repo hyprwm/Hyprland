@@ -62,6 +62,7 @@
 #include "../output/Damage.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "DeviceConfig.hpp"
+#include "../output/MonitorScanoutController.hpp"
 
 #include <aquamarine/input/Input.hpp>
 #include <hyprutils/string/VarList.hpp>
@@ -344,8 +345,8 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     if (CURSOR_MONITOR && CURSOR_MONITOR->m_cursorZoom->value() != 1.f)
         Monitor::Damage::monitor(CURSOR_MONITOR);
 
-    if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && Pointer::Cursor::visibility()->shouldRender() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
-        !SKIP_CURSOR_FRAME_SCHEDULE)
+    if (CURSOR_MONITOR && !CURSOR_MONITOR->scanout().m_solitaryClient.lock() && Pointer::Cursor::visibility()->shouldRender() &&
+        Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) && !SKIP_CURSOR_FRAME_SCHEDULE)
         CURSOR_MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_MOVE);
 
     if (!pointerOnly && m_pointerConstraints.apply(time, mouseCoords))

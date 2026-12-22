@@ -30,6 +30,7 @@
 #include "./gl/blur/Factory.hpp"
 #include "./gl/blur/Provider.hpp"
 #include "../output/Damage.hpp"
+#include "../output/MonitorScanoutController.hpp"
 
 #include <cstdint>
 #include <ranges>
@@ -418,7 +419,7 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
     if (!*PBLURNEWOPTIMIZE || !pMonitor->m_blurFBDirty || !*PBLUR)
         return;
 
-    if (!pMonitor->m_solitaryClient.expired())
+    if (!pMonitor->scanout().m_solitaryClient.expired())
         return;
 
     auto windowShouldBeBlurred = [](PHLWINDOW pWindow) -> bool {

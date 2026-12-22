@@ -66,6 +66,7 @@
 #include "../output/MonitorColorController.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "../core/Display.hpp"
+#include "../output/MonitorScanoutController.hpp"
 #include <hyprgraphics/color/Color.hpp>
 #include <hyprutils/math/Mat3x3.hpp>
 #include <hyprutils/math/Region.hpp>
@@ -2177,8 +2178,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
         Debug::overlay()->frameData(pMonitor);
 
     // tearing and DS first
-    bool       shouldTear              = pMonitor->updateTearing();
-    const bool canAttemptDirectScanout = pMonitor->canAttemptDirectScanoutFast();
+    bool       shouldTear              = pMonitor->scanout().updateTearing();
+    const bool canAttemptDirectScanout = pMonitor->scanout().canAttemptDirectScanoutFast();
     const auto presentationMode =
         shouldTear ? Aquamarine::eOutputPresentationMode::AQ_OUTPUT_PRESENTATION_IMMEDIATE : Aquamarine::eOutputPresentationMode::AQ_OUTPUT_PRESENTATION_VSYNC;
     if (pMonitor->m_output->state->state().presentationMode != presentationMode)
@@ -2186,10 +2187,10 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     if (canAttemptDirectScanout) {
         pMonitor->m_colorController->apply();
-        if (pMonitor->attemptDirectScanout()) {
+        if (pMonitor->scanout().attemptDirectScanout()) {
             return;
-        } else if (!pMonitor->m_lastScanout.expired() || pMonitor->m_directScanoutIsActive)
-            pMonitor->handleDSleave();
+        } else if (!pMonitor->scanout().m_lastScanout.expired() || pMonitor->scanout().m_directScanoutIsActive)
+            pMonitor->scanout().handleDSleave();
     }
 
     Event::bus()->m_events.render.pre.emit(pMonitor);
@@ -2275,8 +2276,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     bool renderCursor = true;
 
-    if (pMonitor->m_solitaryClient && (!finalDamage.empty() || *PSOLDAMAGE))
-        renderWindow(ctx, pMonitor->m_solitaryClient.lock(), pMonitor, pMonitor->m_solitaryClient->presentation().renderPresentation(), NOW, false,
+    if (pMonitor->scanout().m_solitaryClient && (!finalDamage.empty() || *PSOLDAMAGE))
+        renderWindow(ctx, pMonitor->scanout().m_solitaryClient.lock(), pMonitor, pMonitor->scanout().m_solitaryClient->presentation().renderPresentation(), NOW, false,
                      RENDER_PASS_MAIN /* solitary = no popups */);
     else if (!finalDamage.empty()) {
         const bool    IS_MIRROR = pMonitor->isMirror();
@@ -2363,7 +2364,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     }
 
     if (shouldTear && submitted)
-        pMonitor->m_tearingState.busy = true;
+        pMonitor->scanout().m_tearingState.busy = true;
 
     if (*PDAMAGEBLINK || *PVFR == 0 || pMonitor->m_pendingFrame)
         pMonitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_RENDER_MONITOR);

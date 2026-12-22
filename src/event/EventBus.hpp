@@ -176,6 +176,8 @@ namespace Event {
                 Event<PHLMONITOR> removed; // disconnected (disabled)
                 Event<PHLMONITOR> preCommit;
                 Event<PHLMONITOR> focused;
+                Event<PHLMONITOR> cursorMoved;           // the cursor moved while on the monitor
+                Event<PHLMONITOR> hardwareCursorChanged; // the monitor's hardware cursor plane moved or got a new image
 
                 Event<>           layoutChanged;
             } monitor;

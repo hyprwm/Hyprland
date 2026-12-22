@@ -4,11 +4,11 @@
 #include <cstdint>
 #include <optional>
 #include <hyprutils/math/Edges.hpp>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "xdg-shell.hpp"
 #include "../helpers/math/Math.hpp"
 #include "../helpers/signal/Signal.hpp"
-#include "types/SurfaceRole.hpp"
+#include "platform/types/SurfaceRole.hpp"
 
 class CXDGWMBase;
 class CXDGPositionerResource;

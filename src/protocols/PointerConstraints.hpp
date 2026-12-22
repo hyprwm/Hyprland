@@ -4,7 +4,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "pointer-constraints-unstable-v1.hpp"
 #include "../desktop/view/WLSurface.hpp"
 #include "../helpers/math/Math.hpp"

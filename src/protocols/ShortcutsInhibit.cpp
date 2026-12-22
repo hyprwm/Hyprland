@@ -1,7 +1,7 @@
 #include "ShortcutsInhibit.hpp"
 #include <algorithm>
 #include "../desktop/state/FocusState.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/state/ViewState.hpp"
 

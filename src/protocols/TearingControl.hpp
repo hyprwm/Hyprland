@@ -1,6 +1,6 @@
 #pragma once
 
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "tearing-control-v1.hpp"
 

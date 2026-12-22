@@ -1,6 +1,6 @@
 #include "CTMControl.hpp"
 #include "../render/Renderer.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
 #include "animation/AnimationManager.hpp"

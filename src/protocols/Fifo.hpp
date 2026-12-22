@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <unordered_map>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "fifo-v1.hpp"
 
 #include "../helpers/signal/Signal.hpp"

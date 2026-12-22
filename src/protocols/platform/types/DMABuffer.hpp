@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Buffer.hpp"
-#include "../../helpers/cm/ColorRepresentation.hpp"
+#include "../../../helpers/cm/ColorRepresentation.hpp"
 #include <array>
 #include <hyprutils/os/FileDescriptor.hpp>
 

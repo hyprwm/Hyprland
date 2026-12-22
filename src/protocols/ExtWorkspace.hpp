@@ -1,6 +1,6 @@
 #pragma once
 
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "ext-workspace-v1.hpp"
 #include <cstdint>

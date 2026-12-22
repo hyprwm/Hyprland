@@ -13,15 +13,15 @@
 #include <queue>
 #include <cstdint>
 #include "../WaylandProtocol.hpp"
-#include "../../render/Texture.hpp"
+#include "../../../render/Texture.hpp"
 #include "../types/SurfaceStateQueue.hpp"
 #include "wayland.hpp"
-#include "../../desktop/view/WLSurface.hpp"
-#include "../../helpers/signal/Signal.hpp"
-#include "../../helpers/math/Math.hpp"
-#include "../../helpers/time/Time.hpp"
+#include "../../../desktop/view/WLSurface.hpp"
+#include "../../../helpers/signal/Signal.hpp"
+#include "../../../helpers/math/Math.hpp"
+#include "../../../helpers/time/Time.hpp"
 #include "../types/Buffer.hpp"
-#include "../../helpers/cm/ColorManagement.hpp"
+#include "../../../helpers/cm/ColorManagement.hpp"
 #include "../types/SurfaceRole.hpp"
 #include "../types/SurfaceState.hpp"
 

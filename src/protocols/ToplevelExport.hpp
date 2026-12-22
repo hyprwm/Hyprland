@@ -1,10 +1,10 @@
 #pragma once
 
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "hyprland-toplevel-export-v1.hpp"
 
 #include "../helpers/time/Time.hpp"
-#include "./types/Buffer.hpp"
+#include "platform/types/Buffer.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
 
 #include <vector>

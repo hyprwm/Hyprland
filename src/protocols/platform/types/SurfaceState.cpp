@@ -1,6 +1,6 @@
 #include "SurfaceState.hpp"
 #include "helpers/Format.hpp"
-#include "protocols/types/Buffer.hpp"
+#include "protocols/platform/types/Buffer.hpp"
 #include "protocols/PresentationTime.hpp"
 #include "eventLoop/EventLoopManager.hpp"
 #include "render/Renderer.hpp"

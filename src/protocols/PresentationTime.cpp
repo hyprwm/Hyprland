@@ -2,8 +2,8 @@
 #include <algorithm>
 #include "../output/Monitor.hpp"
 #include "../event/EventBus.hpp"
-#include "core/Compositor.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Compositor.hpp"
+#include "platform/core/Output.hpp"
 #include <aquamarine/output/Output.hpp>
 
 CQueuedPresentationData::CQueuedPresentationData(SP<CWLSurfaceResource> surf, std::vector<WP<CPresentationFeedback>> feedbacks) :

@@ -4,7 +4,7 @@
 #include <helpers/sync/SyncReleaser.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <protocols/PresentationTime.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 
 #include <gtest/gtest.h>
 #include <array>

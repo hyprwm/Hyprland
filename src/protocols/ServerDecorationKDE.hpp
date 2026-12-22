@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "kde-server-decoration.hpp"
 
 class CWLSurfaceResource;

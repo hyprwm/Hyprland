@@ -4,7 +4,7 @@
 #include <wayland-server-protocol.h>
 #include "../helpers/signal/Signal.hpp"
 #include "../helpers/math/Math.hpp"
-#include "../protocols/types/DataDevice.hpp"
+#include "../protocols/platform/types/DataDevice.hpp"
 #include "../devices/IKeyboard.hpp"
 #include <vector>
 #include "../helpers/memory/ManagerRegistry.hpp"

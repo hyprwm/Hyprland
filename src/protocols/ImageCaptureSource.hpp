@@ -5,7 +5,7 @@
 #include "../defines.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../desktop/DesktopTypes.hpp"
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "ext-image-capture-source-v1.hpp"
 #include "hyprland-workspace-image-capture-source-v1.hpp"
 

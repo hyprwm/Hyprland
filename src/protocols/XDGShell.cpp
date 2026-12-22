@@ -6,13 +6,13 @@
 #include "../seat/SeatManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../output/Monitor.hpp"
-#include "core/Seat.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Seat.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowStateTracker.hpp"
 #include "../desktop/view/window/WaylandBackend.hpp"
-#include "protocols/core/Output.hpp"
+#include "protocols/platform/core/Output.hpp"
 #include <cstddef>
 #include <ranges>
 

@@ -1,5 +1,5 @@
-#include <protocols/core/Output.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/core/Output.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <protocols/XDGOutput.hpp>
 #include <protocols/OutputPower.hpp>
 #include <protocols/PresentationTime.hpp>

@@ -1,6 +1,6 @@
 #include "PointerWarp.hpp"
-#include "core/Compositor.hpp"
-#include "core/Seat.hpp"
+#include "platform/core/Compositor.hpp"
+#include "platform/core/Seat.hpp"
 #include "../desktop/view/WLSurface.hpp"
 #include "../seat/SeatManager.hpp"
 #include "../pointer/PointerManager.hpp"

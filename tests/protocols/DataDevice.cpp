@@ -1,5 +1,5 @@
-#include <protocols/core/DataDevice.hpp>
-#include <protocols/core/Seat.hpp>
+#include <protocols/platform/core/DataDevice.hpp>
+#include <protocols/platform/core/Seat.hpp>
 #include <protocols/CursorShape.hpp>
 #include <protocols/IdleInhibit.hpp>
 #include <protocols/VirtualKeyboard.hpp>

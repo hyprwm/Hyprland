@@ -14,8 +14,8 @@
 #include <wayland-server-protocol.h>
 #include <wayland-util.h>
 #include "wayland.hpp"
-#include "../../helpers/signal/Signal.hpp"
-#include "../../helpers/math/Math.hpp"
+#include "../../../helpers/signal/Signal.hpp"
+#include "../../../helpers/math/Math.hpp"
 #include "../types/SurfaceRole.hpp"
 
 namespace Seat {

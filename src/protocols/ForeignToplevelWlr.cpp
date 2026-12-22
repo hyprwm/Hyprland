@@ -1,5 +1,5 @@
 #include "ForeignToplevelWlr.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 #include <algorithm>
 #include "../input/InputManager.hpp"
 #include "../fullscreen/FullscreenController.hpp"

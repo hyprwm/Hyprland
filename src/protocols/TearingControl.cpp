@@ -2,7 +2,7 @@
 #include "ProtocolManager.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../event/EventBus.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../desktop/state/WindowState.hpp"
 
 CTearingControlProtocol::CTearingControlProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {

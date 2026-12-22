@@ -1,7 +1,7 @@
 #pragma once
 
 #include <unordered_map>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "cursor-shape-v1.hpp"
 

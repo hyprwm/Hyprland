@@ -3,7 +3,7 @@
 #include "Framebuffer.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include <hyprgraphics/color/Color.hpp>
 #include <hyprutils/math/Box.hpp>
 #include <hyprutils/math/Mat3x3.hpp>

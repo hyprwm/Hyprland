@@ -4,7 +4,7 @@
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "hyprland-input-capture-v1.hpp"
-#include "../protocols/WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include <cstdint>
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Listener.hpp>

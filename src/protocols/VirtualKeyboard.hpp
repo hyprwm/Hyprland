@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../devices/VirtualKeyboard.hpp"
 #include "virtual-keyboard-unstable-v1.hpp"

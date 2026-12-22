@@ -2,7 +2,7 @@
 #include "globals.hpp"
 
 #include <src/seat/SeatManager.hpp>
-#include <src/protocols/core/Seat.hpp>
+#include <src/protocols/platform/core/Seat.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
 
 #define private public

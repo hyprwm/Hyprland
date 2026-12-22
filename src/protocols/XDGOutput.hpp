@@ -1,7 +1,7 @@
 #pragma once
 
 #include "xdg-output-unstable-v1.hpp"
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include <optional>
 

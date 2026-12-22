@@ -13,7 +13,7 @@
 #include "../../types/MultiAnimatedVariable.hpp"
 #include "../../../workspace/HLWorkspace.hpp"
 #include "../../rule/windowRule/WindowRuleApplicator.hpp"
-#include "../../../protocols/types/ContentType.hpp"
+#include "../../../protocols/platform/types/ContentType.hpp"
 #include "../types/GeometricMovableAnimated.hpp"
 #include "../types/AlphaModifiable.hpp"
 #include "../focusable/Focusable.hpp"

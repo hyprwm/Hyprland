@@ -1,6 +1,6 @@
 #pragma once
 
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "pointer-warp-v1.hpp"
 
 class CPointerWarpProtocol : public IWaylandProtocol {

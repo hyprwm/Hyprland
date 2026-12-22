@@ -1,5 +1,5 @@
 #include "ImageCaptureSource.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 #include "../output/Monitor.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../screenshare/WorkspaceCaptureSource.hpp"

@@ -8,7 +8,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <wayland-server.h>
-#include "protocols/core/Compositor.hpp"
+#include "protocols/platform/core/Compositor.hpp"
 
 CXDGExportedResourceV2::CXDGExportedResourceV2(SP<CZxdgExportedV2> resource, SP<CXDGToplevelResource> toplevel, const std::string& handle) :
     m_resource(resource), m_toplevel(toplevel), m_handle(handle) {

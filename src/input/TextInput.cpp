@@ -4,7 +4,7 @@
 #include "../desktop/state/FocusState.hpp"
 #include "../protocols/TextInputV3.hpp"
 #include "../protocols/InputMethodV2.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 
 CTextInput::CTextInput(WP<CTextInputV1> ti) : m_v1Input(ti) {
     initCallbacks();

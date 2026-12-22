@@ -10,7 +10,7 @@
 #include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/PresentationTime.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <render/Context.hpp>
 #include <render/Renderer.hpp>
 #include <render/pass/SurfacePassElement.hpp>

@@ -1,5 +1,5 @@
 #include "VirtualPointer.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 #include "../debug/log/Logger.hpp"
 
 CVirtualPointerV1Resource::CVirtualPointerV1Resource(SP<CZwlrVirtualPointerV1> resource_, PHLMONITORREF boundOutput_) : m_boundOutput(boundOutput_), m_resource(resource_) {

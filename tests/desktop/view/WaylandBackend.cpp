@@ -6,7 +6,7 @@
 #include <protocols/ServerDecorationKDE.hpp>
 #include <protocols/XDGDecoration.hpp>
 #include <protocols/XDGShell.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 
 #include <gtest/gtest.h>
 #include <hyprutils/os/FileDescriptor.hpp>

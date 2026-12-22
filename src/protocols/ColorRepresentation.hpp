@@ -1,7 +1,7 @@
 #pragma once
 
 #include <vector>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "color-representation-v1.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../helpers/cm/ColorRepresentation.hpp"

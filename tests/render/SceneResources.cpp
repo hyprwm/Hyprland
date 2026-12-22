@@ -1,7 +1,7 @@
 #include <render/Context.hpp>
 #include <render/Framebuffer.hpp>
 #include <render/SceneResources.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 
 #include <gtest/gtest.h>
 #include <chrono>

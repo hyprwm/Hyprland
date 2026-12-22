@@ -1,5 +1,5 @@
 #include "Compositor.hpp"
-#include "../../Compositor.hpp"
+#include "../../../Compositor.hpp"
 #include "Output.hpp"
 #include "Seat.hpp"
 #include "../types/WLBuffer.hpp"
@@ -7,17 +7,17 @@
 #include <array>
 #include <ranges>
 #include "Subcompositor.hpp"
-#include "../Viewporter.hpp"
-#include "../../output/Monitor.hpp"
-#include "../PresentationTime.hpp"
-#include "../DRMSyncobj.hpp"
+#include "../../Viewporter.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../PresentationTime.hpp"
+#include "../../DRMSyncobj.hpp"
 #include "../types/DMABuffer.hpp"
 #include "config/ConfigValue.hpp"
-#include "../../eventLoop/EventLoopManager.hpp"
-#include "../../state/MonitorState.hpp"
-#include "protocols/types/SurfaceRole.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
+#include "../../../state/MonitorState.hpp"
+#include "protocols/platform/types/SurfaceRole.hpp"
 #include "render/Texture.hpp"
-#include "../../desktop/view/window/Window.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 #include <cstring>
 
 using namespace NColorManagement;

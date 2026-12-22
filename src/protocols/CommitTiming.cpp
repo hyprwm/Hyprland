@@ -1,5 +1,5 @@
 #include "CommitTiming.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../output/Monitor.hpp"
 #include "../event/EventBus.hpp"
 #include "../eventLoop/EventLoopManager.hpp"

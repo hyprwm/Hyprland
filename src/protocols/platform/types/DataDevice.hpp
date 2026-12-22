@@ -3,10 +3,10 @@
 #include <string>
 #include <vector>
 #include <cstdint>
-#include "../../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 #include <wayland-server-protocol.h>
-#include "../../helpers/memory/Memory.hpp"
-#include "../../helpers/math/Math.hpp"
+#include "../../../helpers/memory/Memory.hpp"
+#include "../../../helpers/math/Math.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
 class CWLDataOfferResource;

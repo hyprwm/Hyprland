@@ -3,7 +3,7 @@
 #include <vector>
 #include <cstdint>
 #include <unordered_map>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "wlr-output-management-unstable-v1.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include <aquamarine/output/Output.hpp>

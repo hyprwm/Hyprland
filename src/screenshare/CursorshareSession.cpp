@@ -1,6 +1,6 @@
 #include "ScreenshareManager.hpp"
 #include "../pointer/PointerManager.hpp"
-#include "../protocols/core/Seat.hpp"
+#include "../protocols/platform/core/Seat.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../render/Renderer.hpp"
 #include "../render/pass/ClearPassElement.hpp"

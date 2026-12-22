@@ -2,7 +2,7 @@
 #include <render/Framebuffer.hpp>
 #include <render/SceneResources.hpp>
 #include <render/gl/blur/Material.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 
 #include <gtest/gtest.h>
 

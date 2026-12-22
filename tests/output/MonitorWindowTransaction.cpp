@@ -32,7 +32,7 @@
 #include <output/MonitorWindowTransaction.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/XDGShell.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <render/ElementRenderer.hpp>
 #include <render/Framebuffer.hpp>
 #include <render/Renderer.hpp>

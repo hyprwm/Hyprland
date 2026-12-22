@@ -2,7 +2,7 @@
 #include <render/Renderer.hpp>
 #include <render/ElementRenderer.hpp>
 #include <render/pass/BackdropScopePassElement.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 
 #include <gtest/gtest.h>
 #include <stdexcept>

@@ -10,7 +10,7 @@
 #include "seat/SeatManager.hpp"
 #include "eventLoop/EventLoopManager.hpp"
 #include "permissions/DynamicPermissionManager.hpp"
-#include "protocols/WaylandProtocol.hpp"
+#include "protocols/platform/WaylandProtocol.hpp"
 #include "state/MonitorState.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include <algorithm>

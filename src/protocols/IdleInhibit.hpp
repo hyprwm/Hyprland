@@ -1,7 +1,7 @@
 #pragma once
 
 #include <unordered_map>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "idle-inhibit-unstable-v1.hpp"
 #include "../helpers/signal/Signal.hpp"
 

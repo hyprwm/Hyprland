@@ -7,7 +7,7 @@
 #include "../space/Space.hpp"
 #include "../algorithm/Algorithm.hpp"
 
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 #include "../../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../output/MonitorWindowTransaction.hpp"

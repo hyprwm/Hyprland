@@ -2,7 +2,7 @@
 #include "Compositor.hpp"
 #include "color-management-v1.hpp"
 #include "../output/Monitor.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
 #include <cstdint>
 

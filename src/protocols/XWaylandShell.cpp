@@ -1,5 +1,5 @@
 #include "XWaylandShell.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include <algorithm>
 
 CXWaylandSurfaceResource::CXWaylandSurfaceResource(SP<CXwaylandSurfaceV1> resource_, SP<CWLSurfaceResource> surface_) : m_surface(surface_), m_resource(resource_) {

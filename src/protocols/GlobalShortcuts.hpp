@@ -1,7 +1,7 @@
 #pragma once
 #include "../defines.hpp"
 #include "hyprland-global-shortcuts-v1.hpp"
-#include "../protocols/WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include <vector>
 
 struct SShortcut {

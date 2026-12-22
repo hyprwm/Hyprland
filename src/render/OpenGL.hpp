@@ -36,7 +36,7 @@
 #include <hyprgraphics/resource/resources/ImageResource.hpp>
 
 #include "../debug/TracyDefines.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include "ShaderLoader.hpp"
 #include "gl/GLFramebuffer.hpp"
 #include "gl/GLRenderbuffer.hpp"

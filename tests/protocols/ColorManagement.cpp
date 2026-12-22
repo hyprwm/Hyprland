@@ -1,5 +1,5 @@
 #include <protocols/ColorManagement.hpp>
-#include <protocols/core/Output.hpp>
+#include <protocols/platform/core/Output.hpp>
 #include <Compositor.hpp>
 
 #include <gtest/gtest.h>

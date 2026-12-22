@@ -1,7 +1,7 @@
 #include "DMABuffer.hpp"
 #include "WLBuffer.hpp"
-#include "../../render/Renderer.hpp"
-#include "../../helpers/Format.hpp"
+#include "../../../render/Renderer.hpp"
+#include "../../../helpers/Format.hpp"
 #include "helpers/Drm.hpp"
 
 using namespace Hyprutils::OS;

@@ -2,22 +2,22 @@
 #include <algorithm>
 #include <array>
 #include <bit>
-#include "../../seat/SeatManager.hpp"
-#include "../../pointer/PointerManager.hpp"
-#include "../../eventLoop/EventLoopManager.hpp"
-#include "../../Compositor.hpp"
-#include "../../render/pass/TexPassElement.hpp"
+#include "../../../seat/SeatManager.hpp"
+#include "../../../pointer/PointerManager.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
+#include "../../../Compositor.hpp"
+#include "../../../render/pass/TexPassElement.hpp"
 #include "Seat.hpp"
 #include "Compositor.hpp"
-#include "../../xwayland/XWayland.hpp"
-#include "../../xwayland/Server.hpp"
-#include "../../input/InputManager.hpp"
-#include "../../pointer/cursor/CursorShapeOverrideController.hpp"
-#include "../../output/Monitor.hpp"
-#include "../../render/Renderer.hpp"
-#include "../../xwayland/Dnd.hpp"
-#include "../../event/EventBus.hpp"
-#include "../../output/Damage.hpp"
+#include "../../../xwayland/XWayland.hpp"
+#include "../../../xwayland/Server.hpp"
+#include "../../../input/InputManager.hpp"
+#include "../../../pointer/cursor/CursorShapeOverrideController.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../../render/Renderer.hpp"
+#include "../../../xwayland/Dnd.hpp"
+#include "../../../event/EventBus.hpp"
+#include "../../../output/Damage.hpp"
 using namespace Hyprutils::OS;
 
 static constexpr uint32_t DND_ACTIONS = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY | WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE | WL_DATA_DEVICE_MANAGER_DND_ACTION_ASK;

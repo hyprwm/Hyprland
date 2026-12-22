@@ -10,9 +10,9 @@
 #include "../pointer/PointerController.hpp"
 #include "../protocols/PointerConstraints.hpp"
 #include "../protocols/RelativePointer.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/core/DataDevice.hpp"
-#include "../protocols/core/Subcompositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
+#include "../protocols/platform/core/Subcompositor.hpp"
 #include "../workspace/HLWorkspace.hpp"
 
 static SP<CWLSurfaceResource> focusOwner(SP<CWLSurfaceResource> surface) {

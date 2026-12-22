@@ -14,6 +14,7 @@
 #include "../../workspace/query/Query.hpp"
 #include "../../output/Damage.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../state/workspace/PlacementController.hpp"
 
 using namespace Desktop;
 
@@ -186,15 +187,17 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         // This is to fix incorrect feedback on the focus history.
         PWORKSPACE->rememberFocusedWindow(pWindow);
         if (PWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL)
-            m_focusMonitor->changeWorkspace(PWORKSPACE,
-                                            NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ? static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE |
-                                                                                                                              Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
-                                                                                  Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE); // if special ws, open on current monitor
+            State::Workspace::placementController()->changeWorkspace(
+                m_focusMonitor.lock(), PWORKSPACE,
+                NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ?
+                    static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE | Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
+                    Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE); // if special ws, open on current monitor
         else if (PMONITOR)
-            PMONITOR->changeWorkspace(PWORKSPACE,
-                                      NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ?
-                                          static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE | Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
-                                          Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+            State::Workspace::placementController()->changeWorkspace(
+                PMONITOR, PWORKSPACE,
+                NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ?
+                    static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE | Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
+                    Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
         // changeworkspace already calls focusWindow
         return;
     }
@@ -210,7 +213,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
        window focuses are "via keybinds" and which ones aren't. */
     if (PMONITOR && PMONITOR->m_activeSpecialWorkspace && PMONITOR->m_activeSpecialWorkspace != pWindow->m_workspace && !(pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED) &&
         !*PSPECIALFALLTHROUGH)
-        PMONITOR->setSpecialWorkspace(nullptr);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
 
     // we need to make the PLASTWINDOW not equal to m_pLastWindow so that RENDERDATA is correct for an unfocused window
     if (PLASTWINDOW && PLASTWINDOW->mapped()) {

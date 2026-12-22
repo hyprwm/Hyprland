@@ -29,6 +29,7 @@
 #include "../state/workspace/Resolver.hpp"
 #include "../token/TokenManager.hpp"
 #include "../event/EventBus.hpp"
+#include "../state/workspace/PlacementController.hpp"
 
 #include <algorithm>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -280,7 +281,7 @@ void CWindowLifecycle::mapMoveToRequestedWorkspace(PHLWINDOW window, Desktop::Vi
 
                 if (!ctx.workspaceSilent) {
                     if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL && pWorkspace->m_monitor)
-                        pWorkspace->m_monitor->setSpecialWorkspace(pWorkspace);
+                        State::Workspace::placementController()->setSpecialWorkspace(pWorkspace->m_monitor.lock(), pWorkspace);
                     else if (ctx.monitor->m_activeWorkspace != pWorkspace && !(window->m_state & Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS)) // NOLINTNEXTLINE
                         Actions::changeWorkspace(pWorkspace);
 

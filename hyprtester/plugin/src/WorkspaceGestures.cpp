@@ -17,6 +17,7 @@
 #include <src/state/workspace/Resolver.hpp>
 #include <src/state/workspace/State.hpp>
 #include <src/workspace/HLWorkspace.hpp>
+#include <src/state/workspace/PlacementController.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
 
 #include <array>
@@ -60,7 +61,7 @@ namespace WorkspaceGestures {
         // must receive the restoration. Never reactivate a workspace on a disabled monitor.
         const auto MONITOR = previous ? previous->m_monitor.lock() : nullptr;
         if (MONITOR && MONITOR->m_enabled)
-            MONITOR->changeWorkspace(previous);
+            State::Workspace::placementController()->changeWorkspace(MONITOR, previous);
     }
 
     static void resetTouches() {
@@ -135,7 +136,7 @@ namespace WorkspaceGestures {
                 return "Could not create workspace swipe fixture on the active monitor";
         }
 
-        MONITOR->changeWorkspace(g_workspaces[1]);
+        State::Workspace::placementController()->changeWorkspace(MONITOR, g_workspaces[1]);
         Animation::mgr()->tick();
 
         // Distinct non-neutral baselines catch cleanup that merely zeroes previews.
@@ -219,7 +220,7 @@ namespace WorkspaceGestures {
                 g_peerPrevious  = MONITOR->m_activeWorkspace;
                 g_peerWorkspace = State::Workspace::state()->createNumbered(Workspace::SWorkspaceNumberedID{9910}, MONITOR);
                 if (g_peerWorkspace && g_peerWorkspace->m_monitor == MONITOR) {
-                    MONITOR->changeWorkspace(g_peerWorkspace);
+                    State::Workspace::placementController()->changeWorkspace(MONITOR, g_peerWorkspace);
                     ready = true;
                 }
             }
@@ -302,7 +303,7 @@ namespace WorkspaceGestures {
             called = true;
             Input::workspaceSwipe()->cancel();
             if (redirect)
-                MONITOR->changeWorkspace(REPLACEMENT);
+                State::Workspace::placementController()->changeWorkspace(MONITOR, REPLACEMENT);
             if (!Input::workspaceSwipe()->begin(MONITOR))
                 return;
             Input::workspaceSwipe()->update((redirect ? direction : -direction) * 90);

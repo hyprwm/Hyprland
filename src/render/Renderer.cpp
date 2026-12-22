@@ -90,6 +90,10 @@ UP<IHyprRenderer>& Render::renderer() {
     return p;
 }
 
+WP<GPU::IGPUDevice> GPU::device() {
+    return Render::renderer();
+}
+
 extern "C" {
 #include <xf86drm.h>
 }

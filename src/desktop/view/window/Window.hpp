@@ -54,6 +54,7 @@ namespace Desktop::View {
 
     class CGroup;
     struct SWindowMapContext;
+    struct SWindowUnmapContext;
     class CWindowEffectsController;
     class CWindowFullscreenPolicy;
     class CWindowGroupMembership;
@@ -325,6 +326,20 @@ namespace Desktop::View {
         void initialize();
         void attachBackendListeners();
         void unmapWindow();
+
+        // the steps of unmapWindow(), in order
+        void unmapCaptureState(SWindowUnmapContext& ctx);
+        bool unmapBegin(SWindowUnmapContext& ctx);
+        void unmapRememberFloatingSize(SWindowUnmapContext& ctx);
+        void unmapExitFullscreen(SWindowUnmapContext& ctx);
+        void unmapTakeCloseSnapshots(SWindowUnmapContext& ctx);
+        void unmapReleaseFocus(SWindowUnmapContext& ctx);
+        void unmapRemoveFromLayout();
+        void unmapMarkUnmapped();
+        void unmapRefocus(SWindowUnmapContext& ctx);
+        void unmapAnimateOut(SWindowUnmapContext& ctx);
+        void unmapRecheckIdleInhibitors();
+        void unmapFinish();
 
         // the steps of mapping, run in order by Lifecycle::CWindowLifecycle
         void         mapBegin(SWindowMapContext& ctx);

@@ -36,6 +36,7 @@
 #include "../desktop/view/Popup.hpp"
 #include "Framebuffer.hpp"
 #include "../gpu/Texture.hpp"
+#include "../gpu/Device.hpp"
 
 #include <hyprgraphics/resource/resources/TextResource.hpp>
 #include "../helpers/memory/ManagerRegistry.hpp"
@@ -92,8 +93,10 @@ namespace Render {
         GL::CFramebufferBindingGuard m_bindings;
     };
 
-    class IHyprRenderer : public Core::Manager<Event::CEventBus, EventLoop::CEventLoopManager, Render::GL::CHyprOpenGLImpl, Config::IConfigManager> {
+    class IHyprRenderer : public Core::Manager<Event::CEventBus, EventLoop::CEventLoopManager, Render::GL::CHyprOpenGLImpl, Config::IConfigManager>, public GPU::IGPUDevice {
       public:
+        using GPU::IGPUDevice::createTexture;
+
         IHyprRenderer();
         virtual ~IHyprRenderer();
 
@@ -111,8 +114,8 @@ namespace Render {
         void                            ensureLockTexturesRendered(bool load);
         void                            renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry);
         void                            onRenderbufferDestroy(IRenderbuffer* rb);
-        bool                            isNvidia();
-        bool                            isIntel();
+        bool                            isNvidia() override;
+        bool                            isIntel() override;
         bool                            isSoftware();
         bool                            isMgpu();
         void                            addWindowToRenderUnfocused(PHLWINDOW window);
@@ -174,28 +177,22 @@ namespace Render {
         virtual void      bindFB(CRenderContext& ctx, SP<IFramebuffer> fb);
         // Restores currentFB and physical bindings/viewport only, not other draw state.
         [[nodiscard]] CTempFramebufferScope bindTempFB(CRenderContext& ctx, SP<IFramebuffer> fb);
-        virtual UP<ISyncFDManager>          createSyncFDManager()                                                                                                           = 0;
-        virtual WP<IElementRenderer>        elementRenderer()                                                                                                               = 0;
-        virtual SP<GPU::ITexture>           createStencilTexture(const int width, const int height)                                                                         = 0;
-        virtual SP<GPU::ITexture>           createTexture(bool opaque = false)                                                                                              = 0;
-        virtual SP<GPU::ITexture> createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy = false, bool opaque = false) = 0;
-        virtual SP<GPU::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool opaque = false, const NColorManagement::SColorRepresentation& representation = {})    = 0;
-        virtual SP<GPU::ITexture> createTexture(const int width, const int height, unsigned char* const)                                                                    = 0;
-        virtual SP<GPU::ITexture> createTexture(cairo_surface_t* cairo)                                                                                                     = 0;
-        virtual SP<GPU::ITexture> createTexture(std::span<const float> lut3D, size_t N)                                                                                     = 0;
-        virtual SP<GPU::ITexture> createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy = false);
-        virtual SP<GPU::ITexture> renderText(const std::string& text, CHyprColor col, int pt, bool italic = false, const std::string& fontFamily = "", int maxWidth = 0,
-                                             int weight = 400);
-        virtual SP<GPU::ITexture> renderText(Hyprgraphics::CTextResource::STextResourceData&& data);
-        SP<GPU::ITexture>         loadAsset(const std::string& filename);
-        virtual bool              shouldUseNewBlurOptimizations(CRenderContext& ctx, PHLLS pLayer, PHLWINDOW pWindow);
-        virtual bool              explicitSyncSupported()                                                                                                                       = 0;
-        virtual bool              fp16Supported()                                                                                                                               = 0;
-        virtual std::vector<SDRMFormat> getDRMFormats()                                                                                                                         = 0;
-        virtual std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format)                                                                                                 = 0;
-        virtual SP<IFramebuffer>        createFB(const std::string& name = "")                                                                                                  = 0;
-        virtual void                    disableScissor()                                                                                                                        = 0;
-        virtual void                    blend(bool enabled)                                                                                                                     = 0;
+        virtual UP<ISyncFDManager>          createSyncFDManager()                                                  = 0;
+        virtual WP<IElementRenderer>        elementRenderer()                                                      = 0;
+        virtual SP<GPU::ITexture>           createStencilTexture(const int width, const int height)                = 0;
+        virtual SP<GPU::ITexture>           createTexture(bool opaque = false)                                     = 0;
+        virtual SP<GPU::ITexture>           createTexture(const int width, const int height, unsigned char* const) = 0;
+        virtual SP<GPU::ITexture>           createTexture(cairo_surface_t* cairo)                                  = 0;
+        virtual SP<GPU::ITexture>           createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy = false);
+        virtual SP<GPU::ITexture>           renderText(const std::string& text, CHyprColor col, int pt, bool italic = false, const std::string& fontFamily = "", int maxWidth = 0,
+                                                       int weight = 400);
+        virtual SP<GPU::ITexture>           renderText(Hyprgraphics::CTextResource::STextResourceData&& data);
+        SP<GPU::ITexture>                   loadAsset(const std::string& filename);
+        virtual bool                        shouldUseNewBlurOptimizations(CRenderContext& ctx, PHLLS pLayer, PHLWINDOW pWindow);
+        virtual bool                        fp16Supported()                                                                                                                     = 0;
+        virtual SP<IFramebuffer>            createFB(const std::string& name = "")                                                                                              = 0;
+        virtual void                        disableScissor()                                                                                                                    = 0;
+        virtual void                        blend(bool enabled)                                                                                                                 = 0;
         virtual void drawShadow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
                                 const SWindowRenderPresentation& presentation)                                                                                                  = 0;
         virtual void drawShadow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,

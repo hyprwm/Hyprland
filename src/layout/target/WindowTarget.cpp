@@ -18,9 +18,9 @@
 #include "../../desktop/view/window/WindowGroupMembership.hpp"
 #include "../../fullscreen/FullscreenController.hpp"
 #include "../../desktop/view/Group.hpp"
-#include "../../input/InputManager.hpp"
 #include "../../helpers/math/Expression.hpp"
 #include "../../output/Damage.hpp"
+#include "../../pointer/PointerManager.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -439,7 +439,7 @@ bool CWindowTarget::clampWindowSize(const std::optional<Vector2D> minSize, const
 
 std::optional<double> CWindowTarget::calculateSingleExpr(const std::string& s) {
     const auto        PMONITOR     = m_window->m_monitor ? m_window->m_monitor : Desktop::focusState()->monitor();
-    const auto        CURSOR_LOCAL = Input::mgr()->getMouseCoordsInternal() - (PMONITOR ? PMONITOR->m_position : Vector2D{});
+    const auto        CURSOR_LOCAL = Pointer::mgr()->position() - (PMONITOR ? PMONITOR->m_position : Vector2D{});
 
     Math::CExpression expr;
     expr.addVariable("window_w", m_window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL).x);

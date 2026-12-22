@@ -216,11 +216,11 @@ void CPlacementController::swapActiveWorkspaces(PHLMONITOR pMonitorA, PHLMONITOR
 
     if (pMonitorA->m_id == Desktop::focusState()->monitor()->m_id || pMonitorB->m_id == Desktop::focusState()->monitor()->m_id) {
         const auto LASTWIN = pMonitorA->m_id == Desktop::focusState()->monitor()->m_id ? PWORKSPACEB->getLastFocusedWindow() : PWORKSPACEA->getLastFocusedWindow();
-        Desktop::focusState()->fullWindowFocus(
-            LASTWIN ? LASTWIN :
-                      (Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
-                                                                Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING)),
-            Desktop::FOCUS_REASON_DESKTOP_STATE_CHANGE);
+        Desktop::focusState()->fullWindowFocus(LASTWIN ?
+                                                   LASTWIN :
+                                                   (Desktop::viewState()->hitTest().windowAt(
+                                                       Pointer::mgr()->position(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING)),
+                                               Desktop::FOCUS_REASON_DESKTOP_STATE_CHANGE);
 
         const auto PNEWWORKSPACE = pMonitorA->m_id == Desktop::focusState()->monitor()->m_id ? PWORKSPACEB : PWORKSPACEA;
         IPC::Socket2::sock()->postEvent({.event = "workspace", .data = PNEWWORKSPACE->addressableName()});

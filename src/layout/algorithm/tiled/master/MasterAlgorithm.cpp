@@ -18,6 +18,7 @@
 #include "../../../../fullscreen/handler/FullscreenHandler.hpp"
 #include "../../../../desktop/view/window/Window.hpp"
 #include "../../../../output/Damage.hpp"
+#include "../../../../pointer/PointerManager.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -61,7 +62,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
     const bool  CENTERCURSORDROP = *PDROPATCURSOR && DRAGMOVE && CENTERED;
 
     if (Layout::mgr()->dragController()->wasDraggingWindow() && (getNodesNo() > 1 || !*PDROPATCURSOR) && !CENTERCURSORDROP) {
-        if (const auto n = getClosestNode(Input::mgr()->getMouseCoordsInternal()); n && n->isMaster)
+        if (const auto n = getClosestNode(Pointer::mgr()->position()); n && n->isMaster)
             dragOntoMaster = true;
     }
 
@@ -91,7 +92,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
         getNodeFromWindow(Desktop::focusState()->window()) :
         getMasterNode();
 
-    const auto   MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
+    const auto   MOUSECOORDS = Pointer::mgr()->position();
     eOrientation orientation = getDynamicOrientation();
     const auto   NODEIT      = std::ranges::find(m_masterNodesData, PNODE);
 

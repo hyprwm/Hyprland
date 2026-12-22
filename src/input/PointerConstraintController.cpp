@@ -14,6 +14,7 @@
 #include "../protocols/platform/core/DataDevice.hpp"
 #include "../protocols/platform/core/Subcompositor.hpp"
 #include "../workspace/HLWorkspace.hpp"
+#include "../pointer/PointerManager.hpp"
 
 static SP<CWLSurfaceResource> focusOwner(SP<CWLSurfaceResource> surface) {
     while (surface && surface->m_role->role() == SURFACE_ROLE_SUBSURFACE) {
@@ -103,7 +104,7 @@ Hyprutils::Utils::CScopeGuard CPointerConstraintController::suspend() {
     if (!m_suspensions) {
         m_hadConstraint  = !!activeSurface();
         m_keyboardBefore = Seat::mgr()->state().keyboardFocus;
-        m_positionBefore = Input::mgr()->getMouseCoordsInternal();
+        m_positionBefore = Pointer::mgr()->position();
     }
     ++m_suspensions;
     return Hyprutils::Utils::CScopeGuard([this] { resume(); });
@@ -116,7 +117,7 @@ void CPointerConstraintController::resume() {
         const auto POINTER = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
         // Preserve ordinary pointer/keyboard separation, and pointer focus that
         // the focus policy has already transferred to the destination.
-        if (!surfaceVisible(POINTER) || (m_hadConstraint && !eligible(POINTER)) || m_positionBefore != Input::mgr()->getMouseCoordsInternal())
+        if (!surfaceVisible(POINTER) || (m_hadConstraint && !eligible(POINTER)) || m_positionBefore != Pointer::mgr()->position())
             Input::mgr()->refocusPointer();
     }
 
@@ -178,7 +179,7 @@ bool CPointerConstraintController::preservesPointerFocus(SP<CWLSurfaceResource> 
 }
 
 void CPointerConstraintController::enforce() {
-    apply(Time::millis(Time::steadyNow()), Input::mgr()->getMouseCoordsInternal());
+    apply(Time::millis(Time::steadyNow()), Pointer::mgr()->position());
 }
 
 bool CPointerConstraintController::apply(uint32_t time, const Vector2D& position) {

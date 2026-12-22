@@ -58,7 +58,7 @@ static void refocusTablet(SP<CTablet> tab, SP<CTabletTool> tool, bool motion = f
         return;
     }
 
-    const auto CURSORPOS = Input::mgr()->getMouseCoordsInternal();
+    const auto CURSORPOS = Pointer::mgr()->position();
 
     focusTool(tool, tab, Seat::mgr()->state().pointerFocus.lock());
 

@@ -17,6 +17,7 @@
 #include "wlr-layer-shell-unstable-v1.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../core/Display.hpp"
+#include "../pointer/PointerManager.hpp"
 #include <algorithm>
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <ranges>
@@ -682,7 +683,7 @@ void CSeatManager::refocusGrab(bool keyboard, bool pointer) {
 
     if (!m_seatGrab->m_surfs.empty()) {
         // try to find a surf in focus first
-        const auto MOUSE = Input::mgr()->getMouseCoordsInternal();
+        const auto MOUSE = Pointer::mgr()->position();
         for (auto const& s : m_seatGrab->m_surfs) {
             auto hlSurf = Desktop::View::CWLSurface::fromResource(s.lock());
             if (!hlSurf)
@@ -840,7 +841,7 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
         } else {
             static auto PFOLLOWMOUSE = CConfigValue<Config::INTEGER>("input:follow_mouse");
             if (*PFOLLOWMOUSE == 0 || *PFOLLOWMOUSE == 2 || *PFOLLOWMOUSE == 3) {
-                const auto PMONITOR = State::monitorState()->query().vec(Input::mgr()->getMouseCoordsInternal()).run();
+                const auto PMONITOR = State::monitorState()->query().vec(Pointer::mgr()->position()).run();
 
                 // If this was a popup grab, focus its parent window to maintain context
                 if (validMapped(parentWindow)) {
@@ -880,7 +881,7 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
             if (candidate && candidate->m_workspace && candidate->m_workspace->isVisibleNotCovered())
                 Desktop::focusState()->rawWindowFocus(candidate, Desktop::FOCUS_REASON_FFM);
             else {
-                const auto PMONITOR = State::monitorState()->query().vec(Input::mgr()->getMouseCoordsInternal()).run();
+                const auto PMONITOR = State::monitorState()->query().vec(Pointer::mgr()->position()).run();
                 Input::mgr()->refocusLastWindow(PMONITOR);
             }
         }

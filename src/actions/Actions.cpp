@@ -70,7 +70,7 @@ static void updateRelativeCursorCoords() {
         return;
 
     if (Desktop::focusState()->window())
-        Desktop::focusState()->window()->m_relativeCursorCoordsOnLastWarp = Input::mgr()->getMouseCoordsInternal() - Desktop::focusState()->window()->layoutBox().pos();
+        Desktop::focusState()->window()->m_relativeCursorCoordsOnLastWarp = Pointer::mgr()->position() - Desktop::focusState()->window()->layoutBox().pos();
 }
 
 static void switchToWindow(PHLWINDOW PWINDOWTOCHANGETO, bool forceFSCycle = false) {
@@ -300,8 +300,7 @@ ActionResult Actions::pinWindow(eTogglableAction action, std::optional<PHLWINDOW
     window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_PINNED);
 
     const auto PWORKSPACE = window->m_workspace;
-    PWORKSPACE->rememberFocusedWindow(
-        Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS));
+    PWORKSPACE->rememberFocusedWindow(Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS));
 
     IPC::Socket2::sock()->postEvent({.event = "pin", .data = std::format("{:x},{}", rc<uintptr_t>(window.get()), sc<int>(wantPin))});
     Event::bus()->m_events.window.pin.emit(window);
@@ -1593,7 +1592,7 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
             Seat::mgr()->forgetPointerFocus();
     }
 
-    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
+    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Pointer::mgr()->position();
 
     if (S.lastCode != 0)
         Seat::mgr()->setKeyboardFocus(LASTKBSURF);
@@ -1664,7 +1663,7 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
             Seat::mgr()->forgetPointerFocus();
     }
 
-    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
+    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Pointer::mgr()->position();
 
     if (!isMouse)
         Seat::mgr()->setKeyboardFocus(LASTSURFACE);
@@ -1748,7 +1747,7 @@ ActionResult Actions::mouse(const std::string& action) {
         }
     }
 
-    const auto      MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
+    const auto      MOUSECOORDS = Pointer::mgr()->position();
     const PHLWINDOW PWINDOW = Desktop::viewState()->hitTest().windowAt(MOUSECOORDS, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
     if (!PWINDOW)

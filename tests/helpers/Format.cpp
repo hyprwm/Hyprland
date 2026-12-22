@@ -93,6 +93,10 @@ TEST(Helpers, formatShmBufferLayoutValid) {
     EXPECT_FALSE(isShmBufferLayoutValid(0, {64, 64}, stride, 0, size));
     EXPECT_FALSE(isShmBufferLayoutValid(DRM_FORMAT_XRGB8888, {0, 64}, stride, 0, size));
     EXPECT_FALSE(isShmBufferLayoutValid(DRM_FORMAT_XRGB8888, {64, 64}, std::numeric_limits<int32_t>::max(), std::numeric_limits<int32_t>::max(), 0));
+
+    // width * bpp wrapping in 32 bits must not yield a tiny minimum stride
+    EXPECT_FALSE(isShmBufferLayoutValid(DRM_FORMAT_ARGB8888, {1073741824, 1024}, 4, 0, 4096));
+    EXPECT_FALSE(isShmBufferLayoutValid(DRM_FORMAT_ARGB8888, {1073741825, 1024}, 4, 0, 4096));
 }
 
 TEST(Helpers, formatDrmFormatName) {

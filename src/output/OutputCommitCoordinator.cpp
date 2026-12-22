@@ -238,7 +238,7 @@ void COutputCommitCoordinator::failed(SFrame&& frame, bool rollbackSwapchain) {
         m_monitor->m_colorController->invalidate();
     }
 
-    m_monitor->scanout().m_tearingState.busy = false;
+    m_monitor->scanout().onFrameFailed();
     m_monitor->m_damage.damageEntire();
     scheduleRecovery();
 }

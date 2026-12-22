@@ -1431,22 +1431,8 @@ void CWindow::commitWindow(bool initialCommit) {
     }
 
     // tearing: if solitary, redraw it. This still might be a single surface window
-    tearOnSurfaceCommit(wlSurface()->resource(), HADDAMAGE);
-}
-
-void CWindow::tearOnSurfaceCommit(SP<CWLSurfaceResource> surface, bool hadDamage) {
-    const auto PMONITOR = m_monitor.lock();
-
-    if (!hadDamage || !surface || !PMONITOR || PMONITOR->scanout().m_solitaryClient.lock() != m_self.lock() || !canBeTorn() || !PMONITOR->scanout().m_tearingState.canTear ||
-        !surface->m_current.texture)
-        return;
-
-    if (PMONITOR->scanout().m_tearingState.busy)
-        PMONITOR->scanout().m_tearingState.frameScheduledWhileBusy = true;
-    else {
-        PMONITOR->scanout().m_tearingState.nextRenderTorn = true;
-        Render::renderer()->renderMonitor(PMONITOR);
-    }
+    if (const auto PMONITOR = m_monitor.lock())
+        PMONITOR->scanout().onSurfaceCommit(m_self.lock(), wlSurface()->resource(), HADDAMAGE);
 }
 
 void CWindow::destroyWindow() {

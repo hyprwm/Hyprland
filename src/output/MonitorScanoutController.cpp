@@ -16,6 +16,7 @@
 #include "OutputCommitCoordinator.hpp"
 #include "MonitorWindowTransaction.hpp"
 #include <aquamarine/output/Output.hpp>
+#include <aquamarine/backend/Backend.hpp>
 #include "../notification/NotificationOverlay.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "MonitorColorController.hpp"
@@ -77,6 +78,47 @@ void CMonitorScanoutController::onComposedCommitted() {
 
 void CMonitorScanoutController::onScanoutFailed() {
     m_lastScanout.reset();
+}
+
+void CMonitorScanoutController::detectTearingSupport() {
+    m_tearingState.canTear = m_monitor->m_output->getBackend()->type() == Aquamarine::AQ_BACKEND_DRM;
+}
+
+void CMonitorScanoutController::onSurfaceCommit(PHLWINDOW window, SP<CWLSurfaceResource> surface, bool hadDamage) {
+    if (!hadDamage || !surface || m_solitaryClient.lock() != window || !window->canBeTorn() || !m_tearingState.canTear || !surface->m_current.texture)
+        return;
+
+    if (m_tearingState.busy)
+        m_tearingState.frameScheduledWhileBusy = true;
+    else {
+        m_tearingState.nextRenderTorn = true;
+        Render::renderer()->renderMonitor(m_monitor->m_self.lock());
+    }
+}
+
+void CMonitorScanoutController::onTornFrameSubmitted() {
+    m_tearingState.busy = true;
+}
+
+void CMonitorScanoutController::onFrameFailed() {
+    m_tearingState.busy = false;
+}
+
+bool CMonitorScanoutController::onFrameEvent() {
+    recheckSolitary();
+
+    m_tearingState.busy = false;
+
+    if (m_tearingState.activelyTearing && m_solitaryClient.lock() /* can be invalidated by a recheck */) {
+
+        if (!m_tearingState.frameScheduledWhileBusy)
+            return false; // we did not schedule a frame yet to be displayed, but we are tearing. Why render?
+
+        m_tearingState.nextRenderTorn          = true;
+        m_tearingState.frameScheduledWhileBusy = false;
+    }
+
+    return true;
 }
 
 uint32_t CMonitorScanoutController::isSolitaryBlocked(bool full) {

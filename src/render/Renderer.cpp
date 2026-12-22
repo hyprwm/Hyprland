@@ -2363,7 +2363,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     }
 
     if (shouldTear && submitted)
-        pMonitor->scanout().m_tearingState.busy = true;
+        pMonitor->scanout().onTornFrameSubmitted();
 
     if (*PDAMAGEBLINK || *PVFR == 0 || pMonitor->m_pendingFrame)
         pMonitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_RENDER_MONITOR);

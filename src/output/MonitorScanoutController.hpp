@@ -4,6 +4,8 @@
 
 #include <cstdint>
 
+class CWLSurfaceResource;
+
 namespace Monitor {
     class CMonitor;
 
@@ -23,6 +25,15 @@ namespace Monitor {
         void onScanoutCommitted(PHLWINDOW window);
         void onComposedCommitted();
         void onScanoutFailed();
+
+        // tearing
+        void detectTearingSupport();
+        // a surface of the window was committed. Tears a repaint if the window is the torn solitary one.
+        void onSurfaceCommit(PHLWINDOW window, SP<CWLSurfaceResource> surface, bool hadDamage);
+        void onTornFrameSubmitted();
+        void onFrameFailed();
+        // returns whether the output should render on this frame event
+        bool onFrameEvent();
 
         // keep in sync with socket1 output
         enum eDSBlockReason : uint16_t {

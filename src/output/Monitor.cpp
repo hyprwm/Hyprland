@@ -207,7 +207,9 @@ void CMonitor::onConnect(bool noRule) {
 
         m_frameScheduler->onPresented();
 
-        m_events.presented.emit(Time::fromTimespec(&ts));
+        const auto PRESENTED_AT = Time::fromTimespec(&ts);
+        m_events.presented.emit(PRESENTED_AT);
+        Event::bus()->m_events.monitor.presented.emit(mon, PRESENTED_AT);
     });
 
     m_listeners.destroy = m_output->events.destroy.listen([this] {

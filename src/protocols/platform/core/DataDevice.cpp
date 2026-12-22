@@ -5,18 +5,14 @@
 #include "../../../seat/SeatManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
-#include "../../../render/pass/TexPassElement.hpp"
 #include "Seat.hpp"
 #include "Compositor.hpp"
 #include "../../../xwayland/XWayland.hpp"
 #include "../../../xwayland/Server.hpp"
 #include "../../../input/InputManager.hpp"
 #include "../../../pointer/cursor/CursorShapeOverrideController.hpp"
-#include "../../../output/Monitor.hpp"
-#include "../../../render/Renderer.hpp"
 #include "../../../xwayland/Dnd.hpp"
 #include "../../../event/EventBus.hpp"
-#include "../../../output/Damage.hpp"
 #include "../../../core/Display.hpp"
 using namespace Hyprutils::OS;
 
@@ -853,27 +849,12 @@ void CWLDataDeviceProtocol::abortDrag() {
     cleanupDndState();
 }
 
-void CWLDataDeviceProtocol::renderDND(Render::CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& when) {
-    if (!m_dnd.dndSurface || !m_dnd.dndSurface->m_current.texture)
-        return;
+WP<CWLSurfaceResource> CWLDataDeviceProtocol::dndIcon() const {
+    return m_dnd.dndSurface;
+}
 
-    const auto POS = m_dnd.touchPos.value_or(Input::mgr()->getMouseCoordsInternal());
-
-    Vector2D   surfacePos = POS;
-
-    surfacePos += m_dnd.dndSurface->m_current.offset;
-
-    CBox                         box = CBox{surfacePos, m_dnd.dndSurface->m_current.size}.translate(-pMonitor->m_position).scale(pMonitor->m_scale).round();
-
-    CTexPassElement::SRenderData data;
-    data.tex = m_dnd.dndSurface->m_current.texture;
-    data.box = box;
-    Render::IHyprRenderer::addPassElement(ctx, makeUnique<CTexPassElement>(std::move(data)));
-
-    CBox damageBox = CBox{surfacePos, m_dnd.dndSurface->m_current.size}.expand(5);
-    Monitor::Damage::box(damageBox);
-
-    m_dnd.dndSurface->frame(when);
+std::optional<Vector2D> CWLDataDeviceProtocol::dndTouchPos() const {
+    return m_dnd.touchPos;
 }
 
 bool CWLDataDeviceProtocol::dndActive() {

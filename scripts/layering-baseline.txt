@@ -224,12 +224,8 @@ src/protocols/platform/core/Compositor.cpp -> src/output/Monitor.hpp
 src/protocols/platform/core/Compositor.cpp -> src/state/MonitorState.hpp
 src/protocols/platform/core/Compositor.hpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/input/InputManager.hpp
-src/protocols/platform/core/DataDevice.cpp -> src/output/Damage.hpp
-src/protocols/platform/core/DataDevice.cpp -> src/output/Monitor.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/pointer/PointerManager.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/pointer/cursor/CursorShapeOverrideController.hpp
-src/protocols/platform/core/DataDevice.cpp -> src/render/Renderer.hpp
-src/protocols/platform/core/DataDevice.cpp -> src/render/pass/TexPassElement.hpp
 src/protocols/platform/core/Output.cpp -> src/output/Monitor.hpp
 src/protocols/platform/input/Hotkey.cpp -> src/hotkeys/Manager.hpp
 src/protocols/platform/input/Hotkey.hpp -> src/hotkeys/Hotkey.hpp

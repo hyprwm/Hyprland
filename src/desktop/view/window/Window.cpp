@@ -1137,37 +1137,6 @@ static void setVector2DAnimToMove(WP<CBaseAnimatedVariable> pav) {
     }
 }
 
-void CWindow::mapWindow() {
-    cancelPendingGeometry();
-    m_geometryTransactionsBlocked = true;
-    const Hyprutils::Utils::CScopeGuard geometryGuard([this] { m_geometryTransactionsBlocked = false; });
-
-    SWindowMapContext                   ctx;
-    if (!mapResolveMonitor(ctx))
-        return;
-
-    mapBegin(ctx);
-    mapApplyWorkspaceToken(ctx);
-    mapReleaseButtonsAfterLayerFocus();
-    mapInitialize(ctx);
-    mapApplyStaticRules(ctx);
-    mapRestrictRules();
-    mapMoveToRequestedWorkspace(ctx);
-    mapMoveToRequestedMonitor(ctx);
-    mapAnnounce(ctx);
-    mapInsertIntoLayout(ctx);
-    mapSetupGeometry();
-    mapPrepareFocus(ctx);
-    mapTakeOverFullscreen(ctx);
-    mapApplyInitialFocus(ctx);
-    mapApplyInitialFullscreen(ctx);
-    mapRefreshProperties();
-    mapRestoreFocusIfSilent(ctx);
-    mapStartAnimations(ctx);
-    mapSettleFullscreenAndPointer(ctx);
-    mapFinish(ctx);
-}
-
 bool CWindow::mapResolveMonitor(SWindowMapContext& ctx) {
     ctx.monitor = Desktop::focusState()->monitor();
     if (!Desktop::focusState()->monitor()) {

@@ -1,9 +1,11 @@
 #include "WindowLifecycle.hpp"
 
 #include "../desktop/view/window/Window.hpp"
+#include "../desktop/view/window/WindowMapContext.hpp"
 #include "../event/EventBus.hpp"
 
 #include <algorithm>
+#include <hyprutils/utils/ScopeGuard.hpp>
 
 using namespace Lifecycle;
 
@@ -44,7 +46,34 @@ CWindowLifecycle::CWindowLifecycle() {
 }
 
 void CWindowLifecycle::map(PHLWINDOW window) {
-    window->mapWindow();
+    window->cancelPendingGeometry();
+    window->m_geometryTransactionsBlocked = true;
+    const Hyprutils::Utils::CScopeGuard geometryGuard([&window] { window->m_geometryTransactionsBlocked = false; });
+
+    Desktop::View::SWindowMapContext    ctx;
+    if (!window->mapResolveMonitor(ctx))
+        return;
+
+    window->mapBegin(ctx);
+    window->mapApplyWorkspaceToken(ctx);
+    window->mapReleaseButtonsAfterLayerFocus();
+    window->mapInitialize(ctx);
+    window->mapApplyStaticRules(ctx);
+    window->mapRestrictRules();
+    window->mapMoveToRequestedWorkspace(ctx);
+    window->mapMoveToRequestedMonitor(ctx);
+    window->mapAnnounce(ctx);
+    window->mapInsertIntoLayout(ctx);
+    window->mapSetupGeometry();
+    window->mapPrepareFocus(ctx);
+    window->mapTakeOverFullscreen(ctx);
+    window->mapApplyInitialFocus(ctx);
+    window->mapApplyInitialFullscreen(ctx);
+    window->mapRefreshProperties();
+    window->mapRestoreFocusIfSilent(ctx);
+    window->mapStartAnimations(ctx);
+    window->mapSettleFullscreenAndPointer(ctx);
+    window->mapFinish(ctx);
 }
 
 void CWindowLifecycle::unmap(PHLWINDOW window) {

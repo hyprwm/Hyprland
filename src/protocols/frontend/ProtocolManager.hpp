@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../defines.hpp"
-#include "../helpers/memory/Memory.hpp"
-#include "../helpers/signal/Signal.hpp"
-#include "platform/WaylandProtocol.hpp"
+#include "../../defines.hpp"
+#include "../../helpers/memory/Memory.hpp"
+#include "../../helpers/signal/Signal.hpp"
+#include "../platform/WaylandProtocol.hpp"
 #include <unordered_map>
-#include "../helpers/memory/ManagerRegistry.hpp"
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Config {
     class IConfigManager;

@@ -79,6 +79,7 @@
 #include "../../render/Renderer.hpp"
 #include "../../Compositor.hpp"
 #include "content-type-v1.hpp"
+#include "../../core/Display.hpp"
 
 #include <aquamarine/buffer/Buffer.hpp>
 #include <xf86drm.h>
@@ -248,7 +249,7 @@ CProtocolManager::CProtocolManager() {
 
     // ! please read the top of this file before adding another protocol
 
-    for (auto const& b : Core::compositor()->m_aqBackend->getImplementations()) {
+    for (auto const& b : Core::display()->m_aqBackend->getImplementations()) {
         if (b->type() != Aquamarine::AQ_BACKEND_DRM)
             continue;
 

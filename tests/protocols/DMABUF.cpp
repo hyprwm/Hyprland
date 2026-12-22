@@ -445,9 +445,9 @@ void CDMABUFBufferTest::SetUp() {
     Core::compositor()->m_drm.fd           = -1;
     Core::compositor()->m_drmRenderNode.fd = -1;
     Aquamarine::SBackendImplementationOptions backend;
-    backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
-    Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-    ASSERT_TRUE(Core::compositor()->m_aqBackend);
+    backend.backendType          = Aquamarine::AQ_BACKEND_NULL;
+    Core::display()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
+    ASSERT_TRUE(Core::display()->m_aqBackend);
     EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->m_wlEventLoop);
     Render::renderer() = makeRenderer();
 
@@ -603,7 +603,7 @@ class CLifecycleAllocator : public Aquamarine::IAllocator {
         return m_buffers.emplace_back(makeShared<CLifecycleBuffer>());
     }
     SP<Aquamarine::CBackend> getBackend() override {
-        return Core::compositor()->m_aqBackend;
+        return Core::display()->m_aqBackend;
     }
     int drmFD() override {
         return -1;

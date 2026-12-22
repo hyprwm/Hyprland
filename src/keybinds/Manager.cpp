@@ -18,6 +18,7 @@
 #include "../protocols/platform/input/ShortcutsInhibit.hpp"
 #include "../protocols/platform/core/DataDevice.hpp"
 #include "../event/EventBus.hpp"
+#include "../core/Display.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -928,8 +929,8 @@ bool CKeybindManager::handleVT(xkb_keysym_t keysym) {
     if (CUR && *CUR == VTNR)
         return true;
 
-    if (Core::compositor()->m_aqBackend->hasSession())
-        Core::compositor()->m_aqBackend->session->switchVT(VTNR);
+    if (Core::display()->m_aqBackend->hasSession())
+        Core::display()->m_aqBackend->session->switchVT(VTNR);
     return true;
 }
 

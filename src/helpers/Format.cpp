@@ -143,9 +143,10 @@ bool NFormatUtils::isShmBufferLayoutValid(DRMFormat drmFormat, const Vector2D& s
     if (!PFORMAT)
         return false;
 
-    const auto width        = sc<uint32_t>(size.x);
+    const auto width        = sc<uint64_t>(sc<uint32_t>(size.x));
     const auto height       = sc<size_t>(sc<uint32_t>(size.y));
-    const auto minStrideVal = sc<size_t>(Hyprgraphics::Egl::minStride(PFORMAT, width));
+    const auto ppb          = sc<uint64_t>(Hyprgraphics::Egl::pixelsPerBlock(PFORMAT));
+    const auto minStrideVal = (width * PFORMAT->bytesPerBlock + ppb - 1) / ppb;
 
     if (sc<size_t>(stride) < minStrideVal)
         return false;

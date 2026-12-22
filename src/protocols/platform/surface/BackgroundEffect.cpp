@@ -1,8 +1,8 @@
 #include "BackgroundEffect.hpp"
-#include "../desktop/view/WLSurface.hpp"
-#include "platform/core/Compositor.hpp"
+#include "../../../desktop/view/WLSurface.hpp"
+#include "../core/Compositor.hpp"
 #include "ext-background-effect-v1.hpp"
-#include "../output/Damage.hpp"
+#include "../../../output/Damage.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <wayland-server.h>
 

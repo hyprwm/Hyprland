@@ -4,7 +4,7 @@
 #include "../seat/SeatManager.hpp"
 #include "../sessionLock/SessionLockManager.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
-#include "../protocols/ColorManagement.hpp"
+#include "../protocols/platform/surface/ColorManagement.hpp"
 #include "../render/Renderer.hpp"
 #include "../render/SceneResources.hpp"
 #include "../render/scene/SceneSelection.hpp"

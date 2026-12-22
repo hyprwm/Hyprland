@@ -3,7 +3,7 @@
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "platform/core/Seat.hpp"
-#include "LinuxDMABUF.hpp"
+#include "platform/surface/LinuxDMABUF.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "render/Renderer.hpp"

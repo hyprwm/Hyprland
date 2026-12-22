@@ -8,8 +8,8 @@
 #include <eventLoop/EventLoopManager.hpp>
 #include <pointer/PointerManager.hpp>
 #include <protocols/InputMethodV2.hpp>
-#include <protocols/PresentationTime.hpp>
-#include <protocols/Viewporter.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
+#include <protocols/platform/surface/Viewporter.hpp>
 #include <protocols/platform/core/Compositor.hpp>
 #include <protocols/platform/core/Seat.hpp>
 #include <protocols/platform/core/Subcompositor.hpp>

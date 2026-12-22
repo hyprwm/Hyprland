@@ -1,9 +1,9 @@
 #include "CommitTiming.hpp"
-#include "platform/core/Compositor.hpp"
-#include "../output/Monitor.hpp"
-#include "../event/EventBus.hpp"
-#include "../eventLoop/EventLoopManager.hpp"
-#include "../eventLoop/EventLoopTimer.hpp"
+#include "../core/Compositor.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../../event/EventBus.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
+#include "../../../eventLoop/EventLoopTimer.hpp"
 #include <algorithm>
 
 CCommitTimerResource::CCommitTimerResource(UP<CWpCommitTimerV1>&& resource_, SP<CWLSurfaceResource> surface) : m_resource(std::move(resource_)), m_surface(surface) {

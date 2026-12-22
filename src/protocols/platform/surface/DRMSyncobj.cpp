@@ -1,9 +1,9 @@
 #include "DRMSyncobj.hpp"
 #include <algorithm>
 
-#include "platform/core/Compositor.hpp"
-#include "../helpers/sync/SyncTimeline.hpp"
-#include "../Compositor.hpp"
+#include "../core/Compositor.hpp"
+#include "../../../helpers/sync/SyncTimeline.hpp"
+#include "../../../Compositor.hpp"
 
 #include <fcntl.h>
 using namespace Hyprutils::OS;

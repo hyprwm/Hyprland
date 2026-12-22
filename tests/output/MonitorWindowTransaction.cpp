@@ -22,7 +22,7 @@
 #include <layout/target/WindowGeometry.hpp>
 #include <layout/target/WindowGroupTarget.hpp>
 #include <layout/target/WindowTarget.hpp>
-#include <protocols/FractionalScale.hpp>
+#include <protocols/platform/surface/FractionalScale.hpp>
 #include <fullscreen/FullscreenController.hpp>
 #include <fullscreen/handler/FullscreenHandler.hpp>
 #include <animation/WorkspaceAnimationController.hpp>
@@ -30,7 +30,7 @@
 #include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <output/MonitorWindowTransaction.hpp>
-#include <protocols/PresentationTime.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/XDGShell.hpp>
 #include <protocols/platform/core/Compositor.hpp>
 #include <render/ElementRenderer.hpp>

@@ -2,9 +2,9 @@
 
 #include <vector>
 #include <unordered_map>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "alpha-modifier-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CWLSurfaceResource;
 class CAlphaModifierProtocol;

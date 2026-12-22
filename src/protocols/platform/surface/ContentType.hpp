@@ -1,9 +1,9 @@
 #pragma once
 
-#include "platform/WaylandProtocol.hpp"
-#include "platform/core/Compositor.hpp"
+#include "../WaylandProtocol.hpp"
+#include "../core/Compositor.hpp"
 #include "content-type-v1.hpp"
-#include "platform/types/ContentType.hpp"
+#include "../types/ContentType.hpp"
 
 class CContentTypeManager {
   public:

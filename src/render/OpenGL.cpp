@@ -24,7 +24,7 @@
 #include "../desktop/view/LayerSurface.hpp"
 #include "../protocols/LayerShell.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
-#include "../protocols/ColorManagement.hpp"
+#include "../protocols/platform/surface/ColorManagement.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
 #include "../input/InputManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"

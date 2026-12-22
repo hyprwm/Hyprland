@@ -7,10 +7,10 @@
 #include <array>
 #include <ranges>
 #include "Subcompositor.hpp"
-#include "../../Viewporter.hpp"
+#include "../surface/Viewporter.hpp"
 #include "../../../output/Monitor.hpp"
-#include "../../PresentationTime.hpp"
-#include "../../DRMSyncobj.hpp"
+#include "../surface/PresentationTime.hpp"
+#include "../surface/DRMSyncobj.hpp"
 #include "../types/DMABuffer.hpp"
 #include "config/ConfigValue.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"

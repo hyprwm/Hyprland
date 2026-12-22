@@ -42,7 +42,7 @@
 #include "helpers/fs/FsUtils.hpp"
 #include "helpers/env/Env.hpp"
 #include "protocols/SecurityContext.hpp"
-#include "protocols/ColorManagement.hpp"
+#include "protocols/platform/surface/ColorManagement.hpp"
 #include "render/Renderer.hpp"
 #include "xwayland/XWayland.hpp"
 #include "helpers/ByteOperations.hpp"

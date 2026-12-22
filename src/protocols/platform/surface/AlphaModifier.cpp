@@ -1,8 +1,8 @@
 #include "AlphaModifier.hpp"
-#include "../desktop/view/WLSurface.hpp"
+#include "../../../desktop/view/WLSurface.hpp"
 #include "alpha-modifier-v1.hpp"
-#include "platform/core/Compositor.hpp"
-#include "../output/Damage.hpp"
+#include "../core/Compositor.hpp"
+#include "../../../output/Damage.hpp"
 
 CAlphaModifier::CAlphaModifier(UP<CWpAlphaModifierSurfaceV1>&& resource, SP<CWLSurfaceResource> surface) : m_surface(surface) {
     setResource(std::move(resource));

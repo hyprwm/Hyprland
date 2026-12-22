@@ -187,17 +187,12 @@ void COutputCommitCoordinator::submitted(SFrame& frame, bool async) {
         m_monitor->resources()->markMirrorFBStale();
 
     if (frame.kind == FRAME_DIRECT_SCANOUT) {
-        const auto CANDIDATE = frame.scanoutCandidate.lock();
-        if (CANDIDATE) {
-            if (m_monitor->scanout().m_lastScanout.expired())
-                LOG(Log::DEBUG, "Entered a direct scanout to {:x}: \"{}\"", rc<uintptr_t>(CANDIDATE.get()), CANDIDATE->metadata().title());
-            m_monitor->scanout().m_lastScanout           = CANDIDATE;
-            m_monitor->scanout().m_directScanoutIsActive = true;
-        }
+        if (const auto CANDIDATE = frame.scanoutCandidate.lock())
+            m_monitor->scanout().onScanoutCommitted(CANDIDATE);
     }
 
     if (!async && frame.kind == FRAME_COMPOSED)
-        m_monitor->scanout().m_directScanoutIsActive = false;
+        m_monitor->scanout().onComposedCommitted();
 
     if (!async && Screenshare::mgr())
         Screenshare::mgr()->onOutputCommit(m_monitor->m_self.lock(), frame.copyFBPrepared);
@@ -239,7 +234,7 @@ void COutputCommitCoordinator::failed(SFrame&& frame, bool rollbackSwapchain) {
             m_monitor->m_output->state->setFormat(*frame.previousFormat);
         }
         m_monitor->m_output->state->setBuffer(nullptr);
-        m_monitor->scanout().m_lastScanout.reset();
+        m_monitor->scanout().onScanoutFailed();
         m_monitor->m_colorController->invalidate();
     }
 

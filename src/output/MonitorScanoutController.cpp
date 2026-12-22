@@ -63,6 +63,22 @@ bool CMonitorScanoutController::activelyTearing() const {
     return m_tearingState.activelyTearing;
 }
 
+void CMonitorScanoutController::onScanoutCommitted(PHLWINDOW window) {
+    if (m_lastScanout.expired())
+        LOG(Log::DEBUG, "Entered a direct scanout to {:x}: \"{}\"", rc<uintptr_t>(window.get()), window->metadata().title());
+
+    m_lastScanout           = window;
+    m_directScanoutIsActive = true;
+}
+
+void CMonitorScanoutController::onComposedCommitted() {
+    m_directScanoutIsActive = false;
+}
+
+void CMonitorScanoutController::onScanoutFailed() {
+    m_lastScanout.reset();
+}
+
 uint32_t CMonitorScanoutController::isSolitaryBlocked(bool full) {
     uint32_t reasons = 0;
 

@@ -11,6 +11,10 @@ namespace Event {
     class CEventBus;
 }
 
+namespace Desktop::View {
+    struct SWindowMapContext;
+}
+
 namespace Lifecycle {
     // Runs mapping and unmapping a window, across the modules involved.
     class CWindowLifecycle : public Core::Manager<Event::CEventBus> {
@@ -21,6 +25,13 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
+        bool mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapApplyWorkspaceToken(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapApplyStaticRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapApplyPlacementRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapMoveToRequestedWorkspace(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapMoveToRequestedMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+
         struct SWindowListeners {
             PHLWINDOWREF        window;
             CHyprSignalListener map;

@@ -7,7 +7,6 @@
 #include "../protocols/platform/core/Compositor.hpp"
 #include "../protocols/platform/shell/LayerShell.hpp"
 #include "../protocols/platform/input/InputCapture.hpp"
-#include "../Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../desktop/view/LayerSurface.hpp"

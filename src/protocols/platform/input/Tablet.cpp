@@ -1,6 +1,5 @@
 #include "Tablet.hpp"
 #include "../../../devices/Tablet.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../seat/SeatManager.hpp"
 #include "../../../input/InputManager.hpp"
 #include "../../../helpers/time/Time.hpp"

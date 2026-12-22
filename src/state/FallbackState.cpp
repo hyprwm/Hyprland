@@ -1,7 +1,6 @@
 #include "FallbackState.hpp"
 #include "MonitorState.hpp"
 
-#include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
 #include "../output/Monitor.hpp"
 #include "../eventLoop/EventLoopManager.hpp"

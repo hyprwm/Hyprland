@@ -1,7 +1,6 @@
 #include "XDGShell.hpp"
 #include "XDGDialog.hpp"
 #include <algorithm>
-#include "../../../Compositor.hpp"
 #include "../../../helpers/string/StringUtils.hpp"
 #include "../../../seat/SeatManager.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"

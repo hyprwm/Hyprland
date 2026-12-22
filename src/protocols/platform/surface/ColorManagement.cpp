@@ -1,5 +1,4 @@
 #include "ColorManagement.hpp"
-#include "Compositor.hpp"
 #include "color-management-v1.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../core/Output.hpp"

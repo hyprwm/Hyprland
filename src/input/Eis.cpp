@@ -1,6 +1,5 @@
 #include "Eis.hpp"
 
-#include "Compositor.hpp"
 #include "devices/IKeyboard.hpp"
 #include "seat/SeatManager.hpp"
 #include "state/MonitorState.hpp"

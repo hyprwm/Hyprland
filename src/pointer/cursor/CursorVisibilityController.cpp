@@ -1,7 +1,6 @@
 #include "CursorVisibilityController.hpp"
 #include "CursorManager.hpp"
 #include "../PointerManager.hpp"
-#include "../../Compositor.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../debug/log/Logger.hpp"
 #include "../../desktop/view/WLSurface.hpp"

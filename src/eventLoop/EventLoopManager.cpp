@@ -1,6 +1,5 @@
 #include "EventLoopManager.hpp"
 #include "../debug/log/Logger.hpp"
-#include "../Compositor.hpp"
 #include "../config/shared/inotify/ConfigWatcher.hpp"
 #include "../core/Display.hpp"
 
@@ -10,6 +9,7 @@
 #include <ranges>
 
 #include <sys/timerfd.h>
+#include <unistd.h>
 #include <ctime>
 
 #include <aquamarine/backend/Backend.hpp>

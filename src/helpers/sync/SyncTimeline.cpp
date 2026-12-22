@@ -1,7 +1,6 @@
 #include "SyncTimeline.hpp"
 #include "../../defines.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
-#include "../../Compositor.hpp"
 #include "../../core/Display.hpp"
 
 #include <xf86drm.h>

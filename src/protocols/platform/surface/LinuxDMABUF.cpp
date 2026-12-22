@@ -6,13 +6,13 @@
 #include "../../../helpers/Format.hpp"
 #include <sys/mman.h>
 #include <xf86drm.h>
+#include <aquamarine/backend/Backend.hpp>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include "../core/Compositor.hpp"
 #include "render/Renderer.hpp"
 #include "../types/DMABuffer.hpp"
 #include "../types/WLBuffer.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../state/MonitorState.hpp"
 #include "../../../desktop/view/window/Window.hpp"

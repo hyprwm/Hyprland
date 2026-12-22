@@ -13,7 +13,6 @@
 #include <xcb/xcb_icccm.h>
 
 #include "XWayland.hpp"
-#include "../Compositor.hpp"
 #include "../protocols/platform/core/Seat.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../seat/SeatManager.hpp"

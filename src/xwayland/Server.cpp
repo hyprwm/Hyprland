@@ -23,7 +23,6 @@
 #include "config/ConfigValue.hpp"
 #include "debug/log/Logger.hpp"
 #include "../defines.hpp"
-#include "../Compositor.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
 #include "../core/Display.hpp"
 using namespace Hyprutils::OS;

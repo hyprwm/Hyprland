@@ -5,7 +5,6 @@
 #include "../../../seat/SeatManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../render/pass/TexPassElement.hpp"
 #include "Seat.hpp"
 #include "Compositor.hpp"

@@ -1,5 +1,4 @@
 #include "Fifo.hpp"
-#include "Compositor.hpp"
 #include "../core/Compositor.hpp"
 #include "../core/Subcompositor.hpp"
 #include "../../../output/Monitor.hpp"

@@ -1,6 +1,5 @@
 #include "Hotkey.hpp"
 #include "Manager.hpp"
-#include "../Compositor.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../core/Display.hpp"
 

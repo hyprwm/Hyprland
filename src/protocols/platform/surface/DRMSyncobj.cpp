@@ -3,7 +3,6 @@
 
 #include "../core/Compositor.hpp"
 #include "../../../helpers/sync/SyncTimeline.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../core/Display.hpp"
 
 #include <fcntl.h>

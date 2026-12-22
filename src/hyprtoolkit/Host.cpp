@@ -3,7 +3,6 @@
 
 #include <hyprtoolkit/core/EmbeddedBackend.hpp>
 
-#include "../Compositor.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../render/OpenGL.hpp"
 #include "../render/Renderer.hpp"

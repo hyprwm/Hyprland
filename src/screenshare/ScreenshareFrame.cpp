@@ -623,10 +623,10 @@ PHLWINDOW CScreenshareFrame::scanoutSource() const {
         return nullptr;
 
     const auto PMONITOR = m_session->monitor();
-    if (!PMONITOR || !PMONITOR->scanout().m_directScanoutIsActive)
+    if (!PMONITOR || !PMONITOR->scanout().directScanoutActive())
         return nullptr;
 
-    const auto PWINDOW = PMONITOR->scanout().m_lastScanout.lock();
+    const auto PWINDOW = PMONITOR->scanout().scanoutWindow();
     if (!PWINDOW || PWINDOW->m_ruleApplicator->noScreenShare().valueOrDefault())
         return nullptr;
 

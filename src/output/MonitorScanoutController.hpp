@@ -12,6 +12,13 @@ namespace Monitor {
       public:
         explicit CMonitorScanoutController(CMonitor* monitor);
 
+        // the window shown alone on the output, if any. Only it can tear or be scanned out.
+        PHLWINDOW solitaryWindow() const;
+        // the window being scanned out directly, if any
+        PHLWINDOW scanoutWindow() const;
+        bool      directScanoutActive() const;
+        bool      activelyTearing() const;
+
         // keep in sync with socket1 output
         enum eDSBlockReason : uint16_t {
             DS_OK = 0,

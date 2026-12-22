@@ -47,6 +47,22 @@ CMonitorScanoutController::CMonitorScanoutController(CMonitor* monitor) : m_moni
     ;
 }
 
+PHLWINDOW CMonitorScanoutController::solitaryWindow() const {
+    return m_solitaryClient.lock();
+}
+
+PHLWINDOW CMonitorScanoutController::scanoutWindow() const {
+    return m_lastScanout.lock();
+}
+
+bool CMonitorScanoutController::directScanoutActive() const {
+    return m_directScanoutIsActive;
+}
+
+bool CMonitorScanoutController::activelyTearing() const {
+    return m_tearingState.activelyTearing;
+}
+
 uint32_t CMonitorScanoutController::isSolitaryBlocked(bool full) {
     uint32_t reasons = 0;
 

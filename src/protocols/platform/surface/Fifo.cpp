@@ -138,7 +138,7 @@ bool CFifoResource::checkMonitors() {
 
             auto box = m_surface->m_hlSurface->getSurfaceBoxGlobal();
             if (box && !box->intersection({m->m_position, m->m_size}).empty()) {
-                if (m->scanout().m_tearingState.activelyTearing)
+                if (m->scanout().activelyTearing())
                     return false; // dont fifo lock on tearing.
 
                 allowFifo = true; // intersects.
@@ -149,7 +149,7 @@ bool CFifoResource::checkMonitors() {
             if (!m)
                 continue;
 
-            if (m->scanout().m_tearingState.activelyTearing)
+            if (m->scanout().activelyTearing())
                 return false; // dont fifo lock on tearing.
 
             allowFifo = true;
@@ -236,7 +236,7 @@ void CFifoProtocol::destroyResource(CFifoResource* res) {
 }
 
 void CFifoProtocol::onMonitorPresent(PHLMONITOR m) {
-    if (m->scanout().m_tearingState.activelyTearing)
+    if (m->scanout().activelyTearing())
         return; // fifo isnt locked on tearing.
 
     for (const auto& fifo : m_fifos) {

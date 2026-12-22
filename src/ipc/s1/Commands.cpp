@@ -206,7 +206,7 @@ const std::array<const char*, Monitor::CMonitorScanoutController::TC_CHECKS_COUN
 
 std::string CCommandFormatter::getTearingBlockedReason(PHLMONITOR m, eHyprCtlOutputFormat format) {
     const auto reasons = m->scanout().isTearingBlocked(true);
-    if (!reasons || (reasons == Monitor::CMonitorScanoutController::TC_NOT_TORN && m->scanout().m_tearingState.activelyTearing))
+    if (!reasons || (reasons == Monitor::CMonitorScanoutController::TC_NOT_TORN && m->scanout().activelyTearing()))
         return "null";
 
     std::string reasonStr = "";
@@ -323,11 +323,11 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             tf(m == Desktop::focusState()->monitor()),
             tf(m->m_dpmsStatus),
             tf(m->m_output->state->state().adaptiveSync),
-            rc<uint64_t>(m->scanout().m_solitaryClient.get()),
+            rc<uint64_t>(m->scanout().solitaryWindow().get()),
             getSolitaryBlockedReason(m, format),
-            tf(m->scanout().m_tearingState.activelyTearing),
+            tf(m->scanout().activelyTearing()),
             getTearingBlockedReason(m, format),
-            rc<uint64_t>(m->scanout().m_lastScanout.get()),
+            rc<uint64_t>(m->scanout().scanoutWindow().get()),
             getDSBlockedReason(m, format),
             tf(!m->m_enabled),
             NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),
@@ -373,11 +373,11 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             yn(m == Desktop::focusState()->monitor()),
             sc<int>(m->m_dpmsStatus),
             m->m_output->state->state().adaptiveSync,
-            rc<uint64_t>(m->scanout().m_solitaryClient.get()),
+            rc<uint64_t>(m->scanout().solitaryWindow().get()),
             getSolitaryBlockedReason(m, format),
-            m->scanout().m_tearingState.activelyTearing,
+            m->scanout().activelyTearing(),
             getTearingBlockedReason(m, format),
-            rc<uint64_t>(m->scanout().m_lastScanout.get()),
+            rc<uint64_t>(m->scanout().scanoutWindow().get()),
             getDSBlockedReason(m, format),
             !m->m_enabled,
             NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),

@@ -13,6 +13,7 @@ namespace Event {
 
 namespace Desktop::View {
     struct SWindowMapContext;
+    struct SWindowUnmapContext;
 }
 
 namespace Lifecycle {
@@ -25,6 +26,13 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
+        void unmapCaptureState(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapExitFullscreen(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapReleaseFocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapRemoveFromLayout(PHLWINDOW window);
+        void unmapRefocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapRecheckIdleInhibitors(PHLWINDOW window);
+
         void mapReleaseButtonsAfterLayerFocus();
         void mapPrepareFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
         void mapApplyInitialFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);

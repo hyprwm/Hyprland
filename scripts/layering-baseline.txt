@@ -66,14 +66,12 @@ src/desktop/view/window/Window.cpp -> src/config/ConfigManager.hpp
 src/desktop/view/window/Window.cpp -> src/config/shared/animation/AnimationTree.hpp
 src/desktop/view/window/Window.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/desktop/view/window/Window.cpp -> src/fullscreen/FullscreenController.hpp
-src/desktop/view/window/Window.cpp -> src/input/InputManager.hpp
 src/desktop/view/window/Window.cpp -> src/layout/LayoutManager.hpp
 src/desktop/view/window/Window.cpp -> src/layout/algorithm/Algorithm.hpp
 src/desktop/view/window/Window.cpp -> src/layout/space/Space.hpp
 src/desktop/view/window/Window.cpp -> src/layout/target/WindowGroupTarget.hpp
 src/desktop/view/window/Window.cpp -> src/layout/target/WindowTarget.hpp
 src/desktop/view/window/Window.cpp -> src/pointer/PointerController.hpp
-src/desktop/view/window/Window.cpp -> src/pointer/PointerManager.hpp
 src/desktop/view/window/Window.cpp -> src/render/Renderer.hpp
 src/desktop/view/window/Window.cpp -> src/render/decorations/CHyprGroupBarDecoration.hpp
 src/desktop/view/window/Window.cpp -> src/render/scene/SceneSelection.hpp

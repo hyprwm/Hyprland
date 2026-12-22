@@ -17,6 +17,8 @@
 #include "../layout/target/WindowTarget.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/ViewState.hpp"
+#include "../desktop/history/WindowHistoryTracker.hpp"
+#include "../pointer/PointerManager.hpp"
 #include "../desktop/view/LayerSurface.hpp"
 #include "../protocols/platform/shell/LayerShell.hpp"
 #include "../actions/Actions.hpp"
@@ -115,19 +117,19 @@ void CWindowLifecycle::unmap(PHLWINDOW window) {
     window->m_geometryTransactionsBlocked = true;
     const Hyprutils::Utils::CScopeGuard geometryGuard([&window] { window->m_geometryTransactionsBlocked = false; });
 
-    window->unmapCaptureState(ctx);
+    unmapCaptureState(window, ctx);
     if (!window->unmapBegin(ctx))
         return;
 
     window->unmapRememberFloatingSize(ctx);
-    window->unmapExitFullscreen(ctx);
+    unmapExitFullscreen(window, ctx);
     window->unmapTakeCloseSnapshots(ctx);
-    window->unmapReleaseFocus(ctx);
-    window->unmapRemoveFromLayout();
+    unmapReleaseFocus(window, ctx);
+    unmapRemoveFromLayout(window);
     window->unmapMarkUnmapped();
-    window->unmapRefocus(ctx);
+    unmapRefocus(window, ctx);
     window->unmapAnimateOut(ctx);
-    window->unmapRecheckIdleInhibitors();
+    unmapRecheckIdleInhibitors(window);
     window->unmapFinish();
 }
 
@@ -446,4 +448,117 @@ void CWindowLifecycle::mapRestoreFocusIfSilent(PHLWINDOW window, Desktop::View::
         } else if (!ctx.focusedBefore)
             Desktop::focusState()->rawWindowFocus(nullptr, Desktop::FOCUS_REASON_NEW_WINDOW);
     }
+}
+
+void CWindowLifecycle::unmapCaptureState(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    LOG(Log::DEBUG, "{:c} unmapped", window);
+
+    ctx.wasFullscreen           = Fullscreen::controller()->isFullscreen(window);
+    ctx.fullscreenModes         = Fullscreen::controller()->getFullscreenModes(window);
+    ctx.fullscreenLayoutHandled = ctx.wasFullscreen ? Fullscreen::controller()->layoutManagedFS(window) : false;
+    ctx.wasFocused              = window == Desktop::focusState()->window();
+}
+
+void CWindowLifecycle::unmapExitFullscreen(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    const auto SWALLOW_UNMAP_RESULT = window->m_swallowing->onUnmap(ctx.wasFullscreen ? std::optional(ctx.fullscreenModes.internal) : std::nullopt, ctx.fullscreenLayoutHandled);
+    ctx.restoredSwallowWindow       = SWALLOW_UNMAP_RESULT.restoredWindow;
+
+    if (ctx.wasFullscreen) {
+        if (SWALLOW_UNMAP_RESULT.transferredInternalFullscreen)
+            Fullscreen::controller()->setFullscreenMode(window, std::nullopt, Fullscreen::FSMODE_NONE, std::nullopt, Fullscreen::FULLSCREEN_MUTATION_TRANSFER);
+        else
+            Fullscreen::controller()->setFullscreenMode(window, Fullscreen::FSMODE_NONE, Fullscreen::FSMODE_NONE);
+    }
+}
+
+void CWindowLifecycle::unmapReleaseFocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    ctx.nextInGroup = ctx.restoredSwallowWindow ? ctx.restoredSwallowWindow : [&window] -> PHLWINDOW {
+        if (!window->m_grouping->group())
+            return nullptr;
+
+        // walk the history to find a suitable window
+        const auto HISTORY = Desktop::History::windowTracker()->fullHistory();
+        for (const auto& w : HISTORY | std::views::reverse) {
+            if (!w || !w->m_isMapped || w == window->m_self)
+                continue;
+
+            if (!window->m_grouping->group()->has(w.lock()))
+                continue;
+
+            return w.lock();
+        }
+
+        return nullptr;
+    }();
+
+    if (ctx.wasFocused) {
+        if (window == Desktop::focusState()->window())
+            Desktop::focusState()->resetWindowFocus();
+
+        Input::mgr()->releaseAllMouseButtons();
+    }
+}
+
+void CWindowLifecycle::unmapRemoveFromLayout(PHLWINDOW window) {
+    if (window->layoutTarget() == Layout::mgr()->dragController()->target())
+        Layout::mgr()->endDragTarget();
+
+    if (window->m_grouping->group())
+        window->m_grouping->group()->remove(window, Math::DIRECTION_DEFAULT, Desktop::View::CGroup::REMOVE_FROM_GROUP_REASON_UNMAP_WINDOW);
+
+    Layout::mgr()->removeTarget(window->m_target);
+}
+
+void CWindowLifecycle::unmapRefocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    static auto PEXITRETAINSFS = CConfigValue<Config::INTEGER>("misc:exit_window_retains_fullscreen");
+
+    // refocus on a new window if needed
+    if (ctx.wasFocused) {
+        static auto FOCUSONCLOSE = CConfigValue<Config::INTEGER>("input:focus_on_close");
+        PHLWINDOW   candidate    = ctx.nextInGroup;
+
+        if (!candidate) {
+            if (*FOCUSONCLOSE == 1)
+                candidate = (Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(),
+                                                                      Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING));
+            else if (window->m_workspace) {
+                const auto CAND = Layout::mgr()->getNextCandidate(window->m_workspace->space(), window->layoutTarget());
+                if (CAND)
+                    candidate = CAND->window();
+            }
+        }
+
+        if (candidate && ctx.monitor && ctx.monitor->m_activeSpecialWorkspace && candidate->m_workspace != ctx.monitor->m_activeSpecialWorkspace)
+            candidate = nullptr;
+
+        LOG(Log::DEBUG, "On closed window, new focused candidate is {}", candidate);
+
+        if (candidate != Desktop::focusState()->window() && candidate) {
+            if (candidate == ctx.nextInGroup)
+                Desktop::focusState()->rawWindowFocus(candidate, Desktop::FOCUS_REASON_UNMAP_GROUPED_WINDOW);
+            else
+                Desktop::focusState()->fullWindowFocus(candidate,
+                                                       window->m_target->floating() ? Desktop::FOCUS_REASON_UNMAP_WINDOW_FLOATING : Desktop::FOCUS_REASON_UNMAP_WINDOW_TILING);
+
+            if ((*PEXITRETAINSFS == 1 || (candidate != ctx.nextInGroup && *PEXITRETAINSFS == 3) || (candidate == ctx.nextInGroup && *PEXITRETAINSFS == 2)) && ctx.wasFullscreen)
+                // set the candidate to the current window's FS state - use the current window's layoutAware FS behaviour
+                Fullscreen::controller()->setFullscreenMode(candidate, ctx.fullscreenModes.internal, std::nullopt, ctx.fullscreenLayoutHandled);
+        }
+
+        if (!candidate && window->m_workspace && (window->m_workspace->getWindowCount() == 0 || ctx.monitor->m_activeSpecialWorkspace))
+            Input::mgr()->refocus();
+
+        Input::mgr()->sendMotionEventsToFocused();
+
+        // CWindow::onUnmap will remove this window's active status, but we can't really do it above.
+        if (window == Desktop::focusState()->window() || !Desktop::focusState()->window())
+            Event::bus()->m_events.window.active.emit(window, Desktop::FOCUS_REASON_OTHER);
+    } else {
+        LOG(Log::DEBUG, "Unmapped was not focused, ignoring a refocus.");
+    }
+}
+
+void CWindowLifecycle::unmapRecheckIdleInhibitors(PHLWINDOW window) {
+    // recheck idle inhibitors
+    Input::mgr()->recheckIdleInhibitorStatus();
 }

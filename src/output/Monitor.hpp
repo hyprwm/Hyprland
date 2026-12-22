@@ -192,7 +192,6 @@ namespace Monitor {
         void         updateSurfaceScaleTransformDetails();
         bool         isMultiGPU();
         void         setCTM(const Mat3x3& ctm);
-        void         onCursorMovedOnMonitor();
         void         setDPMS(bool on);
         bool         shouldUseSoftwareCursors();
 

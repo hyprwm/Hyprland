@@ -5,6 +5,7 @@
 #include "../../desktop/view/window/Window.hpp"
 #include "../../desktop/view/window/WindowMetadata.hpp"
 #include "../../workspace/HLWorkspace.hpp"
+#include "../../fullscreen/FullscreenTypes.hpp"
 
 #include <format>
 
@@ -29,4 +30,20 @@ CEventForwarder::CEventForwarder(CSocket2& socket) : m_socket(socket) {
 
     m_listeners.emplace_back(
         events.window.kill.listen([this](PHLWINDOW window) { m_socket.postEvent({.event = "kill", .data = std::format("{:x}", rc<uintptr_t>(window.get()))}); }));
+
+    m_listeners.emplace_back(events.window.title.listen([this](PHLWINDOW window) {
+        m_socket.postEvent({.event = "windowtitle", .data = std::format("{:x}", rc<uintptr_t>(window.get()))});
+        m_socket.postEvent({.event = "windowtitlev2", .data = std::format("{:x},{}", rc<uintptr_t>(window.get()), window->metadata().title())});
+    }));
+
+    m_listeners.emplace_back(
+        events.window.urgent.listen([this](PHLWINDOW window) { m_socket.postEvent({.event = "urgent", .data = std::format("{:x}", rc<uintptr_t>(window.get()))}); }));
+
+    m_listeners.emplace_back(events.window.fullscreen.listen([this](PHLWINDOW window, Fullscreen::eFullscreenMode mode) {
+        m_socket.postEvent({.event = "fullscreen", .data = std::to_string(sc<int>(mode) != Fullscreen::FSMODE_NONE)});
+    }));
+
+    m_listeners.emplace_back(events.window.floating.listen([this](PHLWINDOW window, bool floating) {
+        m_socket.postEvent({.event = "changefloatingmode", .data = std::format("{:x},{}", rc<uintptr_t>(window.get()), sc<int>(floating))});
+    }));
 }

@@ -119,7 +119,6 @@ src/event/CustomEvent.hpp -> src/desktop/DesktopTypes.hpp
 src/event/EventBus.hpp -> src/desktop/DesktopTypes.hpp
 src/event/EventBus.hpp -> src/devices/DeviceEvents.hpp
 src/eventLoop/EventLoopManager.cpp -> src/config/shared/inotify/ConfigWatcher.hpp
-src/fullscreen/FullscreenController.cpp -> src/ipc/s2/S2.hpp
 src/fullscreen/handler/FullscreenHandler.cpp -> src/config/shared/monitor/MonitorRuleManager.hpp
 src/fullscreen/handler/FullscreenHandler.cpp -> src/render/Renderer.hpp
 src/helpers/AnimatedVariable.hpp -> src/desktop/DesktopTypes.hpp
@@ -162,7 +161,6 @@ src/input/trackpad/gestures/LuaFunctionGesture.hpp -> src/config/lua/LuaRef.hpp
 src/keybinds/Manager.cpp -> src/Compositor.hpp
 src/keybinds/Manager.cpp -> src/config/ConfigManager.hpp
 src/keybinds/Manager.cpp -> src/errorOverlay/Overlay.hpp
-src/layout/LayoutManager.cpp -> src/ipc/s2/S2.hpp
 src/layout/algorithm/tiled/master/MasterAlgorithm.cpp -> src/actions/Actions.hpp
 src/layout/algorithm/tiled/master/MasterAlgorithm.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp

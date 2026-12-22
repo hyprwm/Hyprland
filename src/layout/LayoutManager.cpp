@@ -1,6 +1,5 @@
 #include "LayoutManager.hpp"
 
-#include "../ipc/s2/S2.hpp"
 #include "../fullscreen/FullscreenController.hpp"
 #include "space/Space.hpp"
 #include "target/Target.hpp"
@@ -51,11 +50,7 @@ void CLayoutManager::changeFloatingMode(SP<ITarget> target) {
     if (pastFsMode != Fullscreen::FSMODE_NONE)
         Fullscreen::controller()->setFullscreenMode(target->window(), pastFsMode);
 
-    IPC::Socket2::sock()->postEvent({
-        .event = "changefloatingmode",
-        .data  = std::format("{:x},{}", rc<uintptr_t>(target->window().get()), sc<int>(target->floating())),
-    });
-    Event::bus()->m_events.window.floating.emit(target->window());
+    Event::bus()->m_events.window.floating.emit(target->window(), target->floating());
 }
 
 void CLayoutManager::beginDragTarget(SP<ITarget> target, eMouseBindMode mode, std::optional<eRectCorner> forcedEdge, bool exclusiveDeviceGrab) {

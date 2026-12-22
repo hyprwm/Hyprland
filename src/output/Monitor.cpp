@@ -20,8 +20,6 @@
 #include "../protocols/DRMLease.hpp"
 #include "../protocols/DRMSyncobj.hpp"
 #include "../protocols/core/Output.hpp"
-#include "../protocols/Screencopy.hpp"
-#include "../protocols/ToplevelExport.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/PointerController.hpp"
 #include "../layout/target/Target.hpp"

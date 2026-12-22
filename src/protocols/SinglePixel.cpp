@@ -1,5 +1,4 @@
 #include "SinglePixel.hpp"
-#include "../desktop/view/LayerSurface.hpp"
 #include <limits>
 #include "render/Renderer.hpp"
 

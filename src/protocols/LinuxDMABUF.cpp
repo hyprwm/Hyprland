@@ -12,7 +12,6 @@
 #include "render/Renderer.hpp"
 #include "types/DMABuffer.hpp"
 #include "types/WLBuffer.hpp"
-#include "../render/OpenGL.hpp"
 #include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"

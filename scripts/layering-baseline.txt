@@ -237,7 +237,6 @@ src/protocols/ColorManagement.hpp -> src/output/Monitor.hpp
 src/protocols/CommitTiming.cpp -> src/output/Monitor.hpp
 src/protocols/DRMLease.cpp -> src/output/Monitor.hpp
 src/protocols/DRMSyncobj.cpp -> src/Compositor.hpp
-src/protocols/DRMSyncobj.cpp -> src/render/OpenGL.hpp
 src/protocols/ExtWorkspace.cpp -> src/desktop/view/window/Window.hpp
 src/protocols/ExtWorkspace.cpp -> src/state/MonitorState.hpp
 src/protocols/ExtWorkspace.cpp -> src/state/workspace/PlacementController.hpp
@@ -281,7 +280,6 @@ src/protocols/ImageCopyCapture.cpp -> src/desktop/state/FocusState.hpp
 src/protocols/ImageCopyCapture.cpp -> src/desktop/view/window/Window.hpp
 src/protocols/ImageCopyCapture.cpp -> src/permissions/DynamicPermissionManager.hpp
 src/protocols/ImageCopyCapture.cpp -> src/pointer/PointerManager.hpp
-src/protocols/ImageCopyCapture.cpp -> src/render/OpenGL.hpp
 src/protocols/ImageCopyCapture.cpp -> src/render/Renderer.hpp
 src/protocols/ImageCopyCapture.cpp -> src/screenshare/ScreenshareManager.hpp
 src/protocols/InputCapture.cpp -> src/Compositor.hpp
@@ -297,12 +295,10 @@ src/protocols/LayerShell.cpp -> src/desktop/view/LayerSurface.hpp
 src/protocols/LayerShell.cpp -> src/output/Monitor.hpp
 src/protocols/LinuxDMABUF.cpp -> src/Compositor.hpp
 src/protocols/LinuxDMABUF.cpp -> src/desktop/view/window/Window.hpp
-src/protocols/LinuxDMABUF.cpp -> src/render/OpenGL.hpp
 src/protocols/LinuxDMABUF.cpp -> src/render/Renderer.hpp
 src/protocols/LinuxDMABUF.cpp -> src/state/MonitorState.hpp
 src/protocols/LinuxDMABUF.hpp -> src/output/Monitor.hpp
 src/protocols/MesaDRM.cpp -> src/Compositor.hpp
-src/protocols/MesaDRM.cpp -> src/render/OpenGL.hpp
 src/protocols/MesaDRM.cpp -> src/render/Renderer.hpp
 src/protocols/OutputManagement.cpp -> src/Compositor.hpp
 src/protocols/OutputManagement.cpp -> src/config/shared/monitor/MonitorRuleManager.hpp
@@ -331,7 +327,6 @@ src/protocols/SessionLock.cpp -> src/pointer/cursor/CursorVisibilityController.h
 src/protocols/ShortcutsInhibit.cpp -> src/desktop/state/FocusState.hpp
 src/protocols/ShortcutsInhibit.cpp -> src/desktop/state/ViewState.hpp
 src/protocols/ShortcutsInhibit.cpp -> src/desktop/view/window/Window.hpp
-src/protocols/SinglePixel.cpp -> src/desktop/view/LayerSurface.hpp
 src/protocols/SinglePixel.cpp -> src/render/Renderer.hpp
 src/protocols/Tablet.cpp -> src/Compositor.hpp
 src/protocols/Tablet.cpp -> src/input/InputManager.hpp
@@ -380,7 +375,6 @@ src/protocols/core/DataDevice.cpp -> src/render/pass/TexPassElement.hpp
 src/protocols/core/Output.cpp -> src/output/Monitor.hpp
 src/protocols/core/Shm.cpp -> src/render/Texture.hpp
 src/protocols/types/Buffer.hpp -> src/render/Texture.hpp
-src/protocols/types/DMABuffer.cpp -> src/desktop/view/LayerSurface.hpp
 src/protocols/types/DMABuffer.cpp -> src/render/Renderer.hpp
 src/protocols/types/SurfaceState.cpp -> src/render/Renderer.hpp
 src/protocols/types/SurfaceState.cpp -> src/render/Texture.hpp

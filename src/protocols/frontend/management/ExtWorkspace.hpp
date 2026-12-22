@@ -1,12 +1,12 @@
 #pragma once
 
-#include "platform/WaylandProtocol.hpp"
-#include "../desktop/DesktopTypes.hpp"
+#include "../../platform/WaylandProtocol.hpp"
+#include "../../../desktop/DesktopTypes.hpp"
 #include "ext-workspace-v1.hpp"
 #include <cstdint>
 #include <vector>
-#include "../helpers/signal/Signal.hpp"
-#include "../output/Monitor.hpp"
+#include "../../../helpers/signal/Signal.hpp"
+#include "../../../output/Monitor.hpp"
 
 class CExtWorkspaceManagerResource;
 

@@ -1,7 +1,7 @@
 #include "SessionLock.hpp"
 #include "../../../seat/SeatManager.hpp"
 #include "../surface/FractionalScale.hpp"
-#include "../../LockNotify.hpp"
+#include "../../frontend/management/LockNotify.hpp"
 #include "../core/Compositor.hpp"
 #include "../core/Output.hpp"
 #include "../../../output/Monitor.hpp"

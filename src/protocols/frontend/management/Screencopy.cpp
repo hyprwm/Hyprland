@@ -1,10 +1,10 @@
 #include "Screencopy.hpp"
-#include "../screenshare/ScreenshareManager.hpp"
-#include "platform/core/Output.hpp"
-#include "platform/types/Buffer.hpp"
-#include "../helpers/Format.hpp"
-#include "../helpers/time/Time.hpp"
-#include "../output/Damage.hpp"
+#include "../../../screenshare/ScreenshareManager.hpp"
+#include "../../platform/core/Output.hpp"
+#include "../../platform/types/Buffer.hpp"
+#include "../../../helpers/Format.hpp"
+#include "../../../helpers/time/Time.hpp"
+#include "../../../output/Damage.hpp"
 #include <hyprgraphics/egl/Egl.hpp>
 
 using namespace Hyprgraphics::Egl;

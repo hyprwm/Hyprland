@@ -2,11 +2,11 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../../platform/WaylandProtocol.hpp"
 #include "hyprland-ctm-control-v1.hpp"
 #include <unordered_map>
 #include <map>
-#include "../helpers/AnimatedVariable.hpp"
+#include "../../../helpers/AnimatedVariable.hpp"
 
 class CHyprlandCTMControlResource {
   public:

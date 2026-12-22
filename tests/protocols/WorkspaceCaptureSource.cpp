@@ -10,8 +10,8 @@
 #include <eventLoop/EventLoopManager.hpp>
 #include <screenshare/WorkspaceCaptureSource.hpp>
 #include <output/Monitor.hpp>
-#include <protocols/ExtWorkspace.hpp>
-#include <protocols/ImageCaptureSource.hpp>
+#include <protocols/frontend/management/ExtWorkspace.hpp>
+#include <protocols/frontend/management/ImageCaptureSource.hpp>
 #include <render/Renderer.hpp>
 #include <workspace/HLWorkspace.hpp>
 

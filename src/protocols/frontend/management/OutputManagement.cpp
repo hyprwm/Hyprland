@@ -1,10 +1,10 @@
 #include "OutputManagement.hpp"
 #include <algorithm>
-#include "../Compositor.hpp"
-#include "../event/EventBus.hpp"
-#include "../output/Monitor.hpp"
-#include "../config/shared/monitor/MonitorRuleManager.hpp"
-#include "../state/MonitorState.hpp"
+#include "../../../Compositor.hpp"
+#include "../../../event/EventBus.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../../config/shared/monitor/MonitorRuleManager.hpp"
+#include "../../../state/MonitorState.hpp"
 
 using namespace Aquamarine;
 

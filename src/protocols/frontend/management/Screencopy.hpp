@@ -1,10 +1,10 @@
 #pragma once
 
-#include "platform/WaylandProtocol.hpp"
+#include "../../platform/WaylandProtocol.hpp"
 #include "wlr-screencopy-unstable-v1.hpp"
 
-#include "../helpers/time/Time.hpp"
-#include "platform/types/Buffer.hpp"
+#include "../../../helpers/time/Time.hpp"
+#include "../../platform/types/Buffer.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
 
 #include <vector>

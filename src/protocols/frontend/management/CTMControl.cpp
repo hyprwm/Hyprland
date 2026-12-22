@@ -1,12 +1,12 @@
 #include "CTMControl.hpp"
-#include "../render/Renderer.hpp"
-#include "platform/core/Output.hpp"
-#include "../config/ConfigValue.hpp"
-#include "../config/shared/animation/AnimationTree.hpp"
+#include "../../../render/Renderer.hpp"
+#include "../../platform/core/Output.hpp"
+#include "../../../config/ConfigValue.hpp"
+#include "../../../config/shared/animation/AnimationTree.hpp"
 #include "animation/AnimationManager.hpp"
-#include "../output/Monitor.hpp"
-#include "../helpers/MiscFunctions.hpp"
-#include "../state/MonitorState.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../../helpers/MiscFunctions.hpp"
+#include "../../../state/MonitorState.hpp"
 #include <cmath>
 
 CHyprlandCTMControlResource::CHyprlandCTMControlResource(UP<CHyprlandCtmControlManagerV1>&& resource_) : m_resource(std::move(resource_)) {

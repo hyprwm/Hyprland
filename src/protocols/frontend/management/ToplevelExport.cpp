@@ -1,9 +1,9 @@
 #include "ToplevelExport.hpp"
 #include "ForeignToplevelWlr.hpp"
-#include "../screenshare/ScreenshareManager.hpp"
-#include "../helpers/Format.hpp"
-#include "../desktop/state/ViewState.hpp"
-#include "../output/Damage.hpp"
+#include "../../../screenshare/ScreenshareManager.hpp"
+#include "../../../helpers/Format.hpp"
+#include "../../../desktop/state/ViewState.hpp"
+#include "../../../output/Damage.hpp"
 
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprgraphics/egl/Egl.hpp>

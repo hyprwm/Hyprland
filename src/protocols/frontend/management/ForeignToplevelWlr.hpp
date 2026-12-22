@@ -1,8 +1,8 @@
 #pragma once
 
 #include <vector>
-#include "platform/WaylandProtocol.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../platform/WaylandProtocol.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 #include "wlr-foreign-toplevel-management-unstable-v1.hpp"
 
 class CForeignToplevelHandleWlr {

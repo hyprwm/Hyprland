@@ -1,9 +1,9 @@
 #include "FocusGrab.hpp"
 #include <hyprland-focus-grab-v1.hpp>
-#include "../input/InputManager.hpp"
-#include "../seat/SeatManager.hpp"
-#include "../desktop/state/FocusState.hpp"
-#include "platform/core/Compositor.hpp"
+#include "../../../input/InputManager.hpp"
+#include "../../../seat/SeatManager.hpp"
+#include "../../../desktop/state/FocusState.hpp"
+#include "../../platform/core/Compositor.hpp"
 #include <cstdint>
 #include <wayland-server.h>
 

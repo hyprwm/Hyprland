@@ -1,12 +1,12 @@
 #include "XDGBell.hpp"
-#include "../bell/BellPlayer.hpp"
-#include "platform/core/Compositor.hpp"
-#include "../desktop/state/ViewState.hpp"
-#include "../desktop/state/ViewQuery.hpp"
-#include "../event/EventBus.hpp"
-#include "platform/core/Compositor.hpp"
-#include "../desktop/view/window/Window.hpp"
-#include "../ipc/s2/S2.hpp"
+#include "../../../bell/BellPlayer.hpp"
+#include "../../platform/core/Compositor.hpp"
+#include "../../../desktop/state/ViewState.hpp"
+#include "../../../desktop/state/ViewQuery.hpp"
+#include "../../../event/EventBus.hpp"
+#include "../../platform/core/Compositor.hpp"
+#include "../../../desktop/view/window/Window.hpp"
+#include "../../../ipc/s2/S2.hpp"
 #include <format>
 
 CXDGSystemBellManagerResource::CXDGSystemBellManagerResource(UP<CXdgSystemBellV1>&& resource) : m_resource(std::move(resource)) {

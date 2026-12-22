@@ -1,9 +1,9 @@
 #include "GammaControl.hpp"
 #include <fcntl.h>
 #include <unistd.h>
-#include "../output/Monitor.hpp"
-#include "platform/core/Output.hpp"
-#include "../output/Damage.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../platform/core/Output.hpp"
+#include "../../../output/Damage.hpp"
 using namespace Hyprutils::OS;
 
 CGammaControl::CGammaControl(SP<CZwlrGammaControlV1> resource_, wl_resource* output) : m_resource(resource_) {

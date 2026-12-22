@@ -1,10 +1,10 @@
 #include "PointerWarp.hpp"
-#include "platform/core/Compositor.hpp"
-#include "platform/core/Seat.hpp"
-#include "../desktop/view/WLSurface.hpp"
-#include "../seat/SeatManager.hpp"
-#include "../pointer/PointerManager.hpp"
-#include "../desktop/view/window/Window.hpp"
+#include "../../platform/core/Compositor.hpp"
+#include "../../platform/core/Seat.hpp"
+#include "../../../desktop/view/WLSurface.hpp"
+#include "../../../seat/SeatManager.hpp"
+#include "../../../pointer/PointerManager.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 #include "desktop/view/LayerSurface.hpp"
 #include <hyprutils/math/Box.hpp>
 #include <hyprutils/math/Vector2D.hpp>

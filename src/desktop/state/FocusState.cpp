@@ -4,7 +4,6 @@
 #include "../view/window/Window.hpp"
 #include "../view/window/WindowPresentation.hpp"
 #include "../view/WLSurface.hpp"
-#include "../../ipc/s2/S2.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "animation/WorkspaceAnimationController.hpp"
@@ -159,9 +158,6 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 
         Seat::mgr()->setKeyboardFocus(nullptr);
 
-        IPC::Socket2::sock()->postEvent({"activewindow", ","});
-        IPC::Socket2::sock()->postEvent({"activewindowv2", ""});
-
         Event::bus()->m_events.window.active.emit(nullptr, reason);
 
         m_focusSurface.reset();
@@ -237,10 +233,6 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
     if (pWindow->m_hints & Desktop::View::WINDOW_HINT_URGENT)
         pWindow->m_hints &= ~Desktop::View::WINDOW_HINT_URGENT;
 
-    // Send an event
-    IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = std::format("{},{}", pWindow->metadata().appID(), pWindow->metadata().title())});
-    IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = std::format("{:x}", rc<uintptr_t>(pWindow.get()))});
-
     Event::bus()->m_events.window.active.emit(pWindow, reason);
 
     Input::mgr()->recheckIdleInhibitorStatus();
@@ -272,8 +264,6 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
 
     if (!pSurface) {
         Seat::mgr()->setKeyboardFocus(nullptr);
-        IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = ","});
-        IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = ""});
         Event::bus()->m_events.input.keyboard.focus.emit(nullptr);
         m_focusSurface.reset();
         return;
@@ -303,14 +293,6 @@ void CFocusState::rawMonitorFocus(PHLMONITOR pMonitor) {
         m_focusMonitor.reset();
         return;
     }
-
-    const auto PWORKSPACE = pMonitor->m_activeWorkspace;
-
-    const auto WORKSPACE_ADDRESS = PWORKSPACE ? PWORKSPACE->addressableName() : "";
-    const auto WORKSPACE_NAME    = PWORKSPACE ? PWORKSPACE->addressableName() : "?";
-
-    IPC::Socket2::sock()->postEvent({.event = "focusedmon", .data = std::format("{},{}", pMonitor->m_name, WORKSPACE_NAME)});
-    IPC::Socket2::sock()->postEvent({.event = "focusedmonv2", .data = std::format("{},{}", pMonitor->m_name, WORKSPACE_ADDRESS)});
 
     Event::bus()->m_events.monitor.focused.emit(pMonitor);
     m_focusMonitor = pMonitor;

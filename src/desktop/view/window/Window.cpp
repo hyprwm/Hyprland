@@ -57,7 +57,6 @@
 #include "../../../helpers/math/Expression.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../render/scene/SceneSelection.hpp"
-#include "../../../ipc/s2/S2.hpp"
 #include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerController.hpp"
 #include "../../../fullscreen/FullscreenController.hpp"
@@ -911,13 +910,6 @@ void CWindow::onUpdateMeta(const SBackendMetadata& metadata) {
     if (m_metadata->updateTitle(NEWTITLE)) {
         Event::bus()->m_events.window.title.emit(m_self.lock());
 
-        if (m_self == Desktop::focusState()->window()) { // if it's the active, let's post an event to update others
-            IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = std::format("{},{}", m_metadata->appID(), m_metadata->title())});
-            IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = std::format("{:x}", rc<uintptr_t>(this))});
-
-            // no need for a hook event
-        }
-
         LOG(Log::DEBUG, "Window {:x} set title to {}", rc<uintptr_t>(this), m_metadata->title());
         doUpdate = true;
     }
@@ -925,13 +917,6 @@ void CWindow::onUpdateMeta(const SBackendMetadata& metadata) {
     const auto& NEWCLASS = metadata.appID;
     if (m_metadata->updateAppID(NEWCLASS)) {
         Event::bus()->m_events.window.class_.emit(m_self.lock());
-
-        if (m_self == Desktop::focusState()->window()) { // if it's the active, let's post an event to update others
-            IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = std::format("{},{}", m_metadata->appID(), m_metadata->title())});
-            IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = std::format("{:x}", rc<uintptr_t>(this))});
-
-            // no need for a hook event
-        }
 
         LOG(Log::DEBUG, "Window {:x} set class to {}", rc<uintptr_t>(this), m_metadata->appID());
         doUpdate = true;
@@ -1749,12 +1734,8 @@ void CWindow::unmapWindow() {
         Input::mgr()->sendMotionEventsToFocused();
 
         // CWindow::onUnmap will remove this window's active status, but we can't really do it above.
-        if (m_self.lock() == Desktop::focusState()->window() || !Desktop::focusState()->window()) {
-            IPC::Socket2::sock()->postEvent({"activewindow", ","});
-            IPC::Socket2::sock()->postEvent({"activewindowv2", ""});
-
+        if (m_self.lock() == Desktop::focusState()->window() || !Desktop::focusState()->window())
             Event::bus()->m_events.window.active.emit(m_self.lock(), FOCUS_REASON_OTHER);
-        }
     } else {
         LOG(Log::DEBUG, "Unmapped was not focused, ignoring a refocus.");
     }

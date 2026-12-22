@@ -18,9 +18,9 @@ namespace Render {
 #include "../WaylandProtocol.hpp"
 #include <wayland-server-protocol.h>
 #include "wayland.hpp"
-#include "../../helpers/signal/Signal.hpp"
-#include "../../helpers/math/Math.hpp"
-#include "../../helpers/time/Time.hpp"
+#include "../../../helpers/signal/Signal.hpp"
+#include "../../../helpers/math/Math.hpp"
+#include "../../../helpers/time/Time.hpp"
 #include "../types/DataDevice.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 

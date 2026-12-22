@@ -4,8 +4,8 @@
 #include "../seat/SeatManager.hpp"
 #include "../input/InputManager.hpp"
 #include "../helpers/time/Time.hpp"
-#include "core/Seat.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Seat.hpp"
+#include "platform/core/Compositor.hpp"
 #include <algorithm>
 
 CTabletPadStripV2Resource::CTabletPadStripV2Resource(SP<CZwpTabletPadStripV2> resource_, uint32_t id_) : m_id(id_), m_resource(resource_) {

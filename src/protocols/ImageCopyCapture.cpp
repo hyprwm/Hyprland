@@ -2,7 +2,7 @@
 #include "../screenshare/ScreenshareManager.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../pointer/PointerManager.hpp"
-#include "./core/Seat.hpp"
+#include "platform/core/Seat.hpp"
 #include "LinuxDMABUF.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/state/FocusState.hpp"

@@ -3,9 +3,9 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <drm_fourcc.h>
-#include "../../render/Texture.hpp"
+#include "../../../render/Texture.hpp"
 #include "../types/WLBuffer.hpp"
-#include "../../helpers/Format.hpp"
+#include "../../../helpers/Format.hpp"
 #include <hyprgraphics/egl/Egl.hpp>
 
 using namespace Hyprgraphics::Egl;

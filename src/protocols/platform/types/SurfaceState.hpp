@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../../helpers/math/Math.hpp"
-#include "../../helpers/time/Time.hpp"
-#include "../../eventLoop/EventLoopTimer.hpp"
+#include "../../../helpers/math/Math.hpp"
+#include "../../../helpers/time/Time.hpp"
+#include "../../../eventLoop/EventLoopTimer.hpp"
 #include "../WaylandProtocol.hpp"
-#include "../../helpers/cm/ColorRepresentation.hpp"
-#include "./Buffer.hpp"
+#include "../../../helpers/cm/ColorRepresentation.hpp"
+#include "Buffer.hpp"
 
 namespace Render {
     class ITexture;

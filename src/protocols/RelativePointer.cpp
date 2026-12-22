@@ -1,6 +1,6 @@
 #include "RelativePointer.hpp"
 #include "../seat/SeatManager.hpp"
-#include "core/Seat.hpp"
+#include "platform/core/Seat.hpp"
 #include <algorithm>
 
 CRelativePointer::CRelativePointer(SP<CZwpRelativePointerV1> resource_) : m_resource(resource_) {

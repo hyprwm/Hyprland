@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "presentation-time.hpp"
 #include "../helpers/time/Time.hpp"

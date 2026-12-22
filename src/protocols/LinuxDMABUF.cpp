@@ -8,10 +8,10 @@
 #include <xf86drm.h>
 #include <fcntl.h>
 #include <sys/stat.h>
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "render/Renderer.hpp"
-#include "types/DMABuffer.hpp"
-#include "types/WLBuffer.hpp"
+#include "platform/types/DMABuffer.hpp"
+#include "platform/types/WLBuffer.hpp"
 #include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"

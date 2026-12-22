@@ -3,7 +3,7 @@
 #include <vector>
 #include <cstdint>
 #include <string>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "xdg-activation-v1.hpp"
 #include "../macros/Class.hpp"
 

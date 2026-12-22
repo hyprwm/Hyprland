@@ -1,6 +1,6 @@
 #include "View.hpp"
 #include "../../event/EventBus.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 
 using namespace Desktop;
 using namespace Desktop::View;

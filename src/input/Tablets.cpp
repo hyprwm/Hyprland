@@ -5,7 +5,7 @@
 #include "../pointer/PointerManager.hpp"
 #include "../seat/SeatManager.hpp"
 #include "../protocols/PointerConstraints.hpp"
-#include "../protocols/core/DataDevice.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
 #include "../event/EventBus.hpp"
 
 using namespace Input;

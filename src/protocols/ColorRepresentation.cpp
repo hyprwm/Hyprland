@@ -1,5 +1,5 @@
 #include "ColorRepresentation.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../helpers/Format.hpp"
 
 #include <algorithm>

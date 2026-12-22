@@ -3,7 +3,7 @@
 #include <eventLoop/EventLoopManager.hpp>
 #include <protocols/ColorRepresentation.hpp>
 #include <protocols/PresentationTime.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <state/MonitorState.hpp>
 
 #include <gtest/gtest.h>

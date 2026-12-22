@@ -4,7 +4,7 @@
 #include "../protocols/TextInputV3.hpp"
 #include "../protocols/TextInputV1.hpp"
 #include "../protocols/InputMethodV2.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 
 CInputMethodRelay::CInputMethodRelay() {
     m_listeners.keyboardFocus = Event::bus()->m_events.input.keyboard.focus.listen([this](SP<CWLSurfaceResource> surf) { onKeyboardFocus(surf); });

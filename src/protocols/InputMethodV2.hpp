@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "input-method-unstable-v2.hpp"
 #include "text-input-unstable-v3.hpp"
 #include "../helpers/signal/Signal.hpp"

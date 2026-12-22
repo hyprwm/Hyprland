@@ -8,7 +8,7 @@
 #include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "Monitor.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include "../state/MonitorState.hpp"
 
 using namespace Desktop::View;

@@ -1,5 +1,5 @@
 #include "Viewporter.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include <algorithm>
 #include <cmath>
 

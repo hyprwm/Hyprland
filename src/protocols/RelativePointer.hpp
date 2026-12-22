@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "relative-pointer-unstable-v1.hpp"
 #include "../helpers/math/Math.hpp"
 

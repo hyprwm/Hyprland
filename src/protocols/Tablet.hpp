@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "tablet-v2.hpp"
 #include "../helpers/math/Math.hpp"
 #include <aquamarine/input/Input.hpp>

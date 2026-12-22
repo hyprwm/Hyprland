@@ -10,7 +10,7 @@
 #include "../devices/ITouch.hpp"
 #include "../event/EventBus.hpp"
 #include "../seat/SeatManager.hpp"
-#include "../protocols/core/DataDevice.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
 #include "debug/log/Logger.hpp"
 #include "UnifiedWorkspaceSwipeGesture.hpp"
 #include "../desktop/view/window/Window.hpp"

@@ -1,7 +1,7 @@
 #include "ExtDataDevice.hpp"
 #include <algorithm>
 #include "../seat/SeatManager.hpp"
-#include "core/Seat.hpp"
+#include "platform/core/Seat.hpp"
 using namespace Hyprutils::OS;
 
 CExtDataOffer::CExtDataOffer(SP<CExtDataControlOfferV1> resource_, SP<IDataSource> source_) : m_source(source_), m_resource(resource_) {

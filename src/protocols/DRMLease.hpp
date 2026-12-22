@@ -3,7 +3,7 @@
 #include <aquamarine/backend/Backend.hpp>
 #include <vector>
 #include <unordered_map>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "drm-lease-v1.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>

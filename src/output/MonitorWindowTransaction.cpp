@@ -9,7 +9,7 @@
 #include "../fullscreen/FullscreenController.hpp"
 #include "../fullscreen/FullscreenPresentation.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include "../workspace/HLWorkspace.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/Types.hpp"

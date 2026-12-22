@@ -1,7 +1,7 @@
 #include "PointerGestures.hpp"
 #include "../seat/SeatManager.hpp"
-#include "core/Seat.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Seat.hpp"
+#include "platform/core/Compositor.hpp"
 
 CPointerGestureSwipe::CPointerGestureSwipe(SP<CZwpPointerGestureSwipeV1> resource_) : m_resource(resource_) {
     if UNLIKELY (!m_resource->resource())

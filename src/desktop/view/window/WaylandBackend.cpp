@@ -8,7 +8,7 @@
 #include "../../../protocols/XDGDecoration.hpp"
 #include "../../../protocols/XDGDialog.hpp"
 #include "../../../protocols/XDGShell.hpp"
-#include "../../../protocols/core/Compositor.hpp"
+#include "../../../protocols/platform/core/Compositor.hpp"
 #include "fullscreen/FullscreenController.hpp"
 #include "fullscreen/FullscreenTypes.hpp"
 

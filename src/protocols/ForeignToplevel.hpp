@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <unordered_map>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "ext-foreign-toplevel-list-v1.hpp"

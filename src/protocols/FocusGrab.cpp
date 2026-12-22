@@ -3,7 +3,7 @@
 #include "../input/InputManager.hpp"
 #include "../seat/SeatManager.hpp"
 #include "../desktop/state/FocusState.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include <cstdint>
 #include <wayland-server.h>
 

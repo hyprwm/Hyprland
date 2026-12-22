@@ -2,7 +2,7 @@
 #include "../../output/SurfaceDamage.hpp"
 #include "LayerSurface.hpp"
 #include "window/Window.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 #include "../../protocols/LayerShell.hpp"
 #include "../../protocols/FractionalScale.hpp"
 #include "../../pointer/cursor/CursorVisibilityController.hpp"

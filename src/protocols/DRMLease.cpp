@@ -3,7 +3,7 @@
 #include "../event/EventBus.hpp"
 #include "drm-lease-v1.hpp"
 #include "eventLoop/EventLoopManager.hpp"
-#include "protocols/WaylandProtocol.hpp"
+#include "protocols/platform/WaylandProtocol.hpp"
 #include <algorithm>
 #include <aquamarine/backend/DRM.hpp>
 #include <fcntl.h>

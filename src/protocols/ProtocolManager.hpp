@@ -3,7 +3,7 @@
 #include "../defines.hpp"
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/signal/Signal.hpp"
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include <unordered_map>
 #include "../helpers/memory/ManagerRegistry.hpp"
 

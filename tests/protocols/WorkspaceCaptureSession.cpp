@@ -27,7 +27,7 @@
 #include <protocols/LockNotify.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/SessionLock.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <render/ElementRenderer.hpp>
 #include <render/Renderbuffer.hpp>
 #include <render/SceneResources.hpp>

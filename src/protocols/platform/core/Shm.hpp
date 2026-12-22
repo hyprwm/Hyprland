@@ -14,7 +14,7 @@
 #include "../WaylandProtocol.hpp"
 #include "wayland.hpp"
 #include "../types/Buffer.hpp"
-#include "../../helpers/math/Math.hpp"
+#include "../../../helpers/math/Math.hpp"
 
 class CWLSHMPoolResource;
 

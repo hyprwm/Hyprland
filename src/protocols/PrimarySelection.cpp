@@ -1,7 +1,7 @@
 #include "PrimarySelection.hpp"
 #include <algorithm>
 #include "../seat/SeatManager.hpp"
-#include "core/Seat.hpp"
+#include "platform/core/Seat.hpp"
 #include "../config/ConfigValue.hpp"
 using namespace Hyprutils::OS;
 

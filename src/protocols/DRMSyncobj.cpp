@@ -1,7 +1,7 @@
 #include "DRMSyncobj.hpp"
 #include <algorithm>
 
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../helpers/sync/SyncTimeline.hpp"
 #include "../Compositor.hpp"
 

@@ -2,7 +2,7 @@
 #include "../OpenGL.hpp"
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../desktop/view/window/Window.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 #include "../../protocols/DRMSyncobj.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../layout/LayoutManager.hpp"

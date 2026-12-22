@@ -1,7 +1,7 @@
 #include "Tablet.hpp"
 #include "../defines.hpp"
 #include "../protocols/Tablet.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include <aquamarine/input/Input.hpp>
 
 SP<CTablet> CTablet::create(SP<Aquamarine::ITablet> tablet) {

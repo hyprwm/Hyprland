@@ -4,7 +4,7 @@
 #include "../devices/IKeyboard.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include <sys/mman.h>
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include <cstring>
 
 CInputMethodKeyboardGrabV2::CInputMethodKeyboardGrabV2(SP<CZwpInputMethodKeyboardGrabV2> resource_, SP<CInputMethodV2> owner_) : m_resource(resource_), m_owner(owner_) {

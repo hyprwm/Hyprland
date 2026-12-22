@@ -6,7 +6,7 @@
 #endif
 #include "Coord.hpp"
 #include "../desktop/view/WLSurface.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 
 using namespace Hyprutils::OS;
 using namespace XWayland;

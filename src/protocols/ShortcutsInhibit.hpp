@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "keyboard-shortcuts-inhibit-unstable-v1.hpp"
 
 class CWLSurfaceResource;

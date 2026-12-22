@@ -6,7 +6,7 @@
 #include "../view/window/Window.hpp"
 #include "../../helpers/MiscFunctions.hpp"
 #include "../../protocols/LayerShell.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <re2/re2.h>

@@ -1,11 +1,11 @@
 #include "Seat.hpp"
 #include "Compositor.hpp"
 #include "DataDevice.hpp"
-#include "../../devices/IKeyboard.hpp"
-#include "../../devices/IHID.hpp"
-#include "../../seat/SeatManager.hpp"
-#include "../../helpers/time/Time.hpp"
-#include "../../config/ConfigValue.hpp"
+#include "../../../devices/IKeyboard.hpp"
+#include "../../../devices/IHID.hpp"
+#include "../../../seat/SeatManager.hpp"
+#include "../../../helpers/time/Time.hpp"
+#include "../../../config/ConfigValue.hpp"
 #include <algorithm>
 
 #include <fcntl.h>

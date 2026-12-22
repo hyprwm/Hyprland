@@ -5,7 +5,7 @@
 #include "../state/FadingOutState.hpp"
 #include "../state/PopupFadeout.hpp"
 #include "../../../protocols/wlr-layer-shell-unstable-v1.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "LayerSurface.hpp"

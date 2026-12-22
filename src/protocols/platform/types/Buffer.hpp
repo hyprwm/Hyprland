@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../../defines.hpp"
-#include "../../render/Texture.hpp"
-#include "./WLBuffer.hpp"
-#include "../DRMSyncobj.hpp"
+#include "../../../defines.hpp"
+#include "../../../render/Texture.hpp"
+#include "WLBuffer.hpp"
+#include "../../DRMSyncobj.hpp"
 
 #include <aquamarine/buffer/Buffer.hpp>
 

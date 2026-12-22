@@ -1,6 +1,6 @@
 #include "TextInputV3.hpp"
 #include <algorithm>
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 
 void CTextInputV3::SState::reset() {
     cause               = ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD;

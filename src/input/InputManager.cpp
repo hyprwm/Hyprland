@@ -25,9 +25,9 @@
 #include "../protocols/VirtualKeyboard.hpp"
 #include "../protocols/VirtualPointer.hpp"
 #include "../protocols/LayerShell.hpp"
-#include "../protocols/core/Seat.hpp"
-#include "../protocols/core/DataDevice.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Seat.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include "../protocols/InputCapture.hpp"
 #include "../hotkeys/Manager.hpp"
 

@@ -1,6 +1,6 @@
 #include "TextInputV1.hpp"
 
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 
 CTextInputV1::~CTextInputV1() {
     m_events.destroy.emit();

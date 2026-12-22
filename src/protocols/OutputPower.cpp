@@ -1,5 +1,5 @@
 #include "OutputPower.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 #include "../output/Monitor.hpp"
 #include "../event/EventBus.hpp"
 

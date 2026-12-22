@@ -2,7 +2,7 @@
 #include "InputManager.hpp"
 #include "../protocols/FractionalScale.hpp"
 #include "../protocols/InputMethodV2.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include "../output/Monitor.hpp"
 #include "../state/MonitorState.hpp"
 #include "../output/Damage.hpp"

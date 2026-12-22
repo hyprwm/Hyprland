@@ -3,7 +3,7 @@
 #include "../output/Monitor.hpp"
 #include "../xwayland/XWayland.hpp"
 #include "../event/EventBus.hpp"
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 
 #define OUTPUT_MANAGER_VERSION                   3
 #define OUTPUT_DONE_DEPRECATED_SINCE_VERSION     3

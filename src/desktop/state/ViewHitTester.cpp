@@ -9,7 +9,7 @@
 #include "../../layout/space/Space.hpp"
 #include "../../macros.hpp"
 #include "../../protocols/LayerShell.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../state/workspace/State.hpp"
 #include "../../fullscreen/FullscreenController.hpp"

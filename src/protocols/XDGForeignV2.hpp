@@ -3,7 +3,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "xdg-foreign-unstable-v2.hpp"
 #include "../helpers/signal/Signal.hpp"
 

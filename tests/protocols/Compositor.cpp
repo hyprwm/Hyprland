@@ -10,9 +10,9 @@
 #include <protocols/InputMethodV2.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/Viewporter.hpp>
-#include <protocols/core/Compositor.hpp>
-#include <protocols/core/Seat.hpp>
-#include <protocols/core/Subcompositor.hpp>
+#include <protocols/platform/core/Compositor.hpp>
+#include <protocols/platform/core/Seat.hpp>
+#include <protocols/platform/core/Subcompositor.hpp>
 #include <state/MonitorState.hpp>
 
 #include <gtest/gtest.h>

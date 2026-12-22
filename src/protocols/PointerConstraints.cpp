@@ -2,7 +2,7 @@
 #include "../desktop/view/WLSurface.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../seat/SeatManager.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../input/InputManager.hpp"
 
 CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region_, zwpPointerConstraintsV1Lifetime lifetime_) :

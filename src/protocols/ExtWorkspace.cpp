@@ -3,7 +3,7 @@
 #include "../event/EventBus.hpp"
 #include <algorithm>
 #include <utility>
-#include "core/Output.hpp"
+#include "platform/core/Output.hpp"
 #include "../state/MonitorState.hpp"
 #include "../state/workspace/PlacementController.hpp"
 #include "../state/workspace/State.hpp"

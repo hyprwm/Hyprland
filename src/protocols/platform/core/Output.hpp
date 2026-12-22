@@ -4,7 +4,7 @@
 #include <cstdint>
 #include "../WaylandProtocol.hpp"
 #include "wayland.hpp"
-#include "../../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CWLOutputProtocol;
 

@@ -3,9 +3,9 @@
 #include <drm_mode.h>
 #include <vector>
 #include <cstdint>
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "../output/Monitor.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "color-management-v1.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
 

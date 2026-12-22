@@ -8,8 +8,8 @@
 #include "../i18n/Engine.hpp"
 #include "../notification/NotificationOverlay.hpp"
 #include "../protocols/ColorManagement.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/types/ContentType.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/types/ContentType.hpp"
 
 #include <cstring>
 

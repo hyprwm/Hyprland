@@ -4,7 +4,7 @@
 #include "../state/LayerState.hpp"
 #include "../state/LayerFadeout.hpp"
 #include "../../protocols/LayerShell.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "../../render/Renderer.hpp"

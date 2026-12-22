@@ -1,7 +1,7 @@
 #include "XDGActivation.hpp"
 #include "../token/TokenManager.hpp"
 #include "../seat/SeatManager.hpp"
-#include "core/Compositor.hpp"
+#include "platform/core/Compositor.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/state/ViewState.hpp"
 #include <algorithm>

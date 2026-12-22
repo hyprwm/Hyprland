@@ -16,7 +16,7 @@
 #include "../pointer/PointerManager.hpp"
 #include "../protocols/InputCapture.hpp"
 #include "../protocols/ShortcutsInhibit.hpp"
-#include "../protocols/core/DataDevice.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
 #include "../event/EventBus.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>

@@ -5,7 +5,7 @@
 #include "../defines.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../helpers/Format.hpp"
-#include "WaylandProtocol.hpp"
+#include "platform/WaylandProtocol.hpp"
 #include "ImageCaptureSource.hpp"
 #include "ext-image-copy-capture-v1.hpp"
 

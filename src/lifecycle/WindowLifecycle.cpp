@@ -14,6 +14,9 @@
 #include "../layout/LayoutManager.hpp"
 #include "../layout/target/WindowTarget.hpp"
 #include "../desktop/state/FocusState.hpp"
+#include "../desktop/state/ViewState.hpp"
+#include "../desktop/view/LayerSurface.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
 #include "../actions/Actions.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../output/Monitor.hpp"
@@ -75,7 +78,7 @@ void CWindowLifecycle::map(PHLWINDOW window) {
 
     window->mapBegin(ctx);
     mapApplyWorkspaceToken(window, ctx);
-    window->mapReleaseButtonsAfterLayerFocus();
+    mapReleaseButtonsAfterLayerFocus();
     window->mapInitialize(ctx);
     mapApplyStaticRules(window, ctx);
     window->mapRestrictRules();
@@ -84,12 +87,12 @@ void CWindowLifecycle::map(PHLWINDOW window) {
     window->mapAnnounce(ctx);
     mapInsertIntoLayout(window, ctx);
     window->mapSetupGeometry();
-    window->mapPrepareFocus(ctx);
+    mapPrepareFocus(window, ctx);
     mapTakeOverFullscreen(window, ctx);
-    window->mapApplyInitialFocus(ctx);
+    mapApplyInitialFocus(window, ctx);
     mapApplyInitialFullscreen(window, ctx);
     window->mapRefreshProperties();
-    window->mapRestoreFocusIfSilent(ctx);
+    mapRestoreFocusIfSilent(window, ctx);
     window->mapStartAnimations(ctx);
     mapSettleFullscreenAndPointer(window, ctx);
     window->mapFinish(ctx);
@@ -358,4 +361,60 @@ void CWindowLifecycle::mapSettleFullscreenAndPointer(PHLWINDOW window, Desktop::
 
     if (Seat::mgr()->m_mouse.expired() || !Input::mgr()->isConstrained())
         Input::mgr()->sendMotionEventsToFocused();
+}
+
+void CWindowLifecycle::mapReleaseButtonsAfterLayerFocus() {
+    if (Input::mgr()->m_lastFocusOnLS) // waybar fix
+        Input::mgr()->releaseAllMouseButtons();
+}
+
+void CWindowLifecycle::mapPrepareFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    ctx.focusedBefore = Desktop::focusState()->window();
+
+    if (window->m_ruleApplicator->allowsInput().valueOrDefault()) { // if default value wasn't set to false getPriority() would throw an exception
+        window->m_ruleApplicator->noFocusOverride(Desktop::Types::COverridableVar(false, window->m_ruleApplicator->allowsInput().getPriority()));
+        window->m_state &= ~Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS;
+    }
+
+    // check LS focus grab
+    ctx.forceFocus          = Desktop::viewState()->query().forceFocus().runWindow();
+    const auto PLSFROMFOCUS = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_LAYER_SURFACE).surface(Desktop::focusState()->surface()).runLayer();
+    if (PLSFROMFOCUS && PLSFROMFOCUS->m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE)
+        window->m_state |= Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS;
+
+    // emit the hook event here after basic stuff has been initialized
+    // It must emit before FS operations so that window has decorations data
+    Event::bus()->m_events.window.open.emit(window);
+}
+
+void CWindowLifecycle::mapApplyInitialFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    static auto PINACTIVEALPHA = CConfigValue<Config::FLOAT>("decoration:inactive_opacity");
+    static auto PACTIVEALPHA   = CConfigValue<Config::FLOAT>("decoration:active_opacity");
+    static auto PDIMSTRENGTH   = CConfigValue<Config::FLOAT>("decoration:dim_strength");
+
+    if (!window->m_ruleApplicator->noFocus().valueOrDefault() && !(window->m_state & Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS) &&
+        (!ctx.traits.overrideRedirect || ctx.traits.wantsFocus) && !ctx.workspaceSilent && !ctx.monitorSilent && (!ctx.forceFocus || ctx.forceFocus == window) &&
+        !Input::mgr()->isConstrained()) {
+
+        // don't steal pointer focus with X11 when buttons are held (e.g., during drags)
+        // if the incoming window is an OR
+        if (!window->m_backend->isX11() || !Input::mgr()->hasHeldButtons() || !ctx.traits.overrideRedirect)
+            Desktop::focusState()->fullWindowFocus(window, Desktop::FOCUS_REASON_NEW_WINDOW);
+
+        window->m_presentation->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PACTIVEALPHA);
+        window->m_presentation->warpDimPercent(window->m_ruleApplicator->noDim().valueOrDefault() ? 0.F : *PDIMSTRENGTH);
+    } else {
+        window->m_presentation->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PINACTIVEALPHA);
+        window->m_presentation->warpDimPercent(0.F);
+    }
+}
+
+void CWindowLifecycle::mapRestoreFocusIfSilent(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    if (ctx.workspaceSilent) {
+        if (validMapped(ctx.focusedBefore)) {
+            Desktop::focusState()->rawWindowFocus(ctx.focusedBefore, Desktop::FOCUS_REASON_NEW_WINDOW);
+            ctx.focusedBefore->presentation().updateDecorations(); // need to for some reason i cba to find out why
+        } else if (!ctx.focusedBefore)
+            Desktop::focusState()->rawWindowFocus(nullptr, Desktop::FOCUS_REASON_NEW_WINDOW);
+    }
 }

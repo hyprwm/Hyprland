@@ -25,7 +25,6 @@
 #include "WindowPresentation.hpp"
 #include "WindowStateTracker.hpp"
 #include "WindowSwallowController.hpp"
-#include "../LayerSurface.hpp"
 #include "../Popup.hpp"
 #include "../Subsurface.hpp"
 #include "../../state/FocusState.hpp"
@@ -50,7 +49,6 @@
 #include "../../../protocols/platform/core/Compositor.hpp"
 #include "../../../protocols/platform/core/Subcompositor.hpp"
 #include "../../../protocols/platform/surface/ContentType.hpp"
-#include "../../../protocols/platform/shell/LayerShell.hpp"
 #include "../../../helpers/Color.hpp"
 #include "../../../helpers/math/Expression.hpp"
 #include "../../../render/Renderer.hpp"
@@ -1145,11 +1143,6 @@ void CWindow::mapBegin(SWindowMapContext& ctx) {
     m_state |= WINDOW_STATE_FIRST_MAP;
 }
 
-void CWindow::mapReleaseButtonsAfterLayerFocus() {
-    if (Input::mgr()->m_lastFocusOnLS) // waybar fix
-        Input::mgr()->releaseAllMouseButtons();
-}
-
 void CWindow::mapInitialize(SWindowMapContext& ctx) {
     // registers the animated vars and stuff
     onMap();
@@ -1276,59 +1269,9 @@ void CWindow::mapSetupGeometry() {
     }
 }
 
-void CWindow::mapPrepareFocus(SWindowMapContext& ctx) {
-    ctx.focusedBefore = Desktop::focusState()->window();
-
-    if (m_ruleApplicator->allowsInput().valueOrDefault()) { // if default value wasn't set to false getPriority() would throw an exception
-        m_ruleApplicator->noFocusOverride(Desktop::Types::COverridableVar(false, m_ruleApplicator->allowsInput().getPriority()));
-        m_state &= ~WINDOW_STATE_NO_INITIAL_FOCUS;
-    }
-
-    // check LS focus grab
-    ctx.forceFocus          = Desktop::viewState()->query().forceFocus().runWindow();
-    const auto PLSFROMFOCUS = Desktop::viewState()->query().type(VIEW_TYPE_LAYER_SURFACE).surface(Desktop::focusState()->surface()).runLayer();
-    if (PLSFROMFOCUS && PLSFROMFOCUS->m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE)
-        m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
-
-    // emit the hook event here after basic stuff has been initialized
-    // It must emit before FS operations so that window has decorations data
-    Event::bus()->m_events.window.open.emit(m_self.lock());
-}
-
-void CWindow::mapApplyInitialFocus(SWindowMapContext& ctx) {
-    static auto PINACTIVEALPHA = CConfigValue<Config::FLOAT>("decoration:inactive_opacity");
-    static auto PACTIVEALPHA   = CConfigValue<Config::FLOAT>("decoration:active_opacity");
-    static auto PDIMSTRENGTH   = CConfigValue<Config::FLOAT>("decoration:dim_strength");
-
-    if (!m_ruleApplicator->noFocus().valueOrDefault() && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (!ctx.traits.overrideRedirect || ctx.traits.wantsFocus) &&
-        !ctx.workspaceSilent && !ctx.monitorSilent && (!ctx.forceFocus || ctx.forceFocus == m_self.lock()) && !Input::mgr()->isConstrained()) {
-
-        // don't steal pointer focus with X11 when buttons are held (e.g., during drags)
-        // if the incoming window is an OR
-        if (!m_backend->isX11() || !Input::mgr()->hasHeldButtons() || !ctx.traits.overrideRedirect)
-            Desktop::focusState()->fullWindowFocus(m_self.lock(), FOCUS_REASON_NEW_WINDOW);
-
-        m_presentation->alpha(WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PACTIVEALPHA);
-        m_presentation->warpDimPercent(m_ruleApplicator->noDim().valueOrDefault() ? 0.F : *PDIMSTRENGTH);
-    } else {
-        m_presentation->alpha(WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PINACTIVEALPHA);
-        m_presentation->warpDimPercent(0.F);
-    }
-}
-
 void CWindow::mapRefreshProperties() {
     updateSurfaceScaleTransformDetails(true);
     m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_ALL);
-}
-
-void CWindow::mapRestoreFocusIfSilent(SWindowMapContext& ctx) {
-    if (ctx.workspaceSilent) {
-        if (validMapped(ctx.focusedBefore)) {
-            Desktop::focusState()->rawWindowFocus(ctx.focusedBefore, FOCUS_REASON_NEW_WINDOW);
-            ctx.focusedBefore->presentation().updateDecorations(); // need to for some reason i cba to find out why
-        } else if (!ctx.focusedBefore)
-            Desktop::focusState()->rawWindowFocus(nullptr, FOCUS_REASON_NEW_WINDOW);
-    }
 }
 
 void CWindow::mapStartAnimations(SWindowMapContext& ctx) {

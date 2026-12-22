@@ -25,6 +25,11 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
+        void mapReleaseButtonsAfterLayerFocus();
+        void mapPrepareFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapApplyInitialFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapRestoreFocusIfSilent(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+
         void mapTakeOverFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
         void mapApplyInitialFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
         void mapSettleFullscreenAndPointer(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);

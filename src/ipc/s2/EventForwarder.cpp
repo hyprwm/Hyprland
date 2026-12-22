@@ -8,6 +8,8 @@
 #include "../../fullscreen/FullscreenTypes.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../desktop/view/LayerSurface.hpp"
+#include "../../protocols/platform/shell/LayerShell.hpp"
 
 #include <format>
 
@@ -85,4 +87,7 @@ CEventForwarder::CEventForwarder(CSocket2& socket) : m_socket(socket) {
         m_socket.postEvent({.event = "focusedmon", .data = std::format("{},{}", monitor->m_name, WORKSPACE ? WORKSPACE->addressableName() : "?")});
         m_socket.postEvent({.event = "focusedmonv2", .data = std::format("{},{}", monitor->m_name, WORKSPACE ? WORKSPACE->addressableName() : "")});
     }));
+
+    m_listeners.emplace_back(events.layer.opened.listen([this](PHLLS layer) { m_socket.postEvent({.event = "openlayer", .data = layer->m_namespace}); }));
+    m_listeners.emplace_back(events.layer.closed.listen([this](PHLLS layer) { m_socket.postEvent({.event = "closelayer", .data = layer->m_layerSurface->m_layerNamespace}); }));
 }

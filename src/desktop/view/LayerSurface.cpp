@@ -12,7 +12,6 @@
 #include "../../config/ConfigValue.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../input/InputManager.hpp"
-#include "../../ipc/s2/S2.hpp"
 #include "../../fullscreen/FullscreenController.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../state/MonitorState.hpp"
@@ -244,7 +243,6 @@ void CLayerSurface::onMap() {
     if (!isHiddenByFullscreen(PMONITOR))
         m_animationController.apply(m_animationController.animateIn());
 
-    IPC::Socket2::sock()->postEvent({.event = "openlayer", .data = m_namespace});
     Event::bus()->m_events.layer.opened.emit(m_self.lock());
 
     updateSurfaceScaleTransformDetails();
@@ -253,7 +251,6 @@ void CLayerSurface::onMap() {
 void CLayerSurface::onUnmap() {
     LOG(Log::DEBUG, "LayerSurface {:x} unmapped", rc<uintptr_t>(m_layerSurface.get()));
 
-    IPC::Socket2::sock()->postEvent({.event = "closelayer", .data = m_layerSurface->m_layerNamespace});
     Event::bus()->m_events.layer.closed.emit(m_self.lock());
 
     Input::mgr()->removeExclusiveKeyboardLayer(m_self);

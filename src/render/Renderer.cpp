@@ -2455,7 +2455,27 @@ void IHyprRenderer::setSurfaceScanoutMode(SP<CWLSurfaceResource> surface, PHLMON
 // taken from Sway.
 // this is just too much of a spaghetti for me to understand
 void IHyprRenderer::renderDragIcon(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time) {
-    PROTO::data->renderDND(ctx, pMonitor, time);
+    const auto ICON = PROTO::data->dndIcon().lock();
+    if (!ICON || !ICON->m_current.texture)
+        return;
+
+    const auto POS = PROTO::data->dndTouchPos().value_or(Input::mgr()->getMouseCoordsInternal());
+
+    Vector2D   surfacePos = POS;
+
+    surfacePos += ICON->m_current.offset;
+
+    CBox                         box = CBox{surfacePos, ICON->m_current.size}.translate(-pMonitor->m_position).scale(pMonitor->m_scale).round();
+
+    CTexPassElement::SRenderData data;
+    data.tex = ICON->m_current.texture;
+    data.box = box;
+    addPassElement(ctx, makeUnique<CTexPassElement>(std::move(data)));
+
+    CBox damageBox = CBox{surfacePos, ICON->m_current.size}.expand(5);
+    Monitor::Damage::box(damageBox);
+
+    ICON->frame(time);
 }
 
 SP<GPU::ITexture> IHyprRenderer::screencopyDeniedTexture() const {

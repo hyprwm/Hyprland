@@ -1,9 +1,5 @@
 #pragma once
 
-namespace Render {
-    class CRenderContext;
-}
-
 /*
     Implementations for:
      - wl_data_offer
@@ -157,8 +153,10 @@ class CWLDataDeviceProtocol : public IWaylandProtocol {
 
     virtual void bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
 
-    // renders and damages the dnd icon, if present
-    void renderDND(Render::CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& when);
+    // the icon of an ongoing drag, and where it's held if dragged by touch
+    WP<CWLSurfaceResource>  dndIcon() const;
+    std::optional<Vector2D> dndTouchPos() const;
+
     // for inputmgr to force refocus
     // TODO: move handling to seatmgr
     bool dndActive();

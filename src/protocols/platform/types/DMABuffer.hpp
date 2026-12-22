@@ -17,7 +17,7 @@ class CDMABuffer : public IHLBuffer {
     virtual Aquamarine::SDMABUFAttrs               dmabuf();
     virtual std::tuple<uint8_t*, uint32_t, size_t> beginDataPtr(uint32_t flags);
     virtual void                                   endDataPtr();
-    virtual SP<Render::ITexture>                   textureFor(const NColorManagement::SColorRepresentation& representation);
+    virtual SP<GPU::ITexture>                      textureFor(const NColorManagement::SColorRepresentation& representation);
     bool                                           good();
     void                                           closeFDs();
     std::vector<Hyprutils::OS::CFileDescriptor>    exportSyncFiles();
@@ -29,7 +29,7 @@ class CDMABuffer : public IHLBuffer {
     std::array<Hyprutils::OS::CFileDescriptor, 4> m_fds;
 
     // yuv re-imported with a color representation, m_texture uses the driver's defaults
-    SP<Render::ITexture>                   m_representedTexture;
+    SP<GPU::ITexture>                      m_representedTexture;
     NColorManagement::SColorRepresentation m_representation;
 
     struct {

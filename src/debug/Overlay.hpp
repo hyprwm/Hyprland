@@ -15,6 +15,9 @@ namespace Render {
 
 namespace Render {
     class IHyprRenderer;
+}
+
+namespace GPU {
     class ITexture;
 }
 
@@ -33,10 +36,10 @@ namespace Debug {
 
       private:
         struct STextLine {
-            std::string          text;
-            CHyprColor           color;
-            int                  fontSize = 10;
-            SP<Render::ITexture> texture;
+            std::string       text;
+            CHyprColor        color;
+            int               fontSize = 10;
+            SP<GPU::ITexture> texture;
         };
 
         struct SMetricData {
@@ -82,7 +85,7 @@ namespace Debug {
         CTimer                                   m_frameTimer;
 
         void                                     createWarningTexture(float maxW);
-        SP<Render::ITexture>                     m_warningTexture;
+        SP<GPU::ITexture>                        m_warningTexture;
         float                                    m_warningTextureMaxW = 0;
 
         friend class CHyprMonitorDebugOverlay;

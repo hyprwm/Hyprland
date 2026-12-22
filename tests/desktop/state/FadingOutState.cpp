@@ -61,7 +61,7 @@ class CFadingOutTestFramebuffer : public IFramebuffer {
     void bind() override {
         ADD_FAILURE() << "Unexpected snapshot bind";
     }
-    void addStencil(SP<ITexture>) override {
+    void addStencil(SP<GPU::ITexture>) override {
         ADD_FAILURE() << "Unexpected stencil allocation";
     }
 

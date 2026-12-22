@@ -6,9 +6,9 @@
 
 namespace Render::GL {
 
-    class CGLTexture : public ITexture {
+    class CGLTexture : public GPU::ITexture {
       public:
-        using ITexture::ITexture;
+        using GPU::ITexture::ITexture;
 
         CGLTexture(CGLTexture&)        = delete;
         CGLTexture(CGLTexture&&)       = delete;

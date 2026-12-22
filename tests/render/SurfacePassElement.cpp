@@ -48,7 +48,7 @@ class CSurfacePassTestOutput : public Aquamarine::IOutput {
     }
 };
 
-class CSurfacePassTestTexture : public Render::ITexture {
+class CSurfacePassTestTexture : public GPU::ITexture {
   public:
     void setTexParameter(GLenum, GLint) override {
         ADD_FAILURE();

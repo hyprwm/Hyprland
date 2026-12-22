@@ -544,7 +544,7 @@ bool CPointerManager::setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquam
     return true;
 }
 
-SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager::SMonitorPointerState> state, SP<Render::ITexture> texture) {
+SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager::SMonitorPointerState> state, SP<GPU::ITexture> texture) {
     if (Render::renderer()->context().active())
         return nullptr;
 
@@ -1064,7 +1064,7 @@ const CPointerManager::SCursorImage& CPointerManager::currentCursorImage() {
     return m_currentCursorImage;
 }
 
-SP<Render::ITexture> CPointerManager::getCurrentCursorTexture() {
+SP<GPU::ITexture> CPointerManager::getCurrentCursorTexture() {
     return cursorTextureForImage(m_currentCursorImage);
 }
 
@@ -1073,7 +1073,7 @@ CPointerManager::SCursorImageData& CPointerManager::cursorImageForMonitor(PHLMON
     return IMAGE == m_cursorImages.end() ? m_currentCursorImage : *IMAGE;
 }
 
-SP<Render::ITexture> CPointerManager::cursorTextureForImage(SCursorImageData& image) {
+SP<GPU::ITexture> CPointerManager::cursorTextureForImage(SCursorImageData& image) {
     if (image.pBuffer) {
         if (!image.bufferTex)
             image.bufferTex = Render::renderer()->createTexture(image.pBuffer, true);

@@ -23,7 +23,7 @@ namespace Event {
 }
 
 class IHID;
-namespace Render {
+namespace GPU {
     class ITexture;
 }
 
@@ -86,7 +86,7 @@ namespace Pointer {
 
         struct SCursorImageData {
             SP<Aquamarine::IBuffer> pBuffer;
-            SP<Render::ITexture>    bufferTex;
+            SP<GPU::ITexture>       bufferTex;
 
             Vector2D                hotspot; // logical
             Vector2D                size;    // pixels
@@ -107,9 +107,9 @@ namespace Pointer {
         };
 
         // One image per output scale; the highest scale is the representative for monitor-independent APIs.
-        void                 setCursorBuffers(const std::vector<SCursorImageData>& images);
-        const SCursorImage&  currentCursorImage();
-        SP<Render::ITexture> getCurrentCursorTexture();
+        void                setCursorBuffers(const std::vector<SCursorImageData>& images);
+        const SCursorImage& currentCursorImage();
+        SP<GPU::ITexture>   getCurrentCursorTexture();
 
         struct {
             CSignalT<> cursorChanged;
@@ -131,11 +131,11 @@ namespace Pointer {
         // returns the thing in device coordinates. Is NOT offset by the hotspot, relies on set_cursor with hotspot.
         Vector2D getCursorPosForMonitor(PHLMONITOR pMonitor);
         // returns the thing in logical coordinates of the monitor
-        CBox                 getCursorBoxLogicalForMonitor(PHLMONITOR pMonitor);
+        CBox              getCursorBoxLogicalForMonitor(PHLMONITOR pMonitor);
 
-        Vector2D             transformedHotspot(PHLMONITOR pMonitor);
-        SCursorImageData&    cursorImageForMonitor(PHLMONITOR pMonitor);
-        SP<Render::ITexture> cursorTextureForImage(SCursorImageData& image);
+        Vector2D          transformedHotspot(PHLMONITOR pMonitor);
+        SCursorImageData& cursorImageForMonitor(PHLMONITOR pMonitor);
+        SP<GPU::ITexture> cursorTextureForImage(SCursorImageData& image);
 
         struct {
             std::vector<CBox> monitorBoxes;
@@ -170,7 +170,7 @@ namespace Pointer {
         SP<SMonitorPointerState>              stateFor(PHLMONITOR mon);
         bool                                  isCursorOn(const SP<SMonitorPointerState>& state);
         bool                                  attemptHardwareCursor(SP<SMonitorPointerState> state);
-        SP<Aquamarine::IBuffer>               renderHWCursorBuffer(SP<SMonitorPointerState> state, SP<Render::ITexture> texture);
+        SP<Aquamarine::IBuffer>               renderHWCursorBuffer(SP<SMonitorPointerState> state, SP<GPU::ITexture> texture);
         bool                                  setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquamarine::IBuffer> buf);
 
         struct STransformerMutation {

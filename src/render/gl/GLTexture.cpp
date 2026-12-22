@@ -30,14 +30,14 @@ CGLTexture::~CGLTexture() {
 }
 
 CGLTexture::CGLTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size_, bool keepDataCopy, bool opaque) :
-    ITexture(drmFormat, pixels, stride, size_, keepDataCopy, opaque) {
+    GPU::ITexture(drmFormat, pixels, stride, size_, keepDataCopy, opaque) {
 
     Render::GL::gl()->makeEGLCurrent();
 
     const auto format = getPixelFormatFromDRM(drmFormat);
     ASSERT(format);
 
-    m_type          = format->withAlpha ? TEXTURE_RGBA : TEXTURE_RGBX;
+    m_type          = format->withAlpha ? GPU::TEXTURE_RGBA : GPU::TEXTURE_RGBX;
     m_size          = size_;
     m_isSynchronous = true;
     m_target        = GL_TEXTURE_2D;
@@ -77,10 +77,10 @@ CGLTexture::CGLTexture(const Aquamarine::SDMABUFAttrs& attrs, void* image, bool 
     // YUV has to be sampled externally for the driver to convert it to RGB
     if (NFormatUtils::isFormatYUV(attrs.format)) {
         m_target = GL_TEXTURE_EXTERNAL_OES;
-        m_type   = TEXTURE_EXTERNAL;
+        m_type   = GPU::TEXTURE_EXTERNAL;
     } else {
         m_target = GL_TEXTURE_2D;
-        m_type   = m_opaque ? TEXTURE_RGBX : TEXTURE_RGBA;
+        m_type   = m_opaque ? GPU::TEXTURE_RGBX : GPU::TEXTURE_RGBA;
     }
 
     allocate(attrs.size, attrs.format);
@@ -93,7 +93,7 @@ CGLTexture::CGLTexture(const Aquamarine::SDMABUFAttrs& attrs, void* image, bool 
     unbind();
 }
 
-CGLTexture::CGLTexture(std::span<const float> lut3D, size_t N) : ITexture(lut3D, N), m_target(GL_TEXTURE_3D) {
+CGLTexture::CGLTexture(std::span<const float> lut3D, size_t N) : GPU::ITexture(lut3D, N), m_target(GL_TEXTURE_3D) {
     allocate({});
     bind();
 

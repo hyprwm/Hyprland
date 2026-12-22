@@ -367,7 +367,7 @@ static SDispatchResult probeSceneResources(Render::CRenderContext& ctx, PHLMONIT
     GL::CFramebufferBindingGuard bindings{renderer.glBackend()}; // Outlive every allocation and release below.
     if (!monitor->m_mirrors.empty() && !resources->hasMirrorFB())
         return {.success = false, .error = "Scene resources: mirrored output requires a warmed monitor mirror cache"};
-    const auto TEXTURE_STATE = [](const SP<ITexture>& tex) {
+    const auto TEXTURE_STATE = [](const SP<GPU::ITexture>& tex) {
         return std::tuple{tex, tex ? tex->m_texID : 0U, tex ? tex->m_size : Vector2D{}, tex ? tex->m_drmFormat : 0U, tex ? glIsTexture(tex->m_texID) : GL_FALSE};
     };
     const auto FB_STATE = [&](const SP<IFramebuffer>& fb) {

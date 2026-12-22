@@ -147,7 +147,7 @@ namespace Render {
         void bind() override {
             ADD_FAILURE() << "Unexpected framebuffer bind";
         }
-        void addStencil(SP<ITexture>) override {
+        void addStencil(SP<GPU::ITexture>) override {
             ADD_FAILURE() << "Unexpected stencil attachment";
         }
 

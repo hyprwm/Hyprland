@@ -20,7 +20,7 @@ namespace Render::GL {
         float               strength = 1.F;
     };
 
-    SP<ITexture> materialTexture(const SP<IFramebuffer>& framebuffer);
+    SP<GPU::ITexture> materialTexture(const SP<IFramebuffer>& framebuffer);
 
     class IGLBlurMaterial {
       public:

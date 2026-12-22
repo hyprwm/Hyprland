@@ -24,7 +24,7 @@
 
 using namespace Hyprutils::OS;
 
-class CCommitTestTexture : public Render::ITexture {
+class CCommitTestTexture : public GPU::ITexture {
   public:
     void setTexParameter(GLenum, GLint) override {
         ADD_FAILURE();
@@ -58,12 +58,12 @@ class CCommitTestBuffer : public IHLBuffer {
         ++m_releases;
         IHLBuffer::sendRelease();
     }
-    SP<Render::ITexture> textureFor(const NColorManagement::SColorRepresentation& representation) override {
+    SP<GPU::ITexture> textureFor(const NColorManagement::SColorRepresentation& representation) override {
         return representation == NColorManagement::SColorRepresentation{} ? m_texture : m_representedTexture;
     }
 
-    int                  m_releases           = 0;
-    SP<Render::ITexture> m_representedTexture = makeShared<CCommitTestTexture>();
+    int               m_releases           = 0;
+    SP<GPU::ITexture> m_representedTexture = makeShared<CCommitTestTexture>();
 };
 
 // Dispatch real surface requests on an isolated server, without a renderer or GPU.

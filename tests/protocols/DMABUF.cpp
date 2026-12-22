@@ -263,7 +263,7 @@ TEST_F(CDMABUFParamsTest, UnsupportedFlagsCloseFDOnDestruction) {
     expectClosed(reader);
 }
 
-class CDMABUFTestTexture : public Render::ITexture {
+class CDMABUFTestTexture : public GPU::ITexture {
   public:
     explicit CDMABUFTestTexture(bool valid) : m_valid(valid) {
         ;
@@ -296,7 +296,7 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     bool                                  m_validTexture  = true;
     std::vector<Aquamarine::SDMABUFAttrs> m_imports;
 
-    SP<Render::ITexture>                  createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool, const NColorManagement::SColorRepresentation&) override {
+    SP<GPU::ITexture>                     createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool, const NColorManagement::SColorRepresentation&) override {
         m_imports.push_back(attrs);
         for (int i = 0; i < attrs.planes; ++i)
             EXPECT_NE(fcntl(attrs.fds[i], F_GETFD), -1);
@@ -324,22 +324,22 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     WP<Render::IElementRenderer> elementRenderer() override {
         return {};
     }
-    SP<Render::ITexture> createStencilTexture(int, int) override {
+    SP<GPU::ITexture> createStencilTexture(int, int) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(bool) override {
+    SP<GPU::ITexture> createTexture(bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
+    SP<GPU::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(int, int, unsigned char*) override {
+    SP<GPU::ITexture> createTexture(int, int, unsigned char*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(cairo_surface_t*) override {
+    SP<GPU::ITexture> createTexture(cairo_surface_t*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(std::span<const float>, size_t) override {
+    SP<GPU::ITexture> createTexture(std::span<const float>, size_t) override {
         return nullptr;
     }
     bool explicitSyncSupported() override {
@@ -506,8 +506,8 @@ TEST_F(CDMABUFBufferTest, NestedRenderBeginDoesNotTouchActiveSession) {
 TEST_F(CDMABUFBufferTest, AbortRenderReleasesPassAndAllowsReuse) {
     auto& context = renderer().context();
     ASSERT_TRUE(context.begin());
-    auto                 texture  = makeShared<CDMABUFTestTexture>(true);
-    WP<Render::ITexture> retained = texture;
+    auto              texture  = makeShared<CDMABUFTestTexture>(true);
+    WP<GPU::ITexture> retained = texture;
     context.m_pass.add(makeUnique<CTexPassElement>(CTexPassElement::SRenderData{.tex = texture}));
     texture.reset();
     ASSERT_FALSE(retained.expired());
@@ -536,7 +536,7 @@ class CLifecycleFramebuffer : public Render::IFramebuffer {
     void bind() override {
         ;
     }
-    void addStencil(SP<Render::ITexture> tex) override {
+    void addStencil(SP<GPU::ITexture> tex) override {
         m_stencilTex = tex;
     }
 
@@ -647,13 +647,13 @@ class CLifecycleRenderer : public CDMABUFTestRenderer {
     int                                     m_framebuffers = 0;
     WP<Render::IRenderbuffer>               m_renderbuffer;
     std::array<WP<Render::IFramebuffer>, 3> m_targets;
-    WP<Render::ITexture>                    m_passTexture;
+    WP<GPU::ITexture>                       m_passTexture;
 
     SP<Render::IFramebuffer>                createFB(const std::string&) override {
         ++m_framebuffers;
         return makeShared<CLifecycleFramebuffer>();
     }
-    SP<Render::ITexture> createStencilTexture(int w, int h) override {
+    SP<GPU::ITexture> createStencilTexture(int w, int h) override {
         auto texture    = makeShared<CDMABUFTestTexture>(true);
         texture->m_size = {w, h};
         return texture;

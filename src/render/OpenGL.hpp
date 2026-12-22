@@ -168,8 +168,8 @@ namespace Render::GL {
             bool                   forceBlurBlend = false;
             float                  blurA = 1.F, overallA = 1.F;
             bool                   blockBlurOptimization = false;
-            SP<ITexture>           blurredBG;
-            SP<ITexture>           blurAlphaMatte;
+            SP<GPU::ITexture>      blurredBG;
+            SP<GPU::ITexture>      blurAlphaMatte;
             const CRegion*         damage  = nullptr;
             SP<CWLSurfaceResource> surface = nullptr;
             float                  a       = 1.F;
@@ -211,8 +211,8 @@ namespace Render::GL {
         void checkResetStatus();
 
         void renderRect(CRenderContext& ctx, const CBox&, const CHyprColor&, SRectRenderData data);
-        void renderTexture(CRenderContext& ctx, SP<ITexture>, const CBox&, STextureRenderData data);
-        void renderTextureMesh(CRenderContext& ctx, SP<ITexture>, const CBox&, const std::vector<SMeshRenderVertex>& vertices, STextureRenderData data);
+        void renderTexture(CRenderContext& ctx, SP<GPU::ITexture>, const CBox&, STextureRenderData data);
+        void renderTextureMesh(CRenderContext& ctx, SP<GPU::ITexture>, const CBox&, const std::vector<SMeshRenderVertex>& vertices, STextureRenderData data);
         void renderRoundedShadow(CRenderContext& ctx, const CBox&, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
                                  const Render::SWindowRenderPresentation& presentation);
         void renderRoundedShadow(CRenderContext& ctx, const CBox&, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,
@@ -223,8 +223,8 @@ namespace Render::GL {
                              const Config::CGradientValueData& grad2, float lerp, int glowPower, float a = 1.0);
         void renderBorder(CRenderContext& ctx, const CBox&, const Config::CGradientValueData&, SBorderRenderData data);
         void renderBorder(CRenderContext& ctx, const CBox&, const Config::CGradientValueData&, const Config::CGradientValueData&, float lerp, SBorderRenderData data);
-        void renderTextureMatte(CRenderContext& ctx, SP<ITexture> tex, const CBox& pBox, SP<IFramebuffer> matte);
-        void renderTexturePrimitive(CRenderContext& ctx, SP<ITexture> tex, const CBox& box);
+        void renderTextureMatte(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& pBox, SP<IFramebuffer> matte);
+        void renderTexturePrimitive(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& box);
 
         void setViewport(GLint x, GLint y, GLsizei width, GLsizei height);
         void setCapStatus(int cap, bool status);
@@ -372,9 +372,9 @@ namespace Render::GL {
         void renderRectWithBlurInternal(CRenderContext& ctx, const CBox&, const CHyprColor&, const SRectRenderData& data);
         void renderRectWithDamageInternal(CRenderContext& ctx, const CBox&, const CHyprColor&, const SRectRenderData& data);
         WP<CShader> renderScreenShaderInternal(CRenderContext& ctx);
-        WP<CShader> renderToFBInternal(CRenderContext& ctx, SP<ITexture> tex, const STextureRenderData& data, eTextureType texType, const CBox& newBox);
-        void        renderTextureInternal(CRenderContext& ctx, SP<ITexture>, const CBox&, const STextureRenderData& data);
-        void        renderTextureWithBlurInternal(CRenderContext& ctx, SP<ITexture>, const CBox&, const STextureRenderData& data);
+        WP<CShader> renderToFBInternal(CRenderContext& ctx, SP<GPU::ITexture> tex, const STextureRenderData& data, GPU::eTextureType texType, const CBox& newBox);
+        void        renderTextureInternal(CRenderContext& ctx, SP<GPU::ITexture>, const CBox&, const STextureRenderData& data);
+        void        renderTextureWithBlurInternal(CRenderContext& ctx, SP<GPU::ITexture>, const CBox&, const STextureRenderData& data);
 
         friend class IHyprRenderer;
         friend class CFramebufferBindingGuard;

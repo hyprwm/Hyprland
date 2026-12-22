@@ -128,8 +128,8 @@ namespace Monitor {
 
         Config::CMonitorRule        m_activeMonitorRule;
 
-        SP<Render::ITexture>        m_splash;
-        SP<Render::ITexture>        m_background;
+        SP<GPU::ITexture>           m_splash;
+        SP<GPU::ITexture>           m_background;
 
         // explicit sync
         Hyprutils::OS::CFileDescriptor m_inFence; // TODO: remove when aq uses CFileDescriptor

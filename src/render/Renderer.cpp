@@ -856,7 +856,7 @@ bool IHyprRenderer::preBlurQueued(CRenderContext& ctx) {
     return *PBLUR && resources->blurDirty() && resources->canPrecomputeBlur();
 }
 
-SP<ITexture> IHyprRenderer::createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy) {
+SP<GPU::ITexture> IHyprRenderer::createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy) {
     if (!buffer)
         return createTexture();
 
@@ -1217,7 +1217,7 @@ void IHyprRenderer::renderIME(CRenderContext& ctx, PHLMONITOR pMonitor, const Ti
     }
 }
 
-SP<ITexture> IHyprRenderer::getBackground(CRenderContext& ctx, PHLMONITOR pMonitor) {
+SP<GPU::ITexture> IHyprRenderer::getBackground(CRenderContext& ctx, PHLMONITOR pMonitor) {
 
     if (m_backgroundResourceFailed)
         return nullptr;
@@ -1232,7 +1232,7 @@ SP<ITexture> IHyprRenderer::getBackground(CRenderContext& ctx, PHLMONITOR pMonit
         return nullptr;
 
     LOG(Log::DEBUG, "Creating a texture for BGTex");
-    SP<ITexture> backgroundTexture = createTexture(m_backgroundResource->m_asset.cairoSurface->cairo());
+    SP<GPU::ITexture> backgroundTexture = createTexture(m_backgroundResource->m_asset.cairoSurface->cairo());
 
     if (!backgroundTexture || !backgroundTexture->ok())
         return nullptr;
@@ -1418,7 +1418,7 @@ std::string IHyprRenderer::resolveAssetPath(const std::string& filename) {
     return fullPath;
 }
 
-SP<ITexture> IHyprRenderer::loadAsset(const std::string& filename) {
+SP<GPU::ITexture> IHyprRenderer::loadAsset(const std::string& filename) {
 
     const std::string fullPath = resolveAssetPath(filename);
 
@@ -1440,11 +1440,11 @@ SP<ITexture> IHyprRenderer::loadAsset(const std::string& filename) {
     return tex;
 }
 
-SP<ITexture> IHyprRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
+SP<GPU::ITexture> IHyprRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
     return pMonitor->resources()->m_blurFB->getTexture();
 }
 
-SP<ITexture> IHyprRenderer::getBlurTexture(CRenderContext& ctx) {
+SP<GPU::ITexture> IHyprRenderer::getBlurTexture(CRenderContext& ctx) {
     if (ctx.sceneResources())
         return ctx.sceneResources()->blurTexture();
     return ctx.m_data.pMonitor ? getBlurTexture(ctx.m_data.pMonitor) : nullptr;
@@ -1519,7 +1519,7 @@ void IHyprRenderer::initAssets() {
     m_screencopyDeniedTexture = renderText("Permission denied to share screen", Colors::WHITE, 20);
 }
 
-SP<ITexture> IHyprRenderer::renderText(const std::string& text, CHyprColor col, int pt, bool italic, const std::string& fontFamily, int maxWidth, int weight) {
+SP<GPU::ITexture> IHyprRenderer::renderText(const std::string& text, CHyprColor col, int pt, bool italic, const std::string& fontFamily, int maxWidth, int weight) {
     static auto           FONT = CConfigValue<std::string>("misc:font_family");
 
     const auto            FONTFAMILY = fontFamily.empty() ? *FONT : fontFamily;
@@ -1568,7 +1568,7 @@ SP<ITexture> IHyprRenderer::renderText(const std::string& text, CHyprColor col, 
     return tex;
 }
 
-SP<ITexture> IHyprRenderer::renderText(Hyprgraphics::CTextResource::STextResourceData&& data) {
+SP<GPU::ITexture> IHyprRenderer::renderText(Hyprgraphics::CTextResource::STextResourceData&& data) {
     auto res = makeAtomicShared<Hyprgraphics::CTextResource>(std::move(data));
     Render::asyncResourceGatherer()->enqueue(res);
     Render::asyncResourceGatherer()->await(res);
@@ -2454,7 +2454,7 @@ void IHyprRenderer::renderDragIcon(CRenderContext& ctx, PHLMONITOR pMonitor, con
     PROTO::data->renderDND(ctx, pMonitor, time);
 }
 
-SP<ITexture> IHyprRenderer::screencopyDeniedTexture() const {
+SP<GPU::ITexture> IHyprRenderer::screencopyDeniedTexture() const {
     return m_screencopyDeniedTexture;
 }
 
@@ -2847,8 +2847,8 @@ NColorManagement::PImageDescription IHyprRenderer::workBufferImageDescription(CR
     return ctx.m_data.pMonitor->workBufferImageDescription();
 }
 
-SP<ITexture> IHyprRenderer::renderSplash(const std::function<SP<ITexture>(const int, const int, unsigned char* const)>& handleData, const int fontSize, const int maxWidth,
-                                         const int maxHeight) {
+SP<GPU::ITexture> IHyprRenderer::renderSplash(const std::function<SP<GPU::ITexture>(const int, const int, unsigned char* const)>& handleData, const int fontSize,
+                                              const int maxWidth, const int maxHeight) {
     static auto PSPLASHCOLOR = CConfigValue<Config::INTEGER>("misc:col.splash");
     static auto PSPLASHFONT  = CConfigValue<std::string>("misc:splash_font_family");
     static auto FALLBACKFONT = CConfigValue<std::string>("misc:font_family");

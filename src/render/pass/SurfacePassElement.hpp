@@ -6,7 +6,7 @@
 #include "../../helpers/time/Time.hpp"
 
 class CWLSurfaceResource;
-namespace Render {
+namespace GPU {
     class ITexture;
 }
 class CSyncTimeline;
@@ -20,7 +20,7 @@ class CSurfacePassElement : public IPassElement {
 
         void*                  data        = nullptr;
         SP<CWLSurfaceResource> surface     = nullptr;
-        SP<Render::ITexture>   texture     = nullptr;
+        SP<GPU::ITexture>      texture     = nullptr;
         bool                   mainSurface = true;
         double                 w = 0, h = 0;
         Math::SCornerRadii     rounding;

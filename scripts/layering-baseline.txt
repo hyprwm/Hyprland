@@ -312,7 +312,6 @@ src/state/workspace/LifecyclePolicyAdapter.cpp -> src/config/shared/workspace/Wo
 src/state/workspace/PlacementController.cpp -> src/animation/WorkspaceAnimationController.hpp
 src/state/workspace/PlacementController.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/state/workspace/PlacementController.cpp -> src/fullscreen/FullscreenController.hpp
-src/state/workspace/PlacementController.cpp -> src/ipc/s2/S2.hpp
 src/state/workspace/PlacementController.cpp -> src/layout/LayoutManager.hpp
 src/state/workspace/PlacementController.cpp -> src/layout/space/Space.hpp
 src/state/workspace/PlacementController.cpp -> src/layout/target/Target.hpp
@@ -326,7 +325,6 @@ src/workspace/HLWorkspace.cpp -> src/config/shared/workspace/WorkspaceRuleManage
 src/workspace/HLWorkspace.cpp -> src/config/supplementary/executor/Executor.hpp
 src/workspace/HLWorkspace.cpp -> src/config/supplementary/propRefresher/PropRefresher.hpp
 src/workspace/HLWorkspace.cpp -> src/fullscreen/FullscreenController.hpp
-src/workspace/HLWorkspace.cpp -> src/ipc/s2/S2.hpp
 src/workspace/HLWorkspace.cpp -> src/layout/algorithm/Algorithm.hpp
 src/workspace/HLWorkspace.cpp -> src/layout/space/Space.hpp
 src/workspace/HLWorkspace.cpp -> src/layout/supplementary/WorkspaceAlgoMatcher.hpp

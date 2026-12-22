@@ -10,7 +10,6 @@
 #include "../config/supplementary/executor/Executor.hpp"
 #include "../config/supplementary/propRefresher/PropRefresher.hpp"
 #include "../animation/AnimationManager.hpp"
-#include "../ipc/s2/S2.hpp"
 #include "../fullscreen/FullscreenController.hpp"
 #include "../output/Monitor.hpp"
 #include "../state/MonitorState.hpp"
@@ -97,8 +96,6 @@ void Workspace::CHLWorkspace::init(PHLWORKSPACE self) {
             Config::Supplementary::executor()->spawnWithRules(*cmd, self);
 
     LOG(Log::DEBUG, "Creating workspace {}", addressableName());
-    IPC::Socket2::sock()->postEvent({.event = "createworkspace", .data = addressableName()});
-    IPC::Socket2::sock()->postEvent({.event = "createworkspacev2", .data = std::format("{},{}", addressableName(), displayName())});
     Event::bus()->m_events.workspace.createdEarly.emit(self);
 }
 
@@ -118,11 +115,6 @@ Workspace::CHLWorkspace::~CHLWorkspace() {
     LOG(Log::DEBUG, "Destroying workspace {}", addressableName());
 
     State::Workspace::workspaceDestroyed({id(), addressableName(), type()});
-
-    if (IPC::Socket2::sock()) {
-        IPC::Socket2::sock()->postEvent({.event = "destroyworkspace", .data = addressableName()});
-        IPC::Socket2::sock()->postEvent({.event = "destroyworkspacev2", .data = std::format("{},{}", addressableName(), displayName())});
-    }
 
     Event::bus()->m_events.workspace.removed.emit(m_self);
 
@@ -292,7 +284,6 @@ void Workspace::CHLWorkspace::rename(const std::string& name) {
 
     m_wasRenamed = true;
 
-    IPC::Socket2::sock()->postEvent({.event = "renameworkspace", .data = std::format("{},{}", addressableName(), displayName())});
     m_events.renamed.emit();
     Event::bus()->m_events.workspace.renamed.emit(m_self);
 }
@@ -315,7 +306,6 @@ void Workspace::CHLWorkspace::changeID(Workspace::SWorkspaceNumberedID id) {
     State::Workspace::workspaceIdentityChanged(OLD_IDENTITY, {m_id, addressableName(), type()});
     Desktop::History::workspaceTracker()->workspaceIdentityChanged(m_self.lock());
 
-    IPC::Socket2::sock()->postEvent({.event = "changeworkspaceid", .data = std::format("{},{}", OLD_ID, id.value)});
     Event::bus()->m_events.workspace.idChanged.emit(m_self.lock(), OLD_ID);
     m_events.idChanged.emit();
 }

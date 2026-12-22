@@ -55,7 +55,7 @@
 #include "input/InputManager.hpp"
 #include "animation/AnimationManager.hpp"
 #include "ipc/s2/S2.hpp"
-#include "protocols/ProtocolManager.hpp"
+#include "protocols/frontend/ProtocolManager.hpp"
 #include "nag/WelcomeManager.hpp"
 #include "render/AsyncResourceGatherer.hpp"
 #include "plugins/PluginSystem.hpp"

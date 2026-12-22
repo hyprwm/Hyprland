@@ -49,7 +49,7 @@
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
 #include "../pointer/cursor/CursorShapeOverrideController.hpp"
-#include "../protocols/ProtocolManager.hpp"
+#include "../protocols/frontend/ProtocolManager.hpp"
 #include "../render/AsyncResourceGatherer.hpp"
 #include "../render/GLRenderer.hpp"
 #include "../render/OpenGL.hpp"

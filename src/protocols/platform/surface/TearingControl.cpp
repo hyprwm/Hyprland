@@ -1,5 +1,5 @@
 #include "TearingControl.hpp"
-#include "../../ProtocolManager.hpp"
+#include "../../frontend/ProtocolManager.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../core/Compositor.hpp"

@@ -6,7 +6,7 @@
 #include "../../platform/surface/LinuxDMABUF.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../desktop/state/FocusState.hpp"
-#include "render/Renderer.hpp"
+#include "../../../gpu/Device.hpp"
 #include <algorithm>
 
 using namespace Screenshare;
@@ -80,7 +80,7 @@ void CImageCopyCaptureSession::sendConstraints() {
     for (DRMFormat format : formats) {
         m_resource->sendShmFormat(NFormatUtils::drmToShm(format));
 
-        auto     modifiers = Render::renderer()->getDRMFormatModifiers(format);
+        auto     modifiers = GPU::device()->getDRMFormatModifiers(format);
 
         wl_array modsArr;
         wl_array_init(&modsArr);
@@ -317,7 +317,7 @@ void CImageCopyCaptureCursorSession::sendConstraints() {
 
     m_sessionResource->sendShmFormat(NFormatUtils::drmToShm(format));
 
-    auto     modifiers = Render::renderer()->getDRMFormatModifiers(format);
+    auto     modifiers = GPU::device()->getDRMFormatModifiers(format);
 
     wl_array modsArr;
     wl_array_init(&modsArr);

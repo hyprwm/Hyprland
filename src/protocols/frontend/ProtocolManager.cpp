@@ -76,7 +76,7 @@
 
 #include "../../output/Monitor.hpp"
 #include "../../event/EventBus.hpp"
-#include "../../render/Renderer.hpp"
+#include "../../gpu/Device.hpp"
 #include "../../Compositor.hpp"
 #include "content-type-v1.hpp"
 #include "../../core/Display.hpp"
@@ -259,7 +259,7 @@ CProtocolManager::CProtocolManager() {
         else
             lease.reset();
 
-        if (Render::renderer()->explicitSyncSupported() && !PROTO::sync) {
+        if (GPU::device()->explicitSyncSupported() && !PROTO::sync) {
             if (Core::display()->supportsDrmSyncobjTimeline()) {
                 PROTO::sync = makeUnique<CDRMSyncobjProtocol>(&wp_linux_drm_syncobj_manager_v1_interface, 1, "DRMSyncobj");
                 LOG(Log::DEBUG, "DRM Syncobj Timeline support detected, enabling explicit sync protocol");
@@ -268,7 +268,7 @@ CProtocolManager::CProtocolManager() {
         }
     }
 
-    if (!Render::renderer()->getDRMFormats().empty()) {
+    if (!GPU::device()->getDRMFormats().empty()) {
         PROTO::mesaDRM  = makeUnique<CMesaDRMProtocol>(&wl_drm_interface, 2, "MesaDRM");
         PROTO::linuxDma = makeUnique<CLinuxDMABufV1Protocol>(&zwp_linux_dmabuf_v1_interface, 5, "LinuxDMABUF");
 

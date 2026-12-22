@@ -101,13 +101,15 @@ namespace Monitor {
         };
 
         uint32_t isSolitaryBlocked(bool full = false);
-        void     recheckSolitary();
         uint8_t  isTearingBlocked(bool full = false);
         bool     updateTearing();
         uint16_t isDSBlocked(bool full = false);
         bool     attemptDirectScanout();
         void     handleDSleave();
         bool     canAttemptDirectScanoutFast() const;
+
+      private:
+        void recheckSolitary();
 
         // for tearing
         PHLWINDOWREF m_solitaryClient;
@@ -126,7 +128,6 @@ namespace Monitor {
             bool frameScheduledWhileBusy = false;
         } m_tearingState;
 
-      private:
         CMonitor*           m_monitor = nullptr;
 
         CHyprSignalListener m_windowClosedListener;

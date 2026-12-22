@@ -327,17 +327,11 @@ namespace Desktop::View {
         void unmapWindow();
 
         // the steps of mapping, run in order by Lifecycle::CWindowLifecycle
-        bool         mapResolveMonitor(SWindowMapContext& ctx);
         void         mapBegin(SWindowMapContext& ctx);
-        void         mapApplyWorkspaceToken(SWindowMapContext& ctx);
         void         mapReleaseButtonsAfterLayerFocus();
         void         mapInitialize(SWindowMapContext& ctx);
-        void         mapApplyStaticRules(SWindowMapContext& ctx);
-        void         mapApplyPlacementRules(SWindowMapContext& ctx);
         void         mapApplyWindowRules(SWindowMapContext& ctx);
         void         mapRestrictRules();
-        void         mapMoveToRequestedWorkspace(SWindowMapContext& ctx);
-        void         mapMoveToRequestedMonitor(SWindowMapContext& ctx);
         void         mapAnnounce(SWindowMapContext& ctx);
         void         mapInsertIntoLayout(SWindowMapContext& ctx);
         void         mapSetupGeometry();

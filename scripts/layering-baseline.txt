@@ -60,7 +60,6 @@ src/desktop/view/animationControllers/LayerSurfaceAnimationController.hpp -> src
 src/desktop/view/animationControllers/PopupAnimationController.hpp -> src/animation/controller/ViewAnimationController.hpp
 src/desktop/view/animationControllers/WindowAnimationController.hpp -> src/animation/controller/ViewAnimationController.hpp
 src/desktop/view/window/WaylandBackend.cpp -> src/fullscreen/FullscreenController.hpp
-src/desktop/view/window/Window.cpp -> src/actions/Actions.hpp
 src/desktop/view/window/Window.cpp -> src/animation/AnimationManager.hpp
 src/desktop/view/window/Window.cpp -> src/anr/ANRManager.hpp
 src/desktop/view/window/Window.cpp -> src/config/ConfigManager.hpp
@@ -162,6 +161,7 @@ src/layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.cpp -> src/rende
 src/layout/space/Space.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/layout/supplementary/WorkspaceAlgoMatcher.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/layout/target/WindowTarget.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
+src/lifecycle/WindowLifecycle.cpp -> src/actions/Actions.hpp
 src/output/Monitor.cpp -> src/Compositor.hpp
 src/output/Monitor.cpp -> src/animation/AnimationManager.hpp
 src/output/Monitor.cpp -> src/animation/WorkspaceAnimationController.hpp

@@ -37,13 +37,10 @@
 #include "../../history/WindowHistoryTracker.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
 #include "../../../config/ConfigValue.hpp"
-#include "../../../actions/Actions.hpp"
 #include "../../../config/ConfigManager.hpp"
 #include "../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../../../state/MonitorState.hpp"
-#include "../../../state/workspace/State.hpp"
-#include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/query/Query.hpp"
 #include "../../../token/TokenManager.hpp"
 #include "../../../animation/AnimationManager.hpp"
@@ -1137,21 +1134,6 @@ static void setVector2DAnimToMove(WP<CBaseAnimatedVariable> pav) {
     }
 }
 
-bool CWindow::mapResolveMonitor(SWindowMapContext& ctx) {
-    ctx.monitor = Desktop::focusState()->monitor();
-    if (!Desktop::focusState()->monitor()) {
-        Desktop::focusState()->rawMonitorFocus(State::monitorState()->query().vec({}).run());
-        ctx.monitor = Desktop::focusState()->monitor();
-    }
-    if (!ctx.monitor || (!ctx.monitor->m_activeSpecialWorkspace && !ctx.monitor->m_activeWorkspace)) {
-        LOG(Log::ERR, "mapWindow: no valid monitor/workspace, aborting map for {:x}", (uintptr_t)this);
-        return false;
-    }
-    ctx.workspace = ctx.monitor->m_activeSpecialWorkspace ? ctx.monitor->m_activeSpecialWorkspace : ctx.monitor->m_activeWorkspace;
-
-    return true;
-}
-
 void CWindow::mapBegin(SWindowMapContext& ctx) {
     m_monitor   = ctx.monitor;
     m_workspace = ctx.workspace;
@@ -1161,43 +1143,6 @@ void CWindow::mapBegin(SWindowMapContext& ctx) {
     ctx.traits          = m_backend->traits();
     m_metadata->initializeOnFirstMap(METADATA.title, METADATA.appID);
     m_state |= WINDOW_STATE_FIRST_MAP;
-}
-
-void CWindow::mapApplyWorkspaceToken(SWindowMapContext& ctx) {
-    static auto PINITIALWSTRACKING = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
-
-    // check for token
-    if (*PINITIALWSTRACKING) {
-        const auto WINDOWENV = getEnv();
-        if (WINDOWENV.contains("HL_INITIAL_WORKSPACE_TOKEN")) {
-            const auto SZTOKEN = WINDOWENV.at("HL_INITIAL_WORKSPACE_TOKEN");
-            LOG(Log::DEBUG, "New window contains HL_INITIAL_WORKSPACE_TOKEN: {}", SZTOKEN);
-            const auto TOKEN = Token::mgr()->getToken(SZTOKEN);
-            if (TOKEN) {
-                // find workspace and use it
-                Desktop::View::SInitialWorkspaceToken WS = std::any_cast<Desktop::View::SInitialWorkspaceToken>(TOKEN->m_data);
-
-                LOG(Log::DEBUG, "HL_INITIAL_WORKSPACE_TOKEN {} -> {}", SZTOKEN, WS.workspaceAddress);
-
-                if (State::Workspace::state()->query().identity(WS.workspaceID, WS.workspaceAddress, WS.workspaceType).run() != m_workspace) {
-                    ctx.requestedWorkspaceTarget =
-                        State::Workspace::STarget{.id = WS.workspaceID, .address = WS.workspaceAddress, .displayName = WS.workspaceAddress, .type = WS.workspaceType};
-                    ctx.workspaceSilent = true;
-                }
-
-                if (*PINITIALWSTRACKING == 1) // one-shot token
-                    Token::mgr()->removeToken(TOKEN);
-                else if (*PINITIALWSTRACKING == 2) { // persistent
-                    if (WS.primaryOwner.expired()) {
-                        WS.primaryOwner = m_self.lock();
-                        TOKEN->m_data   = WS;
-                    }
-
-                    m_initialWorkspaceToken = SZTOKEN;
-                }
-            }
-        }
-    }
 }
 
 void CWindow::mapReleaseButtonsAfterLayerFocus() {
@@ -1222,68 +1167,6 @@ void CWindow::mapInitialize(SWindowMapContext& ctx) {
     if (!ctx.requestedClientFSMode.has_value() && m_backend->isX11() && ctx.traits.fullscreen)
         ctx.requestedClientFSMode = Fullscreen::FSMODE_FULLSCREEN;
     ctx.requestedFSMonitor = PENDING_CLIENT_FS.monitor.value_or(MONITOR_INVALID);
-}
-
-void CWindow::mapApplyStaticRules(SWindowMapContext& ctx) {
-    const bool recheck = m_ruleApplicator->readStaticRules();
-    mapApplyPlacementRules(ctx);
-    mapApplyWindowRules(ctx);
-    if (recheck) {
-        m_ruleApplicator->recheckStaticRules();
-        mapApplyPlacementRules(ctx);
-        mapApplyWindowRules(ctx);
-    }
-}
-
-void CWindow::mapApplyPlacementRules(SWindowMapContext& ctx) {
-    if (!m_ruleApplicator->static_.monitor.empty()) {
-        const auto& MONITORSTR = m_ruleApplicator->static_.monitor;
-        if (MONITORSTR == "unset")
-            m_monitor = ctx.monitor;
-        else {
-            const auto ARGPOS = MONITORSTR.find_last_of(' ');
-            ctx.monitorSilent = ARGPOS != std::string::npos && MONITORSTR.substr(ARGPOS).contains("silent");
-            const auto MONITOR =
-                State::monitorState()->query().relativeTo(Desktop::focusState()->monitor()).configString(ctx.monitorSilent ? MONITORSTR.substr(0, ARGPOS) : MONITORSTR).run();
-
-            if (MONITOR) {
-                m_monitor = MONITOR;
-
-                const auto PMONITORFROMID = m_monitor.lock();
-
-                if (m_monitor != ctx.monitor && !ctx.monitorSilent) // NOLINTNEXTLINE
-                    Actions::focusMonitor(PMONITORFROMID);
-
-                ctx.monitor = PMONITORFROMID;
-
-                m_workspace   = ctx.monitor->m_activeSpecialWorkspace ? ctx.monitor->m_activeSpecialWorkspace : ctx.monitor->m_activeWorkspace;
-                ctx.workspace = m_workspace;
-
-                LOG(Log::DEBUG, "Rule monitor, applying to {:mw}", m_self.lock());
-                ctx.requestedFSMonitor = MONITOR_INVALID;
-            } else
-                LOG(Log::ERR, "No monitor in monitor {} rule", MONITORSTR);
-        }
-    }
-
-    if (!m_ruleApplicator->static_.workspace.empty()) {
-        const auto WORKSPACERQ = m_ruleApplicator->static_.workspace;
-        ctx.requestedWorkspaceTarget.reset();
-
-        if (WORKSPACERQ == "unset")
-            ctx.requestedWorkspace = "";
-        else
-            ctx.requestedWorkspace = WORKSPACERQ;
-
-        const auto JUSTWORKSPACE = WORKSPACERQ.contains(' ') ? WORKSPACERQ.substr(0, WORKSPACERQ.find_first_of(' ')) : WORKSPACERQ;
-
-        const auto RULE_TARGET = State::Workspace::resolver()->getWorkspaceTargetFromString(JUSTWORKSPACE, ctx.monitor);
-        if (RULE_TARGET.valid() && State::Workspace::state()->find(RULE_TARGET) == ctx.workspace)
-            ctx.requestedWorkspace = "";
-
-        LOG(Log::DEBUG, "Rule workspace matched by {}, {} applied.", m_self.lock(), m_ruleApplicator->static_.workspace);
-        ctx.requestedFSMonitor = MONITOR_INVALID;
-    }
 }
 
 void CWindow::mapApplyWindowRules(SWindowMapContext& ctx) {
@@ -1349,73 +1232,6 @@ void CWindow::mapRestrictRules() {
     // disallow tiled pinned
     if ((m_state & WINDOW_STATE_PINNED) && !m_target->floating())
         setPinned(false);
-}
-
-void CWindow::mapMoveToRequestedWorkspace(SWindowMapContext& ctx) {
-    CVarList2 WORKSPACEARGS = CVarList2(std::move(ctx.requestedWorkspace), 0, ' ', false, false);
-
-    if (ctx.requestedWorkspaceTarget || !WORKSPACEARGS[0].empty()) {
-        State::Workspace::STarget target;
-        if (WORKSPACEARGS.contains("silent"))
-            ctx.workspaceSilent = true;
-
-        auto joined = WORKSPACEARGS.join(" ", 0, ctx.workspaceSilent ? WORKSPACEARGS.size() - 1 : 0);
-        if (ctx.requestedWorkspaceTarget)
-            target = *ctx.requestedWorkspaceTarget;
-        else if (joined.starts_with("empty") && ctx.workspace->getWindowCount() == 0)
-            target = {.id = ctx.workspace->id(), .address = ctx.workspace->addressableName(), .displayName = ctx.workspace->displayName(), .type = ctx.workspace->type()};
-        else
-            target = State::Workspace::resolver()->getWorkspaceTargetFromString(joined);
-
-        if (target.valid()) {
-            auto pWorkspace = State::Workspace::state()->findOrCreate(target, m_monitor.lock(), false);
-
-            if (!pWorkspace) {
-                LOG(Log::ERR, "Failed to create requested workspace {}", joined);
-                ctx.workspaceSilent = false;
-            } else {
-                ctx.workspace = pWorkspace;
-
-                m_workspace = pWorkspace;
-                m_monitor   = pWorkspace->m_monitor;
-
-                if (m_monitor && m_monitor->m_activeSpecialWorkspace && pWorkspace->type() != Workspace::eWorkspaceType::SPECIAL)
-                    ctx.workspaceSilent = true;
-
-                if (!ctx.workspaceSilent) {
-                    if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL && pWorkspace->m_monitor)
-                        pWorkspace->m_monitor->setSpecialWorkspace(pWorkspace);
-                    else if (ctx.monitor->m_activeWorkspace != pWorkspace && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)) // NOLINTNEXTLINE
-                        Actions::changeWorkspace(pWorkspace);
-
-                    ctx.monitor = Desktop::focusState()->monitor();
-                }
-
-                ctx.requestedFSMonitor = MONITOR_INVALID;
-            }
-        } else
-            ctx.workspaceSilent = false;
-    }
-}
-
-void CWindow::mapMoveToRequestedMonitor(SWindowMapContext& ctx) {
-    if (m_fullscreenPolicy->requestSuppression().fullscreenOutput)
-        ctx.requestedFSMonitor = MONITOR_INVALID;
-    else if (ctx.requestedFSMonitor != MONITOR_INVALID) {
-        if (const auto PM = State::monitorState()->query().id(ctx.requestedFSMonitor).run(); PM)
-            m_monitor = PM;
-
-        const auto PMONITORFROMID = m_monitor.lock();
-
-        if (m_monitor != ctx.monitor) { // NOLINTNEXTLINE
-            Actions::focusMonitor(PMONITORFROMID);
-            ctx.monitor = PMONITORFROMID;
-        }
-        m_workspace   = ctx.monitor->m_activeSpecialWorkspace ? ctx.monitor->m_activeSpecialWorkspace : ctx.monitor->m_activeWorkspace;
-        ctx.workspace = m_workspace;
-
-        LOG(Log::DEBUG, "Requested monitor, applying to {:mw}", m_self.lock());
-    }
 }
 
 void CWindow::mapAnnounce(SWindowMapContext& ctx) {

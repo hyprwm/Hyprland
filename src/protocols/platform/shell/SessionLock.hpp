@@ -78,6 +78,8 @@ class CSessionLockProtocol : public IWaylandProtocol {
 
     struct {
         CSignalT<SP<CSessionLock>> newLock;
+        CSignalT<>                 locked;
+        CSignalT<>                 unlocked;
     } m_events;
 
   private:

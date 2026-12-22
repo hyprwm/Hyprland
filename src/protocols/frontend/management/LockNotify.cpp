@@ -1,4 +1,5 @@
 #include "LockNotify.hpp"
+#include "../../platform/shell/SessionLock.hpp"
 
 CHyprlandLockNotification::CHyprlandLockNotification(SP<CHyprlandLockNotificationV1> resource_) : m_resource(resource_) {
     if UNLIKELY (!m_resource->resource())
@@ -27,7 +28,8 @@ void CHyprlandLockNotification::onUnlocked() {
 }
 
 CLockNotifyProtocol::CLockNotifyProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    ;
+    m_listeners.locked   = PROTO::sessionLock->m_events.locked.listen([this] { onLocked(); });
+    m_listeners.unlocked = PROTO::sessionLock->m_events.unlocked.listen([this] { onUnlocked(); });
 }
 
 void CLockNotifyProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {

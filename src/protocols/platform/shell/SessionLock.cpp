@@ -1,7 +1,6 @@
 #include "SessionLock.hpp"
 #include "../../../seat/SeatManager.hpp"
 #include "../surface/FractionalScale.hpp"
-#include "../../frontend/management/LockNotify.hpp"
 #include "../core/Compositor.hpp"
 #include "../core/Output.hpp"
 #include "../../../output/Monitor.hpp"
@@ -135,7 +134,7 @@ CSessionLock::CSessionLock(SP<CExtSessionLockV1> resource_) : m_resource(resourc
 
         PROTO::sessionLock->m_locked = false;
 
-        PROTO::lockNotify->onUnlocked();
+        PROTO::sessionLock->m_events.unlocked.emit();
 
         m_events.unlockAndDestroy.emit();
 
@@ -154,7 +153,7 @@ CSessionLock::~CSessionLock() {
 
 void CSessionLock::sendLocked() {
     m_resource->sendLocked();
-    PROTO::lockNotify->onLocked();
+    PROTO::sessionLock->m_events.locked.emit();
 }
 
 bool CSessionLock::good() {
@@ -256,7 +255,7 @@ void CSessionLockProtocol::forceUnlock() {
         l->sendDenied();
     }
 
-    PROTO::lockNotify->onUnlocked();
+    m_events.unlocked.emit();
 }
 
 void CSessionLockProtocol::forceLock() {
@@ -266,5 +265,5 @@ void CSessionLockProtocol::forceLock() {
         l->sendLocked();
     }
 
-    PROTO::lockNotify->onLocked();
+    m_events.locked.emit();
 }

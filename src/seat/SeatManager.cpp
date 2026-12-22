@@ -6,7 +6,7 @@
 #include "../protocols/PrimarySelection.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
 #include "../protocols/LayerShell.hpp"
-#include "../protocols/InputCapture.hpp"
+#include "../protocols/platform/input/InputCapture.hpp"
 #include "../Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../devices/IKeyboard.hpp"

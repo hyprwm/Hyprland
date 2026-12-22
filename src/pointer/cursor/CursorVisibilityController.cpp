@@ -9,7 +9,7 @@
 #include "../../helpers/CursorShapes.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../output/Monitor.hpp"
-#include "../../protocols/InputCapture.hpp"
+#include "../../protocols/platform/input/InputCapture.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../desktop/state/FocusState.hpp"
 

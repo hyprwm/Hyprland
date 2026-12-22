@@ -1,6 +1,6 @@
 #include "Tablet.hpp"
 #include "../defines.hpp"
-#include "../protocols/Tablet.hpp"
+#include "../protocols/platform/input/Tablet.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
 #include <aquamarine/input/Input.hpp>
 

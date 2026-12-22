@@ -49,7 +49,7 @@ using namespace Hyprutils::String;
 #include "../../devices/IKeyboard.hpp"
 #include "../../devices/ITouch.hpp"
 #include "../../devices/Tablet.hpp"
-#include "../../protocols/GlobalShortcuts.hpp"
+#include "../../protocols/platform/input/GlobalShortcuts.hpp"
 #include "../../hotkeys/Manager.hpp"
 #include "../../debug/log/RollingLogFollow.hpp"
 #include "../../config/ConfigManager.hpp"

@@ -1,9 +1,9 @@
 #include "InputMethodRelay.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../event/EventBus.hpp"
-#include "../protocols/TextInputV3.hpp"
-#include "../protocols/TextInputV1.hpp"
-#include "../protocols/InputMethodV2.hpp"
+#include "../protocols/platform/input/TextInputV3.hpp"
+#include "../protocols/platform/input/TextInputV1.hpp"
+#include "../protocols/platform/input/InputMethodV2.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
 
 CInputMethodRelay::CInputMethodRelay() {

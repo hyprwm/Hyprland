@@ -1,10 +1,10 @@
 #include "InputManager.hpp"
 #include "../desktop/view/window/Window.hpp"
-#include "../protocols/Tablet.hpp"
+#include "../protocols/platform/input/Tablet.hpp"
 #include "../devices/Tablet.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../seat/SeatManager.hpp"
-#include "../protocols/PointerConstraints.hpp"
+#include "../protocols/platform/input/PointerConstraints.hpp"
 #include "../protocols/platform/core/DataDevice.hpp"
 #include "../event/EventBus.hpp"
 

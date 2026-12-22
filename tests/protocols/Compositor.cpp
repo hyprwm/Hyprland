@@ -7,7 +7,7 @@
 #include <seat/SeatManager.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <pointer/PointerManager.hpp>
-#include <protocols/InputMethodV2.hpp>
+#include <protocols/platform/input/InputMethodV2.hpp>
 #include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/platform/surface/Viewporter.hpp>
 #include <protocols/platform/core/Compositor.hpp>

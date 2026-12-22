@@ -33,6 +33,11 @@ class CWLOutputProtocol : public IWaylandProtocol {
   public:
     CWLOutputProtocol(const wl_interface* iface, const int& ver, const std::string& name, PHLMONITOR pMonitor);
 
+    // the current global of the monitor, if there is one
+    static SP<CWLOutputProtocol>       forMonitor(PHLMONITOR monitor);
+
+    const std::string&                 name() const;
+
     virtual void                       bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
 
     std::vector<SP<CWLOutputResource>> outputResourcesFrom(wl_client* client);

@@ -1,5 +1,6 @@
 #include "CommitTiming.hpp"
 #include "../core/Compositor.hpp"
+#include "../core/Output.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
@@ -156,7 +157,7 @@ void CCommitTimingProtocol::onMonitorPresent(PHLMONITOR m, const Time::steady_tp
             continue;
 
         const auto& OUTPUTS = timer->m_surface->m_enteredOutputs;
-        if (std::ranges::find(OUTPUTS, m) != OUTPUTS.end()) {
+        if (std::ranges::any_of(OUTPUTS, [&m](const auto& o) { return o && o->m_monitor == m; })) {
             timer->releaseDueStates(UPCOMING_FLIP);
             continue;
         }

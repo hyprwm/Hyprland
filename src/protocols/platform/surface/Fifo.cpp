@@ -1,5 +1,6 @@
 #include "Fifo.hpp"
 #include "../core/Compositor.hpp"
+#include "../core/Output.hpp"
 #include "../core/Subcompositor.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../event/EventBus.hpp"
@@ -145,7 +146,8 @@ bool CFifoResource::checkMonitors() {
             }
         }
     } else {
-        for (auto& m : m_surface->m_enteredOutputs) {
+        for (auto& o : m_surface->m_enteredOutputs) {
+            const auto m = o ? o->m_monitor.lock() : nullptr;
             if (!m)
                 continue;
 
@@ -248,7 +250,7 @@ void CFifoProtocol::onMonitorPresent(PHLMONITOR m) {
             continue;
         }
 
-        auto it = std::ranges::find_if(fifo->m_surface->m_enteredOutputs, [m](auto& mon) { return mon == m; });
+        auto it = std::ranges::find_if(fifo->m_surface->m_enteredOutputs, [m](auto& o) { return o && o->m_monitor == m; });
         if (it != fifo->m_surface->m_enteredOutputs.end()) {
             fifo->presented();
             continue;

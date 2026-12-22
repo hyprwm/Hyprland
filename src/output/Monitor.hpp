@@ -266,6 +266,7 @@ namespace Monitor {
         float        getDefaultScale();
         void         changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag = WORKSPACE_CHANGE_UNKNOWN);
         void         setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag = WORKSPACE_CHANGE_UNKNOWN);
+        void         setSpecialWorkspaceVisualState(bool active);
         PHLWORKSPACE getCurrentWorkspace();
         void         scheduleDone();
         uint32_t     isSolitaryBlocked(bool full = false);
@@ -389,8 +390,6 @@ namespace Monitor {
         void                           updateMatrix();
         Mat3x3                         m_projMatrix;
         Mat3x3                         m_projOutputMatrix;
-
-        void                           setSpecialWorkspaceVisualState(bool active);
         void                           commitDPMSState(bool state);
         void                           scheduleModeRetry();
         void                           clearModeRetry();

@@ -168,8 +168,6 @@ src/output/Monitor.cpp -> src/config/shared/monitor/MonitorRuleManager.hpp
 src/output/Monitor.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/output/Monitor.cpp -> src/errorOverlay/Overlay.hpp
 src/output/Monitor.cpp -> src/fullscreen/FullscreenController.hpp
-src/output/Monitor.cpp -> src/input/InputManager.hpp
-src/output/Monitor.cpp -> src/ipc/s2/S2.hpp
 src/output/Monitor.cpp -> src/layout/LayoutManager.hpp
 src/output/Monitor.cpp -> src/layout/algorithm/Algorithm.hpp
 src/output/Monitor.cpp -> src/layout/space/Space.hpp
@@ -301,8 +299,11 @@ src/state/MonitorState.cpp -> src/pointer/PointerManager.hpp
 src/state/workspace/LifecyclePolicyAdapter.cpp -> src/animation/WorkspaceAnimationController.hpp
 src/state/workspace/LifecyclePolicyAdapter.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/state/workspace/PlacementController.cpp -> src/animation/WorkspaceAnimationController.hpp
+src/state/workspace/PlacementController.cpp -> src/config/shared/monitor/MonitorRuleManager.hpp
 src/state/workspace/PlacementController.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/state/workspace/PlacementController.cpp -> src/fullscreen/FullscreenController.hpp
+src/state/workspace/PlacementController.cpp -> src/input/InputManager.hpp
+src/state/workspace/PlacementController.cpp -> src/ipc/s2/S2.hpp
 src/state/workspace/PlacementController.cpp -> src/layout/LayoutManager.hpp
 src/state/workspace/PlacementController.cpp -> src/layout/space/Space.hpp
 src/state/workspace/PlacementController.cpp -> src/layout/target/Target.hpp

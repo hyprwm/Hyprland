@@ -28,7 +28,7 @@ LAYERS = [
         "core", "eventLoop", "event", "config/ConfigValue.hpp", "config/ConfigValue.cpp", "config/values", "config/shared/complex",
         "config/shared/Types.hpp", "config/shared/ConfigErrors.hpp", "config/shared/parserUtils", "config/shared/rounding",
     ]),
-    ("platform", ["devices", "protocols", "seat", "xwayland"]),
+    ("platform", ["devices", "gpu", "protocols", "seat", "xwayland"]),
     ("model", ["desktop", "workspace", "output", "state"]),
     ("policy", ["layout", "fullscreen", "input", "keybinds", "hotkeys", "sessionLock", "permissions", "pointer", "animation"]),
     ("presentation", ["render", "errorOverlay", "notification", "debug", "screenshare", "hyprtoolkit", "anr", "bell"]),

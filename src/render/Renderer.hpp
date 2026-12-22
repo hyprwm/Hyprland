@@ -35,7 +35,7 @@
 #include "../helpers/cm/ColorRepresentation.hpp"
 #include "../desktop/view/Popup.hpp"
 #include "Framebuffer.hpp"
-#include "Texture.hpp"
+#include "../gpu/Texture.hpp"
 
 #include <hyprgraphics/resource/resources/TextResource.hpp>
 #include "../helpers/memory/ManagerRegistry.hpp"

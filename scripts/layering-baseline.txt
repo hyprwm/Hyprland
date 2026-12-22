@@ -133,8 +133,8 @@ src/helpers/WLClasses.hpp -> src/desktop/view/Popup.hpp
 src/helpers/WLClasses.hpp -> src/desktop/view/Subsurface.hpp
 src/helpers/WLClasses.hpp -> src/desktop/view/WLSurface.hpp
 src/helpers/cm/ColorManagement.cpp -> src/render/types.hpp
+src/helpers/cm/ICC.cpp -> src/gpu/Texture.hpp
 src/helpers/cm/ICC.cpp -> src/render/Renderer.hpp
-src/helpers/cm/ICC.cpp -> src/render/Texture.hpp
 src/helpers/math/CornerRadii.cpp -> src/config/shared/complex/CornersData.hpp
 src/helpers/sync/SyncReleaser.cpp -> src/render/OpenGL.hpp
 src/helpers/sync/SyncTimeline.cpp -> src/core/Display.hpp
@@ -193,7 +193,6 @@ src/output/Monitor.cpp -> src/protocols/frontend/management/GammaControl.hpp
 src/output/Monitor.cpp -> src/render/Renderer.hpp
 src/output/Monitor.cpp -> src/screenshare/ScreenshareManager.hpp
 src/output/Monitor.hpp -> src/config/shared/monitor/MonitorRule.hpp
-src/output/Monitor.hpp -> src/render/Texture.hpp
 src/output/MonitorColorController.cpp -> src/fullscreen/FullscreenController.hpp
 src/output/MonitorColorController.cpp -> src/notification/NotificationOverlay.hpp
 src/output/MonitorFrameScheduler.cpp -> src/Compositor.hpp
@@ -221,10 +220,8 @@ src/pointer/PointerManager.cpp -> src/render/pass/TexPassElement.hpp
 src/protocols/platform/core/Compositor.cpp -> src/Compositor.hpp
 src/protocols/platform/core/Compositor.cpp -> src/desktop/view/window/Window.hpp
 src/protocols/platform/core/Compositor.cpp -> src/output/Monitor.hpp
-src/protocols/platform/core/Compositor.cpp -> src/render/Texture.hpp
 src/protocols/platform/core/Compositor.cpp -> src/state/MonitorState.hpp
 src/protocols/platform/core/Compositor.hpp -> src/desktop/view/WLSurface.hpp
-src/protocols/platform/core/Compositor.hpp -> src/render/Texture.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/input/InputManager.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/output/Damage.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/output/Monitor.hpp
@@ -233,7 +230,6 @@ src/protocols/platform/core/DataDevice.cpp -> src/pointer/cursor/CursorShapeOver
 src/protocols/platform/core/DataDevice.cpp -> src/render/Renderer.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/render/pass/TexPassElement.hpp
 src/protocols/platform/core/Output.cpp -> src/output/Monitor.hpp
-src/protocols/platform/core/Shm.cpp -> src/render/Texture.hpp
 src/protocols/platform/input/Hotkey.cpp -> src/hotkeys/Manager.hpp
 src/protocols/platform/input/Hotkey.hpp -> src/hotkeys/Hotkey.hpp
 src/protocols/platform/input/InputCapture.cpp -> src/permissions/DynamicPermissionManager.hpp
@@ -299,10 +295,8 @@ src/protocols/platform/surface/PresentationTime.cpp -> src/output/Monitor.hpp
 src/protocols/platform/surface/SinglePixel.cpp -> src/render/Renderer.hpp
 src/protocols/platform/surface/TearingControl.cpp -> src/desktop/state/WindowState.hpp
 src/protocols/platform/surface/TearingControl.cpp -> src/desktop/view/window/Window.hpp
-src/protocols/platform/types/Buffer.hpp -> src/render/Texture.hpp
 src/protocols/platform/types/DMABuffer.cpp -> src/render/Renderer.hpp
 src/protocols/platform/types/SurfaceState.cpp -> src/render/Renderer.hpp
-src/protocols/platform/types/SurfaceState.cpp -> src/render/Texture.hpp
 src/render/OpenGL.cpp -> src/Compositor.hpp
 src/render/OpenGL.cpp -> src/config/ConfigManager.hpp
 src/render/Renderer.cpp -> src/Compositor.hpp

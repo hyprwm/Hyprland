@@ -2,7 +2,7 @@
 
 #include "SharedDefines.hpp"
 #include "../desktop/DesktopTypes.hpp"
-#include "../render/Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "../helpers/time/Time.hpp"
 
 namespace Notification {

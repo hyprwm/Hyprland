@@ -22,7 +22,7 @@
 #include "SyncFDManager.hpp"
 #include "types.hpp"
 #include "Shader.hpp"
-#include "Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "Framebuffer.hpp"
 #include "Renderbuffer.hpp"
 #include "../desktop/DesktopTypes.hpp"

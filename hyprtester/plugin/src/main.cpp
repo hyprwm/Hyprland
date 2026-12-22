@@ -19,7 +19,7 @@
 #include <src/pointer/PointerManager.hpp>
 #include <src/pointer/cursor/CursorManager.hpp>
 #include <src/render/pass/TexPassElement.hpp>
-#include <src/render/Texture.hpp>
+#include <src/gpu/Texture.hpp>
 #include <src/pointer/PointerController.hpp>
 #include <src/seat/SeatManager.hpp>
 #include <src/input/trackpad/TrackpadGestures.hpp>

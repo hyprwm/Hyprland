@@ -13,7 +13,7 @@
 #include <queue>
 #include <cstdint>
 #include "../WaylandProtocol.hpp"
-#include "../../../render/Texture.hpp"
+#include "../../../gpu/Texture.hpp"
 #include "../types/SurfaceStateQueue.hpp"
 #include "wayland.hpp"
 #include "../../../desktop/view/WLSurface.hpp"

@@ -2,7 +2,7 @@
 
 #include "../defines.hpp"
 #include "../helpers/Format.hpp"
-#include "Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
 #include <cstdint>
 #include <drm_fourcc.h>

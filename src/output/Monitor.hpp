@@ -13,7 +13,7 @@
 #include "MonitorTypes.hpp"
 
 #include "MonitorZoomController.hpp"
-#include "../render/Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "MonitorResources.hpp"
 #include "../helpers/time/Timer.hpp"
 #include "../helpers/math/Math.hpp"

@@ -5,7 +5,7 @@ namespace Render {
 }
 
 #include "../defines.hpp"
-#include "../render/Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "../helpers/time/Timer.hpp"
 #include <map>
 #include <deque>

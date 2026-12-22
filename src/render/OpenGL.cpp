@@ -56,7 +56,7 @@
 #include <cstring>
 #include "./shaders/Shaders.hpp"
 #include "ShaderLoader.hpp"
-#include "Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "gl/GLFramebuffer.hpp"
 #include "gl/GLTexture.hpp"
 #include "../desktop/view/window/Window.hpp"

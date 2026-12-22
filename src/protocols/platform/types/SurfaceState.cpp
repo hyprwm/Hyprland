@@ -4,7 +4,7 @@
 #include "protocols/platform/surface/PresentationTime.hpp"
 #include "eventLoop/EventLoopManager.hpp"
 #include "render/Renderer.hpp"
-#include "render/Texture.hpp"
+#include "gpu/Texture.hpp"
 
 Vector2D SSurfaceState::sourceSize() {
     if UNLIKELY (!texture)

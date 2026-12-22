@@ -2,7 +2,7 @@
 #include "../Renderer.hpp"
 #include "../../Compositor.hpp"
 #include "../../helpers/Format.hpp"
-#include "../Texture.hpp"
+#include "../../gpu/Texture.hpp"
 #include <cstring>
 #include <hyprgraphics/egl/Egl.hpp>
 

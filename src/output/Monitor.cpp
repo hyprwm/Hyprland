@@ -369,8 +369,6 @@ void CMonitor::onConnect(bool noRule) {
 
     m_events.connect.emit();
 
-    IPC::Socket2::sock()->postEvent({"monitoradded", m_name});
-    IPC::Socket2::sock()->postEvent({"monitoraddedv2", std::format("{},{},{}", m_id, m_name, m_shortDescription)});
     Event::bus()->m_events.monitor.added.emit(m_self.lock());
 }
 
@@ -379,8 +377,6 @@ void CMonitor::onDisconnect(bool destroy) {
     CScopeGuard x = {[this]() {
         if (Core::compositor()->m_isShuttingDown)
             return;
-        IPC::Socket2::sock()->postEvent({"monitorremoved", m_name});
-        IPC::Socket2::sock()->postEvent({"monitorremovedv2", std::format("{},{},{}", m_id, m_name, m_shortDescription)});
         Event::bus()->m_events.monitor.removed.emit(m_self.lock());
         State::monitorLayoutController()->scheduleRecheck();
     }};

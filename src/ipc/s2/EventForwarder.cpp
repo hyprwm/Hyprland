@@ -90,4 +90,14 @@ CEventForwarder::CEventForwarder(CSocket2& socket) : m_socket(socket) {
 
     m_listeners.emplace_back(events.layer.opened.listen([this](PHLLS layer) { m_socket.postEvent({.event = "openlayer", .data = layer->m_namespace}); }));
     m_listeners.emplace_back(events.layer.closed.listen([this](PHLLS layer) { m_socket.postEvent({.event = "closelayer", .data = layer->m_layerSurface->m_layerNamespace}); }));
+
+    m_listeners.emplace_back(events.monitor.added.listen([this](PHLMONITOR monitor) {
+        m_socket.postEvent({.event = "monitoradded", .data = monitor->m_name});
+        m_socket.postEvent({.event = "monitoraddedv2", .data = std::format("{},{},{}", monitor->m_id, monitor->m_name, monitor->m_shortDescription)});
+    }));
+
+    m_listeners.emplace_back(events.monitor.removed.listen([this](PHLMONITOR monitor) {
+        m_socket.postEvent({.event = "monitorremoved", .data = monitor->m_name});
+        m_socket.postEvent({.event = "monitorremovedv2", .data = std::format("{},{},{}", monitor->m_id, monitor->m_name, monitor->m_shortDescription)});
+    }));
 }

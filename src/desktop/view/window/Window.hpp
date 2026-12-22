@@ -53,6 +53,7 @@ namespace Desktop {
 namespace Desktop::View {
 
     class CGroup;
+    struct SWindowMapContext;
     class CWindowEffectsController;
     class CWindowFullscreenPolicy;
     class CWindowGroupMembership;
@@ -321,10 +322,36 @@ namespace Desktop::View {
         friend class ::CMonitorWindowTransactionTest;
         friend class Lifecycle::CWindowLifecycle;
 
-        void         initialize();
-        void         attachBackendListeners();
-        void         mapWindow();
-        void         unmapWindow();
+        void initialize();
+        void attachBackendListeners();
+        void mapWindow();
+        void unmapWindow();
+
+        // the steps of mapWindow(), in order
+        bool         mapResolveMonitor(SWindowMapContext& ctx);
+        void         mapBegin(SWindowMapContext& ctx);
+        void         mapApplyWorkspaceToken(SWindowMapContext& ctx);
+        void         mapReleaseButtonsAfterLayerFocus();
+        void         mapInitialize(SWindowMapContext& ctx);
+        void         mapApplyStaticRules(SWindowMapContext& ctx);
+        void         mapApplyPlacementRules(SWindowMapContext& ctx);
+        void         mapApplyWindowRules(SWindowMapContext& ctx);
+        void         mapRestrictRules();
+        void         mapMoveToRequestedWorkspace(SWindowMapContext& ctx);
+        void         mapMoveToRequestedMonitor(SWindowMapContext& ctx);
+        void         mapAnnounce(SWindowMapContext& ctx);
+        void         mapInsertIntoLayout(SWindowMapContext& ctx);
+        void         mapSetupGeometry();
+        void         mapPrepareFocus(SWindowMapContext& ctx);
+        void         mapTakeOverFullscreen(SWindowMapContext& ctx);
+        void         mapApplyInitialFocus(SWindowMapContext& ctx);
+        void         mapApplyInitialFullscreen(SWindowMapContext& ctx);
+        void         mapRefreshProperties();
+        void         mapRestoreFocusIfSilent(SWindowMapContext& ctx);
+        void         mapStartAnimations(SWindowMapContext& ctx);
+        void         mapSettleFullscreenAndPointer(SWindowMapContext& ctx);
+        void         mapFinish(SWindowMapContext& ctx);
+
         void         commitWindow(bool initialCommit);
         void         destroyWindow();
         void         onUpdateState(const SBackendStateRequest& request);

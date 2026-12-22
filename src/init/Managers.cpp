@@ -69,6 +69,7 @@
 #include "../token/TokenManager.hpp"
 #include "../xwayland/XWayland.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../core/Display.hpp"
 
 #include <cstdlib>
 
@@ -82,10 +83,10 @@ struct Core::SManagerDependencies<Hyprgraphics::CAsyncResourceGatherer> {
 struct SEventLoopFactory {
     static UP<EventLoop::CEventLoopManager> create() {
         // config verification runs without a wayland display
-        if (!compositor()->m_wlEventLoop)
+        if (!Core::display()->m_wlEventLoop)
             return nullptr;
 
-        return makeUnique<EventLoop::CEventLoopManager>(compositor()->m_wlDisplay, compositor()->m_wlEventLoop);
+        return makeUnique<EventLoop::CEventLoopManager>(Core::display()->m_wlDisplay, Core::display()->m_wlEventLoop);
     }
 };
 

@@ -3,6 +3,7 @@
 #include "../../Compositor.hpp"
 #include "../../debug/log/RollingLogFollow.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
+#include "../../core/Display.hpp"
 
 #include <algorithm>
 #include <array>
@@ -65,7 +66,7 @@ static pid_t peerPid(int fd) {
 
 CUnixPeer::CUnixPeer(CFileDescriptor&& fd, pid_t pid, CUnixImpl& parent) :
     m_fd(std::move(fd)), m_pid(pid), m_parent(parent),
-    m_eventSource(wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_fd.get(), WL_EVENT_READABLE, ::onClientEvent, &parent)) {
+    m_eventSource(wl_event_loop_add_fd(Core::display()->m_wlEventLoop, m_fd.get(), WL_EVENT_READABLE, ::onClientEvent, &parent)) {
     ;
 }
 
@@ -262,7 +263,7 @@ void CUnixImpl::start(FRequestHandler&& handler) {
         return;
     }
 
-    m_eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
+    m_eventSource = wl_event_loop_add_fd(Core::display()->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
     if (!m_eventSource) {
         LOG(Log::ERR, "[Socket1::Unix] couldn't register socket with the event loop");
         m_socket.reset();

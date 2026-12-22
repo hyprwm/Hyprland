@@ -30,8 +30,6 @@ namespace Core {
         CCompositor(bool onlyConfig = false);
         ~CCompositor();
 
-        wl_display*    m_wlDisplay   = nullptr;
-        wl_event_loop* m_wlEventLoop = nullptr;
         struct {
             int  fd             = -1;
             bool syncobjSupport = false;

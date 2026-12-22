@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 #include <sys/socket.h>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 
@@ -132,10 +133,10 @@ void COutputTest::SetUp() {
     m_previousDefunctOutputs.swap(PROTO::defunctOutputs);
     m_installedGlobals = true;
 
-    Event::bus()                      = makeUnique<Event::CEventBus>();
-    Core::compositor()                = makeUnique<Core::CCompositor>(true);
-    Core::compositor()->m_wlDisplay   = m_display.get();
-    Core::compositor()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
+    Event::bus()                   = makeUnique<Event::CEventBus>();
+    Core::compositor()             = makeUnique<Core::CCompositor>(true);
+    Core::display()->m_wlDisplay   = m_display.get();
+    Core::display()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
     // Only construct config defaults; the dummy path is never loaded.
     Core::compositor()->m_explicitConfigPath = "output-test.lua";
     Config::Supplementary::Jeremy::flushCachedCfgPath();

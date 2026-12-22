@@ -24,6 +24,7 @@
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/window/X11Backend.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../core/Display.hpp"
 using Hyprutils::Memory::CUniquePointer;
 
 using namespace Hyprutils::OS;
@@ -728,7 +729,7 @@ bool CXWM::handleSelectionPropertyNotify(xcb_property_notify_event_t* e) {
             int result = sel->onWrite();
 
             if (result == 1 && !transfer->eventSource) {
-                transfer->eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, sel);
+                transfer->eventSource = wl_event_loop_add_fd(Core::display()->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, sel);
             }
         } else if (e->state == XCB_PROPERTY_DELETE) {
             getTransferData(*sel);
@@ -1056,7 +1057,7 @@ CXWM::CXWM() : m_connection(makeUnique<CXCBConnection>(XWayland::xwayland()->m_s
     xcb_screen_iterator_t screen_iterator = xcb_setup_roots_iterator(xcb_get_setup(getConnection()));
     m_screen                              = screen_iterator.data;
 
-    m_eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, XWayland::xwayland()->m_server->m_xwmFDs[0].get(), WL_EVENT_READABLE, ::onX11Event, nullptr);
+    m_eventSource = wl_event_loop_add_fd(Core::display()->m_wlEventLoop, XWayland::xwayland()->m_server->m_xwmFDs[0].get(), WL_EVENT_READABLE, ::onX11Event, nullptr);
 
     gatherResources();
     getVisual();
@@ -1434,7 +1435,7 @@ void CXWM::getTransferData(SXSelection& sel) {
     if (updatedTransfer->eventSource || updatedTransfer->wlFD.get() == -1)
         return;
 
-    updatedTransfer->eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, updatedTransfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, &sel);
+    updatedTransfer->eventSource = wl_event_loop_add_fd(Core::display()->m_wlEventLoop, updatedTransfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, &sel);
 }
 
 void CXWM::setCursor(unsigned char* pixData, uint32_t stride, const Vector2D& size, const Vector2D& hotspot) {
@@ -1686,7 +1687,7 @@ bool SXSelection::sendData(xcb_selection_request_event_t* e, std::string mime) {
 
     selection->send(mime, CFileDescriptor{p[1]});
 
-    transfer->eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_READABLE, ::readDataSource, this);
+    transfer->eventSource = wl_event_loop_add_fd(Core::display()->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_READABLE, ::readDataSource, this);
 
     transfers.emplace_back(std::move(transfer));
     return true;

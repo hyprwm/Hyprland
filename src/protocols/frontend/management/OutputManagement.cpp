@@ -5,6 +5,7 @@
 #include "../../../output/Monitor.hpp"
 #include "../../../config/shared/monitor/MonitorRuleManager.hpp"
 #include "../../../state/MonitorState.hpp"
+#include "../../../core/Display.hpp"
 
 using namespace Aquamarine;
 
@@ -83,7 +84,7 @@ void COutputManager::ensureMonitorSent(PHLMONITOR pMonitor) {
 }
 
 void COutputManager::sendDone() {
-    m_resource->sendDone(wl_display_next_serial(Core::compositor()->m_wlDisplay));
+    m_resource->sendDone(wl_display_next_serial(Core::display()->m_wlDisplay));
 }
 
 COutputHead::COutputHead(SP<CZwlrOutputHeadV1> resource_, PHLMONITOR pMonitor_) : m_resource(resource_), m_monitor(pMonitor_) {

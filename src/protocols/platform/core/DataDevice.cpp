@@ -18,6 +18,7 @@
 #include "../../../xwayland/Dnd.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../output/Damage.hpp"
+#include "../../../core/Display.hpp"
 using namespace Hyprutils::OS;
 
 static constexpr uint32_t DND_ACTIONS = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY | WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE | WL_DATA_DEVICE_MANAGER_DND_ACTION_ASK;
@@ -780,7 +781,7 @@ void CWLDataDeviceProtocol::updateDrag() {
     m_dnd.focusedDevice->sendDataOffer(offer);
     if (const auto WL = offer->getWayland(); WL)
         WL->sendData();
-    m_dnd.focusedDevice->sendEnter(wl_display_next_serial(Core::compositor()->m_wlDisplay), surface, surface->m_current.size / 2.F, offer);
+    m_dnd.focusedDevice->sendEnter(wl_display_next_serial(Core::display()->m_wlDisplay), surface, surface->m_current.size / 2.F, offer);
 }
 
 void CWLDataDeviceProtocol::cleanupDndState() {

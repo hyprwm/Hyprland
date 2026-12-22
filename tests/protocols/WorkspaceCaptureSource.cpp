@@ -24,6 +24,7 @@
 #include <memory>
 #include <string_view>
 #include <sys/socket.h>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 
@@ -93,14 +94,14 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         Desktop::windowState() = makeUnique<Desktop::CWindowState>();
         // As in DMABUF.cpp, config-only construction never starts a session.
         // Monitor metadata needs animations/config, but no renderer or backend.
-        Core::compositor()                = makeUnique<Core::CCompositor>(true);
-        Core::compositor()->m_wlDisplay   = m_display.get();
-        Core::compositor()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
+        Core::compositor()             = makeUnique<Core::CCompositor>(true);
+        Core::display()->m_wlDisplay   = m_display.get();
+        Core::display()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
         // Keep workspace destruction from binding a real IPC socket.
         Core::compositor()->m_instancePath = std::string(128, 'x');
         m_previousSocket2                  = std::move(IPC::Socket2::sock());
         IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
-        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->m_wlEventLoop);
         Config::watcher()                  = makeUnique<Config::CConfigWatcher>();
         Config::mgr()                      = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();

@@ -1,5 +1,6 @@
 #include "WaylandProtocol.hpp"
 #include "../../Compositor.hpp"
+#include "../../core/Display.hpp"
 
 static void bindManagerInternal(wl_client* client, void* data, uint32_t ver, uint32_t id) {
     sc<IWaylandProtocol*>(data)->bindManager(client, data, ver, id);
@@ -21,7 +22,7 @@ void IWaylandProtocol::onDisplayDestroy() {
 }
 
 IWaylandProtocol::IWaylandProtocol(const wl_interface* iface, const int& ver, const std::string& name) :
-    m_name(name), m_global(wl_global_create(Core::compositor()->m_wlDisplay, iface, ver, this, &bindManagerInternal)) {
+    m_name(name), m_global(wl_global_create(Core::display()->m_wlDisplay, iface, ver, this, &bindManagerInternal)) {
 
     if UNLIKELY (!m_global) {
         LOG(Log::ERR, "could not create a global [{}]", m_name);
@@ -31,7 +32,7 @@ IWaylandProtocol::IWaylandProtocol(const wl_interface* iface, const int& ver, co
     wl_list_init(&m_liDisplayDestroy.listener.link);
     m_liDisplayDestroy.listener.notify = displayDestroyInternal;
     m_liDisplayDestroy.parent          = this;
-    wl_display_add_destroy_listener(Core::compositor()->m_wlDisplay, &m_liDisplayDestroy.listener);
+    wl_display_add_destroy_listener(Core::display()->m_wlDisplay, &m_liDisplayDestroy.listener);
 
     LOG(Log::DEBUG, "Registered global [{}]", m_name);
 }

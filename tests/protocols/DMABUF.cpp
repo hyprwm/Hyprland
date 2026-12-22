@@ -27,6 +27,7 @@
 #include <tuple>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 
@@ -439,15 +440,15 @@ void CDMABUFBufferTest::SetUp() {
     Event::bus() = makeUnique<Event::CEventBus>();
     // Config-only construction avoids compositor startup and all session setup.
     Core::compositor()                     = makeUnique<Core::CCompositor>(true);
-    Core::compositor()->m_wlDisplay        = m_display.get();
-    Core::compositor()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+    Core::display()->m_wlDisplay           = m_display.get();
+    Core::display()->m_wlEventLoop         = wl_display_get_event_loop(m_display.get());
     Core::compositor()->m_drm.fd           = -1;
     Core::compositor()->m_drmRenderNode.fd = -1;
     Aquamarine::SBackendImplementationOptions backend;
     backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
     Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
     ASSERT_TRUE(Core::compositor()->m_aqBackend);
-    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->m_wlEventLoop);
     Render::renderer() = makeRenderer();
 
     // Do not emit ready: it would initialize real DRM format tables/devices.

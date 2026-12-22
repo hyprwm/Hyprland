@@ -5,6 +5,7 @@
 #include "../core/Compositor.hpp"
 #include "../core/Output.hpp"
 #include "../../../output/Monitor.hpp"
+#include "../../../core/Display.hpp"
 
 void CLayerShellResource::SState::reset() {
     anchor                = 0;
@@ -195,7 +196,7 @@ void CLayerShellResource::sendClosed() {
 void CLayerShellResource::configure(const Vector2D& size_) {
     m_size = size_;
 
-    auto serial = wl_display_next_serial(Core::compositor()->m_wlDisplay);
+    auto serial = wl_display_next_serial(Core::display()->m_wlDisplay);
 
     m_serials.push_back({serial, size_});
 

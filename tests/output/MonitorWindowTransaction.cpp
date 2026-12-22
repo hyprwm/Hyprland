@@ -54,6 +54,7 @@
 #include <memory>
 #include <sys/socket.h>
 #include <utility>
+#include <core/Display.hpp>
 
 using namespace Desktop::View;
 using namespace std::chrono_literals;
@@ -318,8 +319,8 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
 
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
-        Core::compositor()->m_wlDisplay    = m_display.get();
-        Core::compositor()->m_wlEventLoop  = wl_display_get_event_loop(m_display.get());
+        Core::display()->m_wlDisplay       = m_display.get();
+        Core::display()->m_wlEventLoop     = wl_display_get_event_loop(m_display.get());
         Core::compositor()->m_drm.fd       = -1;
         Core::compositor()->m_instancePath = std::string(128, 'x');
         m_previousSocket2                  = std::move(IPC::Socket2::sock());
@@ -329,7 +330,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
         ASSERT_TRUE(Core::compositor()->m_aqBackend);
         Core::compositor()->m_sessionActive = false;
-        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->m_wlEventLoop);
         Render::renderer()                  = makeUnique<CTransactionTestRenderer>();
 
         std::array<int, 2> sockets{-1, -1};

@@ -2,20 +2,20 @@
 #include <algorithm>
 #include <set>
 #include <tuple>
-#include "../helpers/MiscFunctions.hpp"
-#include "../helpers/Format.hpp"
+#include "../../../helpers/MiscFunctions.hpp"
+#include "../../../helpers/Format.hpp"
 #include <sys/mman.h>
 #include <xf86drm.h>
 #include <fcntl.h>
 #include <sys/stat.h>
-#include "platform/core/Compositor.hpp"
+#include "../core/Compositor.hpp"
 #include "render/Renderer.hpp"
-#include "platform/types/DMABuffer.hpp"
-#include "platform/types/WLBuffer.hpp"
-#include "../Compositor.hpp"
-#include "../event/EventBus.hpp"
-#include "../state/MonitorState.hpp"
-#include "../desktop/view/window/Window.hpp"
+#include "../types/DMABuffer.hpp"
+#include "../types/WLBuffer.hpp"
+#include "../../../Compositor.hpp"
+#include "../../../event/EventBus.hpp"
+#include "../../../state/MonitorState.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 using namespace Hyprutils::OS;
 

@@ -1,5 +1,5 @@
-#include <protocols/LinuxDMABUF.hpp>
-#include <protocols/MesaDRM.hpp>
+#include <protocols/platform/surface/LinuxDMABUF.hpp>
+#include <protocols/platform/surface/MesaDRM.hpp>
 #include <Compositor.hpp>
 #include <animation/AnimationManager.hpp>
 #include <config/ConfigValue.hpp>

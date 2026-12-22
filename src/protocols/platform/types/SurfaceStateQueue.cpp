@@ -1,6 +1,6 @@
 #include "SurfaceStateQueue.hpp"
 #include "../core/Compositor.hpp"
-#include "../../PresentationTime.hpp"
+#include "../surface/PresentationTime.hpp"
 #include "SurfaceState.hpp"
 
 CSurfaceStateQueue::CSurfaceStateQueue(WP<CWLSurfaceResource> surf) : m_surface(std::move(surf)) {}

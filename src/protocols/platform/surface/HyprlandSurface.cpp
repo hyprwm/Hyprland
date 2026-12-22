@@ -1,8 +1,8 @@
 #include "HyprlandSurface.hpp"
-#include "../desktop/view/WLSurface.hpp"
-#include "platform/core/Compositor.hpp"
+#include "../../../desktop/view/WLSurface.hpp"
+#include "../core/Compositor.hpp"
 #include "hyprland-surface-v1.hpp"
-#include "../output/Damage.hpp"
+#include "../../../output/Damage.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <wayland-server.h>
 

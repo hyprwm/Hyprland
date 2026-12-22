@@ -12,8 +12,8 @@
 #include <desktop/view/window/WaylandBackend.hpp>
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <protocols/LinuxDMABUF.hpp>
-#include <protocols/PresentationTime.hpp>
+#include <protocols/platform/surface/LinuxDMABUF.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/platform/core/Compositor.hpp>
 
 #include <gtest/gtest.h>

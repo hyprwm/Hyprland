@@ -1,14 +1,14 @@
 #include "Fifo.hpp"
 #include "Compositor.hpp"
-#include "platform/core/Compositor.hpp"
-#include "platform/core/Subcompositor.hpp"
-#include "../output/Monitor.hpp"
-#include "../event/EventBus.hpp"
-#include "../state/MonitorState.hpp"
-#include "../desktop/view/View.hpp"
-#include "../desktop/view/types/AlphaModifiable.hpp"
-#include "../desktop/view/window/Window.hpp"
-#include "../desktop/view/window/WindowPresentation.hpp"
+#include "../core/Compositor.hpp"
+#include "../core/Subcompositor.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../../event/EventBus.hpp"
+#include "../../../state/MonitorState.hpp"
+#include "../../../desktop/view/View.hpp"
+#include "../../../desktop/view/types/AlphaModifiable.hpp"
+#include "../../../desktop/view/window/Window.hpp"
+#include "../../../desktop/view/window/WindowPresentation.hpp"
 #include <algorithm>
 #include <hyprutils/memory/WeakPtr.hpp>
 

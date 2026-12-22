@@ -3,12 +3,12 @@
 #include <vector>
 #include <array>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "wayland.hpp"
 #include "linux-dmabuf-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
-#include "../helpers/Format.hpp"
-#include "../output/Monitor.hpp"
+#include "../../../helpers/signal/Signal.hpp"
+#include "../../../helpers/Format.hpp"
+#include "../../../output/Monitor.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
 #include <hyprutils/os/FileDescriptor.hpp>
 

@@ -1,8 +1,8 @@
 #include <Compositor.hpp>
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <protocols/ColorRepresentation.hpp>
-#include <protocols/PresentationTime.hpp>
+#include <protocols/platform/surface/ColorRepresentation.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/platform/core/Compositor.hpp>
 #include <state/MonitorState.hpp>
 

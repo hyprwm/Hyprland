@@ -2,9 +2,9 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "single-pixel-buffer-v1.hpp"
-#include "platform/types/Buffer.hpp"
+#include "../types/Buffer.hpp"
 
 class CSinglePixelBuffer : public IHLBuffer {
   public:

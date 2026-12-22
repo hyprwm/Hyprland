@@ -1,7 +1,7 @@
 #pragma once
 
-#include "platform/WaylandProtocol.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../WaylandProtocol.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 #include "tearing-control-v1.hpp"
 
 class CTearingControlProtocol;

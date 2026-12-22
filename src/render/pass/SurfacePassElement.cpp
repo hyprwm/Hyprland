@@ -3,7 +3,7 @@
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../desktop/view/window/Window.hpp"
 #include "../../protocols/platform/core/Compositor.hpp"
-#include "../../protocols/DRMSyncobj.hpp"
+#include "../../protocols/platform/surface/DRMSyncobj.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../Renderer.hpp"

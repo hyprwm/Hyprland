@@ -1,10 +1,10 @@
 #pragma once
 
 #include <unordered_map>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "fractional-scale-v1.hpp"
 
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CFractionalScaleProtocol;
 class CWLSurfaceResource;

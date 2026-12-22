@@ -3,7 +3,7 @@
 #include <event/EventBus.hpp>
 #include <helpers/sync/SyncReleaser.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <protocols/PresentationTime.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/platform/core/Compositor.hpp>
 
 #include <gtest/gtest.h>

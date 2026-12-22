@@ -4,10 +4,10 @@
 #include <optional>
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../WaylandProtocol.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 #include "presentation-time.hpp"
-#include "../helpers/time/Time.hpp"
+#include "../../../helpers/time/Time.hpp"
 
 class CWLSurfaceResource;
 class CPresentationFeedback;

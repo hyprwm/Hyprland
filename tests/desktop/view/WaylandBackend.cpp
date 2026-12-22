@@ -2,7 +2,7 @@
 #include <desktop/view/window/WaylandBackend.hpp>
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <protocols/PresentationTime.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/ServerDecorationKDE.hpp>
 #include <protocols/XDGDecoration.hpp>
 #include <protocols/XDGShell.hpp>

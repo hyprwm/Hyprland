@@ -1,6 +1,6 @@
 #include "SessionLock.hpp"
 #include "../seat/SeatManager.hpp"
-#include "FractionalScale.hpp"
+#include "platform/surface/FractionalScale.hpp"
 #include "LockNotify.hpp"
 #include "platform/core/Compositor.hpp"
 #include "platform/core/Output.hpp"

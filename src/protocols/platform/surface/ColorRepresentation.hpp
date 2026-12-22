@@ -1,10 +1,10 @@
 #pragma once
 
 #include <vector>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "color-representation-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
-#include "../helpers/cm/ColorRepresentation.hpp"
+#include "../../../helpers/signal/Signal.hpp"
+#include "../../../helpers/cm/ColorRepresentation.hpp"
 
 class CWLSurfaceResource;
 

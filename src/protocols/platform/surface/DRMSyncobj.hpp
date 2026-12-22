@@ -1,10 +1,10 @@
 #pragma once
 
 #include <vector>
-#include "platform/WaylandProtocol.hpp"
-#include "../helpers/sync/SyncReleaser.hpp"
+#include "../WaylandProtocol.hpp"
+#include "../../../helpers/sync/SyncReleaser.hpp"
 #include "linux-drm-syncobj-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
 class CWLSurfaceResource;

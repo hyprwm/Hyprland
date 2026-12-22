@@ -1,6 +1,6 @@
 #include "ColorRepresentation.hpp"
-#include "platform/core/Compositor.hpp"
-#include "../helpers/Format.hpp"
+#include "../core/Compositor.hpp"
+#include "../../../helpers/Format.hpp"
 
 #include <algorithm>
 #include <array>

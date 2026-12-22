@@ -1,4 +1,4 @@
-#include <protocols/ColorManagement.hpp>
+#include <protocols/platform/surface/ColorManagement.hpp>
 #include <protocols/platform/core/Output.hpp>
 #include <Compositor.hpp>
 

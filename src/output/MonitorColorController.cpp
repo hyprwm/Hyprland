@@ -7,7 +7,7 @@
 #include "../fullscreen/FullscreenController.hpp"
 #include "../i18n/Engine.hpp"
 #include "../notification/NotificationOverlay.hpp"
-#include "../protocols/ColorManagement.hpp"
+#include "../protocols/platform/surface/ColorManagement.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
 #include "../protocols/platform/types/ContentType.hpp"
 

@@ -3,11 +3,11 @@
 #include <drm_mode.h>
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
-#include "../output/Monitor.hpp"
-#include "platform/core/Compositor.hpp"
+#include "../WaylandProtocol.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../core/Compositor.hpp"
 #include "color-management-v1.hpp"
-#include "../helpers/cm/ColorManagement.hpp"
+#include "../../../helpers/cm/ColorManagement.hpp"
 
 class CColorManager;
 class CColorManagementOutput;

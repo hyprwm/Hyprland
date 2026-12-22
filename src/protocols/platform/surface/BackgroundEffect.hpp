@@ -3,9 +3,9 @@
 #include <hyprutils/math/Region.hpp>
 #include <vector>
 #include <unordered_map>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "ext-background-effect-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CWLSurfaceResource;
 class CBackgroundEffectProtocol;

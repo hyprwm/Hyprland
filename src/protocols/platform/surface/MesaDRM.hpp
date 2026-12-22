@@ -2,10 +2,10 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "wayland-drm.hpp"
-#include "platform/types/Buffer.hpp"
-#include "platform/types/DMABuffer.hpp"
+#include "../types/Buffer.hpp"
+#include "../types/DMABuffer.hpp"
 
 class CMesaDRMBufferResource {
   public:

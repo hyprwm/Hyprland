@@ -1,5 +1,5 @@
 #include "SecurityContext.hpp"
-#include "../Compositor.hpp"
+#include "../../../Compositor.hpp"
 #include <sys/socket.h>
 using namespace Hyprutils::OS;
 

@@ -48,7 +48,7 @@
 #include "../platform/input/GlobalShortcuts.hpp"
 #include "../platform/shell/XDGDialog.hpp"
 #include "../platform/surface/SinglePixel.hpp"
-#include "../SecurityContext.hpp"
+#include "../platform/core/SecurityContext.hpp"
 #include "management/CTMControl.hpp"
 #include "../platform/input/InputCapture.hpp"
 #include "../platform/surface/HyprlandSurface.hpp"

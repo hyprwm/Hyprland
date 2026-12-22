@@ -16,7 +16,6 @@ src/desktop/state/Fadeout.cpp -> src/render/scene/SceneSelection.hpp
 src/desktop/state/FocusState.cpp -> src/animation/WorkspaceAnimationController.hpp
 src/desktop/state/FocusState.cpp -> src/fullscreen/FullscreenController.hpp
 src/desktop/state/FocusState.cpp -> src/input/InputManager.hpp
-src/desktop/state/FocusState.cpp -> src/ipc/s2/S2.hpp
 src/desktop/state/FocusState.cpp -> src/layout/LayoutManager.hpp
 src/desktop/state/FocusState.cpp -> src/layout/target/WindowTarget.hpp
 src/desktop/state/GlobalWindowController.cpp -> src/fullscreen/FullscreenController.hpp
@@ -72,7 +71,6 @@ src/desktop/view/window/Window.cpp -> src/config/shared/animation/AnimationTree.
 src/desktop/view/window/Window.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/desktop/view/window/Window.cpp -> src/fullscreen/FullscreenController.hpp
 src/desktop/view/window/Window.cpp -> src/input/InputManager.hpp
-src/desktop/view/window/Window.cpp -> src/ipc/s2/S2.hpp
 src/desktop/view/window/Window.cpp -> src/layout/LayoutManager.hpp
 src/desktop/view/window/Window.cpp -> src/layout/algorithm/Algorithm.hpp
 src/desktop/view/window/Window.cpp -> src/layout/space/Space.hpp

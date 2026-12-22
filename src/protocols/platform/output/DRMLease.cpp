@@ -1,6 +1,6 @@
 #include "DRMLease.hpp"
-#include "../output/Monitor.hpp"
-#include "../event/EventBus.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../../event/EventBus.hpp"
 #include "drm-lease-v1.hpp"
 #include "eventLoop/EventLoopManager.hpp"
 #include "protocols/platform/WaylandProtocol.hpp"

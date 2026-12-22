@@ -17,7 +17,7 @@
 #include "../protocols/GammaControl.hpp"
 #include "../protocols/platform/shell/LayerShell.hpp"
 #include "../protocols/platform/surface/PresentationTime.hpp"
-#include "../protocols/DRMLease.hpp"
+#include "../protocols/platform/output/DRMLease.hpp"
 #include "../protocols/platform/surface/DRMSyncobj.hpp"
 #include "../protocols/platform/core/Output.hpp"
 #include "../pointer/PointerManager.hpp"

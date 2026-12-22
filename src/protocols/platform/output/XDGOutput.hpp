@@ -1,8 +1,8 @@
 #pragma once
 
 #include "xdg-output-unstable-v1.hpp"
-#include "platform/WaylandProtocol.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../WaylandProtocol.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 #include <optional>
 
 class CXDGOutputProtocol;

@@ -9,6 +9,7 @@
 #include "../debug/log/Logger.hpp"
 #include "Damage.hpp"
 #include "MonitorColorController.hpp"
+#include "MonitorScanoutController.hpp"
 
 #include <cerrno>
 #include <cstring>
@@ -188,15 +189,15 @@ void COutputCommitCoordinator::submitted(SFrame& frame, bool async) {
     if (frame.kind == FRAME_DIRECT_SCANOUT) {
         const auto CANDIDATE = frame.scanoutCandidate.lock();
         if (CANDIDATE) {
-            if (m_monitor->m_lastScanout.expired())
+            if (m_monitor->scanout().m_lastScanout.expired())
                 LOG(Log::DEBUG, "Entered a direct scanout to {:x}: \"{}\"", rc<uintptr_t>(CANDIDATE.get()), CANDIDATE->metadata().title());
-            m_monitor->m_lastScanout           = CANDIDATE;
-            m_monitor->m_directScanoutIsActive = true;
+            m_monitor->scanout().m_lastScanout           = CANDIDATE;
+            m_monitor->scanout().m_directScanoutIsActive = true;
         }
     }
 
     if (!async && frame.kind == FRAME_COMPOSED)
-        m_monitor->m_directScanoutIsActive = false;
+        m_monitor->scanout().m_directScanoutIsActive = false;
 
     if (!async && Screenshare::mgr())
         Screenshare::mgr()->onOutputCommit(m_monitor->m_self.lock(), frame.copyFBPrepared);
@@ -238,11 +239,11 @@ void COutputCommitCoordinator::failed(SFrame&& frame, bool rollbackSwapchain) {
             m_monitor->m_output->state->setFormat(*frame.previousFormat);
         }
         m_monitor->m_output->state->setBuffer(nullptr);
-        m_monitor->m_lastScanout.reset();
+        m_monitor->scanout().m_lastScanout.reset();
         m_monitor->m_colorController->invalidate();
     }
 
-    m_monitor->m_tearingState.busy = false;
+    m_monitor->scanout().m_tearingState.busy = false;
     m_monitor->m_damage.damageEntire();
     scheduleRecovery();
 }

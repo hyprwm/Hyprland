@@ -20,6 +20,7 @@
 #include "../state/MonitorState.hpp"
 #include "../output/Damage.hpp"
 #include "cursor/CursorVisibilityController.hpp"
+#include "../output/MonitorScanoutController.hpp"
 #include <climits>
 #include <cstring>
 #include <gbm.h>
@@ -479,7 +480,7 @@ void CPointerManager::onCursorMoved() {
         const auto CURSORPOS = getCursorPosForMonitor(m);
         m->m_output->moveCursor(CURSORPOS, m->shouldSkipScheduleFrameOnMouseEvent());
 
-        state->monitor->m_scanoutNeedsCursorUpdate = true;
+        state->monitor->scanout().m_scanoutNeedsCursorUpdate = true;
     }
 
     if (recalc)
@@ -539,7 +540,7 @@ bool CPointerManager::setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquam
     if (!state->monitor->shouldSkipScheduleFrameOnMouseEvent())
         state->monitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_SHAPE);
 
-    state->monitor->m_scanoutNeedsCursorUpdate = true;
+    state->monitor->scanout().m_scanoutNeedsCursorUpdate = true;
 
     return true;
 }

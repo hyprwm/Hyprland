@@ -22,6 +22,7 @@
 #include "../desktop/state/WindowState.hpp"
 #include "../desktop/state/LayerState.hpp"
 #include "../output/Damage.hpp"
+#include "../output/MonitorScanoutController.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <hyprgraphics/egl/Egl.hpp>
 #include <hyprland-workspace-image-capture-source-v1.hpp>
@@ -622,10 +623,10 @@ PHLWINDOW CScreenshareFrame::scanoutSource() const {
         return nullptr;
 
     const auto PMONITOR = m_session->monitor();
-    if (!PMONITOR || !PMONITOR->m_directScanoutIsActive)
+    if (!PMONITOR || !PMONITOR->scanout().m_directScanoutIsActive)
         return nullptr;
 
-    const auto PWINDOW = PMONITOR->m_lastScanout.lock();
+    const auto PWINDOW = PMONITOR->scanout().m_lastScanout.lock();
     if (!PWINDOW || PWINDOW->m_ruleApplicator->noScreenShare().valueOrDefault())
         return nullptr;
 

@@ -17,6 +17,7 @@
 #include "../../state/MonitorState.hpp"
 #include "../../state/workspace/State.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../output/MonitorScanoutController.hpp"
 #include "../../desktop/state/WindowState.hpp"
 #include "../../desktop/state/LayerState.hpp"
 #include "../../xwayland/XWayland.hpp"
@@ -681,8 +682,8 @@ static std::string lineMonitors() {
                               yn(EDID.supportsBT2020),
                               NCMType::toString(m->m_cmType),
                               m->m_sdrBrightness,
-                              yn(m->m_tearingState.activelyTearing),
-                              yn(m->m_directScanoutIsActive),
+                              yn(m->scanout().m_tearingState.activelyTearing),
+                              yn(m->scanout().m_directScanoutIsActive),
                               yn(!m->shouldUseSoftwareCursors()),
                               yn(m->m_output->supportsExplicit),
                               yn(m->isMultiGPU()),

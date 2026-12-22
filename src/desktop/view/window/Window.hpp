@@ -325,9 +325,8 @@ namespace Desktop::View {
 
         void initialize();
         void attachBackendListeners();
-        void unmapWindow();
 
-        // the steps of unmapWindow(), in order
+        // the steps of unmapping, run in order by Lifecycle::CWindowLifecycle
         void unmapCaptureState(SWindowUnmapContext& ctx);
         bool unmapBegin(SWindowUnmapContext& ctx);
         void unmapRememberFloatingSize(SWindowUnmapContext& ctx);

@@ -2,6 +2,8 @@
 
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowMapContext.hpp"
+#include "../desktop/view/window/WindowUnmapContext.hpp"
+#include "../output/MonitorWindowTransaction.hpp"
 #include "../desktop/view/window/WindowFullscreenPolicy.hpp"
 #include "../desktop/view/window/WindowGroupMembership.hpp"
 #include "../desktop/view/window/WindowSwallowController.hpp"
@@ -99,7 +101,34 @@ void CWindowLifecycle::map(PHLWINDOW window) {
 }
 
 void CWindowLifecycle::unmap(PHLWINDOW window) {
-    window->unmapWindow();
+    const auto TRANSACTION = window->m_monitor ? WP<Monitor::CMonitorWindowTransaction>(window->m_monitor->m_windowTransaction) : nullptr;
+    if (TRANSACTION)
+        TRANSACTION->beginLayoutUpdate();
+    const Hyprutils::Utils::CScopeGuard transactionGuard([TRANSACTION] {
+        if (TRANSACTION)
+            TRANSACTION->endLayoutUpdate();
+    });
+
+    Desktop::View::SWindowUnmapContext  ctx;
+    ctx.pendingSize = window->m_pendingGeometry.transform([](const auto& geometry) { return geometry.box.size(); });
+    window->cancelPendingGeometry();
+    window->m_geometryTransactionsBlocked = true;
+    const Hyprutils::Utils::CScopeGuard geometryGuard([&window] { window->m_geometryTransactionsBlocked = false; });
+
+    window->unmapCaptureState(ctx);
+    if (!window->unmapBegin(ctx))
+        return;
+
+    window->unmapRememberFloatingSize(ctx);
+    window->unmapExitFullscreen(ctx);
+    window->unmapTakeCloseSnapshots(ctx);
+    window->unmapReleaseFocus(ctx);
+    window->unmapRemoveFromLayout();
+    window->unmapMarkUnmapped();
+    window->unmapRefocus(ctx);
+    window->unmapAnimateOut(ctx);
+    window->unmapRecheckIdleInhibitors();
+    window->unmapFinish();
 }
 
 bool CWindowLifecycle::mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {

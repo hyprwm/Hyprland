@@ -1323,37 +1323,6 @@ void CWindow::captureCloseSnapshots() {
     };
 }
 
-void CWindow::unmapWindow() {
-    const auto TRANSACTION = m_monitor ? WP<Monitor::CMonitorWindowTransaction>(m_monitor->m_windowTransaction) : nullptr;
-    if (TRANSACTION)
-        TRANSACTION->beginLayoutUpdate();
-    const Hyprutils::Utils::CScopeGuard transactionGuard([TRANSACTION] {
-        if (TRANSACTION)
-            TRANSACTION->endLayoutUpdate();
-    });
-
-    SWindowUnmapContext                 ctx;
-    ctx.pendingSize = m_pendingGeometry.transform([](const auto& geometry) { return geometry.box.size(); });
-    cancelPendingGeometry();
-    m_geometryTransactionsBlocked = true;
-    const Hyprutils::Utils::CScopeGuard geometryGuard([this] { m_geometryTransactionsBlocked = false; });
-
-    unmapCaptureState(ctx);
-    if (!unmapBegin(ctx))
-        return;
-
-    unmapRememberFloatingSize(ctx);
-    unmapExitFullscreen(ctx);
-    unmapTakeCloseSnapshots(ctx);
-    unmapReleaseFocus(ctx);
-    unmapRemoveFromLayout();
-    unmapMarkUnmapped();
-    unmapRefocus(ctx);
-    unmapAnimateOut(ctx);
-    unmapRecheckIdleInhibitors();
-    unmapFinish();
-}
-
 void CWindow::unmapCaptureState(SWindowUnmapContext& ctx) {
     LOG(Log::DEBUG, "{:c} unmapped", m_self.lock());
 

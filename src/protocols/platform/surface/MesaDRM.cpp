@@ -1,7 +1,6 @@
 #include "MesaDRM.hpp"
 #include <algorithm>
 #include <xf86drm.h>
-#include "../../../Compositor.hpp"
 #include "render/Renderer.hpp"
 #include "../types/WLBuffer.hpp"
 #include "../../../core/Display.hpp"

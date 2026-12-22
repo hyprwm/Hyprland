@@ -1,6 +1,5 @@
 #include "InputCapture.hpp"
 
-#include "Compositor.hpp"
 #include "config/ConfigValue.hpp"
 #include "debug/log/Logger.hpp"
 #include "devices/IKeyboard.hpp"

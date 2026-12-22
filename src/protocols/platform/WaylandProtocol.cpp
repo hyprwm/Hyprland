@@ -1,5 +1,4 @@
 #include "WaylandProtocol.hpp"
-#include "../../Compositor.hpp"
 #include "../../core/Display.hpp"
 
 static void bindManagerInternal(wl_client* client, void* data, uint32_t ver, uint32_t id) {

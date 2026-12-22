@@ -1,5 +1,4 @@
 #include "LayerShell.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../desktop/view/LayerSurface.hpp"
 #include "XDGShell.hpp"
 #include "../core/Compositor.hpp"

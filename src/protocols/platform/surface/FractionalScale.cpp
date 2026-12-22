@@ -1,6 +1,5 @@
 #include "FractionalScale.hpp"
 #include <algorithm>
-#include "Compositor.hpp"
 #include "../core/Compositor.hpp"
 
 CFractionalScaleProtocol::CFractionalScaleProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {

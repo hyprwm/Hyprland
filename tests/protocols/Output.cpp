@@ -1,7 +1,7 @@
 #include <protocols/platform/core/Output.hpp>
 #include <protocols/platform/core/Compositor.hpp>
-#include <protocols/XDGOutput.hpp>
-#include <protocols/OutputPower.hpp>
+#include <protocols/platform/output/XDGOutput.hpp>
+#include <protocols/platform/output/OutputPower.hpp>
 #include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/platform/shell/SessionLock.hpp>
 #include <Compositor.hpp>

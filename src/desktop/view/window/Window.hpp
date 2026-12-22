@@ -20,6 +20,7 @@
 #include "../surfaceTree/PopupOwner.hpp"
 #include "../surfaceTree/SubsurfaceOwner.hpp"
 #include "WindowBackend.hpp"
+#include "../../types/FullscreenTypes.hpp"
 
 class CMonitorWindowTransactionTest;
 
@@ -265,10 +266,15 @@ namespace Desktop::View {
         SP<Layout::ITarget> layoutTarget() const;
         bool                isFloating() const;
         bool                isBeingInteractiveResized() const;
-        void                sendClose();
-        void                requestClientFullscreen(const SClientFullscreenRequest& request);
 
-        CBox                getWindowMainSurfaceBox() const {
+        // Set by the fullscreen controller.
+        const Fullscreen::SFullscreenMode& fullscreenModes() const;
+        void                               setFullscreenModes(const Fullscreen::SFullscreenMode& modes);
+
+        void                               sendClose();
+        void                               requestClientFullscreen(const SClientFullscreenRequest& request);
+
+        CBox                               getWindowMainSurfaceBox() const {
             return geometricBox(GEOMETRIC_CURRENT);
         }
 
@@ -329,11 +335,13 @@ namespace Desktop::View {
         void         unmanagedSetGeometry(const CBox& box);
         virtual void onInputBlockStateUpdated(bool blocked) override;
         // For hidden windows and stuff
-        bool        m_hidden    = false;
-        bool        m_suspended = false;
-        bool        m_isMapped  = false;
-        std::string m_lastWorkspaceAddress;
-        bool        m_lastWorkspaceSpecial = false;
+        bool                        m_hidden    = false;
+        bool                        m_suspended = false;
+        bool                        m_isMapped  = false;
+        std::string                 m_lastWorkspaceAddress;
+
+        Fullscreen::SFullscreenMode m_fullscreenModes;
+        bool                        m_lastWorkspaceSpecial = false;
 
         struct {
             bool activate            = false;

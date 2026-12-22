@@ -3,6 +3,7 @@
 #include "../../defines.hpp"
 #include "../../helpers/math/Math.hpp"
 #include "../../helpers/signal/Signal.hpp"
+#include "../../protocols/platform/types/SurfaceHost.hpp"
 
 class CPointerConstraint;
 class CWLSurfaceResource;
@@ -12,7 +13,7 @@ namespace Desktop::View {
     class CPopup;
     class IView;
 
-    class CWLSurface {
+    class CWLSurface : public ISurfaceHost {
       public:
         static SP<Desktop::View::CWLSurface> create() {
             auto p    = SP<Desktop::View::CWLSurface>(new CWLSurface);
@@ -44,9 +45,15 @@ namespace Desktop::View {
         SP<IView>              view() const;
 
         // desktop components misc utils
-        std::optional<CBox>    getSurfaceBoxGlobal() const;
-        void                   appendConstraint(WP<CPointerConstraint> constraint);
-        SP<CPointerConstraint> constraint() const;
+        std::optional<CBox> getSurfaceBoxGlobal() const override;
+
+        // ISurfaceHost
+        std::optional<SSurfaceHostVisibility> visibility() const override;
+        std::string                           windowAppID() const override;
+        SP<CWLOutputProtocol>                 windowOutput() const override;
+
+        void                                  appendConstraint(WP<CPointerConstraint> constraint);
+        SP<CPointerConstraint>                constraint() const;
 
         // allow stretching. Useful for plugins.
         bool m_fillIgnoreSmall = false;

@@ -19,6 +19,7 @@
 #include "gpu/Texture.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../output/MonitorScanoutController.hpp"
+#include "../types/SurfaceHost.hpp"
 #include <cstring>
 
 using namespace NColorManagement;
@@ -718,9 +719,7 @@ void CWLSurfaceResource::commitState(SSurfaceState& state) {
 
 PImageDescription CWLSurfaceResource::getPreferredImageDescription() {
     static const auto PFORCE_HDR = CConfigValue<Config::INTEGER>("quirks:prefer_hdr");
-    const auto        WINDOW     = m_hlSurface ? Desktop::View::CWindow::fromView(m_hlSurface->view()) : nullptr;
-
-    if (*PFORCE_HDR == 1 || (*PFORCE_HDR == 2 && m_hlSurface && WINDOW && WINDOW->metadata().appID() == "gamescope"))
+    if (*PFORCE_HDR == 1 || (*PFORCE_HDR == 2 && m_host && m_host->windowAppID() == "gamescope"))
         return Core::compositor()->getHDRImageDescription();
 
     auto parent = m_self;
@@ -731,8 +730,8 @@ PImageDescription CWLSurfaceResource::getPreferredImageDescription() {
     SP<CWLOutputProtocol> output;
     if (parent && parent->m_enteredOutputs.size() == 1)
         output = parent->m_enteredOutputs[0].lock();
-    else if (m_hlSurface.valid() && WINDOW)
-        output = CWLOutputProtocol::forMonitor(WINDOW->m_monitor.lock());
+    else if (m_host)
+        output = m_host->windowOutput();
 
     if (!output || !output->hasMonitor())
         return Core::compositor()->getPreferredImageDescription();
@@ -779,12 +778,12 @@ bool CWLSurfaceResource::hasVisibleSubsurface() {
 }
 
 bool CWLSurfaceResource::isTearing() {
-    if (m_enteredOutputs.empty() && m_hlSurface) {
+    if (m_enteredOutputs.empty() && m_host) {
         for (const auto& [_, output] : PROTO::outputs) {
             if (!output || !output->active())
                 continue;
 
-            auto box = m_hlSurface->getSurfaceBoxGlobal();
+            auto box = m_host->getSurfaceBoxGlobal();
             if (box && !box->intersection(output->logicalBox()).empty()) {
                 if (output->tearing())
                     return true;

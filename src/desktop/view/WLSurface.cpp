@@ -6,6 +6,11 @@
 #include "../../protocols/platform/shell/LayerShell.hpp"
 #include "../../protocols/platform/surface/FractionalScale.hpp"
 #include "../../pointer/cursor/CursorVisibilityController.hpp"
+#include "../../protocols/platform/core/Output.hpp"
+#include "../../state/MonitorState.hpp"
+#include "window/WindowMetadata.hpp"
+#include "window/WindowPresentation.hpp"
+#include "types/AlphaModifiable.hpp"
 
 #include <cmath>
 
@@ -135,6 +140,7 @@ void CWLSurface::destroy() {
 
     m_listeners.destroy.reset();
     m_resource->m_hlSurface.reset();
+    m_resource->m_host.reset();
     m_view.reset();
     m_inert = true;
 
@@ -153,6 +159,7 @@ void CWLSurface::init() {
     RASSERT(!m_resource->m_hlSurface, "Attempted to duplicate CWLSurface ownership!");
 
     m_resource->m_hlSurface = m_self.lock();
+    m_resource->m_host      = WP<ISurfaceHost>(m_self.lock());
 
     m_listeners.destroy = m_resource->m_events.destroy.listen([this] { destroy(); });
 
@@ -227,4 +234,29 @@ void CWLSurface::activate(bool activate) const {
     }
 
     PWINDOW->backend().setActive(activate);
+}
+
+std::optional<SSurfaceHostVisibility> CWLSurface::visibility() const {
+    const auto VIEW = view();
+    if (!VIEW)
+        return std::nullopt;
+
+    const auto& window        = VIEW->type() == VIEW_TYPE_WINDOW ? dynamicPointerCast<CWindow>(VIEW) : nullptr;
+    const auto  alphaModifier = dynamicPointerCast<IAlphaModifiable>(VIEW);
+
+    return SSurfaceHostVisibility{
+        .shown = VIEW->mapped() && VIEW->acceptsInput() && (!alphaModifier || alphaModifier->alphaNonZero()) && //
+            (!window || std::ranges::any_of(State::monitorState()->monitors(), [window](const auto& mon) { return window->presentation().visibleOn(mon); })),
+        .rendersUnfocused = window && window->m_ruleApplicator->renderUnfocused().valueOr(false),
+    };
+}
+
+std::string CWLSurface::windowAppID() const {
+    const auto WINDOW = CWindow::fromView(view());
+    return WINDOW ? WINDOW->metadata().appID() : "";
+}
+
+SP<CWLOutputProtocol> CWLSurface::windowOutput() const {
+    const auto WINDOW = CWindow::fromView(view());
+    return WINDOW ? CWLOutputProtocol::forMonitor(WINDOW->m_monitor.lock()) : nullptr;
 }

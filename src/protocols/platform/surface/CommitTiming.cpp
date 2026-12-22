@@ -5,6 +5,7 @@
 #include "../../../event/EventBus.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../eventLoop/EventLoopTimer.hpp"
+#include "../types/SurfaceHost.hpp"
 #include <algorithm>
 
 CCommitTimerResource::CCommitTimerResource(UP<CWpCommitTimerV1>&& resource_, SP<CWLSurfaceResource> surface) : m_resource(std::move(resource_)), m_surface(surface) {
@@ -156,10 +157,10 @@ void CCommitTimingProtocol::onMonitorPresent(PHLMONITOR m, const Time::steady_tp
             continue;
         }
 
-        if (!OUTPUTS.empty() || !timer->m_surface->m_hlSurface)
+        if (!OUTPUTS.empty() || !timer->m_surface->m_host)
             continue;
 
-        const auto BOX = timer->m_surface->m_hlSurface->getSurfaceBoxGlobal();
+        const auto BOX = timer->m_surface->m_host->getSurfaceBoxGlobal();
         if (BOX && !BOX->intersection(OUTPUT->logicalBox()).empty())
             timer->releaseDueStates(UPCOMING_FLIP);
     }

@@ -121,7 +121,7 @@ IHyprRenderer::IHyprRenderer() {
     } else {
         LOG(Log::DEBUG, "Aq backend has no session, omitting full DRM node checks");
 
-        const auto DRMV = drmGetVersion(Core::compositor()->m_drm.fd);
+        const auto DRMV = drmGetVersion(Core::display()->m_drm.fd);
 
         if (DRMV) {
             std::string name = std::string{DRMV->name, DRMV->name_len};

@@ -17,6 +17,18 @@ namespace Core {
         wl_event_loop*           m_wlEventLoop = nullptr;
 
         SP<Aquamarine::CBackend> m_aqBackend;
+
+        struct {
+            int  fd             = -1;
+            bool syncobjSupport = false;
+        } m_drm;
+
+        struct {
+            int  fd             = -1;
+            bool syncObjSupport = false;
+        } m_drmRenderNode;
+
+        bool supportsDrmSyncobjTimeline() const;
     };
 
     UP<CDisplay>& display();

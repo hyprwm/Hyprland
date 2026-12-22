@@ -139,6 +139,7 @@ src/helpers/cm/ICC.cpp -> src/render/Texture.hpp
 src/helpers/math/CornerRadii.cpp -> src/config/shared/complex/CornersData.hpp
 src/helpers/sync/SyncReleaser.cpp -> src/render/OpenGL.hpp
 src/helpers/sync/SyncTimeline.cpp -> src/Compositor.hpp
+src/helpers/sync/SyncTimeline.cpp -> src/core/Display.hpp
 src/helpers/sync/SyncTimeline.cpp -> src/eventLoop/EventLoopManager.hpp
 src/hotkeys/Hotkey.cpp -> src/Compositor.hpp
 src/hotkeys/Manager.cpp -> src/Compositor.hpp

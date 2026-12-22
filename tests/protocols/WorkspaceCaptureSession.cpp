@@ -458,13 +458,13 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         m_previousTree        = std::move(Config::animationTree());
         m_installedGlobals    = true;
 
-        Event::bus()                           = makeUnique<Event::CEventBus>();
-        Desktop::windowState()                 = makeUnique<Desktop::CWindowState>();
-        Core::compositor()                     = makeUnique<Core::CCompositor>(true);
-        Core::display()->m_wlDisplay           = m_display.get();
-        Core::display()->m_wlEventLoop         = wl_display_get_event_loop(m_display.get());
-        Core::compositor()->m_drm.fd           = -1;
-        Core::compositor()->m_drmRenderNode.fd = -1;
+        Event::bus()                        = makeUnique<Event::CEventBus>();
+        Desktop::windowState()              = makeUnique<Desktop::CWindowState>();
+        Core::compositor()                  = makeUnique<Core::CCompositor>(true);
+        Core::display()->m_wlDisplay        = m_display.get();
+        Core::display()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+        Core::display()->m_drm.fd           = -1;
+        Core::display()->m_drmRenderNode.fd = -1;
         // Socket2 is lazy and workspace destruction/successful copies use it.
         // An overlong UNIX path prevents binding any socket on the filesystem.
         Core::compositor()->m_instancePath = std::string(128, 'x');

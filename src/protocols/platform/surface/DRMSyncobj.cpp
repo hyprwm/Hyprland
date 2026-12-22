@@ -4,6 +4,7 @@
 #include "../core/Compositor.hpp"
 #include "../../../helpers/sync/SyncTimeline.hpp"
 #include "../../../Compositor.hpp"
+#include "../../../core/Display.hpp"
 
 #include <fcntl.h>
 using namespace Hyprutils::OS;
@@ -199,10 +200,10 @@ bool CDRMSyncobjManagerResource::good() {
 }
 
 CDRMSyncobjProtocol::CDRMSyncobjProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    if (Core::compositor()->m_drmRenderNode.syncObjSupport)
-        m_drmFD = Core::compositor()->m_drmRenderNode.fd;
-    else if (Core::compositor()->m_drm.syncobjSupport)
-        m_drmFD = Core::compositor()->m_drm.fd;
+    if (Core::display()->m_drmRenderNode.syncObjSupport)
+        m_drmFD = Core::display()->m_drmRenderNode.fd;
+    else if (Core::display()->m_drm.syncobjSupport)
+        m_drmFD = Core::display()->m_drm.fd;
     else {
         LOG(Log::ERR, "CDRMSyncobjProtocol: no nodes support explicit sync?");
         return;

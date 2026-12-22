@@ -16,7 +16,7 @@
 #include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../state/MonitorState.hpp"
 #include "protocols/platform/types/SurfaceRole.hpp"
-#include "render/Texture.hpp"
+#include "gpu/Texture.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include <cstring>
 

@@ -3,7 +3,7 @@
 #include "IHyprWindowDecoration.hpp"
 #include "../../devices/IPointer.hpp"
 #include <vector>
-#include "../Texture.hpp"
+#include "../../gpu/Texture.hpp"
 #include <string>
 #include "../../helpers/memory/Memory.hpp"
 

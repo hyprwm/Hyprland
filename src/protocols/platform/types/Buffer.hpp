@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../../defines.hpp"
-#include "../../../render/Texture.hpp"
+#include "../../../gpu/Texture.hpp"
 #include "WLBuffer.hpp"
 #include "../surface/DRMSyncobj.hpp"
 

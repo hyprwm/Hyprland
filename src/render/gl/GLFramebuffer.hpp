@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../defines.hpp"
-#include "../Texture.hpp"
+#include "../../gpu/Texture.hpp"
 #include "../Framebuffer.hpp"
 #include <drm_fourcc.h>
 

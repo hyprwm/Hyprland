@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Texture.hpp"
+#include "../../gpu/Texture.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
 #include <hyprutils/math/Misc.hpp>
 

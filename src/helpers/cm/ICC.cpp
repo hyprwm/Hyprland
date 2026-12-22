@@ -5,7 +5,7 @@
 #include <fstream>
 
 #include "../../debug/log/Logger.hpp"
-#include "../../render/Texture.hpp"
+#include "../../gpu/Texture.hpp"
 #include "../../render/Renderer.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>

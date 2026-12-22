@@ -59,7 +59,7 @@
 #include "ElementRenderer.hpp"
 #include "Framebuffer.hpp"
 #include "OpenGL.hpp"
-#include "Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "./pass/PreBlurElement.hpp"
 #include "../protocols/platform/types/SurfaceState.hpp"
 #include "types.hpp"

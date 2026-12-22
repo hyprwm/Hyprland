@@ -7,7 +7,7 @@ namespace Render {
 #include <vector>
 
 #include "../defines.hpp"
-#include "../render/Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "../helpers/AnimatedVariable.hpp"
 #include "../config/shared/complex/ComplexDataTypes.hpp"
 #include "../helpers/signal/Signal.hpp"

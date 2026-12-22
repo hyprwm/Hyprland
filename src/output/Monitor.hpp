@@ -44,14 +44,6 @@ namespace Monitor {
     class CMonitorWindowTransaction;
     class CMonitor;
 
-    enum eWorkspaceChangeProps : uint8_t {
-        WORKSPACE_CHANGE_UNKNOWN             = 0,
-        WORKSPACE_CHANGE_INTERNAL            = 1 << 0,
-        WORKSPACE_CHANGE_NO_MOUSE_MOVE       = 1 << 1,
-        WORKSPACE_CHANGE_NO_FOCUS            = 1 << 2,
-        WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE = 1 << 3,
-    };
-
     class CMonitorState {
       public:
         CMonitorState(CMonitor* owner);

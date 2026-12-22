@@ -829,12 +829,16 @@ void CWLSurfaceResource::updateCursorShm(CRegion damage) {
     if (rectsNum == 1 && rects[0].x2 == buf->size.x && rects[0].y2 == buf->size.y)
         memcpy(shmData.data(), pixelData, bufLen);
     else {
-        const auto stride = shmAttrs.stride;
-        damage.forEachRect([&pixelData, &shmData, stride](const auto& box) {
+        const auto stride = sc<size_t>(shmAttrs.stride);
+        damage.forEachRect([&pixelData, &shmData, stride, bufLen](const auto& box) {
             for (auto y = box.y1; y < box.y2; ++y) {
                 // bpp is 32 INSALLAH
-                auto begin = y * stride + 4 * box.x1;
-                auto len   = 4 * (box.x2 - box.x1);
+                const auto begin = sc<size_t>(y) * stride + 4 * sc<size_t>(box.x1);
+                const auto len   = 4 * sc<size_t>(box.x2 - box.x1);
+
+                if UNLIKELY (begin > bufLen || len > bufLen - begin)
+                    return;
+
                 memcpy(shmData.data() + begin, pixelData + begin, len);
             }
         });

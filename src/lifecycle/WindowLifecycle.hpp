@@ -25,6 +25,10 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
+        void mapTakeOverFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapApplyInitialFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapSettleFullscreenAndPointer(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+
         void mapInsertIntoLayout(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
 
         bool mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);

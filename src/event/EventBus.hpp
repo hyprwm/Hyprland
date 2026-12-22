@@ -3,6 +3,7 @@
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../helpers/math/Math.hpp"
+#include "../helpers/time/Time.hpp"
 
 #include "../devices/DeviceEvents.hpp"
 #include "../desktop/DesktopTypes.hpp"
@@ -167,19 +168,20 @@ namespace Event {
             } gesture;
 
             struct {
-                Event<PHLMONITOR> newMon;     // new monitor
-                Event<PHLMONITOR> destroyMon; // monitor hard removed
+                Event<PHLMONITOR>                         newMon;     // new monitor
+                Event<PHLMONITOR>                         destroyMon; // monitor hard removed
 
-                Event<PHLMONITOR> preAdded;
-                Event<PHLMONITOR> added; // connected (enabled)
-                Event<PHLMONITOR> preRemoved;
-                Event<PHLMONITOR> removed; // disconnected (disabled)
-                Event<PHLMONITOR> preCommit;
-                Event<PHLMONITOR> focused;
-                Event<PHLMONITOR> cursorMoved;           // the cursor moved while on the monitor
-                Event<PHLMONITOR> hardwareCursorChanged; // the monitor's hardware cursor plane moved or got a new image
+                Event<PHLMONITOR>                         preAdded;
+                Event<PHLMONITOR>                         added; // connected (enabled)
+                Event<PHLMONITOR>                         preRemoved;
+                Event<PHLMONITOR>                         removed; // disconnected (disabled)
+                Event<PHLMONITOR>                         preCommit;
+                Event<PHLMONITOR>                         focused;
+                Event<PHLMONITOR>                         cursorMoved;           // the cursor moved while on the monitor
+                Event<PHLMONITOR>                         hardwareCursorChanged; // the monitor's hardware cursor plane moved or got a new image
+                Event<PHLMONITOR, const Time::steady_tp&> presented;
 
-                Event<>           layoutChanged;
+                Event<>                                   layoutChanged;
             } monitor;
 
             struct {

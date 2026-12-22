@@ -136,28 +136,22 @@ bool CCommitTimingManagerResource::good() {
 }
 
 CCommitTimingProtocol::CCommitTimingProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([](PHLMONITOR M) {
-        M->m_events.presented.listenStatic([m = PHLMONITORREF{M}](const Time::steady_tp& presentTime) {
-            if (!m || !PROTO::commitTiming)
-                return;
-
-            // the listener outlives us, go through PROTO
-            PROTO::commitTiming->onMonitorPresent(m.lock(), presentTime);
-        });
-    });
+    m_listeners.monitorPresented =
+        Event::bus()->m_events.monitor.presented.listen([this](PHLMONITOR monitor, const Time::steady_tp& presentTime) { onMonitorPresent(monitor, presentTime); });
 }
 
 void CCommitTimingProtocol::onMonitorPresent(PHLMONITOR m, const Time::steady_tp& presentTime) {
-    if (!m || m->m_refreshRate <= 0.F)
+    const auto OUTPUT = CWLOutputProtocol::forMonitor(m);
+    if (!OUTPUT || OUTPUT->refreshRate() <= 0.F)
         return;
 
-    const auto UPCOMING_FLIP = presentTime + std::chrono::nanoseconds(static_cast<int64_t>(1'000'000'000.0 / m->m_refreshRate));
+    const auto UPCOMING_FLIP = presentTime + std::chrono::nanoseconds(static_cast<int64_t>(1'000'000'000.0 / OUTPUT->refreshRate()));
     for (const auto& timer : m_timers) {
         if (!timer->m_surface)
             continue;
 
         const auto& OUTPUTS = timer->m_surface->m_enteredOutputs;
-        if (std::ranges::any_of(OUTPUTS, [&m](const auto& o) { return o && o->m_monitor == m; })) {
+        if (std::ranges::any_of(OUTPUTS, [&OUTPUT](const auto& o) { return o && o == OUTPUT; })) {
             timer->releaseDueStates(UPCOMING_FLIP);
             continue;
         }
@@ -166,7 +160,7 @@ void CCommitTimingProtocol::onMonitorPresent(PHLMONITOR m, const Time::steady_tp
             continue;
 
         const auto BOX = timer->m_surface->m_hlSurface->getSurfaceBoxGlobal();
-        if (BOX && !BOX->intersection({m->position(), m->m_size}).empty())
+        if (BOX && !BOX->intersection(OUTPUT->logicalBox()).empty())
             timer->releaseDueStates(UPCOMING_FLIP);
     }
 }

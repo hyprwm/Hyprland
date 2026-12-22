@@ -63,7 +63,7 @@ class CCommitTimingProtocol : public IWaylandProtocol {
     std::vector<UP<CCommitTimerResource>>         m_timers;
 
     struct {
-        CHyprSignalListener newMonitor;
+        CHyprSignalListener monitorPresented;
     } m_listeners;
 
     friend class CCommitTimingManagerResource;

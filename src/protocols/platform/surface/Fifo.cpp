@@ -207,15 +207,7 @@ bool CFifoManagerResource::good() {
 }
 
 CFifoProtocol::CFifoProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([](PHLMONITOR M) {
-        M->m_events.presented.listenStatic([m = PHLMONITORREF{M}](const Time::steady_tp&) {
-            if (!m || !PROTO::fifo)
-                return;
-
-            // the listener outlives us, go through PROTO
-            PROTO::fifo->onMonitorPresent(m.lock());
-        });
-    });
+    m_listeners.monitorPresented = Event::bus()->m_events.monitor.presented.listen([this](PHLMONITOR monitor, const Time::steady_tp&) { onMonitorPresent(monitor); });
 }
 
 void CFifoProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {
@@ -237,7 +229,8 @@ void CFifoProtocol::destroyResource(CFifoResource* res) {
 }
 
 void CFifoProtocol::onMonitorPresent(PHLMONITOR m) {
-    if (m->scanout().activelyTearing())
+    const auto OUTPUT = CWLOutputProtocol::forMonitor(m);
+    if (OUTPUT && OUTPUT->tearing())
         return; // fifo isnt locked on tearing.
 
     for (const auto& fifo : m_fifos) {
@@ -249,7 +242,7 @@ void CFifoProtocol::onMonitorPresent(PHLMONITOR m) {
             continue;
         }
 
-        auto it = std::ranges::find_if(fifo->m_surface->m_enteredOutputs, [m](auto& o) { return o && o->m_monitor == m; });
+        auto it = std::ranges::find_if(fifo->m_surface->m_enteredOutputs, [&OUTPUT](auto& o) { return o && o == OUTPUT; });
         if (it != fifo->m_surface->m_enteredOutputs.end()) {
             fifo->presented();
             continue;
@@ -257,7 +250,7 @@ void CFifoProtocol::onMonitorPresent(PHLMONITOR m) {
 
         if (fifo->m_surface->m_hlSurface) {
             auto box = fifo->m_surface->m_hlSurface->getSurfaceBoxGlobal();
-            if (box && !box->intersection({m->m_position, m->m_size}).empty()) {
+            if (box && OUTPUT && !box->intersection(OUTPUT->logicalBox()).empty()) {
                 fifo->presented();
                 continue;
             }

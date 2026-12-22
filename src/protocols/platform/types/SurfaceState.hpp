@@ -7,7 +7,7 @@
 #include "../../../helpers/cm/ColorRepresentation.hpp"
 #include "Buffer.hpp"
 
-namespace Render {
+namespace GPU {
     class ITexture;
 }
 class CDRMSyncPointState;
@@ -120,8 +120,8 @@ struct SSurfaceState {
     eLockReason                    lockMask = LOCK_REASON_NONE;
 
     // texture of surface content, used for rendering
-    SP<Render::ITexture> texture;
-    void                 updateSynchronousTexture(SP<Render::ITexture> lastTexture);
+    SP<GPU::ITexture> texture;
+    void              updateSynchronousTexture(SP<GPU::ITexture> lastTexture);
 
     // fifo
     bool barrierSet            = false;

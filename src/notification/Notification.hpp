@@ -11,16 +11,16 @@ namespace Notification {
         CNotification(std::string&& text, float timeout, CHyprColor color, eIcons icon, float fontSize);
 
         struct SRenderCache {
-            SP<Render::ITexture> textTex;
-            SP<Render::ITexture> iconTex;
+            SP<GPU::ITexture> textTex;
+            SP<GPU::ITexture> iconTex;
 
-            Vector2D             textSize = {};
-            Vector2D             iconSize = {};
+            Vector2D          textSize = {};
+            Vector2D          iconSize = {};
 
-            PHLMONITORREF        monitor;
-            std::string          fontFamily;
-            int                  fontSizePx  = -1;
-            eIconBackend         iconBackend = ICONS_BACKEND_NONE;
+            PHLMONITORREF     monitor;
+            std::string       fontFamily;
+            int               fontSizePx  = -1;
+            eIconBackend      iconBackend = ICONS_BACKEND_NONE;
         } m_cache;
 
         void               setText(std::string&& text);

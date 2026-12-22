@@ -202,11 +202,11 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
     if ((m_session->m_type != SHARE_MONITOR && m_session->m_type != SHARE_REGION) || done())
         return;
 
-    const auto           PMONITOR = m_session->monitor();
+    const auto        PMONITOR = m_session->monitor();
 
-    const auto           SCANOUT = scanoutSource();
+    const auto        SCANOUT = scanoutSource();
 
-    SP<Render::ITexture> TEXTURE;
+    SP<GPU::ITexture> TEXTURE;
     if (!SCANOUT) {
         TEXTURE = ctx.m_data.pMonitor->resources()->getMirrorTexture();
         if (!TEXTURE) {

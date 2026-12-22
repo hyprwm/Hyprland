@@ -9,7 +9,7 @@
 class IHLBuffer;
 HYPRUTILS_FORWARD(Math, CRegion);
 
-namespace Render {
+namespace GPU {
     enum eTextureType : int8_t {
         TEXTURE_INVALID = -1, // Invalid
         TEXTURE_RGBA    = 0,  // 4 channels

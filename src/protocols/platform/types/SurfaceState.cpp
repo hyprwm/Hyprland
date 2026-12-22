@@ -55,7 +55,7 @@ CRegion SSurfaceState::effectiveInputRegion() const {
     return input.copy().intersect(CBox{{}, size});
 }
 
-void SSurfaceState::updateSynchronousTexture(SP<Render::ITexture> lastTexture) {
+void SSurfaceState::updateSynchronousTexture(SP<GPU::ITexture> lastTexture) {
     auto [dataPtr, fmt, size] = buffer->beginDataPtr(0);
     if (dataPtr) {
         auto drmFmt = NFormatUtils::shmToDRM(fmt);

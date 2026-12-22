@@ -5,7 +5,7 @@
 #include <optional>
 
 class CWLSurfaceResource;
-namespace Render {
+namespace GPU {
     class ITexture;
 }
 class CSyncTimeline;
@@ -35,7 +35,7 @@ struct SMotionBlurData {
 class CTexPassElement : public IPassElement {
   public:
     struct SRenderData {
-        SP<Render::ITexture>              tex;
+        SP<GPU::ITexture>                 tex;
         CBox                              box;
         float                             a        = 1.F;
         float                             blurA    = 1.F;
@@ -67,8 +67,8 @@ class CTexPassElement : public IPassElement {
         PHLLSREF                          currentLS;
         PHLWINDOWREF                      blurOwner;
 
-        SP<Render::ITexture>              blurredBG;
-        SP<Render::ITexture>              blurAlphaMatte;
+        SP<GPU::ITexture>                 blurredBG;
+        SP<GPU::ITexture>                 blurAlphaMatte;
         SMotionBlurData                   motionBlur;
         bool                              blurShapeInvalid = false;
         Render::SWindowRenderPresentation workspacePresentation;

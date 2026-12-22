@@ -26,12 +26,12 @@ class IHLBuffer : public Aquamarine::IBuffer {
     virtual void                                lock();
     virtual void                                unlock();
     virtual bool                                locked();
-    virtual SP<Render::ITexture>                textureFor(const NColorManagement::SColorRepresentation& representation); // what to sample with, given a color representation
+    virtual SP<GPU::ITexture>                   textureFor(const NColorManagement::SColorRepresentation& representation); // what to sample with, given a color representation
 
     void                                        onBackendRelease(const std::function<void()>& fn);
     void                                        addReleasePoint(CDRMSyncPointState& point);
 
-    SP<Render::ITexture>                        m_texture;
+    SP<GPU::ITexture>                           m_texture;
     bool                                        m_opaque = false;
     SP<CWLBufferResource>                       m_resource;
     std::vector<UP<CSyncReleaser>>              m_syncReleasers;

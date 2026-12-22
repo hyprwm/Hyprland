@@ -26,7 +26,7 @@ namespace Render {
         SH_FEAT_BLUR_ALPHA_MASK   = (1 << 11), // condition: transformed-window shader blur blend
         SH_FEAT_BLUR_MATTE        = (1 << 12), // condition: transformed-window blur matte
         SH_FEAT_BLUR_PROPORTIONAL = (1 << 14), // condition: decoration:blur:proportional
-        SH_FEAT_EXTERNAL          = (1 << 15), // samplerExternalOES texture sampling; condition: TEXTURE_EXTERNAL
+        SH_FEAT_EXTERNAL          = (1 << 15), // samplerExternalOES texture sampling; condition: GPU::TEXTURE_EXTERNAL
 
         // uniforms: targetPrimariesXYZ; condition: SH_FEAT_TONEMAP || SH_FEAT_SDR_MOD
     };

@@ -147,50 +147,50 @@ namespace Render {
         static CRenderPass&                 currentPass(CRenderContext& ctx);
         static UP<CScopeGuard>              redirectPass(CRenderContext& ctx, CRenderPass* pass);
 
-        SP<ITexture> renderSplash(const std::function<SP<ITexture>(const int, const int, unsigned char* const)>& handleData, const int fontSize, const int maxWidth = 1024,
-                                  const int maxHeight = 1024);
-        CHyprColor   getConvertedColor(CRenderContext& ctx, const CHyprColor& color);
+        SP<GPU::ITexture>                   renderSplash(const std::function<SP<GPU::ITexture>(const int, const int, unsigned char* const)>& handleData, const int fontSize,
+                                                         const int maxWidth = 1024, const int maxHeight = 1024);
+        CHyprColor                          getConvertedColor(CRenderContext& ctx, const CHyprColor& color);
 
-        virtual SP<IRenderbuffer> getOrCreateRenderbuffer(SP<Aquamarine::IBuffer> buffer,
-                                                          uint32_t                fmt); // TODO? move to protected and fix CPointerManager::renderHWCursorBuffer
-        bool                      commitPendingAndDoExplicitSync(PHLMONITOR pMonitor, std::optional<Monitor::CDamageRing::CTransaction> damage = std::nullopt,
-                                                                 const CRegion& renderedDamage = {}); // TODO? move to protected and fix CMonitorFrameScheduler::onPresented
-        SP<ITexture>              screencopyDeniedTexture() const;
-        uint                      failedAssetsCount() const;
-        void                      requestScreenShaderReload();
-        bool                      consumeScreenShaderReload(); // returns whether a reload was requested and clears the request
-        CTimer                    m_globalTimer;
+        virtual SP<IRenderbuffer>           getOrCreateRenderbuffer(SP<Aquamarine::IBuffer> buffer,
+                                                                    uint32_t                fmt); // TODO? move to protected and fix CPointerManager::renderHWCursorBuffer
+        bool              commitPendingAndDoExplicitSync(PHLMONITOR pMonitor, std::optional<Monitor::CDamageRing::CTransaction> damage = std::nullopt,
+                                                         const CRegion& renderedDamage = {}); // TODO? move to protected and fix CMonitorFrameScheduler::onPresented
+        SP<GPU::ITexture> screencopyDeniedTexture() const;
+        uint              failedAssetsCount() const;
+        void              requestScreenShaderReload();
+        bool              consumeScreenShaderReload(); // returns whether a reload was requested and clears the request
+        CTimer            m_globalTimer;
 
-        void                      draw(CRenderContext& ctx, WP<IPassElement> element, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CBorderPassElement::SBorderData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CClearPassElement::SClearData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CFramebufferElement::SFramebufferElementData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CRectPassElement::SRectData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CRendererHintsPassElement::SData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CShadowPassElement::SShadowData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CSurfacePassElement::SRenderData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CTexPassElement::SRenderData& data, const CRegion& damage = {});
-        void                      draw(CRenderContext& ctx, const CTextureMatteElement::STextureMatteData& data, const CRegion& damage = {});
-        virtual void              bindFB(CRenderContext& ctx, SP<IFramebuffer> fb);
+        void              draw(CRenderContext& ctx, WP<IPassElement> element, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CBorderPassElement::SBorderData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CClearPassElement::SClearData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CFramebufferElement::SFramebufferElementData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CRectPassElement::SRectData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CRendererHintsPassElement::SData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CShadowPassElement::SShadowData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CSurfacePassElement::SRenderData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CTexPassElement::SRenderData& data, const CRegion& damage = {});
+        void              draw(CRenderContext& ctx, const CTextureMatteElement::STextureMatteData& data, const CRegion& damage = {});
+        virtual void      bindFB(CRenderContext& ctx, SP<IFramebuffer> fb);
         // Restores currentFB and physical bindings/viewport only, not other draw state.
         [[nodiscard]] CTempFramebufferScope bindTempFB(CRenderContext& ctx, SP<IFramebuffer> fb);
-        virtual UP<ISyncFDManager>          createSyncFDManager()                                                                                                      = 0;
-        virtual WP<IElementRenderer>        elementRenderer()                                                                                                          = 0;
-        virtual SP<ITexture>                createStencilTexture(const int width, const int height)                                                                    = 0;
-        virtual SP<ITexture>                createTexture(bool opaque = false)                                                                                         = 0;
-        virtual SP<ITexture> createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy = false, bool opaque = false) = 0;
-        virtual SP<ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool opaque = false, const NColorManagement::SColorRepresentation& representation = {})    = 0;
-        virtual SP<ITexture> createTexture(const int width, const int height, unsigned char* const)                                                                    = 0;
-        virtual SP<ITexture> createTexture(cairo_surface_t* cairo)                                                                                                     = 0;
-        virtual SP<ITexture> createTexture(std::span<const float> lut3D, size_t N)                                                                                     = 0;
-        virtual SP<ITexture> createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy = false);
-        virtual SP<ITexture> renderText(const std::string& text, CHyprColor col, int pt, bool italic = false, const std::string& fontFamily = "", int maxWidth = 0,
-                                        int weight = 400);
-        virtual SP<ITexture> renderText(Hyprgraphics::CTextResource::STextResourceData&& data);
-        SP<ITexture>         loadAsset(const std::string& filename);
-        virtual bool         shouldUseNewBlurOptimizations(CRenderContext& ctx, PHLLS pLayer, PHLWINDOW pWindow);
-        virtual bool         explicitSyncSupported()                                                                                                                            = 0;
-        virtual bool         fp16Supported()                                                                                                                                    = 0;
+        virtual UP<ISyncFDManager>          createSyncFDManager()                                                                                                           = 0;
+        virtual WP<IElementRenderer>        elementRenderer()                                                                                                               = 0;
+        virtual SP<GPU::ITexture>           createStencilTexture(const int width, const int height)                                                                         = 0;
+        virtual SP<GPU::ITexture>           createTexture(bool opaque = false)                                                                                              = 0;
+        virtual SP<GPU::ITexture> createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy = false, bool opaque = false) = 0;
+        virtual SP<GPU::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool opaque = false, const NColorManagement::SColorRepresentation& representation = {})    = 0;
+        virtual SP<GPU::ITexture> createTexture(const int width, const int height, unsigned char* const)                                                                    = 0;
+        virtual SP<GPU::ITexture> createTexture(cairo_surface_t* cairo)                                                                                                     = 0;
+        virtual SP<GPU::ITexture> createTexture(std::span<const float> lut3D, size_t N)                                                                                     = 0;
+        virtual SP<GPU::ITexture> createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy = false);
+        virtual SP<GPU::ITexture> renderText(const std::string& text, CHyprColor col, int pt, bool italic = false, const std::string& fontFamily = "", int maxWidth = 0,
+                                             int weight = 400);
+        virtual SP<GPU::ITexture> renderText(Hyprgraphics::CTextResource::STextResourceData&& data);
+        SP<GPU::ITexture>         loadAsset(const std::string& filename);
+        virtual bool              shouldUseNewBlurOptimizations(CRenderContext& ctx, PHLLS pLayer, PHLWINDOW pWindow);
+        virtual bool              explicitSyncSupported()                                                                                                                       = 0;
+        virtual bool              fp16Supported()                                                                                                                               = 0;
         virtual std::vector<SDRMFormat> getDRMFormats()                                                                                                                         = 0;
         virtual std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format)                                                                                                 = 0;
         virtual SP<IFramebuffer>        createFB(const std::string& name = "")                                                                                                  = 0;
@@ -207,7 +207,7 @@ namespace Render {
 
         bool         preBlurQueued(PHLMONITORREF pMonitor);
         bool         preBlurQueued(CRenderContext& ctx);
-        SP<ITexture> getBlurTexture(CRenderContext& ctx);
+        SP<GPU::ITexture>        getBlurTexture(CRenderContext& ctx);
         SP<IFramebuffer>         getWorkBuffer(CRenderContext& ctx, std::optional<Vector2D> size = std::nullopt);
         void                     sendFrameEventsToWorkspace(PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now);
 
@@ -256,13 +256,13 @@ namespace Render {
             return false;
         };
 
-        SP<ITexture>         getBackground(CRenderContext& ctx, PHLMONITOR pMonitor);
-        virtual SP<ITexture> getBlurTexture(PHLMONITORREF pMonitor);
+        SP<GPU::ITexture>         getBackground(CRenderContext& ctx, PHLMONITOR pMonitor);
+        virtual SP<GPU::ITexture> getBlurTexture(PHLMONITORREF pMonitor);
 
-        SP<ITexture>         m_lockDeadTexture;
-        SP<ITexture>         m_lockDead2Texture;
-        SP<ITexture>         m_lockDead3Texture;
-        SP<ITexture>         m_lockTtyTextTexture;
+        SP<GPU::ITexture>         m_lockDeadTexture;
+        SP<GPU::ITexture>         m_lockDead2Texture;
+        SP<GPU::ITexture>         m_lockDead3Texture;
+        SP<GPU::ITexture>         m_lockTtyTextTexture;
 
         // old private:
         void renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const CBox& geometry);
@@ -291,7 +291,7 @@ namespace Render {
         std::string                       resolveAssetPath(const std::string& file);
         void                              initMissingAssetTexture();
         void                              initAssets();
-        SP<ITexture>                      m_missingAssetTexture;
+        SP<GPU::ITexture>                 m_missingAssetTexture;
         ASP<Hyprgraphics::CImageResource> m_backgroundResource;
         bool                              m_backgroundResourceFailed = false;
 
@@ -311,11 +311,11 @@ namespace Render {
         friend class CMonitorScene;
 
       private:
-        SP<ITexture> m_screencopyDeniedTexture;
-        uint         m_failedAssetsNo = 0;
+        SP<GPU::ITexture> m_screencopyDeniedTexture;
+        uint              m_failedAssetsNo = 0;
 
-        bool         m_renderingMonitor   = false;
-        bool         m_reloadScreenShader = true; // at launch it can be set
+        bool              m_renderingMonitor   = false;
+        bool              m_reloadScreenShader = true; // at launch it can be set
 
         struct {
             CHyprSignalListener windowUpdateRules;

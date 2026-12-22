@@ -76,7 +76,7 @@ void CDMABuffer::endDataPtr() {
     // FIXME:
 }
 
-SP<Render::ITexture> CDMABuffer::textureFor(const NColorManagement::SColorRepresentation& representation) {
+SP<GPU::ITexture> CDMABuffer::textureFor(const NColorManagement::SColorRepresentation& representation) {
     if (!NFormatUtils::isFormatYUV(m_attrs.format) || representation == NColorManagement::SColorRepresentation{})
         return m_texture;
 

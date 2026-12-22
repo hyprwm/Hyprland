@@ -113,7 +113,7 @@ class CSessionTestBuffer : public IHLBuffer {
     }
 };
 
-class CSessionTestTexture : public Render::ITexture {
+class CSessionTestTexture : public GPU::ITexture {
   public:
     explicit CSessionTestTexture(const Vector2D& size) {
         m_size             = size;
@@ -150,7 +150,7 @@ class CSessionTestFramebuffer : public Render::IFramebuffer {
     void bind() override {
         ;
     }
-    void addStencil(SP<Render::ITexture>) override {
+    void addStencil(SP<GPU::ITexture>) override {
         ;
     }
 
@@ -180,7 +180,7 @@ class CSessionTestElements : public Render::IElementRenderer {
     };
     std::vector<SClear> m_clears;
     struct STexture {
-        WP<Render::ITexture>   texture;
+        WP<GPU::ITexture>      texture;
         WP<CWLSurfaceResource> surface;
         CBox                   box;
     };
@@ -285,7 +285,7 @@ class CSessionTestRenderer : public Render::IHyprRenderer {
         expectCapture(ctx);
         ++m_passStarts;
     }
-    SP<Render::ITexture> renderText(const std::string&, CHyprColor, int, bool, const std::string&, int, int) override {
+    SP<GPU::ITexture> renderText(const std::string&, CHyprColor, int, bool, const std::string&, int, int) override {
         return nullptr; // initAssets must not load fonts in this fixture.
     }
     void submitImplicitSync() override {
@@ -297,25 +297,25 @@ class CSessionTestRenderer : public Render::IHyprRenderer {
     WP<Render::IElementRenderer> elementRenderer() override {
         return m_elements;
     }
-    SP<Render::ITexture> createStencilTexture(int, int) override {
+    SP<GPU::ITexture> createStencilTexture(int, int) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(bool) override {
+    SP<GPU::ITexture> createTexture(bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
+    SP<GPU::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
+    SP<GPU::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(int, int, unsigned char*) override {
+    SP<GPU::ITexture> createTexture(int, int, unsigned char*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(cairo_surface_t*) override {
+    SP<GPU::ITexture> createTexture(cairo_surface_t*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(std::span<const float>, size_t) override {
+    SP<GPU::ITexture> createTexture(std::span<const float>, size_t) override {
         return nullptr;
     }
     bool explicitSyncSupported() override {

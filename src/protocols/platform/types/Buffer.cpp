@@ -27,7 +27,7 @@ bool IHLBuffer::locked() {
     return m_locks > 0;
 }
 
-SP<Render::ITexture> IHLBuffer::textureFor(const NColorManagement::SColorRepresentation& representation) {
+SP<GPU::ITexture> IHLBuffer::textureFor(const NColorManagement::SColorRepresentation& representation) {
     return m_texture;
 }
 

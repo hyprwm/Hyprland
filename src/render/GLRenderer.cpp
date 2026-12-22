@@ -250,7 +250,7 @@ UP<ISyncFDManager> CHyprGLRenderer::createSyncFDManager() {
     return CEGLSync::create();
 }
 
-SP<ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int height) {
+SP<GPU::ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int height) {
     Render::GL::gl()->makeEGLCurrent();
     auto tex = makeShared<CGLTexture>();
     tex->allocate({width, height});
@@ -258,17 +258,17 @@ SP<ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int he
     return tex;
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(bool opaque) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(bool opaque) {
     Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(opaque);
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy, bool opaque) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy, bool opaque) {
     Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(drmFormat, pixels, stride, size, keepDataCopy, opaque);
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool opaque, const NColorManagement::SColorRepresentation& representation) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool opaque, const NColorManagement::SColorRepresentation& representation) {
     Render::GL::gl()->makeEGLCurrent();
     const auto image = Render::GL::gl()->createEGLImage(attrs, representation);
     if (!image)
@@ -276,9 +276,9 @@ SP<ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attr
     return makeShared<CGLTexture>(attrs, image, opaque);
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(const int width, const int height, unsigned char* const data) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(const int width, const int height, unsigned char* const data) {
     Render::GL::gl()->makeEGLCurrent();
-    SP<ITexture> tex = makeShared<CGLTexture>();
+    SP<GPU::ITexture> tex = makeShared<CGLTexture>();
 
     tex->allocate({width, height}, DRM_FORMAT_ARGB8888); // FIXME assume DRM_FORMAT_ARGB8888
 
@@ -299,7 +299,7 @@ SP<ITexture> CHyprGLRenderer::createTexture(const int width, const int height, u
     return tex;
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
     Render::GL::gl()->makeEGLCurrent();
     const auto CAIROFORMAT = cairo_image_surface_get_format(cairo);
     auto       tex         = makeShared<CGLTexture>();
@@ -326,7 +326,7 @@ SP<ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
     return tex;
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(std::span<const float> lut3D, size_t N) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(std::span<const float> lut3D, size_t N) {
     Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(lut3D, N);
 }
@@ -487,7 +487,7 @@ bool CHyprGLRenderer::reloadShaders(const std::string& path) {
     return Render::GL::gl()->initShaders(path);
 }
 
-SP<ITexture> CHyprGLRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
+SP<GPU::ITexture> CHyprGLRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
     return pMonitor->resources()->m_blurFB->getTexture();
 }
 

@@ -17,7 +17,7 @@ namespace Render {
         bool failAllocation = false;
     };
 
-    class CSceneResourceTexture : public ITexture {
+    class CSceneResourceTexture : public GPU::ITexture {
       public:
         void setTexParameter(GLenum, GLint) override {
             ;
@@ -50,7 +50,7 @@ namespace Render {
         void bind() override {
             ADD_FAILURE() << "Unexpected framebuffer bind";
         }
-        void addStencil(SP<ITexture> texture) override {
+        void addStencil(SP<GPU::ITexture> texture) override {
             m_stencilTex = texture;
         }
 

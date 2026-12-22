@@ -8,7 +8,7 @@
 using namespace Render;
 using namespace Render::GL;
 
-SP<ITexture> Render::GL::materialTexture(const SP<IFramebuffer>& framebuffer) {
+SP<GPU::ITexture> Render::GL::materialTexture(const SP<IFramebuffer>& framebuffer) {
     if (!framebuffer || !framebuffer->isAllocated())
         return nullptr;
 

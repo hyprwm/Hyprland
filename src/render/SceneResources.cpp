@@ -65,7 +65,7 @@ SP<IFramebuffer> CSceneResources::blurFramebuffer() const {
     return m_monitor ? m_monitor->resources()->m_blurFB : nullptr;
 }
 
-SP<ITexture> CSceneResources::blurTexture() const {
+SP<GPU::ITexture> CSceneResources::blurTexture() const {
     if (m_isolated && !m_valid)
         return nullptr;
     const auto FB = blurFramebuffer();

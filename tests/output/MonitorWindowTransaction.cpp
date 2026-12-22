@@ -109,25 +109,25 @@ class CTransactionTestRenderer : public Render::IHyprRenderer {
     WP<Render::IElementRenderer> elementRenderer() override {
         return nullptr;
     }
-    SP<Render::ITexture> createStencilTexture(int, int) override {
+    SP<GPU::ITexture> createStencilTexture(int, int) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(bool) override {
+    SP<GPU::ITexture> createTexture(bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
+    SP<GPU::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
+    SP<GPU::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(int, int, unsigned char*) override {
+    SP<GPU::ITexture> createTexture(int, int, unsigned char*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(cairo_surface_t*) override {
+    SP<GPU::ITexture> createTexture(cairo_surface_t*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(std::span<const float>, size_t) override {
+    SP<GPU::ITexture> createTexture(std::span<const float>, size_t) override {
         return nullptr;
     }
     bool explicitSyncSupported() override {
@@ -201,7 +201,7 @@ class CTransactionTestRenderer : public Render::IHyprRenderer {
     }
 };
 
-class CTransactionTestTexture : public Render::ITexture {
+class CTransactionTestTexture : public GPU::ITexture {
   public:
     explicit CTransactionTestTexture(const Vector2D& size) {
         m_size = size;
@@ -258,7 +258,7 @@ class CTransactionTestFramebuffer : public Render::IFramebuffer {
     void bind() override {
         ADD_FAILURE() << "Unexpected snapshot bind";
     }
-    void addStencil(SP<Render::ITexture>) override {
+    void addStencil(SP<GPU::ITexture>) override {
         ADD_FAILURE() << "Unexpected stencil allocation";
     }
 

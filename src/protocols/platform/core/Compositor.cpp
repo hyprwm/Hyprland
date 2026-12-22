@@ -728,18 +728,16 @@ PImageDescription CWLSurfaceResource::getPreferredImageDescription() {
         const auto subsurface = sc<CSubsurfaceRole*>(parent->m_role.get())->m_subsurface.lock();
         parent                = subsurface ? subsurface->t1Parent() : nullptr;
     }
-    PHLMONITORREF monitor;
-    if (parent && parent->m_enteredOutputs.size() == 1) {
-        if (const auto OUTPUT = parent->m_enteredOutputs[0].lock())
-            monitor = OUTPUT->m_monitor;
-    } else if (m_hlSurface.valid() && WINDOW)
-        monitor = WINDOW->m_monitor;
+    SP<CWLOutputProtocol> output;
+    if (parent && parent->m_enteredOutputs.size() == 1)
+        output = parent->m_enteredOutputs[0].lock();
+    else if (m_hlSurface.valid() && WINDOW)
+        output = CWLOutputProtocol::forMonitor(WINDOW->m_monitor.lock());
 
-    if (!monitor)
+    if (!output || !output->hasMonitor())
         return Core::compositor()->getPreferredImageDescription();
 
-    // auto HDR only switches once a fullscreen client submits HDR content, so offer it the description it would switch to
-    return monitor->getAutoHDRImageDescription(parent.lock()).value_or(monitor->m_imageDescription);
+    return output->preferredImageDescriptionFor(parent.lock());
 }
 
 void CWLSurfaceResource::sortSubsurfaces() {
@@ -782,23 +780,22 @@ bool CWLSurfaceResource::hasVisibleSubsurface() {
 
 bool CWLSurfaceResource::isTearing() {
     if (m_enteredOutputs.empty() && m_hlSurface) {
-        for (auto& m : State::monitorState()->monitors()) {
-            if (!m || !m->m_enabled)
+        for (const auto& [_, output] : PROTO::outputs) {
+            if (!output || !output->active())
                 continue;
 
             auto box = m_hlSurface->getSurfaceBoxGlobal();
-            if (box && !box->intersection({m->m_position, m->m_size}).empty()) {
-                if (m->scanout().activelyTearing())
+            if (box && !box->intersection(output->logicalBox()).empty()) {
+                if (output->tearing())
                     return true;
             }
         }
     } else {
         for (auto& o : m_enteredOutputs) {
-            const auto m = o ? o->m_monitor.lock() : nullptr;
-            if (!m)
+            if (!o || !o->hasMonitor())
                 continue;
 
-            if (m->scanout().activelyTearing())
+            if (o->tearing())
                 return true;
         }
     }
@@ -867,11 +864,8 @@ void CWLSurfaceResource::presentFeedback(const Time::steady_tp& when, PHLMONITOR
     auto FEEDBACK = makeUnique<CQueuedPresentationData>(m_self.lock(), std::move(m_current.presentationFeedbacks));
     FEEDBACK->attachMonitor(pMonitor);
     FEEDBACK->presented();
-    if (const auto SCANOUT = pMonitor->scanout().scanoutWindow()) {
-        const auto WINDOW = m_hlSurface ? Desktop::View::CWindow::fromView(m_hlSurface->view()) : nullptr;
-        if (WINDOW == SCANOUT)
-            FEEDBACK->setPresentationType(true);
-    }
+    if (const auto OUTPUT = CWLOutputProtocol::forMonitor(pMonitor); OUTPUT && OUTPUT->isScanoutSurface(m_self.lock()))
+        FEEDBACK->setPresentationType(true);
     PROTO::presentation->queueData(std::move(FEEDBACK));
 }
 

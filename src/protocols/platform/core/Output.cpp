@@ -1,6 +1,7 @@
 #include "Output.hpp"
 #include "Compositor.hpp"
 #include "../../../output/Monitor.hpp"
+#include "../../../output/MonitorScanoutController.hpp"
 
 CWLOutputResource::CWLOutputResource(SP<CWlOutput> resource_, PHLMONITOR pMonitor, WP<CWLOutputProtocol> owner) : m_monitor(pMonitor), m_owner(owner), m_resource(resource_) {
     if UNLIKELY (!good())
@@ -107,6 +108,38 @@ SP<CWLOutputProtocol> CWLOutputProtocol::forMonitor(PHLMONITOR monitor) {
 
 const std::string& CWLOutputProtocol::name() const {
     return m_name;
+}
+
+bool CWLOutputProtocol::hasMonitor() const {
+    return !!m_monitor;
+}
+
+bool CWLOutputProtocol::active() const {
+    return !m_defunct && m_monitor && m_monitor->m_enabled;
+}
+
+bool CWLOutputProtocol::tearing() const {
+    return m_monitor && m_monitor->scanout().activelyTearing();
+}
+
+CBox CWLOutputProtocol::logicalBox() const {
+    return m_monitor ? CBox{m_monitor->m_position, m_monitor->m_size} : CBox{};
+}
+
+float CWLOutputProtocol::refreshRate() const {
+    return m_monitor ? m_monitor->m_refreshRate : 0.F;
+}
+
+bool CWLOutputProtocol::isScanoutSurface(SP<CWLSurfaceResource> surface) const {
+    return m_monitor && surface && m_monitor->scanout().scanoutSurface() == surface;
+}
+
+NColorManagement::PImageDescription CWLOutputProtocol::preferredImageDescriptionFor(SP<CWLSurfaceResource> surface) const {
+    if (!m_monitor)
+        return {};
+
+    // auto HDR only switches once a fullscreen client submits HDR content, so offer it the description it would switch to
+    return m_monitor->getAutoHDRImageDescription(surface).value_or(m_monitor->m_imageDescription);
 }
 
 void CWLOutputProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {

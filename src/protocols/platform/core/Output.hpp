@@ -5,8 +5,11 @@
 #include "../WaylandProtocol.hpp"
 #include "wayland.hpp"
 #include "../../../helpers/signal/Signal.hpp"
+#include "../../../helpers/math/Math.hpp"
+#include "../../../helpers/cm/ColorManagement.hpp"
 
 class CWLOutputProtocol;
+class CWLSurfaceResource;
 
 class CWLOutputResource {
   public:
@@ -34,17 +37,26 @@ class CWLOutputProtocol : public IWaylandProtocol {
     CWLOutputProtocol(const wl_interface* iface, const int& ver, const std::string& name, PHLMONITOR pMonitor);
 
     // the current global of the monitor, if there is one
-    static SP<CWLOutputProtocol>       forMonitor(PHLMONITOR monitor);
+    static SP<CWLOutputProtocol> forMonitor(PHLMONITOR monitor);
 
-    const std::string&                 name() const;
+    const std::string&           name() const;
 
-    virtual void                       bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
+    // what surface protocols need to know about the output
+    bool                                hasMonitor() const;
+    bool                                active() const;
+    bool                                tearing() const;
+    CBox                                logicalBox() const;
+    float                               refreshRate() const;
+    bool                                isScanoutSurface(SP<CWLSurfaceResource> surface) const;
+    NColorManagement::PImageDescription preferredImageDescriptionFor(SP<CWLSurfaceResource> surface) const;
 
-    std::vector<SP<CWLOutputResource>> outputResourcesFrom(wl_client* client);
-    void                               sendDone();
+    virtual void                        bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
 
-    PHLMONITORREF                      m_monitor;
-    WP<CWLOutputProtocol>              m_self;
+    std::vector<SP<CWLOutputResource>>  outputResourcesFrom(wl_client* client);
+    void                                sendDone();
+
+    PHLMONITORREF                       m_monitor;
+    WP<CWLOutputProtocol>               m_self;
 
     // will mark the protocol for removal, will be removed when no. of bound outputs is 0 (or when overwritten by a new global)
     void remove();

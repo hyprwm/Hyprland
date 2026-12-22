@@ -17,6 +17,7 @@
 #include <fstream>
 #include <string_view>
 #include "Window.hpp"
+#include "WindowMapContext.hpp"
 #include "WindowEffectsController.hpp"
 #include "WindowFullscreenPolicy.hpp"
 #include "WindowGroupMembership.hpp"
@@ -1141,39 +1142,62 @@ void CWindow::mapWindow() {
     m_geometryTransactionsBlocked = true;
     const Hyprutils::Utils::CScopeGuard geometryGuard([this] { m_geometryTransactionsBlocked = false; });
 
-    static auto                         PINACTIVEALPHA     = CConfigValue<Config::FLOAT>("decoration:inactive_opacity");
-    static auto                         PACTIVEALPHA       = CConfigValue<Config::FLOAT>("decoration:active_opacity");
-    static auto                         PDIMSTRENGTH       = CConfigValue<Config::FLOAT>("decoration:dim_strength");
-    static auto                         PNEWTAKESOVERFS    = CConfigValue<Config::INTEGER>("misc:on_focus_under_fullscreen");
-    static auto                         PINITIALWSTRACKING = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
-    static auto                         PAUTOGROUP         = CConfigValue<Config::BOOL>("group:auto_group");
+    SWindowMapContext                   ctx;
+    if (!mapResolveMonitor(ctx))
+        return;
 
-    auto                                PMONITOR = Desktop::focusState()->monitor();
+    mapBegin(ctx);
+    mapApplyWorkspaceToken(ctx);
+    mapReleaseButtonsAfterLayerFocus();
+    mapInitialize(ctx);
+    mapApplyStaticRules(ctx);
+    mapRestrictRules();
+    mapMoveToRequestedWorkspace(ctx);
+    mapMoveToRequestedMonitor(ctx);
+    mapAnnounce(ctx);
+    mapInsertIntoLayout(ctx);
+    mapSetupGeometry();
+    mapPrepareFocus(ctx);
+    mapTakeOverFullscreen(ctx);
+    mapApplyInitialFocus(ctx);
+    mapApplyInitialFullscreen(ctx);
+    mapRefreshProperties();
+    mapRestoreFocusIfSilent(ctx);
+    mapStartAnimations(ctx);
+    mapSettleFullscreenAndPointer(ctx);
+    mapFinish(ctx);
+}
+
+bool CWindow::mapResolveMonitor(SWindowMapContext& ctx) {
+    ctx.monitor = Desktop::focusState()->monitor();
     if (!Desktop::focusState()->monitor()) {
         Desktop::focusState()->rawMonitorFocus(State::monitorState()->query().vec({}).run());
-        PMONITOR = Desktop::focusState()->monitor();
+        ctx.monitor = Desktop::focusState()->monitor();
     }
-    if (!PMONITOR || (!PMONITOR->m_activeSpecialWorkspace && !PMONITOR->m_activeWorkspace)) {
+    if (!ctx.monitor || (!ctx.monitor->m_activeSpecialWorkspace && !ctx.monitor->m_activeWorkspace)) {
         LOG(Log::ERR, "mapWindow: no valid monitor/workspace, aborting map for {:x}", (uintptr_t)this);
-        return;
+        return false;
     }
-    auto PWORKSPACE = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;
-    m_monitor       = PMONITOR;
-    m_workspace     = PWORKSPACE;
-    m_isMapped      = true;
+    ctx.workspace = ctx.monitor->m_activeSpecialWorkspace ? ctx.monitor->m_activeSpecialWorkspace : ctx.monitor->m_activeWorkspace;
+
+    return true;
+}
+
+void CWindow::mapBegin(SWindowMapContext& ctx) {
+    m_monitor   = ctx.monitor;
+    m_workspace = ctx.workspace;
+    m_isMapped  = true;
     m_presentation->setAnimatingIn(true);
     const auto METADATA = m_backend->metadata();
-    const auto TRAITS   = m_backend->traits();
+    ctx.traits          = m_backend->traits();
     m_metadata->initializeOnFirstMap(METADATA.title, METADATA.appID);
     m_state |= WINDOW_STATE_FIRST_MAP;
+}
+
+void CWindow::mapApplyWorkspaceToken(SWindowMapContext& ctx) {
+    static auto PINITIALWSTRACKING = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
 
     // check for token
-    std::string                              requestedWorkspace = "";
-    std::optional<State::Workspace::STarget> requestedWorkspaceTarget;
-    bool                                     workspaceSilent = false;
-
-    bool                                     monitorSilent = false;
-
     if (*PINITIALWSTRACKING) {
         const auto WINDOWENV = getEnv();
         if (WINDOWENV.contains("HL_INITIAL_WORKSPACE_TOKEN")) {
@@ -1187,9 +1211,9 @@ void CWindow::mapWindow() {
                 LOG(Log::DEBUG, "HL_INITIAL_WORKSPACE_TOKEN {} -> {}", SZTOKEN, WS.workspaceAddress);
 
                 if (State::Workspace::state()->query().identity(WS.workspaceID, WS.workspaceAddress, WS.workspaceType).run() != m_workspace) {
-                    requestedWorkspaceTarget =
+                    ctx.requestedWorkspaceTarget =
                         State::Workspace::STarget{.id = WS.workspaceID, .address = WS.workspaceAddress, .displayName = WS.workspaceAddress, .type = WS.workspaceType};
-                    workspaceSilent = true;
+                    ctx.workspaceSilent = true;
                 }
 
                 if (*PINITIALWSTRACKING == 1) // one-shot token
@@ -1205,10 +1229,14 @@ void CWindow::mapWindow() {
             }
         }
     }
+}
 
+void CWindow::mapReleaseButtonsAfterLayerFocus() {
     if (Input::mgr()->m_lastFocusOnLS) // waybar fix
         Input::mgr()->releaseAllMouseButtons();
+}
 
+void CWindow::mapInitialize(SWindowMapContext& ctx) {
     // registers the animated vars and stuff
     onMap();
 
@@ -1216,128 +1244,134 @@ void CWindow::mapWindow() {
         m_target->setFloatingInitial(true);
     }
 
-    if (TRAITS.suggestsNoInitialFocus)
+    if (ctx.traits.suggestsNoInitialFocus)
         m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
 
     // window rules
-    std::optional<Fullscreen::eFullscreenMode> requestedInternalFSMode, requestedClientFSMode;
-    std::optional<Fullscreen::SFullscreenMode> requestedFSState;
-    const auto&                                PENDING_CLIENT_FS = m_fullscreenPolicy->pendingClientRequest();
-    requestedClientFSMode                                        = PENDING_CLIENT_FS.mode;
-    if (!requestedClientFSMode.has_value() && m_backend->isX11() && TRAITS.fullscreen)
-        requestedClientFSMode = Fullscreen::FSMODE_FULLSCREEN;
-    MONITORID requestedFSMonitor = PENDING_CLIENT_FS.monitor.value_or(MONITOR_INVALID);
+    const auto& PENDING_CLIENT_FS = m_fullscreenPolicy->pendingClientRequest();
+    ctx.requestedClientFSMode     = PENDING_CLIENT_FS.mode;
+    if (!ctx.requestedClientFSMode.has_value() && m_backend->isX11() && ctx.traits.fullscreen)
+        ctx.requestedClientFSMode = Fullscreen::FSMODE_FULLSCREEN;
+    ctx.requestedFSMonitor = PENDING_CLIENT_FS.monitor.value_or(MONITOR_INVALID);
+}
 
-    auto      setStaticProps = [&]() {
-        SFullscreenRequestSuppression fullscreenSuppression;
-        m_requestSuppression = {};
-
-        if (!m_ruleApplicator->static_.monitor.empty()) {
-            const auto& MONITORSTR = m_ruleApplicator->static_.monitor;
-            if (MONITORSTR == "unset")
-                m_monitor = PMONITOR;
-            else {
-                const auto ARGPOS = MONITORSTR.find_last_of(' ');
-                monitorSilent     = ARGPOS != std::string::npos && MONITORSTR.substr(ARGPOS).contains("silent");
-                const auto MONITOR =
-                    State::monitorState()->query().relativeTo(Desktop::focusState()->monitor()).configString(monitorSilent ? MONITORSTR.substr(0, ARGPOS) : MONITORSTR).run();
-
-                if (MONITOR) {
-                    m_monitor = MONITOR;
-
-                    const auto PMONITORFROMID = m_monitor.lock();
-
-                    if (m_monitor != PMONITOR && !monitorSilent) // NOLINTNEXTLINE
-                        Actions::focusMonitor(PMONITORFROMID);
-
-                    PMONITOR = PMONITORFROMID;
-
-                    m_workspace = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;
-                    PWORKSPACE  = m_workspace;
-
-                    LOG(Log::DEBUG, "Rule monitor, applying to {:mw}", m_self.lock());
-                    requestedFSMonitor = MONITOR_INVALID;
-                } else
-                    LOG(Log::ERR, "No monitor in monitor {} rule", MONITORSTR);
-            }
-        }
-
-        if (!m_ruleApplicator->static_.workspace.empty()) {
-            const auto WORKSPACERQ = m_ruleApplicator->static_.workspace;
-            requestedWorkspaceTarget.reset();
-
-            if (WORKSPACERQ == "unset")
-                requestedWorkspace = "";
-            else
-                requestedWorkspace = WORKSPACERQ;
-
-            const auto JUSTWORKSPACE = WORKSPACERQ.contains(' ') ? WORKSPACERQ.substr(0, WORKSPACERQ.find_first_of(' ')) : WORKSPACERQ;
-
-            const auto RULE_TARGET = State::Workspace::resolver()->getWorkspaceTargetFromString(JUSTWORKSPACE, PMONITOR);
-            if (RULE_TARGET.valid() && State::Workspace::state()->find(RULE_TARGET) == PWORKSPACE)
-                requestedWorkspace = "";
-
-            LOG(Log::DEBUG, "Rule workspace matched by {}, {} applied.", m_self.lock(), m_ruleApplicator->static_.workspace);
-            requestedFSMonitor = MONITOR_INVALID;
-        }
-
-        m_target->setFloatingInitial(m_ruleApplicator->static_.floating.value_or(m_target->floating()));
-        m_target->setPseudo(m_ruleApplicator->static_.pseudo.value_or(m_target->isPseudo()));
-        if (m_ruleApplicator->static_.noInitialFocus.value_or(sc<bool>(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)))
-            m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
-        else
-            m_state &= ~WINDOW_STATE_NO_INITIAL_FOCUS;
-
-        setPinned(m_ruleApplicator->static_.pin.value_or(sc<bool>(m_state & WINDOW_STATE_PINNED)));
-
-        if (m_ruleApplicator->static_.fullscreenStateClient || m_ruleApplicator->static_.fullscreenStateInternal) {
-            requestedFSState = Fullscreen::SFullscreenMode{
-                .internal = sc<Fullscreen::eFullscreenMode>(m_ruleApplicator->static_.fullscreenStateInternal.value_or(0)),
-                .client   = sc<Fullscreen::eFullscreenMode>(m_ruleApplicator->static_.fullscreenStateClient.value_or(0)),
-            };
-        }
-
-        for (const auto& var : m_ruleApplicator->static_.suppressEvent) {
-            if (var == "fullscreen")
-                fullscreenSuppression.fullscreen = true;
-            else if (var == "maximize")
-                fullscreenSuppression.maximize = true;
-            else if (var == "activate")
-                m_requestSuppression.activate = true;
-            else if (var == "activatefocus")
-                m_requestSuppression.activateFocusOnly = true;
-            else if (var == "fullscreenoutput")
-                fullscreenSuppression.fullscreenOutput = true;
-            else if (var == "x11configurerequest")
-                m_requestSuppression.x11ConfigureRequest = true;
-            else
-                LOG(Log::ERR, "Error while parsing suppressevent windowrule: unknown event type {}", var);
-        }
-        m_fullscreenPolicy->setRequestSuppression(fullscreenSuppression);
-
-        if (m_ruleApplicator->static_.fullscreen.value_or(false))
-            requestedInternalFSMode = Fullscreen::FSMODE_FULLSCREEN;
-
-        if (m_ruleApplicator->static_.maximize.value_or(false))
-            requestedInternalFSMode = Fullscreen::FSMODE_MAXIMIZED;
-
-        if (!m_ruleApplicator->static_.group.empty())
-            m_grouping->applyRule(m_ruleApplicator->static_.group);
-
-        if (m_ruleApplicator->static_.content)
-            setContentType(sc<NContentType::eContentType>(m_ruleApplicator->static_.content.value()));
-
-        if (m_ruleApplicator->static_.noCloseFor)
-            m_closeableSince = Time::steadyNow() + std::chrono::milliseconds(m_ruleApplicator->static_.noCloseFor.value());
-    };
-
+void CWindow::mapApplyStaticRules(SWindowMapContext& ctx) {
     const bool recheck = m_ruleApplicator->readStaticRules();
-    setStaticProps();
+    mapApplyPlacementRules(ctx);
+    mapApplyWindowRules(ctx);
     if (recheck) {
         m_ruleApplicator->recheckStaticRules();
-        setStaticProps();
+        mapApplyPlacementRules(ctx);
+        mapApplyWindowRules(ctx);
+    }
+}
+
+void CWindow::mapApplyPlacementRules(SWindowMapContext& ctx) {
+    if (!m_ruleApplicator->static_.monitor.empty()) {
+        const auto& MONITORSTR = m_ruleApplicator->static_.monitor;
+        if (MONITORSTR == "unset")
+            m_monitor = ctx.monitor;
+        else {
+            const auto ARGPOS = MONITORSTR.find_last_of(' ');
+            ctx.monitorSilent = ARGPOS != std::string::npos && MONITORSTR.substr(ARGPOS).contains("silent");
+            const auto MONITOR =
+                State::monitorState()->query().relativeTo(Desktop::focusState()->monitor()).configString(ctx.monitorSilent ? MONITORSTR.substr(0, ARGPOS) : MONITORSTR).run();
+
+            if (MONITOR) {
+                m_monitor = MONITOR;
+
+                const auto PMONITORFROMID = m_monitor.lock();
+
+                if (m_monitor != ctx.monitor && !ctx.monitorSilent) // NOLINTNEXTLINE
+                    Actions::focusMonitor(PMONITORFROMID);
+
+                ctx.monitor = PMONITORFROMID;
+
+                m_workspace   = ctx.monitor->m_activeSpecialWorkspace ? ctx.monitor->m_activeSpecialWorkspace : ctx.monitor->m_activeWorkspace;
+                ctx.workspace = m_workspace;
+
+                LOG(Log::DEBUG, "Rule monitor, applying to {:mw}", m_self.lock());
+                ctx.requestedFSMonitor = MONITOR_INVALID;
+            } else
+                LOG(Log::ERR, "No monitor in monitor {} rule", MONITORSTR);
+        }
     }
 
+    if (!m_ruleApplicator->static_.workspace.empty()) {
+        const auto WORKSPACERQ = m_ruleApplicator->static_.workspace;
+        ctx.requestedWorkspaceTarget.reset();
+
+        if (WORKSPACERQ == "unset")
+            ctx.requestedWorkspace = "";
+        else
+            ctx.requestedWorkspace = WORKSPACERQ;
+
+        const auto JUSTWORKSPACE = WORKSPACERQ.contains(' ') ? WORKSPACERQ.substr(0, WORKSPACERQ.find_first_of(' ')) : WORKSPACERQ;
+
+        const auto RULE_TARGET = State::Workspace::resolver()->getWorkspaceTargetFromString(JUSTWORKSPACE, ctx.monitor);
+        if (RULE_TARGET.valid() && State::Workspace::state()->find(RULE_TARGET) == ctx.workspace)
+            ctx.requestedWorkspace = "";
+
+        LOG(Log::DEBUG, "Rule workspace matched by {}, {} applied.", m_self.lock(), m_ruleApplicator->static_.workspace);
+        ctx.requestedFSMonitor = MONITOR_INVALID;
+    }
+}
+
+void CWindow::mapApplyWindowRules(SWindowMapContext& ctx) {
+    SFullscreenRequestSuppression fullscreenSuppression;
+    m_requestSuppression = {};
+
+    m_target->setFloatingInitial(m_ruleApplicator->static_.floating.value_or(m_target->floating()));
+    m_target->setPseudo(m_ruleApplicator->static_.pseudo.value_or(m_target->isPseudo()));
+    if (m_ruleApplicator->static_.noInitialFocus.value_or(sc<bool>(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)))
+        m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
+    else
+        m_state &= ~WINDOW_STATE_NO_INITIAL_FOCUS;
+
+    setPinned(m_ruleApplicator->static_.pin.value_or(sc<bool>(m_state & WINDOW_STATE_PINNED)));
+
+    if (m_ruleApplicator->static_.fullscreenStateClient || m_ruleApplicator->static_.fullscreenStateInternal) {
+        ctx.requestedFSState = Fullscreen::SFullscreenMode{
+            .internal = sc<Fullscreen::eFullscreenMode>(m_ruleApplicator->static_.fullscreenStateInternal.value_or(0)),
+            .client   = sc<Fullscreen::eFullscreenMode>(m_ruleApplicator->static_.fullscreenStateClient.value_or(0)),
+        };
+    }
+
+    for (const auto& var : m_ruleApplicator->static_.suppressEvent) {
+        if (var == "fullscreen")
+            fullscreenSuppression.fullscreen = true;
+        else if (var == "maximize")
+            fullscreenSuppression.maximize = true;
+        else if (var == "activate")
+            m_requestSuppression.activate = true;
+        else if (var == "activatefocus")
+            m_requestSuppression.activateFocusOnly = true;
+        else if (var == "fullscreenoutput")
+            fullscreenSuppression.fullscreenOutput = true;
+        else if (var == "x11configurerequest")
+            m_requestSuppression.x11ConfigureRequest = true;
+        else
+            LOG(Log::ERR, "Error while parsing suppressevent windowrule: unknown event type {}", var);
+    }
+    m_fullscreenPolicy->setRequestSuppression(fullscreenSuppression);
+
+    if (m_ruleApplicator->static_.fullscreen.value_or(false))
+        ctx.requestedInternalFSMode = Fullscreen::FSMODE_FULLSCREEN;
+
+    if (m_ruleApplicator->static_.maximize.value_or(false))
+        ctx.requestedInternalFSMode = Fullscreen::FSMODE_MAXIMIZED;
+
+    if (!m_ruleApplicator->static_.group.empty())
+        m_grouping->applyRule(m_ruleApplicator->static_.group);
+
+    if (m_ruleApplicator->static_.content)
+        setContentType(sc<NContentType::eContentType>(m_ruleApplicator->static_.content.value()));
+
+    if (m_ruleApplicator->static_.noCloseFor)
+        m_closeableSince = Time::steadyNow() + std::chrono::milliseconds(m_ruleApplicator->static_.noCloseFor.value());
+}
+
+void CWindow::mapRestrictRules() {
     // make it uncloseable if it's a Hyprland dialog
     // TODO: make some closeable?
     if (CAsyncDialogBox::isAsyncDialogBox(m_backend->pid()))
@@ -1346,19 +1380,21 @@ void CWindow::mapWindow() {
     // disallow tiled pinned
     if ((m_state & WINDOW_STATE_PINNED) && !m_target->floating())
         setPinned(false);
+}
 
-    CVarList2 WORKSPACEARGS = CVarList2(std::move(requestedWorkspace), 0, ' ', false, false);
+void CWindow::mapMoveToRequestedWorkspace(SWindowMapContext& ctx) {
+    CVarList2 WORKSPACEARGS = CVarList2(std::move(ctx.requestedWorkspace), 0, ' ', false, false);
 
-    if (requestedWorkspaceTarget || !WORKSPACEARGS[0].empty()) {
+    if (ctx.requestedWorkspaceTarget || !WORKSPACEARGS[0].empty()) {
         State::Workspace::STarget target;
         if (WORKSPACEARGS.contains("silent"))
-            workspaceSilent = true;
+            ctx.workspaceSilent = true;
 
-        auto joined = WORKSPACEARGS.join(" ", 0, workspaceSilent ? WORKSPACEARGS.size() - 1 : 0);
-        if (requestedWorkspaceTarget)
-            target = *requestedWorkspaceTarget;
-        else if (joined.starts_with("empty") && PWORKSPACE->getWindowCount() == 0)
-            target = {.id = PWORKSPACE->id(), .address = PWORKSPACE->addressableName(), .displayName = PWORKSPACE->displayName(), .type = PWORKSPACE->type()};
+        auto joined = WORKSPACEARGS.join(" ", 0, ctx.workspaceSilent ? WORKSPACEARGS.size() - 1 : 0);
+        if (ctx.requestedWorkspaceTarget)
+            target = *ctx.requestedWorkspaceTarget;
+        else if (joined.starts_with("empty") && ctx.workspace->getWindowCount() == 0)
+            target = {.id = ctx.workspace->id(), .address = ctx.workspace->addressableName(), .displayName = ctx.workspace->displayName(), .type = ctx.workspace->type()};
         else
             target = State::Workspace::resolver()->getWorkspaceTargetFromString(joined);
 
@@ -1367,50 +1403,54 @@ void CWindow::mapWindow() {
 
             if (!pWorkspace) {
                 LOG(Log::ERR, "Failed to create requested workspace {}", joined);
-                workspaceSilent = false;
+                ctx.workspaceSilent = false;
             } else {
-                PWORKSPACE = pWorkspace;
+                ctx.workspace = pWorkspace;
 
                 m_workspace = pWorkspace;
                 m_monitor   = pWorkspace->m_monitor;
 
                 if (m_monitor && m_monitor->m_activeSpecialWorkspace && pWorkspace->type() != Workspace::eWorkspaceType::SPECIAL)
-                    workspaceSilent = true;
+                    ctx.workspaceSilent = true;
 
-                if (!workspaceSilent) {
+                if (!ctx.workspaceSilent) {
                     if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL && pWorkspace->m_monitor)
                         pWorkspace->m_monitor->setSpecialWorkspace(pWorkspace);
-                    else if (PMONITOR->m_activeWorkspace != pWorkspace && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)) // NOLINTNEXTLINE
+                    else if (ctx.monitor->m_activeWorkspace != pWorkspace && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)) // NOLINTNEXTLINE
                         Actions::changeWorkspace(pWorkspace);
 
-                    PMONITOR = Desktop::focusState()->monitor();
+                    ctx.monitor = Desktop::focusState()->monitor();
                 }
 
-                requestedFSMonitor = MONITOR_INVALID;
+                ctx.requestedFSMonitor = MONITOR_INVALID;
             }
         } else
-            workspaceSilent = false;
+            ctx.workspaceSilent = false;
     }
+}
 
+void CWindow::mapMoveToRequestedMonitor(SWindowMapContext& ctx) {
     if (m_fullscreenPolicy->requestSuppression().fullscreenOutput)
-        requestedFSMonitor = MONITOR_INVALID;
-    else if (requestedFSMonitor != MONITOR_INVALID) {
-        if (const auto PM = State::monitorState()->query().id(requestedFSMonitor).run(); PM)
+        ctx.requestedFSMonitor = MONITOR_INVALID;
+    else if (ctx.requestedFSMonitor != MONITOR_INVALID) {
+        if (const auto PM = State::monitorState()->query().id(ctx.requestedFSMonitor).run(); PM)
             m_monitor = PM;
 
         const auto PMONITORFROMID = m_monitor.lock();
 
-        if (m_monitor != PMONITOR) { // NOLINTNEXTLINE
+        if (m_monitor != ctx.monitor) { // NOLINTNEXTLINE
             Actions::focusMonitor(PMONITORFROMID);
-            PMONITOR = PMONITORFROMID;
+            ctx.monitor = PMONITORFROMID;
         }
-        m_workspace = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;
-        PWORKSPACE  = m_workspace;
+        m_workspace   = ctx.monitor->m_activeSpecialWorkspace ? ctx.monitor->m_activeSpecialWorkspace : ctx.monitor->m_activeWorkspace;
+        ctx.workspace = m_workspace;
 
         LOG(Log::DEBUG, "Requested monitor, applying to {:mw}", m_self.lock());
     }
+}
 
-    PMONITOR = m_monitor.lock();
+void CWindow::mapAnnounce(SWindowMapContext& ctx) {
+    ctx.monitor = m_monitor.lock();
 
     syncInitialWorkspaceToken(m_workspace);
 
@@ -1418,6 +1458,10 @@ void CWindow::mapWindow() {
 
     // emit before the layout might focus the window, so IPC doesn't see a focus event first
     Event::bus()->m_events.window.openEarly.emit(m_self.lock());
+}
+
+void CWindow::mapInsertIntoLayout(SWindowMapContext& ctx) {
+    static auto PAUTOGROUP = CConfigValue<Config::BOOL>("group:auto_group");
 
     if (m_swallowing->activate()) {
         ;
@@ -1425,9 +1469,9 @@ void CWindow::mapWindow() {
                && Desktop::focusState()->window()                                                   // focused window exists
                && m_grouping->canBeGroupedInto(Desktop::focusState()->window()->grouping().group()) // we can group
                && Desktop::focusState()->window()->m_workspace == m_workspace                       // workspaces match, we're not opening on another ws
-               && !suggestsFloat() && !TRAITS.overrideRedirect                                      // not a window that should float or X11
+               && !suggestsFloat() && !ctx.traits.overrideRedirect                                  // not a window that should float or X11
                && !(m_target->floating() && !Desktop::focusState()->window()->isFloating())         // do not auto-group a floated window into a tiled group
-               && !TRAITS.modal                                                                     // no modal grouping
+               && !ctx.traits.modal                                                                 // no modal grouping
     ) {
         // add to group if we are focused on one
         Desktop::focusState()->window()->grouping().group()->add(m_self.lock());
@@ -1436,7 +1480,9 @@ void CWindow::mapWindow() {
 
     if (!m_grouping->group() && (m_grouping->rules() & GROUP_SET))
         CGroup::create({m_self});
+}
 
+void CWindow::mapSetupGeometry() {
     updateWindowData();
 
     if (m_target->floating()) {
@@ -1465,8 +1511,10 @@ void CWindow::mapWindow() {
         if (!setPseudo)
             m_target->setPseudoSize(size(GEOMETRIC_GOAL) - Vector2D(10, 10));
     }
+}
 
-    const auto PFOCUSEDWINDOWPREV = Desktop::focusState()->window();
+void CWindow::mapPrepareFocus(SWindowMapContext& ctx) {
+    ctx.focusedBefore = Desktop::focusState()->window();
 
     if (m_ruleApplicator->allowsInput().valueOrDefault()) { // if default value wasn't set to false getPriority() would throw an exception
         m_ruleApplicator->noFocusOverride(Desktop::Types::COverridableVar(false, m_ruleApplicator->allowsInput().getPriority()));
@@ -1474,7 +1522,7 @@ void CWindow::mapWindow() {
     }
 
     // check LS focus grab
-    const auto PFORCEFOCUS  = Desktop::viewState()->query().forceFocus().runWindow();
+    ctx.forceFocus          = Desktop::viewState()->query().forceFocus().runWindow();
     const auto PLSFROMFOCUS = Desktop::viewState()->query().type(VIEW_TYPE_LAYER_SURFACE).surface(Desktop::focusState()->surface()).runLayer();
     if (PLSFROMFOCUS && PLSFROMFOCUS->m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE)
         m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
@@ -1482,22 +1530,32 @@ void CWindow::mapWindow() {
     // emit the hook event here after basic stuff has been initialized
     // It must emit before FS operations so that window has decorations data
     Event::bus()->m_events.window.open.emit(m_self.lock());
+}
 
-    if (Fullscreen::controller()->hasFullscreen(m_workspace) && !requestedInternalFSMode.has_value() && !requestedClientFSMode.has_value() && !m_target->floating()) {
+void CWindow::mapTakeOverFullscreen(SWindowMapContext& ctx) {
+    static auto PNEWTAKESOVERFS = CConfigValue<Config::INTEGER>("misc:on_focus_under_fullscreen");
+
+    if (Fullscreen::controller()->hasFullscreen(m_workspace) && !ctx.requestedInternalFSMode.has_value() && !ctx.requestedClientFSMode.has_value() && !m_target->floating()) {
         if (*PNEWTAKESOVERFS == 0)
             m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
         else if (*PNEWTAKESOVERFS == 1)
-            requestedInternalFSMode = Fullscreen::controller()->getFullscreenModes(m_workspace).internal;
+            ctx.requestedInternalFSMode = Fullscreen::controller()->getFullscreenModes(m_workspace).internal;
         else if (*PNEWTAKESOVERFS == 2)
             Fullscreen::controller()->setFullscreenMode(Fullscreen::controller()->getFullscreenWindow(m_workspace), Fullscreen::FSMODE_NONE, std::nullopt);
     }
+}
 
-    if (!m_ruleApplicator->noFocus().valueOrDefault() && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (!TRAITS.overrideRedirect || TRAITS.wantsFocus) && !workspaceSilent &&
-        !monitorSilent && (!PFORCEFOCUS || PFORCEFOCUS == m_self.lock()) && !Input::mgr()->isConstrained()) {
+void CWindow::mapApplyInitialFocus(SWindowMapContext& ctx) {
+    static auto PINACTIVEALPHA = CConfigValue<Config::FLOAT>("decoration:inactive_opacity");
+    static auto PACTIVEALPHA   = CConfigValue<Config::FLOAT>("decoration:active_opacity");
+    static auto PDIMSTRENGTH   = CConfigValue<Config::FLOAT>("decoration:dim_strength");
+
+    if (!m_ruleApplicator->noFocus().valueOrDefault() && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (!ctx.traits.overrideRedirect || ctx.traits.wantsFocus) &&
+        !ctx.workspaceSilent && !ctx.monitorSilent && (!ctx.forceFocus || ctx.forceFocus == m_self.lock()) && !Input::mgr()->isConstrained()) {
 
         // don't steal pointer focus with X11 when buttons are held (e.g., during drags)
         // if the incoming window is an OR
-        if (!m_backend->isX11() || !Input::mgr()->hasHeldButtons() || !TRAITS.overrideRedirect)
+        if (!m_backend->isX11() || !Input::mgr()->hasHeldButtons() || !ctx.traits.overrideRedirect)
             Desktop::focusState()->fullWindowFocus(m_self.lock(), FOCUS_REASON_NEW_WINDOW);
 
         m_presentation->alpha(WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PACTIVEALPHA);
@@ -1506,13 +1564,15 @@ void CWindow::mapWindow() {
         m_presentation->alpha(WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PINACTIVEALPHA);
         m_presentation->warpDimPercent(0.F);
     }
+}
 
-    if (requestedClientFSMode == Fullscreen::FSMODE_FULLSCREEN && m_fullscreenPolicy->requestSuppression().fullscreen)
-        requestedClientFSMode.reset();
-    if (requestedClientFSMode == Fullscreen::FSMODE_MAXIMIZED && m_fullscreenPolicy->requestSuppression().maximize)
-        requestedClientFSMode.reset();
+void CWindow::mapApplyInitialFullscreen(SWindowMapContext& ctx) {
+    if (ctx.requestedClientFSMode == Fullscreen::FSMODE_FULLSCREEN && m_fullscreenPolicy->requestSuppression().fullscreen)
+        ctx.requestedClientFSMode.reset();
+    if (ctx.requestedClientFSMode == Fullscreen::FSMODE_MAXIMIZED && m_fullscreenPolicy->requestSuppression().maximize)
+        ctx.requestedClientFSMode.reset();
 
-    if (!(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (requestedInternalFSMode.has_value() || requestedClientFSMode.has_value() || requestedFSState.has_value())) {
+    if (!(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (ctx.requestedInternalFSMode.has_value() || ctx.requestedClientFSMode.has_value() || ctx.requestedFSState.has_value())) {
         // fix fullscreen on requested (basically do a switcheroo)
         std::optional<bool> wasFullscreenLayoutHandled = std::nullopt;
         if (Fullscreen::controller()->hasFullscreen(m_workspace)) {
@@ -1523,33 +1583,39 @@ void CWindow::mapWindow() {
         m_realPosition->warp();
         m_realSize->warp();
         m_effects->reset();
-        if (requestedFSState.has_value()) {
+        if (ctx.requestedFSState.has_value()) {
             m_ruleApplicator->syncFullscreenOverride(Desktop::Types::COverridableVar(false, Desktop::Types::PRIORITY_WINDOW_RULE));
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), requestedFSState.value().internal, requestedFSState.value().client, wasFullscreenLayoutHandled);
-        } else if (requestedInternalFSMode.has_value() && requestedClientFSMode.has_value() && !m_ruleApplicator->syncFullscreen().valueOrDefault())
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), requestedInternalFSMode, requestedClientFSMode, wasFullscreenLayoutHandled);
-        else if (requestedInternalFSMode.has_value() || requestedClientFSMode.has_value())
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), requestedInternalFSMode, requestedClientFSMode, wasFullscreenLayoutHandled);
+            Fullscreen::controller()->setFullscreenMode(m_self.lock(), ctx.requestedFSState.value().internal, ctx.requestedFSState.value().client, wasFullscreenLayoutHandled);
+        } else if (ctx.requestedInternalFSMode.has_value() && ctx.requestedClientFSMode.has_value() && !m_ruleApplicator->syncFullscreen().valueOrDefault())
+            Fullscreen::controller()->setFullscreenMode(m_self.lock(), ctx.requestedInternalFSMode, ctx.requestedClientFSMode, wasFullscreenLayoutHandled);
+        else if (ctx.requestedInternalFSMode.has_value() || ctx.requestedClientFSMode.has_value())
+            Fullscreen::controller()->setFullscreenMode(m_self.lock(), ctx.requestedInternalFSMode, ctx.requestedClientFSMode, wasFullscreenLayoutHandled);
     }
 
     // recheck idle inhibitors
     Input::mgr()->recheckIdleInhibitorStatus();
+}
 
+void CWindow::mapRefreshProperties() {
     updateSurfaceScaleTransformDetails(true);
     m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_ALL);
+}
 
-    if (workspaceSilent) {
-        if (validMapped(PFOCUSEDWINDOWPREV)) {
-            Desktop::focusState()->rawWindowFocus(PFOCUSEDWINDOWPREV, FOCUS_REASON_NEW_WINDOW);
-            PFOCUSEDWINDOWPREV->presentation().updateDecorations(); // need to for some reason i cba to find out why
-        } else if (!PFOCUSEDWINDOWPREV)
+void CWindow::mapRestoreFocusIfSilent(SWindowMapContext& ctx) {
+    if (ctx.workspaceSilent) {
+        if (validMapped(ctx.focusedBefore)) {
+            Desktop::focusState()->rawWindowFocus(ctx.focusedBefore, FOCUS_REASON_NEW_WINDOW);
+            ctx.focusedBefore->presentation().updateDecorations(); // need to for some reason i cba to find out why
+        } else if (!ctx.focusedBefore)
             Desktop::focusState()->rawWindowFocus(nullptr, FOCUS_REASON_NEW_WINDOW);
     }
+}
 
+void CWindow::mapStartAnimations(SWindowMapContext& ctx) {
     m_state &= ~WINDOW_STATE_FIRST_MAP;
     m_fullscreenPolicy->consumePendingClientRequest();
 
-    LOG(Log::DEBUG, "Map request dispatched, monitor {}, window pos: {:5j}, window size: {:5j}", PMONITOR->m_name, position(GEOMETRIC_GOAL), size(GEOMETRIC_GOAL));
+    LOG(Log::DEBUG, "Map request dispatched, monitor {}, window pos: {:5j}, window size: {:5j}", ctx.monitor->m_name, position(GEOMETRIC_GOAL), size(GEOMETRIC_GOAL));
 
     // apply data from default decos. Borders, shadows.
     Render::decorationPositioner()->forceRecalcFor(m_self.lock());
@@ -1567,8 +1633,11 @@ void CWindow::mapWindow() {
 
     // recalc the values for this window
     m_presentation->refreshValues();
+}
+
+void CWindow::mapSettleFullscreenAndPointer(SWindowMapContext& ctx) {
     // avoid this window being visible if it's not the current covering FS window in workspace
-    if (PWORKSPACE && Fullscreen::controller()->hasFullscreen(PWORKSPACE) && Fullscreen::controller()->getFullscreenWindow(PWORKSPACE, true) != m_self.lock() &&
+    if (ctx.workspace && Fullscreen::controller()->hasFullscreen(ctx.workspace) && Fullscreen::controller()->getFullscreenWindow(ctx.workspace, true) != m_self.lock() &&
         !m_target->floating()) {
         m_fullscreenPolicy->setAllowedOverFullscreen(false);
         updateFullscreenInputState();
@@ -1577,13 +1646,15 @@ void CWindow::mapWindow() {
 
     if (Seat::mgr()->m_mouse.expired() || !Input::mgr()->isConstrained())
         Input::mgr()->sendMotionEventsToFocused();
+}
 
+void CWindow::mapFinish(SWindowMapContext& ctx) {
     if (m_workspace)
         m_workspace->updateWindows();
 
     m_stateTracker->start();
     Event::bus()->m_events.window.openLate.emit(m_self.lock());
-    PWORKSPACE->ready();
+    ctx.workspace->ready();
 }
 
 void CWindow::captureCloseSnapshots() {

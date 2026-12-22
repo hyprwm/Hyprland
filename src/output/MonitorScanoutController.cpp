@@ -89,6 +89,11 @@ PHLWINDOW CMonitorScanoutController::scanoutWindow() const {
     return m_lastScanout.lock();
 }
 
+SP<CWLSurfaceResource> CMonitorScanoutController::scanoutSurface() const {
+    const auto WINDOW = m_lastScanout.lock();
+    return WINDOW ? WINDOW->wlSurface()->resource() : nullptr;
+}
+
 bool CMonitorScanoutController::directScanoutActive() const {
     return m_directScanoutIsActive;
 }

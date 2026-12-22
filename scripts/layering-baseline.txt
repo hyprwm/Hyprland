@@ -221,6 +221,7 @@ src/protocols/platform/core/DataDevice.cpp -> src/input/InputManager.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/pointer/PointerManager.hpp
 src/protocols/platform/core/DataDevice.cpp -> src/pointer/cursor/CursorShapeOverrideController.hpp
 src/protocols/platform/core/Output.cpp -> src/output/Monitor.hpp
+src/protocols/platform/core/Output.cpp -> src/output/MonitorScanoutController.hpp
 src/protocols/platform/input/Hotkey.cpp -> src/hotkeys/Manager.hpp
 src/protocols/platform/input/Hotkey.hpp -> src/hotkeys/Hotkey.hpp
 src/protocols/platform/input/InputCapture.cpp -> src/permissions/DynamicPermissionManager.hpp

@@ -19,8 +19,10 @@ namespace Monitor {
         PHLWINDOW solitaryWindow() const;
         // the window being scanned out directly, if any
         PHLWINDOW scanoutWindow() const;
-        bool      directScanoutActive() const;
-        bool      activelyTearing() const;
+        // the main surface of the scanout window
+        SP<CWLSurfaceResource> scanoutSurface() const;
+        bool                   directScanoutActive() const;
+        bool                   activelyTearing() const;
 
         // reported by the commit coordinator
         void onScanoutCommitted(PHLWINDOW window);

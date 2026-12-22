@@ -133,13 +133,13 @@ void CFifoResource::presented() {
 bool CFifoResource::checkMonitors() {
     bool allowFifo = false;
     if (m_surface->m_enteredOutputs.empty() && m_surface->m_hlSurface) {
-        for (auto& m : State::monitorState()->monitors()) {
-            if (!m || !m->m_enabled)
+        for (const auto& [_, output] : PROTO::outputs) {
+            if (!output || !output->active())
                 continue;
 
             auto box = m_surface->m_hlSurface->getSurfaceBoxGlobal();
-            if (box && !box->intersection({m->m_position, m->m_size}).empty()) {
-                if (m->scanout().activelyTearing())
+            if (box && !box->intersection(output->logicalBox()).empty()) {
+                if (output->tearing())
                     return false; // dont fifo lock on tearing.
 
                 allowFifo = true; // intersects.
@@ -147,11 +147,10 @@ bool CFifoResource::checkMonitors() {
         }
     } else {
         for (auto& o : m_surface->m_enteredOutputs) {
-            const auto m = o ? o->m_monitor.lock() : nullptr;
-            if (!m)
+            if (!o || !o->hasMonitor())
                 continue;
 
-            if (m->scanout().activelyTearing())
+            if (o->tearing())
                 return false; // dont fifo lock on tearing.
 
             allowFifo = true;

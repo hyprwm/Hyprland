@@ -1,5 +1,5 @@
 #include "CTMControl.hpp"
-#include "../../../render/Renderer.hpp"
+#include "../../../gpu/Device.hpp"
 #include "../../platform/core/Output.hpp"
 #include "../../../config/ConfigValue.hpp"
 #include "../../../config/shared/animation/AnimationTree.hpp"
@@ -112,7 +112,7 @@ bool CHyprlandCTMControlProtocol::isCTMAnimationEnabled() {
     static auto PENABLEANIM = CConfigValue<Config::INTEGER>("render:ctm_animation");
 
     if (*PENABLEANIM == 2 /* auto */) {
-        if (!Render::renderer()->isNvidia())
+        if (!GPU::device()->isNvidia())
             return true;
         // CTM animations are bugged on versions below.
         return isNvidiaDriverVersionAtLeast(575);

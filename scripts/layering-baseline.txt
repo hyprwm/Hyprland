@@ -288,10 +288,8 @@ src/protocols/platform/surface/Fifo.cpp -> src/state/MonitorState.hpp
 src/protocols/platform/surface/HyprlandSurface.cpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/surface/HyprlandSurface.cpp -> src/output/Damage.hpp
 src/protocols/platform/surface/LinuxDMABUF.cpp -> src/desktop/view/window/Window.hpp
-src/protocols/platform/surface/LinuxDMABUF.cpp -> src/render/Renderer.hpp
 src/protocols/platform/surface/LinuxDMABUF.cpp -> src/state/MonitorState.hpp
 src/protocols/platform/surface/LinuxDMABUF.hpp -> src/output/Monitor.hpp
-src/protocols/platform/surface/MesaDRM.cpp -> src/render/Renderer.hpp
 src/protocols/platform/surface/PresentationTime.cpp -> src/output/Monitor.hpp
 src/protocols/platform/surface/TearingControl.cpp -> src/desktop/state/WindowState.hpp
 src/protocols/platform/surface/TearingControl.cpp -> src/desktop/view/window/Window.hpp

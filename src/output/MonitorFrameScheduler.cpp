@@ -89,18 +89,8 @@ void CMonitorFrameScheduler::onFrame() {
     if (!PMONITOR || !canRender())
         return;
 
-    PMONITOR->scanout().recheckSolitary();
-
-    PMONITOR->scanout().m_tearingState.busy = false;
-
-    if (PMONITOR->scanout().m_tearingState.activelyTearing && PMONITOR->scanout().m_solitaryClient.lock() /* can be invalidated by a recheck */) {
-
-        if (!PMONITOR->scanout().m_tearingState.frameScheduledWhileBusy)
-            return; // we did not schedule a frame yet to be displayed, but we are tearing. Why render?
-
-        PMONITOR->scanout().m_tearingState.nextRenderTorn          = true;
-        PMONITOR->scanout().m_tearingState.frameScheduledWhileBusy = false;
-    }
+    if (!PMONITOR->scanout().onFrameEvent())
+        return;
 
     if (!newSchedulingEnabled()) {
         PMONITOR->m_lastPresentationTimer.reset();

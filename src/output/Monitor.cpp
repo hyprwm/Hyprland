@@ -259,7 +259,7 @@ void CMonitor::onConnect(bool noRule) {
     m_frameScheduler->m_self = WP<CMonitorFrameScheduler>(m_frameScheduler);
     m_windowTransaction      = makeUnique<CMonitorWindowTransaction>(m_self.lock());
 
-    m_scanoutController->m_tearingState.canTear = m_output->getBackend()->type() == Aquamarine::AQ_BACKEND_DRM;
+    m_scanoutController->detectTearingSupport();
 
     m_description = m_output->description;
     // remove comma character from description. This allow monitor specific rules to work on monitor with comma on their description

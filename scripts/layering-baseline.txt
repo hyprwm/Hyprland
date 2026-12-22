@@ -190,7 +190,6 @@ src/output/Monitor.cpp -> src/notification/NotificationOverlay.hpp
 src/output/Monitor.cpp -> src/pointer/PointerController.hpp
 src/output/Monitor.cpp -> src/pointer/PointerManager.hpp
 src/output/Monitor.cpp -> src/pointer/cursor/CursorVisibilityController.hpp
-src/output/Monitor.cpp -> src/protocols/frontend/management/GammaControl.hpp
 src/output/Monitor.cpp -> src/render/Renderer.hpp
 src/output/Monitor.cpp -> src/screenshare/ScreenshareManager.hpp
 src/output/Monitor.hpp -> src/config/shared/monitor/MonitorRule.hpp

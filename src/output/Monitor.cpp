@@ -14,7 +14,6 @@
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
 #include "../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
-#include "../protocols/frontend/management/GammaControl.hpp"
 #include "../protocols/platform/shell/LayerShell.hpp"
 #include "../protocols/platform/surface/PresentationTime.hpp"
 #include "../protocols/platform/output/DRMLease.hpp"
@@ -367,8 +366,6 @@ void CMonitor::onConnect(bool noRule) {
         Desktop::focusState()->rawMonitorFocus(m_self.lock());
 
     scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_NEW_MONITOR);
-
-    PROTO::gamma->applyGammaToState(m_self.lock());
 
     m_events.connect.emit();
 

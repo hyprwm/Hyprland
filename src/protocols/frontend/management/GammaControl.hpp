@@ -36,9 +36,8 @@ class CGammaControlProtocol : public IWaylandProtocol {
 
     virtual void bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
 
-    void         applyGammaToState(PHLMONITOR pMonitor);
-
   private:
+    void applyGammaToState(PHLMONITOR pMonitor);
     void onManagerResourceDestroy(wl_resource* res);
     void destroyGammaControl(CGammaControl* gamma);
     void onGetGammaControl(CZwlrGammaControlManagerV1* pMgr, uint32_t id, wl_resource* output);
@@ -46,6 +45,8 @@ class CGammaControlProtocol : public IWaylandProtocol {
     //
     std::vector<UP<CZwlrGammaControlManagerV1>> m_managers;
     std::vector<UP<CGammaControl>>              m_gammaControllers;
+
+    CHyprSignalListener                         m_monitorAddedListener;
 
     friend class CGammaControl;
 };

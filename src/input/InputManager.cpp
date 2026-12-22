@@ -44,7 +44,6 @@
 #include "../keybinds/Resolver.hpp"
 #include "../fullscreen/FullscreenController.hpp"
 
-#include "../ipc/s2/S2.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../state/MonitorState.hpp"
 #include "../state/MonitorLayoutController.hpp"
@@ -1239,7 +1238,6 @@ void CInputManager::setupKeyboard(SP<IKeyboard> keeb) {
             Keybinds::resolver()->clearKeycodeCache();
         }
 
-        IPC::Socket2::sock()->postEvent({"activelayout", std::format("{},{}", PKEEB->m_hlName, LAYOUT)});
         Event::bus()->m_events.input.keyboard.layout.emit(PKEEB, LAYOUT);
     });
 
@@ -1615,7 +1613,6 @@ void CInputManager::onKeyboardMod(SP<IKeyboard> pKeyboard) {
 
         LOG(Log::DEBUG, "LAYOUT CHANGED TO {} GROUP {}", LAYOUT, MODS.group);
 
-        IPC::Socket2::sock()->postEvent({"activelayout", std::format("{},{}", pKeyboard->m_hlName, LAYOUT)});
         Event::bus()->m_events.input.keyboard.layout.emit(pKeyboard, LAYOUT);
     }
 }

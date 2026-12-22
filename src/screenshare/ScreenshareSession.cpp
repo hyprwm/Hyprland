@@ -1,7 +1,6 @@
 #include "ScreenshareManager.hpp"
 #include "WorkspaceCaptureSource.hpp"
 #include "../render/OpenGL.hpp"
-#include "../ipc/s2/S2.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../event/EventBus.hpp"
 #include "../desktop/view/window/Window.hpp"
@@ -195,15 +194,11 @@ void CScreenshareSession::screenshareEvents(bool startSharing) {
     m_stale = !startSharing;
     if (startSharing && !m_sharing) {
         m_sharing = true;
-        IPC::Socket2::sock()->postEvent({.event = "screencast", .data = std::format("1,{}", m_type)});
-        IPC::Socket2::sock()->postEvent({.event = "screencastv2", .data = std::format("1,{},{}", m_type, m_name)});
         LOG(Log::INFO, "Started screenshare session for ({}): {}", m_type, m_name);
 
         Event::bus()->m_events.screenshare.state.emit(true, m_type, m_name);
     } else if (!startSharing && m_sharing) {
         m_sharing = false;
-        IPC::Socket2::sock()->postEvent({.event = "screencast", .data = std::format("0,{}", m_type)});
-        IPC::Socket2::sock()->postEvent({.event = "screencastv2", .data = std::format("0,{},{}", m_type, m_name)});
         LOG(Log::INFO, "Stopped screenshare session for ({}): {}", m_type, m_name);
 
         Event::bus()->m_events.screenshare.state.emit(false, m_type, m_name);

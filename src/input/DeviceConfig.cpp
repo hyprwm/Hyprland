@@ -6,7 +6,6 @@
 #include "../devices/ITouch.hpp"
 #include "../devices/Tablet.hpp"
 #include "../event/EventBus.hpp"
-#include "../ipc/s2/S2.hpp"
 #include "../output/Monitor.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../state/MonitorState.hpp"
@@ -117,7 +116,6 @@ void Input::DeviceConfig::applyKeyboard(SP<IKeyboard> pKeyboard) {
 
     const auto LAYOUTSTR = pKeyboard->getActiveLayout();
 
-    IPC::Socket2::sock()->postEvent({"activelayout", std::format("{},{}", pKeyboard->m_hlName, LAYOUTSTR)});
     Event::bus()->m_events.input.keyboard.layout.emit(pKeyboard, LAYOUTSTR);
 
     LOG(Log::DEBUG, "Set the keyboard layout to {} and variant to {} for keyboard \"{}\"", pKeyboard->m_currentRules.layout, pKeyboard->m_currentRules.variant,

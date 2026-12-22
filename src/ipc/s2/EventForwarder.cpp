@@ -8,6 +8,8 @@
 #include "../../fullscreen/FullscreenTypes.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../devices/IKeyboard.hpp"
+#include "../../screenshare/ScreenshareManager.hpp"
 #include "../../desktop/view/LayerSurface.hpp"
 #include "../../protocols/platform/shell/LayerShell.hpp"
 
@@ -138,5 +140,14 @@ CEventForwarder::CEventForwarder(CSocket2& socket) : m_socket(socket) {
     m_listeners.emplace_back(events.workspace.moveToMonitor.listen([this](PHLWORKSPACE workspace, PHLMONITOR monitor) {
         m_socket.postEvent({.event = "moveworkspace", .data = std::format("{},{}", workspace->addressableName(), monitor->m_name)});
         m_socket.postEvent({.event = "moveworkspacev2", .data = std::format("{},{},{}", workspace->addressableName(), workspace->displayName(), monitor->m_name)});
+    }));
+
+    m_listeners.emplace_back(events.input.keyboard.layout.listen(
+        [this](SP<IKeyboard> keyboard, const std::string& layout) { m_socket.postEvent({.event = "activelayout", .data = std::format("{},{}", keyboard->m_hlName, layout)}); }));
+
+    m_listeners.emplace_back(events.screenshare.state.listen([this](bool sharing, uint8_t type, const std::string& name) {
+        const auto TYPE = sc<Screenshare::eScreenshareType>(type);
+        m_socket.postEvent({.event = "screencast", .data = std::format("{},{}", sc<int>(sharing), TYPE)});
+        m_socket.postEvent({.event = "screencastv2", .data = std::format("{},{},{}", sc<int>(sharing), TYPE, name)});
     }));
 }

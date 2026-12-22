@@ -19,6 +19,11 @@ namespace Monitor {
         bool      directScanoutActive() const;
         bool      activelyTearing() const;
 
+        // reported by the commit coordinator
+        void onScanoutCommitted(PHLWINDOW window);
+        void onComposedCommitted();
+        void onScanoutFailed();
+
         // keep in sync with socket1 output
         enum eDSBlockReason : uint16_t {
             DS_OK = 0,

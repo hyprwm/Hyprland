@@ -116,6 +116,7 @@ struct SXWaylandFactory {
 // it when a declared dependency requires that.
 using PriorityStage = CManagerStage<SEmptyManagerStage,                               //
                                     SManaged<&Event::bus>,                            //
+                                    SManaged<&IPC::Socket2::sock>,                    // first to listen on the bus, so events go out before anything reacts to them
                                     SManaged<&EventLoop::mgr, SEventLoopFactory>,     //
                                     SManaged<&Keybinds::mgr>,                         //
                                     SManaged<&Keybinds::resolver>,                    //
@@ -136,7 +137,6 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
                                     SManaged<&Layout::Supplementary::algoMatcher>,    //
                                     SManaged<&Layout::mgr>,                           //
                                     SManaged<&Token::mgr>,                            //
-                                    SManaged<&IPC::Socket2::sock>,                    //
                                     SManaged<&Config::Supplementary::executor>,       //
                                     SManaged<&Desktop::History::windowTracker>,       //
                                     SManaged<&Desktop::History::workspaceTracker>,    //

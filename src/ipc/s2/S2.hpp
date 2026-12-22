@@ -6,6 +6,10 @@
 #include "../../helpers/memory/ManagerRegistry.hpp"
 #include "../../helpers/signal/Signal.hpp"
 
+namespace Event {
+    class CEventBus;
+}
+
 namespace IPC::Socket2 {
     struct SEvent {
         std::string event;
@@ -14,7 +18,7 @@ namespace IPC::Socket2 {
 
     class IImplementation;
 
-    class CSocket2 : public Core::Manager<> {
+    class CSocket2 : public Core::Manager<Event::CEventBus> {
       public:
         CSocket2();
         ~CSocket2() = default;

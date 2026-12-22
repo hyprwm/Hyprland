@@ -17,6 +17,7 @@ namespace IPC::Socket2 {
     };
 
     class IImplementation;
+    class CEventForwarder;
 
     class CSocket2 : public Core::Manager<Event::CEventBus> {
       public:
@@ -27,7 +28,7 @@ namespace IPC::Socket2 {
 
       private:
         UP<IImplementation> m_impl;
-        CHyprSignalListener m_submapListener;
+        UP<CEventForwarder> m_forwarder;
     };
 
     UP<CSocket2>& sock();

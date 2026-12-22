@@ -335,13 +335,10 @@ namespace Desktop::View {
         void         mapAnnounce(SWindowMapContext& ctx);
         void         mapSetupGeometry();
         void         mapPrepareFocus(SWindowMapContext& ctx);
-        void         mapTakeOverFullscreen(SWindowMapContext& ctx);
         void         mapApplyInitialFocus(SWindowMapContext& ctx);
-        void         mapApplyInitialFullscreen(SWindowMapContext& ctx);
         void         mapRefreshProperties();
         void         mapRestoreFocusIfSilent(SWindowMapContext& ctx);
         void         mapStartAnimations(SWindowMapContext& ctx);
-        void         mapSettleFullscreenAndPointer(SWindowMapContext& ctx);
         void         mapFinish(SWindowMapContext& ctx);
 
         void         commitWindow(bool initialCommit);

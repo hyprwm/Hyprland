@@ -6,6 +6,11 @@
 #include "../desktop/view/window/WindowGroupMembership.hpp"
 #include "../desktop/view/window/WindowSwallowController.hpp"
 #include "../desktop/view/Group.hpp"
+#include "../desktop/view/window/WindowEffectsController.hpp"
+#include "../desktop/view/window/WindowPresentation.hpp"
+#include "../fullscreen/FullscreenController.hpp"
+#include "../input/InputManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../layout/LayoutManager.hpp"
 #include "../layout/target/WindowTarget.hpp"
 #include "../desktop/state/FocusState.hpp"
@@ -80,13 +85,13 @@ void CWindowLifecycle::map(PHLWINDOW window) {
     mapInsertIntoLayout(window, ctx);
     window->mapSetupGeometry();
     window->mapPrepareFocus(ctx);
-    window->mapTakeOverFullscreen(ctx);
+    mapTakeOverFullscreen(window, ctx);
     window->mapApplyInitialFocus(ctx);
-    window->mapApplyInitialFullscreen(ctx);
+    mapApplyInitialFullscreen(window, ctx);
     window->mapRefreshProperties();
     window->mapRestoreFocusIfSilent(ctx);
     window->mapStartAnimations(ctx);
-    window->mapSettleFullscreenAndPointer(ctx);
+    mapSettleFullscreenAndPointer(window, ctx);
     window->mapFinish(ctx);
 }
 
@@ -295,4 +300,62 @@ void CWindowLifecycle::mapInsertIntoLayout(PHLWINDOW window, Desktop::View::SWin
 
     if (!window->m_grouping->group() && (window->m_grouping->rules() & Desktop::View::GROUP_SET))
         Desktop::View::CGroup::create({window->m_self});
+}
+
+void CWindowLifecycle::mapTakeOverFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    static auto PNEWTAKESOVERFS = CConfigValue<Config::INTEGER>("misc:on_focus_under_fullscreen");
+
+    if (Fullscreen::controller()->hasFullscreen(window->m_workspace) && !ctx.requestedInternalFSMode.has_value() && !ctx.requestedClientFSMode.has_value() &&
+        !window->m_target->floating()) {
+        if (*PNEWTAKESOVERFS == 0)
+            window->m_state |= Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS;
+        else if (*PNEWTAKESOVERFS == 1)
+            ctx.requestedInternalFSMode = Fullscreen::controller()->getFullscreenModes(window->m_workspace).internal;
+        else if (*PNEWTAKESOVERFS == 2)
+            Fullscreen::controller()->setFullscreenMode(Fullscreen::controller()->getFullscreenWindow(window->m_workspace), Fullscreen::FSMODE_NONE, std::nullopt);
+    }
+}
+
+void CWindowLifecycle::mapApplyInitialFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    if (ctx.requestedClientFSMode == Fullscreen::FSMODE_FULLSCREEN && window->m_fullscreenPolicy->requestSuppression().fullscreen)
+        ctx.requestedClientFSMode.reset();
+    if (ctx.requestedClientFSMode == Fullscreen::FSMODE_MAXIMIZED && window->m_fullscreenPolicy->requestSuppression().maximize)
+        ctx.requestedClientFSMode.reset();
+
+    if (!(window->m_state & Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS) &&
+        (ctx.requestedInternalFSMode.has_value() || ctx.requestedClientFSMode.has_value() || ctx.requestedFSState.has_value())) {
+        // fix fullscreen on requested (basically do a switcheroo)
+        std::optional<bool> wasFullscreenLayoutHandled = std::nullopt;
+        if (Fullscreen::controller()->hasFullscreen(window->m_workspace)) {
+            auto fsWindow              = Fullscreen::controller()->getFullscreenWindow(window->m_workspace);
+            wasFullscreenLayoutHandled = Fullscreen::controller()->layoutManagedFS(fsWindow);
+            Fullscreen::controller()->setFullscreenMode(fsWindow, Fullscreen::FSMODE_NONE);
+        }
+        window->m_realPosition->warp();
+        window->m_realSize->warp();
+        window->m_effects->reset();
+        if (ctx.requestedFSState.has_value()) {
+            window->m_ruleApplicator->syncFullscreenOverride(Desktop::Types::COverridableVar(false, Desktop::Types::PRIORITY_WINDOW_RULE));
+            Fullscreen::controller()->setFullscreenMode(window, ctx.requestedFSState.value().internal, ctx.requestedFSState.value().client, wasFullscreenLayoutHandled);
+        } else if (ctx.requestedInternalFSMode.has_value() && ctx.requestedClientFSMode.has_value() && !window->m_ruleApplicator->syncFullscreen().valueOrDefault())
+            Fullscreen::controller()->setFullscreenMode(window, ctx.requestedInternalFSMode, ctx.requestedClientFSMode, wasFullscreenLayoutHandled);
+        else if (ctx.requestedInternalFSMode.has_value() || ctx.requestedClientFSMode.has_value())
+            Fullscreen::controller()->setFullscreenMode(window, ctx.requestedInternalFSMode, ctx.requestedClientFSMode, wasFullscreenLayoutHandled);
+    }
+
+    // recheck idle inhibitors
+    Input::mgr()->recheckIdleInhibitorStatus();
+}
+
+void CWindowLifecycle::mapSettleFullscreenAndPointer(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    // avoid this window being visible if it's not the current covering FS window in workspace
+    if (ctx.workspace && Fullscreen::controller()->hasFullscreen(ctx.workspace) && Fullscreen::controller()->getFullscreenWindow(ctx.workspace, true) != window &&
+        !window->m_target->floating()) {
+        window->m_fullscreenPolicy->setAllowedOverFullscreen(false);
+        window->updateFullscreenInputState();
+        window->m_presentation->alpha(Desktop::View::WINDOW_ALPHA_FULLSCREEN)->setValueAndWarp(0.f);
+    }
+
+    if (Seat::mgr()->m_mouse.expired() || !Input::mgr()->isConstrained())
+        Input::mgr()->sendMotionEventsToFocused();
 }

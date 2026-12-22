@@ -8,7 +8,7 @@
 
 #include "../../protocols/platform/core/Compositor.hpp"
 #include "../../protocols/platform/core/Subcompositor.hpp"
-#include "../../protocols/SessionLock.hpp"
+#include "../../protocols/platform/shell/SessionLock.hpp"
 #include "../state/WindowState.hpp"
 #include "../state/LayerState.hpp"
 #include "../state/OtherViewState.hpp"

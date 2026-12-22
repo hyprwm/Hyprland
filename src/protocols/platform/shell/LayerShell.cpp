@@ -1,10 +1,10 @@
 #include "LayerShell.hpp"
-#include "../Compositor.hpp"
-#include "../desktop/view/LayerSurface.hpp"
+#include "../../../Compositor.hpp"
+#include "../../../desktop/view/LayerSurface.hpp"
 #include "XDGShell.hpp"
-#include "platform/core/Compositor.hpp"
-#include "platform/core/Output.hpp"
-#include "../output/Monitor.hpp"
+#include "../core/Compositor.hpp"
+#include "../core/Output.hpp"
+#include "../../../output/Monitor.hpp"
 
 void CLayerShellResource::SState::reset() {
     anchor                = 0;

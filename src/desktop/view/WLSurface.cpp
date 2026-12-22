@@ -3,7 +3,7 @@
 #include "LayerSurface.hpp"
 #include "window/Window.hpp"
 #include "../../protocols/platform/core/Compositor.hpp"
-#include "../../protocols/LayerShell.hpp"
+#include "../../protocols/platform/shell/LayerShell.hpp"
 #include "../../protocols/platform/surface/FractionalScale.hpp"
 #include "../../pointer/cursor/CursorVisibilityController.hpp"
 

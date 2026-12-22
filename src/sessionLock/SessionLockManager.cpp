@@ -2,7 +2,7 @@
 #include "../Compositor.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../protocols/platform/surface/FractionalScale.hpp"
-#include "../protocols/SessionLock.hpp"
+#include "../protocols/platform/shell/SessionLock.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/SessionLock.hpp"
 #include "../seat/SeatManager.hpp"

@@ -1,6 +1,6 @@
 #include "InputManager.hpp"
 #include "../sessionLock/SessionLockManager.hpp"
-#include "../protocols/SessionLock.hpp"
+#include "../protocols/platform/shell/SessionLock.hpp"
 #include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../config/ConfigValue.hpp"

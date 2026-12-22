@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <unordered_map>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "xdg-dialog-v1.hpp"
 
 class CXDGToplevelResource;

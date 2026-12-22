@@ -51,7 +51,7 @@
 #include "../../../protocols/platform/core/Compositor.hpp"
 #include "../../../protocols/platform/core/Subcompositor.hpp"
 #include "../../../protocols/platform/surface/ContentType.hpp"
-#include "../../../protocols/LayerShell.hpp"
+#include "../../../protocols/platform/shell/LayerShell.hpp"
 #include "../../../helpers/Color.hpp"
 #include "../../../helpers/math/Expression.hpp"
 #include "../../../render/Renderer.hpp"

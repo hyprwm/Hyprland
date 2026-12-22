@@ -22,7 +22,7 @@
 #include "../config/ConfigManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../desktop/view/LayerSurface.hpp"
-#include "../protocols/LayerShell.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
 #include "../protocols/platform/surface/ColorManagement.hpp"
 #include "../helpers/cm/ColorManagement.hpp"

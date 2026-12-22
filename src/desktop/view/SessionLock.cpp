@@ -1,6 +1,6 @@
 #include "SessionLock.hpp"
 
-#include "../../protocols/SessionLock.hpp"
+#include "../../protocols/platform/shell/SessionLock.hpp"
 #include "../../protocols/platform/core/Compositor.hpp"
 #include "../../output/Monitor.hpp"
 

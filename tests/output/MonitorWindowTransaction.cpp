@@ -31,7 +31,7 @@
 #include <output/Monitor.hpp>
 #include <output/MonitorWindowTransaction.hpp>
 #include <protocols/platform/surface/PresentationTime.hpp>
-#include <protocols/XDGShell.hpp>
+#include <protocols/platform/shell/XDGShell.hpp>
 #include <protocols/platform/core/Compositor.hpp>
 #include <render/ElementRenderer.hpp>
 #include <render/Framebuffer.hpp>

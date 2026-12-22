@@ -3,11 +3,11 @@
 #include <vector>
 #include <cstdint>
 #include <tuple>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "wlr-layer-shell-unstable-v1.hpp"
-#include "../helpers/math/Math.hpp"
-#include "../helpers/signal/Signal.hpp"
-#include "platform/types/SurfaceRole.hpp"
+#include "../../../helpers/math/Math.hpp"
+#include "../../../helpers/signal/Signal.hpp"
+#include "../types/SurfaceRole.hpp"
 
 class CXDGPopupResource;
 class CWLSurfaceResource;

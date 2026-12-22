@@ -3,9 +3,9 @@
 #include <vector>
 #include <cstdint>
 #include <string>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "xdg-activation-v1.hpp"
-#include "../macros/Class.hpp"
+#include "../../../macros/Class.hpp"
 
 class CHyprlandActivationToken {
   public:

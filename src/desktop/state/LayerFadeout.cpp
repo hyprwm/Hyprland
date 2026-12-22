@@ -4,7 +4,7 @@
 #include "../../config/shared/animation/AnimationTree.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "../../output/Monitor.hpp"
-#include "../../protocols/LayerShell.hpp"
+#include "../../protocols/platform/shell/LayerShell.hpp"
 #include "../../render/Framebuffer.hpp"
 #include "../../output/Damage.hpp"
 

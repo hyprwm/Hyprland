@@ -19,7 +19,7 @@
 #include "../seat/SeatManager.hpp"
 #include "../helpers/env/Env.hpp"
 #include "../helpers/string/StringUtils.hpp"
-#include "../protocols/XWaylandShell.hpp"
+#include "../protocols/platform/shell/XWaylandShell.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/window/X11Backend.hpp"

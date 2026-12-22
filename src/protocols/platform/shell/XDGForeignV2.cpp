@@ -1,6 +1,6 @@
-#include "protocols/XDGForeignV2.hpp"
+#include "protocols/platform/shell/XDGForeignV2.hpp"
 #include "token/TokenManager.hpp"
-#include "protocols/XDGShell.hpp"
+#include "protocols/platform/shell/XDGShell.hpp"
 #include "xdg-foreign-unstable-v2.hpp"
 #include <hyprutils/memory/SharedPtr.hpp>
 #include <hyprutils/memory/UniquePtr.hpp>

@@ -333,7 +333,6 @@ namespace Desktop::View {
         void         mapApplyWindowRules(SWindowMapContext& ctx);
         void         mapRestrictRules();
         void         mapAnnounce(SWindowMapContext& ctx);
-        void         mapInsertIntoLayout(SWindowMapContext& ctx);
         void         mapSetupGeometry();
         void         mapPrepareFocus(SWindowMapContext& ctx);
         void         mapTakeOverFullscreen(SWindowMapContext& ctx);

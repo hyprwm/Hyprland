@@ -11,7 +11,7 @@
 #include "../desktop/view/LayerSurface.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../fullscreen/FullscreenController.hpp"
-#include "../fullscreen/FullscreenTypes.hpp"
+#include "../desktop/types/FullscreenTypes.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"
 #include "../output/Damage.hpp"

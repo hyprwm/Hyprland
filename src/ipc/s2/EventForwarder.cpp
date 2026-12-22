@@ -5,7 +5,7 @@
 #include "../../desktop/view/window/Window.hpp"
 #include "../../desktop/view/window/WindowMetadata.hpp"
 #include "../../workspace/HLWorkspace.hpp"
-#include "../../fullscreen/FullscreenTypes.hpp"
+#include "../../desktop/types/FullscreenTypes.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../devices/IKeyboard.hpp"

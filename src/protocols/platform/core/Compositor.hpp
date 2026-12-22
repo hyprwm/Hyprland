@@ -16,7 +16,6 @@
 #include "../../../gpu/Texture.hpp"
 #include "../types/SurfaceStateQueue.hpp"
 #include "wayland.hpp"
-#include "../../../desktop/view/WLSurface.hpp"
 #include "../../../helpers/signal/Signal.hpp"
 #include "../../../helpers/math/Math.hpp"
 #include "../../../helpers/time/Time.hpp"
@@ -24,6 +23,10 @@
 #include "../../../helpers/cm/ColorManagement.hpp"
 #include "../types/SurfaceRole.hpp"
 #include "../types/SurfaceState.hpp"
+
+namespace Desktop::View {
+    class CWLSurface;
+}
 
 class CWLOutputResource;
 class CWLOutputProtocol;

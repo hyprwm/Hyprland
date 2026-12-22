@@ -1,7 +1,6 @@
 #include "CommitTiming.hpp"
 #include "../core/Compositor.hpp"
 #include "../core/Output.hpp"
-#include "../../../output/Monitor.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../eventLoop/EventLoopTimer.hpp"

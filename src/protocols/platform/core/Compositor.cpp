@@ -8,17 +8,13 @@
 #include <ranges>
 #include "Subcompositor.hpp"
 #include "../surface/Viewporter.hpp"
-#include "../../../output/Monitor.hpp"
 #include "../surface/PresentationTime.hpp"
 #include "../surface/DRMSyncobj.hpp"
 #include "../types/DMABuffer.hpp"
 #include "config/ConfigValue.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
-#include "../../../state/MonitorState.hpp"
 #include "protocols/platform/types/SurfaceRole.hpp"
 #include "gpu/Texture.hpp"
-#include "../../../desktop/view/window/Window.hpp"
-#include "../../../output/MonitorScanoutController.hpp"
 #include "../types/SurfaceHost.hpp"
 #include <cstring>
 

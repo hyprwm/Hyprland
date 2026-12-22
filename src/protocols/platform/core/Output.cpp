@@ -2,6 +2,7 @@
 #include "Compositor.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../output/MonitorScanoutController.hpp"
+#include "../../../desktop/view/WLSurface.hpp"
 
 CWLOutputResource::CWLOutputResource(SP<CWlOutput> resource_, PHLMONITOR pMonitor, WP<CWLOutputProtocol> owner) : m_monitor(pMonitor), m_owner(owner), m_resource(resource_) {
     if UNLIKELY (!good())

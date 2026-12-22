@@ -2,15 +2,9 @@
 #include "../core/Compositor.hpp"
 #include "../core/Output.hpp"
 #include "../core/Subcompositor.hpp"
-#include "../../../output/Monitor.hpp"
 #include "../../../event/EventBus.hpp"
-#include "../../../state/MonitorState.hpp"
-#include "../../../desktop/view/View.hpp"
-#include "../../../desktop/view/types/AlphaModifiable.hpp"
-#include "../../../desktop/view/window/Window.hpp"
-#include "../../../desktop/view/window/WindowPresentation.hpp"
-#include "../../../output/MonitorScanoutController.hpp"
 #include "../types/SurfaceHost.hpp"
+#include "../../../config/ConfigValue.hpp"
 #include <algorithm>
 #include <hyprutils/memory/WeakPtr.hpp>
 

@@ -2,9 +2,9 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "xwayland-shell-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CWLSurfaceResource;
 

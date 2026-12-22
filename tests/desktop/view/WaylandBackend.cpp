@@ -3,9 +3,9 @@
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <protocols/platform/surface/PresentationTime.hpp>
-#include <protocols/ServerDecorationKDE.hpp>
-#include <protocols/XDGDecoration.hpp>
-#include <protocols/XDGShell.hpp>
+#include <protocols/platform/shell/ServerDecorationKDE.hpp>
+#include <protocols/platform/shell/XDGDecoration.hpp>
+#include <protocols/platform/shell/XDGShell.hpp>
 #include <protocols/platform/core/Compositor.hpp>
 
 #include <gtest/gtest.h>

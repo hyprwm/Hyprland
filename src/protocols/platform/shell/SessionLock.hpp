@@ -2,9 +2,9 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "ext-session-lock-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CSessionLock;
 class CWLSurfaceResource;

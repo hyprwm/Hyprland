@@ -1,9 +1,9 @@
 #include "XDGActivation.hpp"
-#include "../token/TokenManager.hpp"
-#include "../seat/SeatManager.hpp"
-#include "platform/core/Compositor.hpp"
-#include "../desktop/view/window/Window.hpp"
-#include "../desktop/state/ViewState.hpp"
+#include "../../../token/TokenManager.hpp"
+#include "../../../seat/SeatManager.hpp"
+#include "../core/Compositor.hpp"
+#include "../../../desktop/view/window/Window.hpp"
+#include "../../../desktop/state/ViewState.hpp"
 #include <algorithm>
 
 static constexpr const size_t MAX_TOKENS_IN_CACHE   = 1024;

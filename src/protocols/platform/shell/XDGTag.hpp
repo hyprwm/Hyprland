@@ -1,7 +1,7 @@
 #pragma once
 
 #include <vector>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "xdg-toplevel-tag-v1.hpp"
 
 class CXDGToplevelResource;

@@ -1,12 +1,12 @@
 #include "SessionLock.hpp"
-#include "../seat/SeatManager.hpp"
-#include "platform/surface/FractionalScale.hpp"
-#include "LockNotify.hpp"
-#include "platform/core/Compositor.hpp"
-#include "platform/core/Output.hpp"
-#include "../output/Monitor.hpp"
-#include "../desktop/state/FocusState.hpp"
-#include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../../../seat/SeatManager.hpp"
+#include "../surface/FractionalScale.hpp"
+#include "../../LockNotify.hpp"
+#include "../core/Compositor.hpp"
+#include "../core/Output.hpp"
+#include "../../../output/Monitor.hpp"
+#include "../../../desktop/state/FocusState.hpp"
+#include "../../../pointer/cursor/CursorVisibilityController.hpp"
 
 CSessionLockSurface::CSessionLockSurface(SP<CExtSessionLockSurfaceV1> resource_, SP<CWLSurfaceResource> surface_, PHLMONITOR pMonitor_, WP<CSessionLock> owner_) :
     m_resource(resource_), m_sessionLock(owner_), m_surface(surface_), m_monitor(pMonitor_) {

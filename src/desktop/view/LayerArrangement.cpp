@@ -2,7 +2,7 @@
 #include "LayerSurface.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../output/Monitor.hpp"
-#include "../../protocols/LayerShell.hpp"
+#include "../../protocols/platform/shell/LayerShell.hpp"
 #include "../../output/Damage.hpp"
 #include "../../state/MonitorState.hpp"
 

@@ -5,7 +5,7 @@
 #include "../protocols/platform/selection/ExtDataDevice.hpp"
 #include "../protocols/platform/selection/PrimarySelection.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
-#include "../protocols/LayerShell.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
 #include "../protocols/platform/input/InputCapture.hpp"
 #include "../Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"

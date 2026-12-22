@@ -3,9 +3,9 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "xdg-foreign-unstable-v2.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CXDGImportedResourceV2;
 class CWLSurface;

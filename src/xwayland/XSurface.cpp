@@ -1,6 +1,6 @@
 #include "XSurface.hpp"
 #include "XWayland.hpp"
-#include "../protocols/XWaylandShell.hpp"
+#include "../protocols/platform/shell/XWaylandShell.hpp"
 #include "../protocols/platform/core/Compositor.hpp"
 #include "../helpers/time/Time.hpp"
 

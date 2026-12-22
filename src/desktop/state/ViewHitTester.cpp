@@ -8,7 +8,7 @@
 #include "../../helpers/math/Direction.hpp"
 #include "../../layout/space/Space.hpp"
 #include "../../macros.hpp"
-#include "../../protocols/LayerShell.hpp"
+#include "../../protocols/platform/shell/LayerShell.hpp"
 #include "../../protocols/platform/core/Compositor.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../state/workspace/State.hpp"

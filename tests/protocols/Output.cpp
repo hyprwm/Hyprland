@@ -3,7 +3,7 @@
 #include <protocols/XDGOutput.hpp>
 #include <protocols/OutputPower.hpp>
 #include <protocols/platform/surface/PresentationTime.hpp>
-#include <protocols/SessionLock.hpp>
+#include <protocols/platform/shell/SessionLock.hpp>
 #include <Compositor.hpp>
 #include <animation/AnimationManager.hpp>
 #include <config/ConfigValue.hpp>

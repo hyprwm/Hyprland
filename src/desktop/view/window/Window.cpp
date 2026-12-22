@@ -1245,28 +1245,6 @@ void CWindow::mapAnnounce(SWindowMapContext& ctx) {
     Event::bus()->m_events.window.openEarly.emit(m_self.lock());
 }
 
-void CWindow::mapInsertIntoLayout(SWindowMapContext& ctx) {
-    static auto PAUTOGROUP = CConfigValue<Config::BOOL>("group:auto_group");
-
-    if (m_swallowing->activate()) {
-        ;
-    } else if (*PAUTOGROUP                                                                          // auto_group enabled
-               && Desktop::focusState()->window()                                                   // focused window exists
-               && m_grouping->canBeGroupedInto(Desktop::focusState()->window()->grouping().group()) // we can group
-               && Desktop::focusState()->window()->m_workspace == m_workspace                       // workspaces match, we're not opening on another ws
-               && !suggestsFloat() && !ctx.traits.overrideRedirect                                  // not a window that should float or X11
-               && !(m_target->floating() && !Desktop::focusState()->window()->isFloating())         // do not auto-group a floated window into a tiled group
-               && !ctx.traits.modal                                                                 // no modal grouping
-    ) {
-        // add to group if we are focused on one
-        Desktop::focusState()->window()->grouping().group()->add(m_self.lock());
-    } else
-        Layout::mgr()->newTarget(m_target, m_workspace->space());
-
-    if (!m_grouping->group() && (m_grouping->rules() & GROUP_SET))
-        CGroup::create({m_self});
-}
-
 void CWindow::mapSetupGeometry() {
     updateWindowData();
 

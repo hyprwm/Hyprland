@@ -3,6 +3,11 @@
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowMapContext.hpp"
 #include "../desktop/view/window/WindowFullscreenPolicy.hpp"
+#include "../desktop/view/window/WindowGroupMembership.hpp"
+#include "../desktop/view/window/WindowSwallowController.hpp"
+#include "../desktop/view/Group.hpp"
+#include "../layout/LayoutManager.hpp"
+#include "../layout/target/WindowTarget.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../actions/Actions.hpp"
 #include "../config/ConfigValue.hpp"
@@ -72,7 +77,7 @@ void CWindowLifecycle::map(PHLWINDOW window) {
     mapMoveToRequestedWorkspace(window, ctx);
     mapMoveToRequestedMonitor(window, ctx);
     window->mapAnnounce(ctx);
-    window->mapInsertIntoLayout(ctx);
+    mapInsertIntoLayout(window, ctx);
     window->mapSetupGeometry();
     window->mapPrepareFocus(ctx);
     window->mapTakeOverFullscreen(ctx);
@@ -268,4 +273,26 @@ void CWindowLifecycle::mapMoveToRequestedMonitor(PHLWINDOW window, Desktop::View
 
         LOG(Log::DEBUG, "Requested monitor, applying to {:mw}", window);
     }
+}
+
+void CWindowLifecycle::mapInsertIntoLayout(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    static auto PAUTOGROUP = CConfigValue<Config::BOOL>("group:auto_group");
+
+    if (window->m_swallowing->activate()) {
+        ;
+    } else if (*PAUTOGROUP                                                                                  // auto_group enabled
+               && Desktop::focusState()->window()                                                           // focused window exists
+               && window->m_grouping->canBeGroupedInto(Desktop::focusState()->window()->grouping().group()) // we can group
+               && Desktop::focusState()->window()->m_workspace == window->m_workspace                       // workspaces match, we're not opening on another ws
+               && !window->suggestsFloat() && !ctx.traits.overrideRedirect                                  // not a window that should float or X11
+               && !(window->m_target->floating() && !Desktop::focusState()->window()->isFloating())         // do not auto-group a floated window into a tiled group
+               && !ctx.traits.modal                                                                         // no modal grouping
+    ) {
+        // add to group if we are focused on one
+        Desktop::focusState()->window()->grouping().group()->add(window);
+    } else
+        Layout::mgr()->newTarget(window->m_target, window->m_workspace->space());
+
+    if (!window->m_grouping->group() && (window->m_grouping->rules() & Desktop::View::GROUP_SET))
+        Desktop::View::CGroup::create({window->m_self});
 }

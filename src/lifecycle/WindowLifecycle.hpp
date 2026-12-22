@@ -25,6 +25,8 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
+        void mapInsertIntoLayout(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+
         bool mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
         void mapApplyWorkspaceToken(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
         void mapApplyStaticRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);

@@ -4,6 +4,7 @@
 #include "../../../output/Monitor.hpp"
 #include "../../platform/core/Output.hpp"
 #include "../../../output/Damage.hpp"
+#include "../../../event/EventBus.hpp"
 using namespace Hyprutils::OS;
 
 CGammaControl::CGammaControl(SP<CZwlrGammaControlV1> resource_, wl_resource* output) : m_resource(resource_) {
@@ -169,7 +170,7 @@ void CGammaControl::onMonitorDestroy() {
 }
 
 CGammaControlProtocol::CGammaControlProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    ;
+    m_monitorAddedListener = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR monitor) { applyGammaToState(monitor); });
 }
 
 void CGammaControlProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {

@@ -1,6 +1,8 @@
 #include "SinglePixel.hpp"
 #include <limits>
-#include "render/Renderer.hpp"
+#include <drm_fourcc.h>
+#include "../../../gpu/Device.hpp"
+#include "../../../gpu/Texture.hpp"
 
 CSinglePixelBuffer::CSinglePixelBuffer(uint32_t id, wl_client* client, CHyprColor col_) {
     LOG(Log::DEBUG, "New single-pixel buffer with color 0x{:x}", col_.getAsHex());
@@ -9,7 +11,7 @@ CSinglePixelBuffer::CSinglePixelBuffer(uint32_t id, wl_client* client, CHyprColo
 
     m_opaque = col_.a >= 1.F;
 
-    m_texture = Render::renderer()->createTexture(DRM_FORMAT_ARGB8888, rc<uint8_t*>(&m_color), 4, Vector2D{1, 1});
+    m_texture = GPU::device()->createTexture(DRM_FORMAT_ARGB8888, rc<uint8_t*>(&m_color), 4, Vector2D{1, 1});
 
     m_resource = CWLBufferResource::create(makeShared<CWlBuffer>(client, 1, id));
 

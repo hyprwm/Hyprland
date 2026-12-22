@@ -6,7 +6,8 @@
 
 #include "../../debug/log/Logger.hpp"
 #include "../../gpu/Texture.hpp"
-#include "../../render/Renderer.hpp"
+#include "../../gpu/Device.hpp"
+#include "../../config/ConfigValue.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 using namespace Hyprutils::Utils;
@@ -230,7 +231,7 @@ static std::expected<void, std::string> buildIcc3DLut(cmsHPROFILE profile, SImag
     LOG(Log::DEBUG, "3D LUT constructed, size {}", image.icc.lutDataPacked.size());
 
     // upload
-    image.icc.lutTexture = Render::renderer()->createTexture(image.icc.lutDataPacked, image.icc.lutSize);
+    image.icc.lutTexture = GPU::device()->createTexture(image.icc.lutDataPacked, image.icc.lutSize);
 
     return {};
 }

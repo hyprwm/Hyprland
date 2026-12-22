@@ -472,7 +472,10 @@ void CPointerManager::onCursorMoved() {
         if (!state->entered)
             continue;
 
-        CScopeGuard x([m] { m->onCursorMovedOnMonitor(); });
+        CScopeGuard x([m] {
+            m->onCursorMovedOnMonitor();
+            Event::bus()->m_events.monitor.cursorMoved.emit(m);
+        });
 
         if (state->hardwareFailed)
             continue;
@@ -481,6 +484,7 @@ void CPointerManager::onCursorMoved() {
         m->m_output->moveCursor(CURSORPOS, m->shouldSkipScheduleFrameOnMouseEvent());
 
         state->monitor->scanout().m_scanoutNeedsCursorUpdate = true;
+        Event::bus()->m_events.monitor.hardwareCursorChanged.emit(m);
     }
 
     if (recalc)
@@ -541,6 +545,7 @@ bool CPointerManager::setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquam
         state->monitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_SHAPE);
 
     state->monitor->scanout().m_scanoutNeedsCursorUpdate = true;
+    Event::bus()->m_events.monitor.hardwareCursorChanged.emit(state->monitor.lock());
 
     return true;
 }

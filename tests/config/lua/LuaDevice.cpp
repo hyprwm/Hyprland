@@ -6,7 +6,7 @@
 #include <devices/Tablet.hpp>
 #include <devices/TouchDevice.hpp>
 #include <input/InputManager.hpp>
-#include <protocols/Tablet.hpp>
+#include <protocols/platform/input/Tablet.hpp>
 
 #include <aquamarine/input/Input.hpp>
 #include <format>

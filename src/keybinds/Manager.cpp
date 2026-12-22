@@ -14,8 +14,8 @@
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../input/InputManager.hpp"
 #include "../pointer/PointerManager.hpp"
-#include "../protocols/InputCapture.hpp"
-#include "../protocols/ShortcutsInhibit.hpp"
+#include "../protocols/platform/input/InputCapture.hpp"
+#include "../protocols/platform/input/ShortcutsInhibit.hpp"
 #include "../protocols/platform/core/DataDevice.hpp"
 #include "../event/EventBus.hpp"
 

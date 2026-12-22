@@ -2,9 +2,9 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../../platform/WaylandProtocol.hpp"
 #include "wlr-gamma-control-unstable-v1.hpp"
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CGammaControl {
   public:

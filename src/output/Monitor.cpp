@@ -14,7 +14,7 @@
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
 #include "../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
-#include "../protocols/GammaControl.hpp"
+#include "../protocols/frontend/management/GammaControl.hpp"
 #include "../protocols/platform/shell/LayerShell.hpp"
 #include "../protocols/platform/surface/PresentationTime.hpp"
 #include "../protocols/platform/output/DRMLease.hpp"

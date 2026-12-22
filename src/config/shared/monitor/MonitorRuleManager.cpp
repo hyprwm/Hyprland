@@ -1,7 +1,7 @@
 #include "MonitorRuleManager.hpp"
 
 #include "../../../debug/log/Logger.hpp"
-#include "../../../protocols/OutputManagement.hpp"
+#include "../../../protocols/frontend/management/OutputManagement.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"

@@ -24,7 +24,7 @@
 #include <output/MonitorResources.hpp>
 #include <pointer/PointerManager.hpp>
 #include <protocols/platform/shell/LayerShell.hpp>
-#include <protocols/LockNotify.hpp>
+#include <protocols/frontend/management/LockNotify.hpp>
 #include <protocols/platform/surface/PresentationTime.hpp>
 #include <protocols/platform/shell/SessionLock.hpp>
 #include <protocols/platform/core/Compositor.hpp>

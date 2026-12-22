@@ -1,12 +1,12 @@
 #pragma once
 
-#include "platform/WaylandProtocol.hpp"
+#include "../../platform/WaylandProtocol.hpp"
 #include "hyprland-focus-grab-v1.hpp"
-#include "../macros.hpp"
+#include "../../../macros.hpp"
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
-#include "../helpers/signal/Signal.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 class CFocusGrab;
 namespace Seat {

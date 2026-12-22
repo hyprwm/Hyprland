@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 #include <unordered_map>
-#include "platform/WaylandProtocol.hpp"
+#include "../../platform/WaylandProtocol.hpp"
 #include "hyprland-lock-notify-v1.hpp"
 
 namespace EventLoop {

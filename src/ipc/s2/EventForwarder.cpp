@@ -150,4 +150,7 @@ CEventForwarder::CEventForwarder(CSocket2& socket) : m_socket(socket) {
         m_socket.postEvent({.event = "screencast", .data = std::format("{},{}", sc<int>(sharing), TYPE)});
         m_socket.postEvent({.event = "screencastv2", .data = std::format("{},{},{}", sc<int>(sharing), TYPE, name)});
     }));
+
+    m_listeners.emplace_back(events.group.toggled.listen(
+        [this](PHLWINDOW head, bool grouped) { m_socket.postEvent({.event = "togglegroup", .data = std::format("{},{:x}", sc<int>(grouped), rc<uintptr_t>(head.get()))}); }));
 }

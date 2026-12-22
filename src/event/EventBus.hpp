@@ -92,6 +92,11 @@ namespace Event {
             } window;
 
             struct {
+                // the group's head window, whether the group was created or destroyed
+                Event<PHLWINDOW, bool> toggled;
+            } group;
+
+            struct {
                 // window, decoration name, position local to the decoration
                 Event<PHLWINDOW, std::string, Vector2D> pointerMove;
                 // window, decoration name, button, pressed, position local to the decoration

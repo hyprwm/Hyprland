@@ -35,7 +35,6 @@ src/desktop/state/WindowFadeout.cpp -> src/fullscreen/FullscreenController.hpp
 src/desktop/state/WindowFadeout.cpp -> src/render/Framebuffer.hpp
 src/desktop/state/WindowQuery.cpp -> src/fullscreen/FullscreenController.hpp
 src/desktop/view/Group.cpp -> src/fullscreen/FullscreenController.hpp
-src/desktop/view/Group.cpp -> src/ipc/s2/S2.hpp
 src/desktop/view/Group.cpp -> src/layout/LayoutManager.hpp
 src/desktop/view/Group.cpp -> src/layout/space/Space.hpp
 src/desktop/view/Group.cpp -> src/layout/target/Target.hpp

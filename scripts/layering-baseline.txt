@@ -257,7 +257,6 @@ src/protocols/platform/shell/LayerShell.cpp -> src/output/Monitor.hpp
 src/protocols/platform/shell/SessionLock.cpp -> src/desktop/state/FocusState.hpp
 src/protocols/platform/shell/SessionLock.cpp -> src/output/Monitor.hpp
 src/protocols/platform/shell/SessionLock.cpp -> src/pointer/cursor/CursorVisibilityController.hpp
-src/protocols/platform/shell/SessionLock.cpp -> src/protocols/frontend/management/LockNotify.hpp
 src/protocols/platform/shell/XDGActivation.cpp -> src/desktop/state/ViewState.hpp
 src/protocols/platform/shell/XDGActivation.cpp -> src/desktop/view/window/Window.hpp
 src/protocols/platform/shell/XDGDialog.cpp -> src/desktop/view/WLSurface.hpp

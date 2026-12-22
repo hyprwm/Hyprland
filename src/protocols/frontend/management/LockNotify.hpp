@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include "../../platform/WaylandProtocol.hpp"
 #include "hyprland-lock-notify-v1.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 
 namespace EventLoop {
     class CEventLoopTimer;
@@ -30,15 +31,19 @@ class CLockNotifyProtocol : public IWaylandProtocol {
 
     virtual void bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
 
-    void         onLocked();
-    void         onUnlocked();
-
   private:
+    void onLocked();
+    void onUnlocked();
     void onManagerResourceDestroy(wl_resource* res);
     void destroyNotification(CHyprlandLockNotification* notif);
     void onGetNotification(CHyprlandLockNotifierV1* pMgr, uint32_t id);
 
     bool m_isLocked = false;
+
+    struct {
+        CHyprSignalListener locked;
+        CHyprSignalListener unlocked;
+    } m_listeners;
 
     //
     std::vector<UP<CHyprlandLockNotifierV1>>   m_managers;

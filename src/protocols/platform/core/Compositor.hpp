@@ -27,6 +27,7 @@
 
 class CWLOutputResource;
 class CWLOutputProtocol;
+class ISurfaceHost;
 class CWLSurfaceResource;
 class CWLSubsurfaceResource;
 class CViewportResource;
@@ -112,6 +113,7 @@ class CWLSurfaceResource {
 
     WP<CWLSurfaceResource>                 m_self;
     WP<Desktop::View::CWLSurface>          m_hlSurface;
+    WP<ISurfaceHost>                       m_host; // what surface protocols use to reach m_hlSurface
     std::vector<WP<CWLOutputProtocol>>     m_enteredOutputs;
     bool                                   m_mapped = false;
     std::vector<WP<CWLSubsurfaceResource>> m_subsurfaces;

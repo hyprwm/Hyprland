@@ -10,6 +10,7 @@
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../desktop/view/window/WindowPresentation.hpp"
 #include "../../../output/MonitorScanoutController.hpp"
+#include "../types/SurfaceHost.hpp"
 #include <algorithm>
 #include <hyprutils/memory/WeakPtr.hpp>
 
@@ -87,20 +88,14 @@ CFifoResource::CFifoResource(UP<CWpFifoV1>&& resource_, SP<CWLSurfaceResource> s
             bool shouldLock = false;
             if (state->barrierSet && state->barrierWait) {
                 static const auto PINVIS = CConfigValue<Config::INTEGER>("render:not_shown_fifo_lock");
-                shouldLock               = *PINVIS == 0 || !m_surface->m_hlSurface; // always && unknown
-                if (!shouldLock && m_surface->m_hlSurface) {
-                    const auto& view = m_surface->m_hlSurface->view();
-                    if (view) {
-                        const auto& window        = view->type() == Desktop::View::VIEW_TYPE_WINDOW ? dynamicPointerCast<Desktop::View::CWindow>(view) : nullptr;
-                        const auto  alphaModifier = dynamicPointerCast<Desktop::View::IAlphaModifiable>(view);
-                        const bool  isVisible =
-                            (view->mapped() && view->acceptsInput() && (!alphaModifier || alphaModifier->alphaNonZero()) && //
-                             (!window || std::ranges::any_of(State::monitorState()->monitors(), [window](const auto& mon) { return window->presentation().visibleOn(mon); })));
-                        if (isVisible)
+                shouldLock               = *PINVIS == 0 || !m_surface->m_host; // always && unknown
+                if (!shouldLock && m_surface->m_host) {
+                    if (const auto VISIBILITY = m_surface->m_host->visibility()) {
+                        if (VISIBILITY->shown)
                             shouldLock = true;
                         else if (*PINVIS == 2) // never
                             shouldLock = false;
-                        else if (window && window->m_ruleApplicator->renderUnfocused().valueOr(false))
+                        else if (VISIBILITY->rendersUnfocused)
                             shouldLock = false; // ignore render_unfocused
                         else
                             shouldLock = true;
@@ -132,12 +127,12 @@ void CFifoResource::presented() {
 
 bool CFifoResource::checkMonitors() {
     bool allowFifo = false;
-    if (m_surface->m_enteredOutputs.empty() && m_surface->m_hlSurface) {
+    if (m_surface->m_enteredOutputs.empty() && m_surface->m_host) {
         for (const auto& [_, output] : PROTO::outputs) {
             if (!output || !output->active())
                 continue;
 
-            auto box = m_surface->m_hlSurface->getSurfaceBoxGlobal();
+            auto box = m_surface->m_host->getSurfaceBoxGlobal();
             if (box && !box->intersection(output->logicalBox()).empty()) {
                 if (output->tearing())
                     return false; // dont fifo lock on tearing.
@@ -248,8 +243,8 @@ void CFifoProtocol::onMonitorPresent(PHLMONITOR m) {
             continue;
         }
 
-        if (fifo->m_surface->m_hlSurface) {
-            auto box = fifo->m_surface->m_hlSurface->getSurfaceBoxGlobal();
+        if (fifo->m_surface->m_host) {
+            auto box = fifo->m_surface->m_host->getSurfaceBoxGlobal();
             if (box && OUTPUT && !box->intersection(OUTPUT->logicalBox()).empty()) {
                 fifo->presented();
                 continue;

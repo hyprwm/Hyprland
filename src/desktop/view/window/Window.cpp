@@ -1962,6 +1962,14 @@ SP<Layout::ITarget> CWindow::layoutTarget() const {
     return m_target;
 }
 
+const Fullscreen::SFullscreenMode& CWindow::fullscreenModes() const {
+    return m_fullscreenModes;
+}
+
+void CWindow::setFullscreenModes(const Fullscreen::SFullscreenMode& modes) {
+    m_fullscreenModes = modes;
+}
+
 bool CWindow::isFloating() const {
     return m_target->floating();
 }

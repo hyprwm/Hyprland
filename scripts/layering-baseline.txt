@@ -47,7 +47,6 @@ src/desktop/view/LayerSurface.cpp -> src/animation/AnimationManager.hpp
 src/desktop/view/LayerSurface.cpp -> src/config/shared/animation/AnimationTree.hpp
 src/desktop/view/LayerSurface.cpp -> src/fullscreen/FullscreenController.hpp
 src/desktop/view/LayerSurface.cpp -> src/input/InputManager.hpp
-src/desktop/view/LayerSurface.cpp -> src/ipc/s2/S2.hpp
 src/desktop/view/LayerSurface.cpp -> src/render/Renderer.hpp
 src/desktop/view/Popup.cpp -> src/animation/AnimationManager.hpp
 src/desktop/view/Popup.cpp -> src/config/shared/animation/AnimationTree.hpp

@@ -3,7 +3,7 @@
 #include "protocols/platform/types/Buffer.hpp"
 #include "protocols/platform/surface/PresentationTime.hpp"
 #include "eventLoop/EventLoopManager.hpp"
-#include "render/Renderer.hpp"
+#include "../../../gpu/Device.hpp"
 #include "gpu/Texture.hpp"
 
 Vector2D SSurfaceState::sourceSize() {
@@ -64,7 +64,7 @@ void SSurfaceState::updateSynchronousTexture(SP<GPU::ITexture> lastTexture) {
             texture = lastTexture;
             texture->update(drmFmt, dataPtr, stride, accumulateBufferDamage());
         } else
-            texture = Render::renderer()->createTexture(drmFmt, dataPtr, stride, bufferSize);
+            texture = GPU::device()->createTexture(drmFmt, dataPtr, stride, bufferSize);
     }
     buffer->endDataPtr();
 }

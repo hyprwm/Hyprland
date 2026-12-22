@@ -1,8 +1,11 @@
 #include "DMABuffer.hpp"
 #include "WLBuffer.hpp"
-#include "../../../render/Renderer.hpp"
+#include "../../../gpu/Device.hpp"
+#include "../../../gpu/Texture.hpp"
 #include "../../../helpers/Format.hpp"
 #include "helpers/Drm.hpp"
+
+#include <drm_fourcc.h>
 
 using namespace Hyprutils::OS;
 
@@ -21,12 +24,12 @@ CDMABuffer::CDMABuffer(uint32_t id, wl_client* client, const Aquamarine::SDMABUF
         return;
 
     m_opaque  = NFormatUtils::isFormatOpaque(m_attrs.format);
-    m_texture = Render::renderer()->createTexture(m_attrs, m_opaque); // texture takes ownership of the eglImage
+    m_texture = GPU::device()->createTexture(m_attrs, m_opaque); // texture takes ownership of the eglImage
 
     if UNLIKELY (!m_texture) {
         LOG(Log::ERR, "CDMABuffer: failed to import EGLImage, retrying as implicit");
         m_attrs.modifier = DRM_FORMAT_MOD_INVALID;
-        m_texture        = Render::renderer()->createTexture(m_attrs, m_opaque);
+        m_texture        = GPU::device()->createTexture(m_attrs, m_opaque);
 
         if UNLIKELY (!m_texture) {
             LOG(Log::ERR, "CDMABuffer: failed to import EGLImage");
@@ -83,7 +86,7 @@ SP<GPU::ITexture> CDMABuffer::textureFor(const NColorManagement::SColorRepresent
     if (m_representedTexture && m_representation == representation)
         return m_representedTexture;
 
-    auto texture = Render::renderer()->createTexture(m_attrs, m_opaque, representation);
+    auto texture = GPU::device()->createTexture(m_attrs, m_opaque, representation);
     if UNLIKELY (!texture || !texture->ok()) {
         LOG(Log::ERR, "CDMABuffer: failed to import with a color representation, using driver defaults");
         return m_texture;
@@ -122,7 +125,7 @@ std::vector<CFileDescriptor> CDMABuffer::exportSyncFiles() {
 
         // buffer readability checks are rather slow on some Intel laptops
         // see https://gitlab.freedesktop.org/drm/intel/-/issues/9415
-        if (Render::renderer() && !Render::renderer()->isIntel()) {
+        if (const auto DEVICE = GPU::device(); DEVICE && !DEVICE->isIntel()) {
             if (CFileDescriptor::isReadable(fd))
                 continue;
         }

@@ -316,6 +316,7 @@ void Workspace::CHLWorkspace::changeID(Workspace::SWorkspaceNumberedID id) {
     Desktop::History::workspaceTracker()->workspaceIdentityChanged(m_self.lock());
 
     IPC::Socket2::sock()->postEvent({.event = "changeworkspaceid", .data = std::format("{},{}", OLD_ID, id.value)});
+    Event::bus()->m_events.workspace.idChanged.emit(m_self.lock(), OLD_ID);
     m_events.idChanged.emit();
 }
 

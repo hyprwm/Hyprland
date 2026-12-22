@@ -814,7 +814,6 @@ void CWindow::markUrgent() {
 
     m_hints |= WINDOW_HINT_URGENT;
 
-    IPC::Socket2::sock()->postEvent({.event = "urgent", .data = std::format("{:x}", rc<uintptr_t>(this))});
     Event::bus()->m_events.window.urgent.emit(m_self.lock());
 }
 
@@ -910,8 +909,6 @@ void CWindow::onUpdateMeta(const SBackendMetadata& metadata) {
     bool        doUpdate = false;
 
     if (m_metadata->updateTitle(NEWTITLE)) {
-        IPC::Socket2::sock()->postEvent({.event = "windowtitle", .data = std::format("{:x}", rc<uintptr_t>(this))});
-        IPC::Socket2::sock()->postEvent({.event = "windowtitlev2", .data = std::format("{:x},{}", rc<uintptr_t>(this), m_metadata->title())});
         Event::bus()->m_events.window.title.emit(m_self.lock());
 
         if (m_self == Desktop::focusState()->window()) { // if it's the active, let's post an event to update others

@@ -372,7 +372,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    m_listeners.windowFullscreen = Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) {
+    m_listeners.windowFullscreen = Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window, Fullscreen::eFullscreenMode) {
         if (!windowValidForForeign(window))
             return;
 

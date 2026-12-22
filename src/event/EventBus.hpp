@@ -27,6 +27,10 @@ namespace Desktop {
     enum eFocusReason : uint32_t;
 }
 
+namespace Fullscreen {
+    enum eFullscreenMode : int8_t;
+}
+
 namespace Desktop::View {
     struct SWindowStateUpdate;
 }
@@ -78,9 +82,9 @@ namespace Event {
                 Event<PHLWINDOW>                                           title;
                 Event<PHLWINDOW>                                           class_;
                 Event<PHLWINDOW>                                           pin;
-                Event<PHLWINDOW>                                           fullscreen;
+                Event<PHLWINDOW, Fullscreen::eFullscreenMode>              fullscreen;
                 Event<PHLWINDOW, bool>                                     minimize;
-                Event<PHLWINDOW>                                           floating;
+                Event<PHLWINDOW, bool /* floating */>                      floating;
                 Event<PHLWINDOW, const Desktop::View::SWindowStateUpdate&> updateState;
                 Event<PHLWINDOW>                                           updateRules;
                 Event<PHLWINDOW, PHLWORKSPACE>                             moveToWorkspace;

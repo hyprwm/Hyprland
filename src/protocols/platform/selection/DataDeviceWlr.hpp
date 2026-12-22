@@ -2,9 +2,9 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "wlr-data-control-unstable-v1.hpp"
-#include "platform/types/DataDevice.hpp"
+#include "../types/DataDevice.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
 namespace Seat {

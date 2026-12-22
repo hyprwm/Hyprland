@@ -130,5 +130,9 @@ namespace Monitor {
         CMonitor*           m_monitor = nullptr;
 
         CHyprSignalListener m_windowClosedListener;
+        CHyprSignalListener m_cursorMovedListener;
+        CHyprSignalListener m_hardwareCursorChangedListener;
+
+        void                onCursorMoved();
     };
 }

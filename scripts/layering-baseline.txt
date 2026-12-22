@@ -193,6 +193,7 @@ src/output/MonitorScanoutController.cpp -> src/errorOverlay/Overlay.hpp
 src/output/MonitorScanoutController.cpp -> src/fullscreen/FullscreenController.hpp
 src/output/MonitorScanoutController.cpp -> src/notification/NotificationOverlay.hpp
 src/output/MonitorScanoutController.cpp -> src/pointer/PointerManager.hpp
+src/output/MonitorScanoutController.cpp -> src/pointer/cursor/CursorVisibilityController.hpp
 src/output/MonitorScanoutController.cpp -> src/render/Renderer.hpp
 src/output/MonitorScanoutController.cpp -> src/screenshare/ScreenshareManager.hpp
 src/output/MonitorScanoutController.cpp -> src/sessionLock/SessionLockManager.hpp

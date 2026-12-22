@@ -7,6 +7,7 @@
 #include "../protocols/platform/shell/LayerShell.hpp"
 #include "../protocols/platform/surface/PresentationTime.hpp"
 #include "../pointer/PointerManager.hpp"
+#include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "../protocols/platform/core/DataDevice.hpp"
 #include "../screenshare/ScreenshareManager.hpp"
 #include "../fullscreen/FullscreenController.hpp"
@@ -50,6 +51,34 @@ CMonitorScanoutController::CMonitorScanoutController(CMonitor* monitor) : m_moni
         if (m_solitaryClient == window)
             m_solitaryClient.reset();
     });
+
+    m_cursorMovedListener = Event::bus()->m_events.monitor.cursorMoved.listen([this](PHLMONITOR monitor) {
+        if (monitor.get() == m_monitor)
+            onCursorMoved();
+    });
+
+    m_hardwareCursorChangedListener = Event::bus()->m_events.monitor.hardwareCursorChanged.listen([this](PHLMONITOR monitor) {
+        if (monitor.get() == m_monitor)
+            m_scanoutNeedsCursorUpdate = true;
+    });
+}
+
+void CMonitorScanoutController::onCursorMoved() {
+    if (!m_tearingState.activelyTearing || !m_solitaryClient || !Pointer::Cursor::visibility()->shouldRender())
+        return;
+
+    // submit a frame immediately. This will only update the cursor pos.
+    // output->state->setBuffer(output->state->state().buffer);
+    // output->state->addDamage(CRegion{});
+    // output->state->setPresentationMode(Aquamarine::eOutputPresentationMode::AQ_OUTPUT_PRESENTATION_IMMEDIATE);
+    // if (!output->commit())
+    //     LOG(Log::ERR, "onCursorMoved: tearing and wanted to update cursor, failed.");
+
+    // FIXME: try to do the above. We currently can't just render because drm is a fucking bitch
+    // and throws a "nO pRoP cAn Be ChAnGeD dUrInG AsYnC fLiP" on crtc_x
+    // this will throw too but fix it if we use sw cursors
+
+    m_tearingState.frameScheduledWhileBusy = true;
 }
 
 PHLWINDOW CMonitorScanoutController::solitaryWindow() const {

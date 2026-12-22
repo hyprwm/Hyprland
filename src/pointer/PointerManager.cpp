@@ -20,7 +20,6 @@
 #include "../state/MonitorState.hpp"
 #include "../output/Damage.hpp"
 #include "cursor/CursorVisibilityController.hpp"
-#include "../output/MonitorScanoutController.hpp"
 #include <climits>
 #include <cstring>
 #include <gbm.h>
@@ -472,10 +471,7 @@ void CPointerManager::onCursorMoved() {
         if (!state->entered)
             continue;
 
-        CScopeGuard x([m] {
-            m->onCursorMovedOnMonitor();
-            Event::bus()->m_events.monitor.cursorMoved.emit(m);
-        });
+        CScopeGuard x([m] { Event::bus()->m_events.monitor.cursorMoved.emit(m); });
 
         if (state->hardwareFailed)
             continue;
@@ -483,7 +479,6 @@ void CPointerManager::onCursorMoved() {
         const auto CURSORPOS = getCursorPosForMonitor(m);
         m->m_output->moveCursor(CURSORPOS, m->shouldSkipScheduleFrameOnMouseEvent());
 
-        state->monitor->scanout().m_scanoutNeedsCursorUpdate = true;
         Event::bus()->m_events.monitor.hardwareCursorChanged.emit(m);
     }
 
@@ -544,7 +539,6 @@ bool CPointerManager::setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquam
     if (!state->monitor->shouldSkipScheduleFrameOnMouseEvent())
         state->monitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_SHAPE);
 
-    state->monitor->scanout().m_scanoutNeedsCursorUpdate = true;
     Event::bus()->m_events.monitor.hardwareCursorChanged.emit(state->monitor.lock());
 
     return true;

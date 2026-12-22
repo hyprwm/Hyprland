@@ -345,28 +345,29 @@ wl_client* CWLSurfaceResource::client() {
 }
 
 void CWLSurfaceResource::enter(PHLMONITOR monitor) {
-    if (std::ranges::find(m_enteredOutputs, monitor) != m_enteredOutputs.end())
+    if (std::ranges::any_of(m_enteredOutputs, [&monitor](const auto& o) { return o && o->m_monitor == monitor; }))
         return;
 
-    if UNLIKELY (!PROTO::outputs.contains(monitor->m_name)) {
+    const auto OUTPUT = CWLOutputProtocol::forMonitor(monitor);
+    if UNLIKELY (!OUTPUT) {
         // can happen on unplug/replug
         LOG(Log::ERR, "enter() called on a non-existent output global");
         return;
     }
 
-    if UNLIKELY (PROTO::outputs.at(monitor->m_name)->isDefunct()) {
+    if UNLIKELY (OUTPUT->isDefunct()) {
         LOG(Log::ERR, "enter() called on a defunct output global");
         return;
     }
 
-    auto outputs = PROTO::outputs.at(monitor->m_name)->outputResourcesFrom(m_client);
+    auto outputs = OUTPUT->outputResourcesFrom(m_client);
 
     if UNLIKELY (outputs.empty() || std::ranges::all_of(outputs, [](const auto& o) { return !o->getResource() || !o->getResource()->resource(); })) {
-        LOG(Log::ERR, "Cannot enter surface {:x} to {}, client hasn't bound the output", (uintptr_t)this, monitor->m_name);
+        LOG(Log::ERR, "Cannot enter surface {:x} to {}, client hasn't bound the output", (uintptr_t)this, OUTPUT->name());
         return;
     }
 
-    m_enteredOutputs.emplace_back(monitor);
+    m_enteredOutputs.emplace_back(OUTPUT);
 
     for (const auto& o : outputs) {
         if (!o->getResource() || !o->getResource()->resource())
@@ -377,17 +378,19 @@ void CWLSurfaceResource::enter(PHLMONITOR monitor) {
 }
 
 void CWLSurfaceResource::leave(PHLMONITOR monitor) {
-    if UNLIKELY (std::ranges::find(m_enteredOutputs, monitor) == m_enteredOutputs.end())
+    const auto IT = std::ranges::find_if(m_enteredOutputs, [&monitor](const auto& o) { return o && o->m_monitor == monitor; });
+    if UNLIKELY (IT == m_enteredOutputs.end())
         return;
 
-    auto outputs = PROTO::outputs.at(monitor->m_name)->outputResourcesFrom(m_client);
+    const auto OUTPUT  = IT->lock();
+    auto       outputs = OUTPUT->outputResourcesFrom(m_client);
 
     if UNLIKELY (outputs.empty() || std::ranges::all_of(outputs, [](const auto& o) { return !o->getResource() || !o->getResource()->resource(); })) {
-        LOG(Log::ERR, "Cannot leave surface {:x} from {}, client hasn't bound the output", (uintptr_t)this, monitor->m_name);
+        LOG(Log::ERR, "Cannot leave surface {:x} from {}, client hasn't bound the output", (uintptr_t)this, OUTPUT->name());
         return;
     }
 
-    std::erase(m_enteredOutputs, monitor);
+    m_enteredOutputs.erase(IT);
 
     for (const auto& o : outputs) {
         if (!o->getResource() || !o->getResource()->resource())
@@ -726,9 +729,10 @@ PImageDescription CWLSurfaceResource::getPreferredImageDescription() {
         parent                = subsurface ? subsurface->t1Parent() : nullptr;
     }
     PHLMONITORREF monitor;
-    if (parent && parent->m_enteredOutputs.size() == 1)
-        monitor = parent->m_enteredOutputs[0];
-    else if (m_hlSurface.valid() && WINDOW)
+    if (parent && parent->m_enteredOutputs.size() == 1) {
+        if (const auto OUTPUT = parent->m_enteredOutputs[0].lock())
+            monitor = OUTPUT->m_monitor;
+    } else if (m_hlSurface.valid() && WINDOW)
         monitor = WINDOW->m_monitor;
 
     if (!monitor)
@@ -789,7 +793,8 @@ bool CWLSurfaceResource::isTearing() {
             }
         }
     } else {
-        for (auto& m : m_enteredOutputs) {
+        for (auto& o : m_enteredOutputs) {
+            const auto m = o ? o->m_monitor.lock() : nullptr;
             if (!m)
                 continue;
 

@@ -97,6 +97,18 @@ CWLOutputProtocol::CWLOutputProtocol(const wl_interface* iface, const int& ver, 
     });
 }
 
+SP<CWLOutputProtocol> CWLOutputProtocol::forMonitor(PHLMONITOR monitor) {
+    if (!monitor)
+        return nullptr;
+
+    const auto IT = PROTO::outputs.find(monitor->m_name);
+    return IT == PROTO::outputs.end() ? nullptr : IT->second;
+}
+
+const std::string& CWLOutputProtocol::name() const {
+    return m_name;
+}
+
 void CWLOutputProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {
     const auto RESOURCE = m_outputs.emplace_back(makeShared<CWLOutputResource>(makeShared<CWlOutput>(client, ver, id), m_monitor.lock(), m_self));
 

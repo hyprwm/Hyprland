@@ -26,6 +26,7 @@
 #include "../types/SurfaceState.hpp"
 
 class CWLOutputResource;
+class CWLOutputProtocol;
 class CWLSurfaceResource;
 class CWLSubsurfaceResource;
 class CViewportResource;
@@ -111,7 +112,7 @@ class CWLSurfaceResource {
 
     WP<CWLSurfaceResource>                 m_self;
     WP<Desktop::View::CWLSurface>          m_hlSurface;
-    std::vector<PHLMONITORREF>             m_enteredOutputs;
+    std::vector<WP<CWLOutputProtocol>>     m_enteredOutputs;
     bool                                   m_mapped = false;
     std::vector<WP<CWLSubsurfaceResource>> m_subsurfaces;
     SP<ISurfaceRole>                       m_role;

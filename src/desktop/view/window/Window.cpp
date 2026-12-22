@@ -508,11 +508,6 @@ void CWindow::onUnmap() {
             State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
     }
 
-    const auto PMONITOR = m_monitor.lock();
-
-    if (PMONITOR && PMONITOR->scanout().m_solitaryClient == m_self)
-        PMONITOR->scanout().m_solitaryClient.reset();
-
     m_effects->reset();
 
     if (m_workspace) {

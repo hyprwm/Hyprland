@@ -1,5 +1,6 @@
 #include "MonitorScanoutController.hpp"
 #include "Monitor.hpp"
+#include "../event/EventBus.hpp"
 #include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "../protocols/platform/surface/ColorManagement.hpp"
@@ -45,7 +46,10 @@ using namespace Hyprutils::Utils;
 using enum NContentType::eContentType;
 
 CMonitorScanoutController::CMonitorScanoutController(CMonitor* monitor) : m_monitor(monitor) {
-    ;
+    m_windowClosedListener = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
+        if (m_solitaryClient == window)
+            m_solitaryClient.reset();
+    });
 }
 
 PHLWINDOW CMonitorScanoutController::solitaryWindow() const {

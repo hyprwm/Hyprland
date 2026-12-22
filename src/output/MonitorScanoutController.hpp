@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../desktop/DesktopTypes.hpp"
+#include "../helpers/signal/Signal.hpp"
 
 #include <cstdint>
 
@@ -126,6 +127,8 @@ namespace Monitor {
         } m_tearingState;
 
       private:
-        CMonitor* m_monitor = nullptr;
+        CMonitor*           m_monitor = nullptr;
+
+        CHyprSignalListener m_windowClosedListener;
     };
 }

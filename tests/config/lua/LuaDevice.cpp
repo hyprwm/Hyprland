@@ -1,4 +1,5 @@
 #include <Compositor.hpp>
+#include <core/Display.hpp>
 #include <config/lua/bindings/LuaBindingsInternal.hpp>
 #include <config/lua/objects/LuaDevice.hpp>
 #include <devices/IKeyboard.hpp>
@@ -297,16 +298,16 @@ TEST_F(CConfigLuaDevice, tabletFamilyPropertiesAndPadParentAreLive) {
         // Device destructors recheck the protocol's registrations, so the protocol
         // must outlive all devices and be removed before destroying its display.
         PROTO::tablet.reset();
-        if (Core::compositor() && Core::compositor()->m_wlDisplay) {
-            wl_display_destroy(Core::compositor()->m_wlDisplay);
-            Core::compositor()->m_wlDisplay = nullptr;
+        if (Core::compositor() && Core::display()->m_wlDisplay) {
+            wl_display_destroy(Core::display()->m_wlDisplay);
+            Core::display()->m_wlDisplay = nullptr;
         }
         Core::compositor() = std::move(previousCompositor);
         PROTO::tablet      = std::move(previousProtocol);
     }};
     Core::compositor()                   = makeUnique<Core::CCompositor>(true);
-    Core::compositor()->m_wlDisplay      = wl_display_create();
-    ASSERT_NE(Core::compositor()->m_wlDisplay, nullptr);
+    Core::display()->m_wlDisplay         = wl_display_create();
+    ASSERT_NE(Core::display()->m_wlDisplay, nullptr);
     PROTO::tablet = makeUnique<CTabletV2Protocol>(&zwp_tablet_manager_v2_interface, 1, "TabletV2");
     ASSERT_NE(PROTO::tablet->getGlobal(), nullptr);
 

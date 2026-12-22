@@ -17,6 +17,7 @@
 #include "sessionLock/SessionLockManager.hpp"
 #include "wlr-layer-shell-unstable-v1.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../core/Display.hpp"
 #include <algorithm>
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <ranges>
@@ -125,7 +126,7 @@ uint32_t CSeatManager::nextSerial(SP<CWLSeatResource> seatResource, bool enter) 
 
     ASSERT(container);
 
-    auto serial = wl_display_next_serial(Core::compositor()->m_wlDisplay);
+    auto serial = wl_display_next_serial(Core::display()->m_wlDisplay);
 
     if (enter)
         container->enterSerial = serial;

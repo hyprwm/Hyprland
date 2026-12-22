@@ -6,6 +6,7 @@
 #include "../../../helpers/time/Time.hpp"
 #include "../core/Seat.hpp"
 #include "../core/Compositor.hpp"
+#include "../../../core/Display.hpp"
 #include <algorithm>
 
 CTabletPadStripV2Resource::CTabletPadStripV2Resource(SP<CZwpTabletPadStripV2> resource_, uint32_t id_) : m_id(id_), m_resource(resource_) {
@@ -208,7 +209,7 @@ void CTabletToolV2Resource::queueFrame() {
     if (m_frameSource)
         return;
 
-    m_frameSource = wl_event_loop_add_idle(Core::compositor()->m_wlEventLoop, [](void* data) { sc<CTabletToolV2Resource*>(data)->sendFrame(false); }, this);
+    m_frameSource = wl_event_loop_add_idle(Core::display()->m_wlEventLoop, [](void* data) { sc<CTabletToolV2Resource*>(data)->sendFrame(false); }, this);
 }
 
 void CTabletToolV2Resource::sendFrame(bool removeSource) {

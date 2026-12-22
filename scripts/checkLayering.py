@@ -25,7 +25,7 @@ LAYERS = [
         "debug/log", "debug/crash", "debug/TracyDefines.hpp", "i18n", "token",
     ]),
     ("runtime", [
-        "eventLoop", "event", "config/ConfigValue.hpp", "config/ConfigValue.cpp", "config/values", "config/shared/complex",
+        "core", "eventLoop", "event", "config/ConfigValue.hpp", "config/ConfigValue.cpp", "config/values", "config/shared/complex",
         "config/shared/Types.hpp", "config/shared/ConfigErrors.hpp", "config/shared/parserUtils", "config/shared/rounding",
     ]),
     ("platform", ["devices", "protocols", "seat", "xwayland"]),

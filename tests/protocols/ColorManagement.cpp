@@ -14,6 +14,7 @@
 #include <span>
 #include <sys/socket.h>
 #include <vector>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 using namespace NColorManagement;
@@ -62,9 +63,9 @@ void CColorManagementTest::SetUp() {
     m_previousColorManagement = std::move(PROTO::colorManagement);
     m_installedGlobals        = true;
 
-    Core::compositor()              = makeUnique<Core::CCompositor>(true);
-    Core::compositor()->m_wlDisplay = m_display.get();
-    PROTO::colorManagement          = makeUnique<CColorManagementProtocol>(&wp_color_manager_v1_interface, 1, "color-management-test");
+    Core::compositor()           = makeUnique<Core::CCompositor>(true);
+    Core::display()->m_wlDisplay = m_display.get();
+    PROTO::colorManagement       = makeUnique<CColorManagementProtocol>(&wp_color_manager_v1_interface, 1, "color-management-test");
     ASSERT_NE(PROTO::colorManagement->getGlobal(), nullptr);
     PROTO::colorManagement->bindManager(m_client, nullptr, 1, 2);
     ASSERT_NE(wl_client_get_object(m_client, 2), nullptr);

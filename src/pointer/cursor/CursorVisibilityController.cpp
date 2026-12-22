@@ -12,6 +12,7 @@
 #include "../../protocols/platform/input/InputCapture.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../desktop/state/FocusState.hpp"
+#include "../../core/Display.hpp"
 
 #include <algorithm>
 #include <unordered_map>
@@ -61,7 +62,7 @@ CVisibilityController::CVisibilityController() {
         m_pressHistory.push(TOUCH_COORDS, Input::mgr()->getClickMode() == CLICKMODE_KILL, true);
     });
 
-    m_ticker = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, onTicker, this);
+    m_ticker = wl_event_loop_add_timer(Core::display()->m_wlEventLoop, onTicker, this);
     wl_event_source_timer_update(m_ticker, 500);
 }
 

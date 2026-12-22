@@ -65,6 +65,7 @@
 #include "types.hpp"
 #include "../output/MonitorColorController.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../core/Display.hpp"
 #include <hyprgraphics/color/Color.hpp>
 #include <hyprutils/math/Mat3x3.hpp>
 #include <hyprutils/math/Region.hpp>
@@ -2486,7 +2487,7 @@ static int handleCrashLoop(void* data) {
 void IHyprRenderer::initiateManualCrash() {
     Notification::overlay()->addNotification("Manual crash initiated. Farewell...", CHyprColor(0), 5000, ICON_INFO);
 
-    m_crashingLoop = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, handleCrashLoop, nullptr);
+    m_crashingLoop = wl_event_loop_add_timer(Core::display()->m_wlEventLoop, handleCrashLoop, nullptr);
     wl_event_source_timer_update(m_crashingLoop, 1000);
 
     m_crashingInProgress = true;

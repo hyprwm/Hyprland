@@ -13,6 +13,7 @@
 #include "../../../desktop/view/window/WindowStateTracker.hpp"
 #include "../../../desktop/view/window/WaylandBackend.hpp"
 #include "protocols/platform/core/Output.hpp"
+#include "../../../core/Display.hpp"
 #include <cstddef>
 #include <ranges>
 
@@ -671,7 +672,7 @@ uint32_t CXDGSurfaceResource::scheduleConfigure() {
 
     m_stateUpdate = EventLoop::mgr()->doLaterLock([this] { configure(); });
 
-    m_scheduledSerial = wl_display_next_serial(Core::compositor()->m_wlDisplay);
+    m_scheduledSerial = wl_display_next_serial(Core::display()->m_wlDisplay);
 
     return m_scheduledSerial;
 }

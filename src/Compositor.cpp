@@ -71,6 +71,7 @@
 #include "desktop/view/window/Window.hpp"
 #include "output/Damage.hpp"
 #include "pointer/cursor/CursorVisibilityController.hpp"
+#include "core/Display.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -229,6 +230,8 @@ void CCompositor::setMallocThreshold() {
 }
 
 CCompositor::CCompositor(bool onlyConfig) : m_onlyConfigVerification(onlyConfig), m_hyprlandPID(getpid()) {
+    Core::display() = makeUnique<Core::CDisplay>();
+
     if (onlyConfig)
         return;
 
@@ -281,6 +284,8 @@ CCompositor::CCompositor(bool onlyConfig) : m_onlyConfigVerification(onlyConfig)
 CCompositor::~CCompositor() {
     if (!m_isShuttingDown && !m_onlyConfigVerification)
         cleanup();
+
+    Core::display().reset();
 }
 
 void CCompositor::setRandomSplash() {
@@ -321,14 +326,14 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         return;
     }
 
-    m_wlDisplay = wl_display_create();
+    Core::display()->m_wlDisplay = wl_display_create();
 
-    wl_display_set_global_filter(m_wlDisplay, ::filterGlobals, nullptr);
+    wl_display_set_global_filter(Core::display()->m_wlDisplay, ::filterGlobals, nullptr);
 
-    m_wlEventLoop = wl_display_get_event_loop(m_wlDisplay);
+    Core::display()->m_wlEventLoop = wl_display_get_event_loop(Core::display()->m_wlDisplay);
 
     // register crit signal handler
-    m_critSigSource = wl_event_loop_add_signal(m_wlEventLoop, SIGTERM, handleCritSignal, nullptr);
+    m_critSigSource = wl_event_loop_add_signal(Core::display()->m_wlEventLoop, SIGTERM, handleCritSignal, nullptr);
 
     if (!Env::envEnabled("HYPRLAND_NO_CRASHREPORTER")) {
         for (const auto& s : UNRECOVERABLE_SIGNALS) {
@@ -342,7 +347,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     Log::logger()->initCallbacks();
 
     // set the buffer size to 1MB to avoid disconnects due to an app hanging for a short while
-    wl_display_set_default_max_buffer_size(m_wlDisplay, 1_MB);
+    wl_display_set_default_max_buffer_size(Core::display()->m_wlDisplay, 1_MB);
 
     Aquamarine::SBackendOptions           options{};
     SP<Hyprutils::CLI::CLoggerConnection> conn = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger()->hu());
@@ -424,7 +429,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     if (!socketName.empty() && socketFd != -1) {
         fcntl(socketFd, F_SETFD, FD_CLOEXEC);
-        const auto RETVAL = wl_display_add_socket_fd(m_wlDisplay, socketFd);
+        const auto RETVAL = wl_display_add_socket_fd(Core::display()->m_wlDisplay, socketFd);
         if (RETVAL >= 0) {
             m_wlDisplaySocket = socketName;
             LOG(Log::DEBUG, "wl_display_add_socket_fd for {} succeeded with {}", socketName, RETVAL);
@@ -434,7 +439,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         // get socket, avoid using 0
         for (int candidate = 1; candidate <= 32; candidate++) {
             const auto CANDIDATESTR = std::format("wayland-{}", candidate);
-            const auto RETVAL       = wl_display_add_socket(m_wlDisplay, CANDIDATESTR.c_str());
+            const auto RETVAL       = wl_display_add_socket(Core::display()->m_wlDisplay, CANDIDATESTR.c_str());
             if (RETVAL >= 0) {
                 m_wlDisplaySocket = CANDIDATESTR;
                 LOG(Log::DEBUG, "wl_display_add_socket for {} succeeded with {}", CANDIDATESTR, RETVAL);
@@ -446,7 +451,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     if (m_wlDisplaySocket.empty()) {
         LOG(Log::WARN, "All candidates failed, trying wl_display_add_socket_auto");
-        const auto SOCKETSTR = wl_display_add_socket_auto(m_wlDisplay);
+        const auto SOCKETSTR = wl_display_add_socket_auto(Core::display()->m_wlDisplay);
         if (SOCKETSTR)
             m_wlDisplaySocket = SOCKETSTR;
     }
@@ -604,12 +609,12 @@ void CCompositor::stopCompositor() {
     LOG(Log::DEBUG, "Hyprland is stopping!");
 
     // this stops the wayland loop, wl_display_run
-    wl_display_terminate(m_wlDisplay);
+    wl_display_terminate(Core::display()->m_wlDisplay);
     m_isShuttingDown = true;
 }
 
 void CCompositor::cleanup() {
-    if (!m_wlDisplay)
+    if (!Core::display()->m_wlDisplay)
         return;
 
     writeWatchdogFd("end");
@@ -648,7 +653,7 @@ void CCompositor::cleanup() {
 
     XWayland::xwayland().reset();
 
-    wl_display_destroy_clients(Core::compositor()->m_wlDisplay);
+    wl_display_destroy_clients(Core::display()->m_wlDisplay);
 
     State::monitorState()->finish();
 
@@ -670,7 +675,7 @@ void CCompositor::cleanup() {
         wl_event_source_remove(m_critSigSource);
 
     // this frees all wayland resources, including sockets
-    wl_display_destroy(m_wlDisplay);
+    wl_display_destroy(Core::display()->m_wlDisplay);
 }
 
 void CCompositor::initManagers(eManagersInitStage stage) {

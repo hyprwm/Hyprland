@@ -183,6 +183,7 @@ namespace Event {
                 Event<PHLWORKSPACEREF>          createdLate;
                 Event<PHLWORKSPACEREF>          removed;
                 Event<PHLWORKSPACEREF>          renamed;
+                Event<PHLWORKSPACE, uint32_t>   idChanged; // with the old numbered id
             } workspace;
 
             struct {

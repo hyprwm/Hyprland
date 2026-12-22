@@ -6,7 +6,7 @@
 #include <hyprutils/utils/ScopeGuard.hpp>
 
 #define private public
-#include <src/protocols/PrimarySelection.hpp>
+#include <src/protocols/platform/selection/PrimarySelection.hpp>
 #undef private
 
 extern "C" {

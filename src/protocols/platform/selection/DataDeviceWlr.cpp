@@ -1,7 +1,7 @@
 #include "DataDeviceWlr.hpp"
 #include <algorithm>
-#include "../seat/SeatManager.hpp"
-#include "platform/core/Seat.hpp"
+#include "../../../seat/SeatManager.hpp"
+#include "../core/Seat.hpp"
 using namespace Hyprutils::OS;
 
 CWLRDataOffer::CWLRDataOffer(SP<CZwlrDataControlOfferV1> resource_, SP<IDataSource> source_) : m_source(source_), m_resource(resource_) {

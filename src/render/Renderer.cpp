@@ -2459,7 +2459,7 @@ void IHyprRenderer::renderDragIcon(CRenderContext& ctx, PHLMONITOR pMonitor, con
     if (!ICON || !ICON->m_current.texture)
         return;
 
-    const auto POS = PROTO::data->dndTouchPos().value_or(Input::mgr()->getMouseCoordsInternal());
+    const auto POS = PROTO::data->dndTouchPos().value_or(Pointer::mgr()->position());
 
     Vector2D   surfacePos = POS;
 

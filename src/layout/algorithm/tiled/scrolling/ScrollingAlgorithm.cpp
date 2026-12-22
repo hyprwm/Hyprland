@@ -720,7 +720,7 @@ void CScrollingAlgorithm::newTarget(SP<ITarget> target) {
     auto droppingOn = Desktop::focusState()->window();
 
     if (droppingOn && droppingOn->layoutTarget() == target)
-        droppingOn = Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
+        droppingOn = Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
 
     SP<SScrollingTargetData> droppingData   = droppingOn ? dataFor(droppingOn->layoutTarget()) : nullptr;
     SP<SColumnData>          droppingColumn = droppingData ? droppingData->column.lock() : nullptr;
@@ -736,7 +736,7 @@ void CScrollingAlgorithm::newTarget(SP<ITarget> target) {
             // for scrolling, if we are close to the edge (30%, because I said so)
             // make a new column, otherwise add.
 
-            const auto     MOUSE_POS    = Input::mgr()->getMouseCoordsInternal();
+            const auto     MOUSE_POS    = Pointer::mgr()->position();
             const auto     DROPPING_BOX = *droppingOn->logicalBox();
 
             const auto     MOUSE_CMP_AXIS = m_scrollingData->controller->isPrimaryHorizontal() ? MOUSE_POS.x : MOUSE_POS.y;
@@ -752,7 +752,7 @@ void CScrollingAlgorithm::newTarget(SP<ITarget> target) {
 
                 if (droppingOn) {
                     const auto IDX = droppingColumn->idx(droppingOn->layoutTarget());
-                    const auto TOP = droppingOn->getWindowIdealBoundingBoxIgnoreReserved().middle().y > Input::mgr()->getMouseCoordsInternal().y;
+                    const auto TOP = droppingOn->getWindowIdealBoundingBoxIgnoreReserved().middle().y > Pointer::mgr()->position().y;
                     droppingColumn->add(target, TOP ? (IDX == 0 ? -1 : IDX - 1) : (IDX));
                 } else
                     droppingColumn->add(target);
@@ -1087,7 +1087,7 @@ void CScrollingAlgorithm::moveTargetTo(SP<ITarget> t, Math::eDirection dir, bool
                 m_scrollingData->centerOrFitCol(NEWCOL);
             } else {
                 if (COL->targetDatas.size() > 0)
-                    COL->add(DATA, COL->idxForHeight(Input::mgr()->getMouseCoordsInternal().y));
+                    COL->add(DATA, COL->idxForHeight(Pointer::mgr()->position().y));
                 else
                     COL->add(DATA);
                 m_scrollingData->centerOrFitCol(COL);
@@ -1110,7 +1110,7 @@ void CScrollingAlgorithm::moveTargetTo(SP<ITarget> t, Math::eDirection dir, bool
                 m_scrollingData->centerOrFitCol(NEWCOL);
             } else {
                 if (COL->targetDatas.size() > 0)
-                    COL->add(DATA, COL->idxForHeight(Input::mgr()->getMouseCoordsInternal().y));
+                    COL->add(DATA, COL->idxForHeight(Pointer::mgr()->position().y));
                 else
                     COL->add(DATA);
                 m_scrollingData->centerOrFitCol(COL);

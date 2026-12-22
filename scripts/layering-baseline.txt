@@ -79,11 +79,12 @@ src/desktop/view/window/Window.cpp -> src/layout/space/Space.hpp
 src/desktop/view/window/Window.cpp -> src/layout/target/WindowGroupTarget.hpp
 src/desktop/view/window/Window.cpp -> src/layout/target/WindowTarget.hpp
 src/desktop/view/window/Window.cpp -> src/pointer/PointerController.hpp
+src/desktop/view/window/Window.cpp -> src/pointer/PointerManager.hpp
 src/desktop/view/window/Window.cpp -> src/render/Renderer.hpp
 src/desktop/view/window/Window.cpp -> src/render/decorations/CHyprGroupBarDecoration.hpp
 src/desktop/view/window/Window.cpp -> src/render/scene/SceneSelection.hpp
 src/desktop/view/window/WindowCornerGeometry.cpp -> src/render/decorations/DecorationPositioner.hpp
-src/desktop/view/window/WindowEffectsController.cpp -> src/input/InputManager.hpp
+src/desktop/view/window/WindowEffectsController.cpp -> src/pointer/PointerManager.hpp
 src/desktop/view/window/WindowEffectsController.cpp -> src/render/transformer/MotionBlurTransformer.hpp
 src/desktop/view/window/WindowEffectsController.cpp -> src/render/transformer/TransformerList.hpp
 src/desktop/view/window/WindowEffectsController.cpp -> src/render/transformer/WobbleTransformer.hpp
@@ -238,6 +239,7 @@ src/protocols/platform/input/InputMethodV2.hpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/input/PointerConstraints.cpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/input/PointerConstraints.cpp -> src/desktop/view/window/Window.hpp
 src/protocols/platform/input/PointerConstraints.cpp -> src/input/InputManager.hpp
+src/protocols/platform/input/PointerConstraints.cpp -> src/pointer/PointerManager.hpp
 src/protocols/platform/input/PointerConstraints.hpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/input/PointerConstraints.hpp -> src/input/PointerConstraintState.hpp
 src/protocols/platform/input/ShortcutsInhibit.cpp -> src/desktop/state/FocusState.hpp
@@ -299,6 +301,7 @@ src/seat/SeatManager.cpp -> src/desktop/state/FocusState.hpp
 src/seat/SeatManager.cpp -> src/desktop/view/LayerSurface.hpp
 src/seat/SeatManager.cpp -> src/desktop/view/window/Window.hpp
 src/seat/SeatManager.cpp -> src/input/InputManager.hpp
+src/seat/SeatManager.cpp -> src/pointer/PointerManager.hpp
 src/seat/SeatManager.cpp -> src/sessionLock/SessionLockManager.hpp
 src/seat/SeatManager.cpp -> src/state/MonitorState.hpp
 src/sessionLock/SessionLockManager.cpp -> src/Compositor.hpp

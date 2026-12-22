@@ -1355,7 +1355,7 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
 
             if (!pWindow) {
                 if (*PFOLLOWMOUSE == 1)
-                    pWindow = Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
+                    pWindow = Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(),
                                                                        Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
                 if (!pWindow)

@@ -5,6 +5,7 @@
 #include <hyprutils/animation/AnimatedVariable.hpp>
 
 #include "../Group.hpp"
+#include "../../../pointer/PointerManager.hpp"
 
 #if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
 #include <sys/types.h>
@@ -1725,7 +1726,7 @@ void CWindow::unmapWindow() {
 
         if (!candidate) {
             if (*FOCUSONCLOSE == 1)
-                candidate = (Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
+                candidate = (Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(),
                                                                       Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING));
             else if (m_workspace) {
                 const auto CAND = Layout::mgr()->getNextCandidate(m_workspace->space(), layoutTarget());

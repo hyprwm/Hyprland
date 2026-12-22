@@ -4,6 +4,7 @@
 #include "../../../seat/SeatManager.hpp"
 #include "../core/Compositor.hpp"
 #include "../../../input/InputManager.hpp"
+#include "../../../pointer/PointerManager.hpp"
 
 CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region_, zwpPointerConstraintsV1Lifetime lifetime_) :
     m_resourceLocked(resource_), m_locked(true),
@@ -95,7 +96,7 @@ void CPointerConstraint::activate() {
     if (!m_hlSurface || !m_state.activate())
         return;
 
-    m_cursorPosOnActivate = Input::mgr()->getMouseCoordsInternal();
+    m_cursorPosOnActivate = Pointer::mgr()->position();
 
     if (m_locked)
         m_resourceLocked->sendLocked();

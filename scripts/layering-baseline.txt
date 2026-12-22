@@ -60,7 +60,6 @@ src/desktop/view/animationControllers/LayerSurfaceAnimationController.hpp -> src
 src/desktop/view/animationControllers/PopupAnimationController.hpp -> src/animation/controller/ViewAnimationController.hpp
 src/desktop/view/animationControllers/WindowAnimationController.hpp -> src/animation/controller/ViewAnimationController.hpp
 src/desktop/view/window/WaylandBackend.cpp -> src/fullscreen/FullscreenController.hpp
-src/desktop/view/window/WaylandBackend.cpp -> src/fullscreen/FullscreenTypes.hpp
 src/desktop/view/window/Window.cpp -> src/actions/Actions.hpp
 src/desktop/view/window/Window.cpp -> src/animation/AnimationManager.hpp
 src/desktop/view/window/Window.cpp -> src/anr/ANRManager.hpp
@@ -85,7 +84,6 @@ src/desktop/view/window/WindowEffectsController.cpp -> src/render/transformer/Mo
 src/desktop/view/window/WindowEffectsController.cpp -> src/render/transformer/TransformerList.hpp
 src/desktop/view/window/WindowEffectsController.cpp -> src/render/transformer/WobbleTransformer.hpp
 src/desktop/view/window/WindowEffectsController.hpp -> src/render/transformer/Transformer.hpp
-src/desktop/view/window/WindowFullscreenPolicy.hpp -> src/fullscreen/FullscreenTypes.hpp
 src/desktop/view/window/WindowGeometry.cpp -> src/config/shared/animation/AnimationTree.hpp
 src/desktop/view/window/WindowGroupMembership.cpp -> src/layout/LayoutManager.hpp
 src/desktop/view/window/WindowPresentation.cpp -> src/animation/AnimationManager.hpp
@@ -100,7 +98,6 @@ src/desktop/view/window/WindowPresentation.cpp -> src/render/decorations/Decorat
 src/desktop/view/window/WindowPresentation.cpp -> src/render/scene/SceneSelection.hpp
 src/desktop/view/window/WindowPresentation.hpp -> src/fullscreen/FullscreenPresentation.hpp
 src/desktop/view/window/WindowPresentation.hpp -> src/render/decorations/IHyprWindowDecoration.hpp
-src/desktop/view/window/WindowSwallowController.cpp -> src/fullscreen/FullscreenTypes.hpp
 src/desktop/view/window/WindowSwallowController.cpp -> src/layout/LayoutManager.hpp
 src/desktop/view/window/WindowSwallowController.cpp -> src/layout/space/Space.hpp
 src/desktop/view/window/WindowSwallowController.cpp -> src/layout/target/WindowTarget.hpp

@@ -10,7 +10,7 @@
 #include "../../../protocols/platform/shell/XDGShell.hpp"
 #include "../../../protocols/platform/core/Compositor.hpp"
 #include "fullscreen/FullscreenController.hpp"
-#include "fullscreen/FullscreenTypes.hpp"
+#include "desktop/types/FullscreenTypes.hpp"
 
 using namespace Desktop::View;
 

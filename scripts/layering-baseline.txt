@@ -140,13 +140,11 @@ src/helpers/sync/SyncTimeline.cpp -> src/eventLoop/EventLoopManager.hpp
 src/hotkeys/Manager.cpp -> src/Compositor.hpp
 src/i18n/Engine.cpp -> src/config/ConfigValue.hpp
 src/input/DeviceConfig.cpp -> src/config/ConfigManager.hpp
-src/input/DeviceConfig.cpp -> src/ipc/s2/S2.hpp
 src/input/DeviceEventRouter.cpp -> src/Compositor.hpp
 src/input/DeviceEventRouter.cpp -> src/actions/Actions.hpp
 src/input/InputManager.cpp -> src/Compositor.hpp
 src/input/InputManager.cpp -> src/actions/Actions.hpp
 src/input/InputManager.cpp -> src/config/ConfigManager.hpp
-src/input/InputManager.cpp -> src/ipc/s2/S2.hpp
 src/input/InputManager.cpp -> src/render/decorations/DecorationPositioner.hpp
 src/input/Touch.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/input/trackpad/gestures/CloseGesture.cpp -> src/config/shared/animation/AnimationTree.hpp
@@ -291,7 +289,6 @@ src/render/Renderer.cpp -> src/config/ConfigManager.hpp
 src/render/decorations/AnimatedDecorationGradient.cpp -> src/config/shared/animation/AnimationTree.hpp
 src/render/gl/GLRenderbuffer.cpp -> src/Compositor.hpp
 src/render/gl/GLTexture.cpp -> src/Compositor.hpp
-src/screenshare/ScreenshareSession.cpp -> src/ipc/s2/S2.hpp
 src/seat/SeatManager.cpp -> src/desktop/state/FocusState.hpp
 src/seat/SeatManager.cpp -> src/desktop/view/LayerSurface.hpp
 src/seat/SeatManager.cpp -> src/desktop/view/window/Window.hpp

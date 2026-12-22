@@ -328,16 +328,12 @@ namespace Desktop::View {
 
         // the steps of mapping, run in order by Lifecycle::CWindowLifecycle
         void         mapBegin(SWindowMapContext& ctx);
-        void         mapReleaseButtonsAfterLayerFocus();
         void         mapInitialize(SWindowMapContext& ctx);
         void         mapApplyWindowRules(SWindowMapContext& ctx);
         void         mapRestrictRules();
         void         mapAnnounce(SWindowMapContext& ctx);
         void         mapSetupGeometry();
-        void         mapPrepareFocus(SWindowMapContext& ctx);
-        void         mapApplyInitialFocus(SWindowMapContext& ctx);
         void         mapRefreshProperties();
-        void         mapRestoreFocusIfSilent(SWindowMapContext& ctx);
         void         mapStartAnimations(SWindowMapContext& ctx);
         void         mapFinish(SWindowMapContext& ctx);
 

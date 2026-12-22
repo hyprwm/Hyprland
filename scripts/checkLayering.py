@@ -30,7 +30,7 @@ LAYERS = [
     ]),
     ("platform", ["devices", "gpu", "protocols", "seat", "xwayland"]),
     ("model", ["desktop", "workspace", "output", "state"]),
-    ("policy", ["layout", "fullscreen", "input", "keybinds", "hotkeys", "sessionLock", "permissions", "pointer", "animation"]),
+    ("policy", ["layout", "fullscreen", "lifecycle", "input", "keybinds", "hotkeys", "sessionLock", "permissions", "pointer", "animation"]),
     ("presentation", ["render", "errorOverlay", "notification", "debug", "screenshare", "hyprtoolkit", "anr", "bell"]),
     ("frontend", ["actions", "config", "ipc", "plugins", "init", "nag", "protocols/frontend", "Compositor.hpp", "Compositor.cpp", "main.cpp"]),
 ]

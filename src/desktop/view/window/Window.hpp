@@ -42,6 +42,10 @@ namespace Monitor {
     class CMonitorWindowTransaction;
 }
 
+namespace Lifecycle {
+    class CWindowLifecycle;
+}
+
 namespace Desktop {
     enum eFocusReason : uint32_t;
 }
@@ -316,6 +320,7 @@ namespace Desktop::View {
 
         friend class Monitor::CMonitorWindowTransaction;
         friend class ::CMonitorWindowTransactionTest;
+        friend class Lifecycle::CWindowLifecycle;
 
         void         initialize();
         void         attachBackendListeners();
@@ -360,8 +365,6 @@ namespace Desktop::View {
         UP<CWindowStateEventTracker> m_stateTracker;
         SP<Layout::CWindowTarget>    m_target;
         struct {
-            CHyprSignalListener map;
-            CHyprSignalListener unmap;
             CHyprSignalListener preUnmap;
             CHyprSignalListener commit;
             CHyprSignalListener destroy;

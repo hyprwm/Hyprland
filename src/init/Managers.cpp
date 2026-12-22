@@ -70,6 +70,7 @@
 #include "../xwayland/XWayland.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "../core/Display.hpp"
+#include "../lifecycle/WindowLifecycle.hpp"
 
 #include <cstdlib>
 
@@ -148,6 +149,7 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
                                     SManaged<&Desktop::floatState>,                   //
                                     SManaged<&Desktop::globalWindowController>,       //
                                     SManaged<&Fullscreen::controller>,                //
+                                    SManaged<&Lifecycle::windowLifecycle>,            //
                                     SManaged<&Input::Trackpad::gestures>,             //
                                     SManaged<&Input::workspaceSwipe>,                 //
                                     SManaged<&Hotkeys::mgr>,                          //

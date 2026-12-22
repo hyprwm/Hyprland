@@ -484,7 +484,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
     void prepareNullBufferUnmap(PHLWINDOW window) {
         // Exercise the actual surface/XDG/backend ordering without desktop focus
         // and layout teardown, which the remaining transaction tests drive directly.
-        window->m_backendListeners.unmap.reset();
+        // No window lifecycle runs here, so unmapping the backend doesn't unmap the window.
         const auto client = std::ranges::find_if(m_clients, [&](const auto& client) { return client.surface == window->backend().surface(); });
         ASSERT_NE(client, m_clients.end());
         client->xdg->m_mapped = true;

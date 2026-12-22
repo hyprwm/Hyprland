@@ -16,6 +16,7 @@
 #include "../../../event/EventBus.hpp"
 #include "../../../state/MonitorState.hpp"
 #include "../../../desktop/view/window/Window.hpp"
+#include "../../../core/Display.hpp"
 
 using namespace Hyprutils::OS;
 
@@ -483,7 +484,7 @@ CLinuxDMABufV1Protocol::CLinuxDMABufV1Protocol(const wl_interface* iface, const 
 
         std::vector<std::pair<PHLMONITORREF, SDMABUFTranche>> tches;
 
-        if (Core::compositor()->m_aqBackend->hasSession()) {
+        if (Core::display()->m_aqBackend->hasSession()) {
             // this assumes there's only 1 device used for both scanout and rendering
             // also that each monitor never changes its primary plane
 

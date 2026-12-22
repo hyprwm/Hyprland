@@ -205,7 +205,7 @@ bool CCompositor::supportsDrmSyncobjTimeline() const {
 }
 
 bool CCompositor::isSessionActive() const {
-    if (m_aqBackend->hasSession() && !m_aqBackend->session->active)
+    if (Core::display()->m_aqBackend->hasSession() && !Core::display()->m_aqBackend->session->active)
         return false;
 
     return m_sessionActive;
@@ -214,7 +214,7 @@ bool CCompositor::isSessionActive() const {
 bool CCompositor::shouldManageSdEnv() const {
     return
         /* Session-less Hyprland usually means a nest, don't update the env in that case */
-        m_aqBackend->hasSession() &&
+        Core::display()->m_aqBackend->hasSession() &&
         /* Activation environment management is not disabled */
         !Env::envEnabled("HYPRLAND_NO_SD_VARS");
 }
@@ -367,9 +367,9 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     option.backendRequestMode = Aquamarine::eBackendRequestMode::AQ_BACKEND_REQUEST_FALLBACK;
     implementations.emplace_back(option);
 
-    m_aqBackend = CBackend::create(implementations, options);
+    Core::display()->m_aqBackend = CBackend::create(implementations, options);
 
-    if (!m_aqBackend) {
+    if (!Core::display()->m_aqBackend) {
         LOG(Log::CRIT,
             "m_pAqBackend was null! This usually means aquamarine could not find a GPU or encountered some issues. Make sure you're running either on a tty or on a Wayland "
             "session, NOT an X11 one.");
@@ -380,7 +380,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     initAllSignals();
 
-    if (!m_aqBackend->start()) {
+    if (!Core::display()->m_aqBackend->start()) {
         LOG(Log::CRIT,
             "m_pAqBackend couldn't start! This usually means aquamarine could not find a GPU or encountered some issues. Make sure you're running either on a tty or on a "
             "Wayland session, NOT an X11 one.");
@@ -399,10 +399,10 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     LOG(Log::INFO, "If you are crashing, or encounter any bugs, please consult https://wiki.hypr.land/crashes-and-bugs/\n\n");
     LOG(Log::DEBUG, "\nCurrent splash: {}\n\n", m_currentSplash);
 
-    m_drm.fd = m_aqBackend->drmFD();
+    m_drm.fd = Core::display()->m_aqBackend->drmFD();
     LOG(Log::DEBUG, "Running on DRMFD: {}", m_drm.fd);
 
-    m_drmRenderNode.fd = m_aqBackend->drmRenderNodeFD();
+    m_drmRenderNode.fd = Core::display()->m_aqBackend->drmRenderNodeFD();
     LOG(Log::DEBUG, "Using RENDERNODEFD: {}", m_drmRenderNode.fd);
 
 #if defined(__linux__)
@@ -500,7 +500,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 }
 
 void CCompositor::initAllSignals() {
-    m_aqBackend->events.newOutput.listenStatic([this](const SP<Aquamarine::IOutput>& output) {
+    Core::display()->m_aqBackend->events.newOutput.listenStatic([this](const SP<Aquamarine::IOutput>& output) {
         LOG(Log::DEBUG, "New aquamarine output with name {}", output->name);
         if (m_initialized)
             State::monitorState()->add(output);
@@ -508,42 +508,42 @@ void CCompositor::initAllSignals() {
             pendingOutputs.emplace_back(output);
     });
 
-    m_aqBackend->events.newPointer.listenStatic([](const SP<Aquamarine::IPointer>& dev) {
+    Core::display()->m_aqBackend->events.newPointer.listenStatic([](const SP<Aquamarine::IPointer>& dev) {
         LOG(Log::DEBUG, "New aquamarine pointer with name {}", dev->getName());
         Input::mgr()->newMouse(dev);
         Input::mgr()->updateCapabilities();
     });
 
-    m_aqBackend->events.newKeyboard.listenStatic([](const SP<Aquamarine::IKeyboard>& dev) {
+    Core::display()->m_aqBackend->events.newKeyboard.listenStatic([](const SP<Aquamarine::IKeyboard>& dev) {
         LOG(Log::DEBUG, "New aquamarine keyboard with name {}", dev->getName());
         Input::mgr()->newKeyboard(dev);
         Input::mgr()->updateCapabilities();
     });
 
-    m_aqBackend->events.newTouch.listenStatic([](const SP<Aquamarine::ITouch>& dev) {
+    Core::display()->m_aqBackend->events.newTouch.listenStatic([](const SP<Aquamarine::ITouch>& dev) {
         LOG(Log::DEBUG, "New aquamarine touch with name {}", dev->getName());
         Input::mgr()->newTouchDevice(dev);
         Input::mgr()->updateCapabilities();
     });
 
-    m_aqBackend->events.newSwitch.listenStatic([](const SP<Aquamarine::ISwitch>& dev) {
+    Core::display()->m_aqBackend->events.newSwitch.listenStatic([](const SP<Aquamarine::ISwitch>& dev) {
         LOG(Log::DEBUG, "New aquamarine switch with name {}", dev->getName());
         Input::mgr()->newSwitch(dev);
     });
 
-    m_aqBackend->events.newTablet.listenStatic([](const SP<Aquamarine::ITablet>& dev) {
+    Core::display()->m_aqBackend->events.newTablet.listenStatic([](const SP<Aquamarine::ITablet>& dev) {
         LOG(Log::DEBUG, "New aquamarine tablet with name {}", dev->getName());
         Input::mgr()->newTablet(dev);
     });
 
-    m_aqBackend->events.newTabletPad.listenStatic([](const SP<Aquamarine::ITabletPad>& dev) {
+    Core::display()->m_aqBackend->events.newTabletPad.listenStatic([](const SP<Aquamarine::ITabletPad>& dev) {
         LOG(Log::DEBUG, "New aquamarine tablet pad with name {}", dev->getName());
         Input::mgr()->newTabletPad(dev);
     });
 
-    if (m_aqBackend->hasSession()) {
-        m_aqBackend->session->events.changeActive.listenStatic([this] {
-            if (m_aqBackend->session->active) {
+    if (Core::display()->m_aqBackend->hasSession()) {
+        Core::display()->m_aqBackend->session->events.changeActive.listenStatic([this] {
+            if (Core::display()->m_aqBackend->session->active) {
                 LOG(Log::DEBUG, "Session got activated!");
 
                 m_sessionActive = true;
@@ -668,8 +668,8 @@ void CCompositor::cleanup() {
     unsetenv("DISPLAY");
 #endif
 
-    if (m_aqBackend)
-        m_aqBackend.reset();
+    if (Core::display()->m_aqBackend)
+        Core::display()->m_aqBackend.reset();
 
     if (m_critSigSource)
         wl_event_source_remove(m_critSigSource);
@@ -865,7 +865,7 @@ bool CCompositor::shouldChangePreferredImageDescription() {
 }
 
 std::optional<unsigned int> CCompositor::getVTNr() {
-    if (!m_aqBackend->hasSession())
+    if (!Core::display()->m_aqBackend->hasSession())
         return std::nullopt;
 
     unsigned int                   ttynum = 0;

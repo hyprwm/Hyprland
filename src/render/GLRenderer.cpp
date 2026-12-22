@@ -419,7 +419,7 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
     if (!*PBLURNEWOPTIMIZE || !pMonitor->m_blurFBDirty || !*PBLUR)
         return;
 
-    if (!pMonitor->scanout().m_solitaryClient.expired())
+    if (pMonitor->scanout().solitaryWindow())
         return;
 
     auto windowShouldBeBlurred = [](PHLWINDOW pWindow) -> bool {

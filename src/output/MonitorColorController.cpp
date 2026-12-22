@@ -157,7 +157,7 @@ void CMonitorColorController::apply() {
                 wantHDR                 = configuredHDR || (canAutoHDR && surfaceIsHDR);
                 if (FULLSCREEN_WINDOW && FULLSCREEN_WINDOW->m_ruleApplicator->noAutoHDR().valueOrDefault())
                     wantHDR = configuredHDR;
-                if (SURF_HDR_PASSTHROUGH && !pMonitor->scanout().m_lastScanout.expired()) {
+                if (SURF_HDR_PASSTHROUGH && pMonitor->scanout().scanoutWindow()) {
                     // DS HDR
                     // switch the monitor description now, otherwise the first composited frame after DS is rendered as sdr
                     applyAutoHDR(wantHDR, configuredHDR);
@@ -235,8 +235,8 @@ void CMonitorColorController::apply() {
         if (FULLSCREEN_WINDOW) {
             if (*PNONSHADER == CM_NS_IGNORE)
                 resetCTM = true;
-            else if (pMonitor->needsCM() && pMonitor->canNoShaderCM(!pMonitor->scanout().m_lastScanout.expired()) && FS_DESC.has_value() &&
-                     (*PNONSHADER != CM_NS_ONDEMAND || !pMonitor->scanout().m_lastScanout.expired())) {
+            else if (pMonitor->needsCM() && pMonitor->canNoShaderCM(pMonitor->scanout().scanoutWindow() != nullptr) && FS_DESC.has_value() &&
+                     (*PNONSHADER != CM_NS_ONDEMAND || pMonitor->scanout().scanoutWindow())) {
                 LOG(Log::INFO, "[CM] Updating fullscreen CTM");
                 m_noShaderCTM   = true;
                 m_ctmUpdated    = false;

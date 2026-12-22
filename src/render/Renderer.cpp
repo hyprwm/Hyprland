@@ -2189,7 +2189,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
         pMonitor->m_colorController->apply();
         if (pMonitor->scanout().attemptDirectScanout()) {
             return;
-        } else if (!pMonitor->scanout().m_lastScanout.expired() || pMonitor->scanout().m_directScanoutIsActive)
+        } else if (pMonitor->scanout().scanoutWindow() || pMonitor->scanout().directScanoutActive())
             pMonitor->scanout().handleDSleave();
     }
 
@@ -2276,9 +2276,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     bool renderCursor = true;
 
-    if (pMonitor->scanout().m_solitaryClient && (!finalDamage.empty() || *PSOLDAMAGE))
-        renderWindow(ctx, pMonitor->scanout().m_solitaryClient.lock(), pMonitor, pMonitor->scanout().m_solitaryClient->presentation().renderPresentation(), NOW, false,
-                     RENDER_PASS_MAIN /* solitary = no popups */);
+    if (const auto SOLITARY = pMonitor->scanout().solitaryWindow(); SOLITARY && (!finalDamage.empty() || *PSOLDAMAGE))
+        renderWindow(ctx, SOLITARY, pMonitor, SOLITARY->presentation().renderPresentation(), NOW, false, RENDER_PASS_MAIN /* solitary = no popups */);
     else if (!finalDamage.empty()) {
         const bool    IS_MIRROR = pMonitor->isMirror();
         CMonitorScene scene(pMonitor);

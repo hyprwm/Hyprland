@@ -1427,7 +1427,7 @@ bool CMonitor::shouldUseSoftwareCursors() {
     static auto PNOHW      = CConfigValue<Config::INTEGER>("cursor:no_hardware_cursors");
     static auto PINVISIBLE = CConfigValue<Config::BOOL>("cursor:invisible");
 
-    if (m_scanoutController->m_tearingState.activelyTearing)
+    if (m_scanoutController->activelyTearing())
         return true;
 
     if (*PINVISIBLE != 0)
@@ -1669,7 +1669,7 @@ uint32_t CMonitor::getPreferredReadFormat() {
     static const auto PFORCE8BIT = CConfigValue<Config::BOOL>("misc:screencopy_force_8b");
 
     // captures are rendered, not copied from the scanned out client buffer, so read in the monitor's own format
-    auto monFmt = m_scanoutController->m_directScanoutIsActive && m_prevDrmFormat != DRM_FORMAT_INVALID ? m_prevDrmFormat : m_output->state->state().drmFormat;
+    auto monFmt = m_scanoutController->directScanoutActive() && m_prevDrmFormat != DRM_FORMAT_INVALID ? m_prevDrmFormat : m_output->state->state().drmFormat;
 
     if (*PFORCE8BIT)
         if (monFmt == DRM_FORMAT_BGRA1010102 || monFmt == DRM_FORMAT_ARGB2101010 || monFmt == DRM_FORMAT_XRGB2101010 || monFmt == DRM_FORMAT_BGRX1010102 ||

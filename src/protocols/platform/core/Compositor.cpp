@@ -784,7 +784,7 @@ bool CWLSurfaceResource::isTearing() {
 
             auto box = m_hlSurface->getSurfaceBoxGlobal();
             if (box && !box->intersection({m->m_position, m->m_size}).empty()) {
-                if (m->scanout().m_tearingState.activelyTearing)
+                if (m->scanout().activelyTearing())
                     return true;
             }
         }
@@ -793,7 +793,7 @@ bool CWLSurfaceResource::isTearing() {
             if (!m)
                 continue;
 
-            if (m->scanout().m_tearingState.activelyTearing)
+            if (m->scanout().activelyTearing())
                 return true;
         }
     }
@@ -862,9 +862,9 @@ void CWLSurfaceResource::presentFeedback(const Time::steady_tp& when, PHLMONITOR
     auto FEEDBACK = makeUnique<CQueuedPresentationData>(m_self.lock(), std::move(m_current.presentationFeedbacks));
     FEEDBACK->attachMonitor(pMonitor);
     FEEDBACK->presented();
-    if (!pMonitor->scanout().m_lastScanout.expired()) {
+    if (const auto SCANOUT = pMonitor->scanout().scanoutWindow()) {
         const auto WINDOW = m_hlSurface ? Desktop::View::CWindow::fromView(m_hlSurface->view()) : nullptr;
-        if (WINDOW == pMonitor->scanout().m_lastScanout)
+        if (WINDOW == SCANOUT)
             FEEDBACK->setPresentationType(true);
     }
     PROTO::presentation->queueData(std::move(FEEDBACK));

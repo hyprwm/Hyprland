@@ -100,4 +100,43 @@ CEventForwarder::CEventForwarder(CSocket2& socket) : m_socket(socket) {
         m_socket.postEvent({.event = "monitorremoved", .data = monitor->m_name});
         m_socket.postEvent({.event = "monitorremovedv2", .data = std::format("{},{},{}", monitor->m_id, monitor->m_name, monitor->m_shortDescription)});
     }));
+
+    m_listeners.emplace_back(events.workspace.createdEarly.listen([this](PHLWORKSPACEREF ref) {
+        const auto WORKSPACE = ref.lock();
+        if (!WORKSPACE)
+            return;
+
+        m_socket.postEvent({.event = "createworkspace", .data = WORKSPACE->addressableName()});
+        m_socket.postEvent({.event = "createworkspacev2", .data = std::format("{},{}", WORKSPACE->addressableName(), WORKSPACE->displayName())});
+    }));
+
+    // emitted from the workspace's destructor, so the ref is valid but can't be locked
+    m_listeners.emplace_back(events.workspace.removed.listen([this](PHLWORKSPACEREF ref) {
+        if (!ref)
+            return;
+
+        m_socket.postEvent({.event = "destroyworkspace", .data = ref->addressableName()});
+        m_socket.postEvent({.event = "destroyworkspacev2", .data = std::format("{},{}", ref->addressableName(), ref->displayName())});
+    }));
+
+    m_listeners.emplace_back(events.workspace.renamed.listen([this](PHLWORKSPACEREF ref) {
+        if (!ref)
+            return;
+
+        m_socket.postEvent({.event = "renameworkspace", .data = std::format("{},{}", ref->addressableName(), ref->displayName())});
+    }));
+
+    m_listeners.emplace_back(events.workspace.idChanged.listen([this](PHLWORKSPACE workspace, uint32_t oldID) {
+        m_socket.postEvent({.event = "changeworkspaceid", .data = std::format("{},{}", oldID, workspace->numberedID().value_or(0))});
+    }));
+
+    m_listeners.emplace_back(events.workspace.active.listen([this](PHLWORKSPACE workspace) {
+        m_socket.postEvent({.event = "workspace", .data = workspace->addressableName()});
+        m_socket.postEvent({.event = "workspacev2", .data = std::format("{},{}", workspace->addressableName(), workspace->displayName())});
+    }));
+
+    m_listeners.emplace_back(events.workspace.moveToMonitor.listen([this](PHLWORKSPACE workspace, PHLMONITOR monitor) {
+        m_socket.postEvent({.event = "moveworkspace", .data = std::format("{},{}", workspace->addressableName(), monitor->m_name)});
+        m_socket.postEvent({.event = "moveworkspacev2", .data = std::format("{},{},{}", workspace->addressableName(), workspace->displayName(), monitor->m_name)});
+    }));
 }

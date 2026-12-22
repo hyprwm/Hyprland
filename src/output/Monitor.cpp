@@ -1370,8 +1370,6 @@ void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeP
         Layout::mgr()->recalculateMonitor(m_self.lock(), Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_WORKSPACE_CHANGE);
 
         if (!(flag & WORKSPACE_CHANGE_NO_FOCUS)) {
-            IPC::Socket2::sock()->postEvent({"workspace", pWorkspace->addressableName()});
-            IPC::Socket2::sock()->postEvent({"workspacev2", std::format("{},{}", pWorkspace->addressableName(), pWorkspace->displayName())});
             Event::bus()->m_events.workspace.active.emit(pWorkspace);
         }
     }

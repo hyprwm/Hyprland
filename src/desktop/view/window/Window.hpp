@@ -324,10 +324,9 @@ namespace Desktop::View {
 
         void initialize();
         void attachBackendListeners();
-        void mapWindow();
         void unmapWindow();
 
-        // the steps of mapWindow(), in order
+        // the steps of mapping, run in order by Lifecycle::CWindowLifecycle
         bool         mapResolveMonitor(SWindowMapContext& ctx);
         void         mapBegin(SWindowMapContext& ctx);
         void         mapApplyWorkspaceToken(SWindowMapContext& ctx);

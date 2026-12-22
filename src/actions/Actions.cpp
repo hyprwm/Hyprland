@@ -433,11 +433,11 @@ ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optiona
         POLDWS->rememberFocusedWindow(POLDWS->getFirstWindow());
 
         if (ws->type() == Workspace::eWorkspaceType::SPECIAL)
-            pMonitor->setSpecialWorkspace(ws);
+            State::Workspace::placementController()->setSpecialWorkspace(pMonitor, ws);
         else if (POLDWS->type() == Workspace::eWorkspaceType::SPECIAL)
-            POLDWS->m_monitor.lock()->setSpecialWorkspace(nullptr);
+            State::Workspace::placementController()->setSpecialWorkspace(POLDWS->m_monitor.lock(), nullptr);
 
-        pMonitor->changeWorkspace(ws);
+        State::Workspace::placementController()->changeWorkspace(pMonitor, ws);
 
         Desktop::focusState()->fullWindowFocus(window, Desktop::FOCUS_REASON_KEYBIND);
         window->warpCursor();
@@ -1071,7 +1071,7 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
     auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     if (ws->type() == Workspace::eWorkspaceType::SPECIAL) {
-        PMONITOR->setSpecialWorkspace(ws);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, ws);
         Input::mgr()->simulateMouseMovement();
         return {};
     }
@@ -1086,9 +1086,10 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
         Desktop::focusState()->rawMonitorFocus(PMONITORWORKSPACEOWNER);
 
     if (*PHIDESPECIALONWORKSPACECHANGE)
-        PMONITORWORKSPACEOWNER->setSpecialWorkspace(nullptr);
-    PMONITORWORKSPACEOWNER->changeWorkspace(
-        ws, noFocus ? sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) : Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITORWORKSPACEOWNER, nullptr);
+    State::Workspace::placementController()->changeWorkspace(
+        PMONITORWORKSPACEOWNER, ws,
+        noFocus ? sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) : Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
 
     if (noFocus) {
         // Everything else is only relevant when we want to change the focus.
@@ -1226,10 +1227,10 @@ ActionResult Actions::toggleSpecial(PHLWORKSPACE special) {
     PHLWORKSPACEREF focusedWorkspace;
 
     if (requestedWorkspaceIsAlreadyOpen && specialOpenOnMonitor == special) {
-        PMONITOR->setSpecialWorkspace(nullptr);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
         focusedWorkspace = PMONITOR->m_activeWorkspace;
     } else {
-        PMONITOR->setSpecialWorkspace(special);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, special);
         focusedWorkspace = special;
     }
 

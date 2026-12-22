@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "../../../state/workspace/PlacementController.hpp"
 #include <cmath>
 #include <ranges>
 #include <utility>
@@ -464,7 +465,7 @@ void CWindow::moveToWorkspace(PHLWORKSPACE pWorkspace) {
 
     if (OLDWORKSPACE && OLDWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL && OLDWORKSPACE->getWindowCount() == 0 && *PCLOSEONLASTSPECIAL) {
         if (const auto PMONITOR = OLDWORKSPACE->m_monitor.lock(); PMONITOR)
-            PMONITOR->setSpecialWorkspace(nullptr);
+            State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
     }
 }
 
@@ -503,7 +504,7 @@ void CWindow::onUnmap() {
     if (*PCLOSEONLASTSPECIAL && m_workspace && m_workspace->getWindowCount() == 0 && onSpecialWorkspace()) {
         const auto PMONITOR = m_monitor.lock();
         if (PMONITOR && PMONITOR->m_activeSpecialWorkspace && PMONITOR->m_activeSpecialWorkspace == m_workspace)
-            PMONITOR->setSpecialWorkspace(nullptr);
+            State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
     }
 
     const auto PMONITOR = m_monitor.lock();

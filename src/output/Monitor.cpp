@@ -1269,10 +1269,6 @@ float CMonitor::getDefaultScale() {
     return 1;
 }
 
-void CMonitor::changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag) {
-    State::Workspace::placementController()->changeWorkspace(m_self.lock(), pWorkspace, flag);
-}
-
 void CMonitor::setSpecialWorkspaceVisualState(bool active) {
     static auto PDIMSPECIAL  = CConfigValue<Config::FLOAT>("decoration:dim_special");
     static auto PBLURSPECIAL = CConfigValue<Config::BOOL>("decoration:blur:special");
@@ -1286,10 +1282,6 @@ void CMonitor::setSpecialWorkspaceVisualState(bool active) {
     *m_specialDim = active ? *PDIMSPECIAL : 0.F;
     m_specialBlur->setConfig(Config::animationTree()->getAnimationPropertyConfig(ANIM));
     *m_specialBlur = active && *PBLURSPECIAL && *PBLUR ? 1.F : 0.F;
-}
-
-void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag) {
-    State::Workspace::placementController()->setSpecialWorkspace(m_self.lock(), pWorkspace, flag);
 }
 
 PHLWORKSPACE CMonitor::getCurrentWorkspace() {

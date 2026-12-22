@@ -275,7 +275,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
     const auto POLDMON = pWorkspace->m_monitor.lock();
 
     if (pWorkspace->type() == ::Workspace::eWorkspaceType::SPECIAL && POLDMON && POLDMON->m_activeSpecialWorkspace == pWorkspace) {
-        pMonitor->setSpecialWorkspace(pWorkspace);
+        setSpecialWorkspace(pMonitor, pWorkspace);
         return;
     }
 
@@ -316,10 +316,10 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
 
             LOG(Log::DEBUG, "moveWorkspaceToMonitor: Plugging gap with existing {}", nextWorkspaceOnMonitor ? nextWorkspaceOnMonitor->addressableName() : "none");
             if (POLDMON)
-                POLDMON->changeWorkspace(nextWorkspaceOnMonitor,
-                                         (carryFocus || POLDMON != Desktop::focusState()->monitor()) ?
-                                             sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
-                                             Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+                changeWorkspace(POLDMON, nextWorkspaceOnMonitor,
+                                (carryFocus || POLDMON != Desktop::focusState()->monitor()) ?
+                                    sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
+                                    Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
         }
     }
 
@@ -368,7 +368,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
         }
 
         if (*PHIDESPECIALONWORKSPACECHANGE)
-            pMonitor->setSpecialWorkspace(nullptr);
+            setSpecialWorkspace(pMonitor, nullptr);
 
         Desktop::focusState()->rawMonitorFocus(pMonitor);
 

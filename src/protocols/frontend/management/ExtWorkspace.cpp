@@ -230,13 +230,13 @@ void CExtWorkspaceResource::commit() {
     // order is important
 
     if (m_pendingState.deactivate && isActive() && m_workspace->type() == Workspace::eWorkspaceType::SPECIAL)
-        m_workspace->m_monitor->setSpecialWorkspace(nullptr);
+        State::Workspace::placementController()->setSpecialWorkspace(m_workspace->m_monitor.lock(), nullptr);
 
     if (m_pendingState.targetMonitor && m_workspace && m_workspace->m_monitor != m_pendingState.targetMonitor)
         State::Workspace::placementController()->moveWorkspaceToMonitor(m_workspace.lock(), m_pendingState.targetMonitor.lock(), true);
 
     if (m_pendingState.activate && !isActive() && m_workspace)
-        m_workspace->m_monitor->changeWorkspace(m_workspace.lock());
+        State::Workspace::placementController()->changeWorkspace(m_workspace->m_monitor.lock(), m_workspace.lock());
 
     m_pendingState.activate   = false;
     m_pendingState.deactivate = false;

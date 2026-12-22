@@ -10,6 +10,7 @@
 #include <src/output/Monitor.hpp>
 #include <src/state/MonitorState.hpp>
 #include <src/state/workspace/State.hpp>
+#include <src/state/workspace/PlacementController.hpp>
 #include <src/workspace/HLWorkspace.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -40,7 +41,7 @@ namespace SpecialWorkspaceGestures {
             return;
         const auto MONITOR = workspace->m_monitor.lock();
         if (MONITOR && MONITOR->m_enabled && MONITOR->m_activeSpecialWorkspace == workspace) {
-            MONITOR->setSpecialWorkspace(nullptr, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
+            State::Workspace::placementController()->setSpecialWorkspace(MONITOR, nullptr, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
             MONITOR->m_specialFade->warp();
             MONITOR->m_specialDim->warp();
             MONITOR->m_specialBlur->warp();
@@ -81,7 +82,7 @@ namespace SpecialWorkspaceGestures {
         MONITOR->m_specialDim->warp();
         MONITOR->m_specialBlur->warp();
         if (opened)
-            MONITOR->setSpecialWorkspace(g_workspace);
+            State::Workspace::placementController()->setSpecialWorkspace(MONITOR, g_workspace);
         g_workspace->m_forceRendering = forced;
         g_gesture                     = makeUnique<CSpecialWorkspaceGesture>(NAME);
         ready                         = true;
@@ -163,7 +164,7 @@ namespace SpecialWorkspaceGestures {
         g_replacement = State::Workspace::state()->createSpecial("hyprtester-special-replacement", PEER);
         if (!g_replacement)
             return "Could not create the destination special workspace";
-        PEER->setSpecialWorkspace(g_replacement, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
+        State::Workspace::placementController()->setSpecialWorkspace(PEER, g_replacement, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
         bool       observed = false;
         SSnapshot  before, sourceBefore, destinationBefore;
         const auto LISTENER = g_replacement->m_events.activeChanged.listen([&] {
@@ -192,7 +193,7 @@ namespace SpecialWorkspaceGestures {
             sourceBefore      = snapshot(nullptr, monitor);
             destinationBefore = snapshot(nullptr, PEER);
         });
-        PEER->setSpecialWorkspace(g_workspace);
+        State::Workspace::placementController()->setSpecialWorkspace(PEER, g_workspace);
         if (!observed || g_workspace->m_monitor != PEER || PEER->m_activeSpecialWorkspace != g_workspace || !g_workspace->visible())
             return "Special workspace did not visibly replace the destination special";
         if (snapshot(nullptr, monitor) != sourceBefore || snapshot(nullptr, PEER) != destinationBefore)
@@ -230,7 +231,7 @@ namespace SpecialWorkspaceGestures {
             g_replacement = State::Workspace::state()->createSpecial("hyprtester-special-replacement", MONITOR);
             if (!g_replacement)
                 return "Could not create replacement special workspace";
-            MONITOR->setSpecialWorkspace(g_replacement);
+            State::Workspace::placementController()->setSpecialWorkspace(MONITOR, g_replacement);
             // Distinct external values expose late cleanup that writes cached goals or neutral values.
             g_replacement->m_alpha->setValueAndWarp(0.625F);
             g_replacement->m_renderOffset->setValueAndWarp({17, -9});

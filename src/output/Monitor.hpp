@@ -264,8 +264,6 @@ namespace Monitor {
         void         setMirror(const std::string&);
         bool         isMirror();
         float        getDefaultScale();
-        void         changeWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag = WORKSPACE_CHANGE_UNKNOWN);
-        void         setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceChangeProps flag = WORKSPACE_CHANGE_UNKNOWN);
         void         setSpecialWorkspaceVisualState(bool active);
         PHLWORKSPACE getCurrentWorkspace();
         void         scheduleDone();

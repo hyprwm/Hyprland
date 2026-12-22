@@ -60,10 +60,10 @@ static int monitorSetWorkspace(lua_State* L) {
         return 0;
 
     State::Workspace::placementController()->moveWorkspaceToMonitor(ws, MON, true, false);
-    MON->changeWorkspace(ws,
-                         (Desktop::focusState()->monitor() != MON) ?
-                             sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
-                             Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+    State::Workspace::placementController()->changeWorkspace(MON, ws,
+                                                             (Desktop::focusState()->monitor() != MON) ?
+                                                                 sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
+                                                                 Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
     ws->ready();
 
     return 0;
@@ -84,7 +84,7 @@ static int monitorSetSpecialWorkspace(lua_State* L) {
     }
 
     if (!selector) {
-        MON->setSpecialWorkspace(nullptr, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
+        State::Workspace::placementController()->setSpecialWorkspace(MON, nullptr, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
         return 0;
     }
 
@@ -96,7 +96,7 @@ static int monitorSetSpecialWorkspace(lua_State* L) {
     if (!ws)
         return 0;
 
-    MON->setSpecialWorkspace(ws, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
+    State::Workspace::placementController()->setSpecialWorkspace(MON, ws, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
     ws->ready();
 
     return 0;

@@ -327,17 +327,11 @@ namespace Desktop::View {
         void attachBackendListeners();
 
         // the steps of unmapping, run in order by Lifecycle::CWindowLifecycle
-        void unmapCaptureState(SWindowUnmapContext& ctx);
         bool unmapBegin(SWindowUnmapContext& ctx);
         void unmapRememberFloatingSize(SWindowUnmapContext& ctx);
-        void unmapExitFullscreen(SWindowUnmapContext& ctx);
         void unmapTakeCloseSnapshots(SWindowUnmapContext& ctx);
-        void unmapReleaseFocus(SWindowUnmapContext& ctx);
-        void unmapRemoveFromLayout();
         void unmapMarkUnmapped();
-        void unmapRefocus(SWindowUnmapContext& ctx);
         void unmapAnimateOut(SWindowUnmapContext& ctx);
-        void unmapRecheckIdleInhibitors();
         void unmapFinish();
 
         // the steps of mapping, run in order by Lifecycle::CWindowLifecycle

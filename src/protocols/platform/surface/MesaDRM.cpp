@@ -4,6 +4,7 @@
 #include "../../../Compositor.hpp"
 #include "render/Renderer.hpp"
 #include "../types/WLBuffer.hpp"
+#include "../../../core/Display.hpp"
 
 CMesaDRMBufferResource::CMesaDRMBufferResource(uint32_t id, wl_client* client, const Aquamarine::SDMABUFAttrs& attrs_, std::array<Hyprutils::OS::CFileDescriptor, 4> fds) {
     LOG(Log::DEBUG, "Creating a Mesa dmabuf, with id {}: size {}, fmt {}, planes {}", id, attrs_.size, attrs_.format, attrs_.planes);
@@ -116,7 +117,7 @@ bool CMesaDRMResource::good() {
 
 CMesaDRMProtocol::CMesaDRMProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
     drmDevice* dev   = nullptr;
-    int        drmFD = Core::compositor()->m_drmRenderNode.fd >= 0 ? Core::compositor()->m_drmRenderNode.fd : Core::compositor()->m_drm.fd;
+    int        drmFD = Core::display()->m_drmRenderNode.fd >= 0 ? Core::display()->m_drmRenderNode.fd : Core::display()->m_drm.fd;
 
     if (drmGetDevice2(drmFD, 0, &dev) != 0) {
         LOG(Log::ERR, "Failed to get device from fd {}, disabling MesaDRM", drmFD);

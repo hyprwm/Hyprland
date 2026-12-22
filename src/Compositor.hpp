@@ -30,16 +30,6 @@ namespace Core {
         CCompositor(bool onlyConfig = false);
         ~CCompositor();
 
-        struct {
-            int  fd             = -1;
-            bool syncobjSupport = false;
-        } m_drm;
-
-        struct {
-            int  fd             = -1;
-            bool syncObjSupport = false;
-        } m_drmRenderNode;
-
         bool        m_initialized = false;
         bool        m_safeMode    = false;
         bool        m_startLocked = false;
@@ -80,7 +70,6 @@ namespace Core {
         NColorManagement::PImageDescription getHDRImageDescription();
         bool                                shouldChangePreferredImageDescription();
 
-        bool                                supportsDrmSyncobjTimeline() const;
         bool                                shouldManageSdEnv() const;
         bool                                isSessionActive() const;
         std::string                         m_explicitConfigPath;

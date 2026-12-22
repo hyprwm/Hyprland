@@ -64,6 +64,7 @@
 #include "../desktop/view/LayerArrangement.hpp"
 #include "MonitorColorController.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../core/Display.hpp"
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -2167,7 +2168,7 @@ bool CMonitor::isMultiGPU() {
 
     const auto PREFERREDALLOCATOR = m_output->getBackend()->preferredAllocator();
     const int  allocatorFD        = PREFERREDALLOCATOR ? PREFERREDALLOCATOR->drmFD() : -1;
-    const int  compositorFD       = Core::compositor()->m_drm.fd;
+    const int  compositorFD       = Core::display()->m_drm.fd;
 
     if (allocatorFD < 0 || compositorFD < 0) {
         m_cachedAllocatorDRMDev.reset();

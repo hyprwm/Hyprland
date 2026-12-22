@@ -260,7 +260,7 @@ CProtocolManager::CProtocolManager() {
             lease.reset();
 
         if (Render::renderer()->explicitSyncSupported() && !PROTO::sync) {
-            if (Core::compositor()->supportsDrmSyncobjTimeline()) {
+            if (Core::display()->supportsDrmSyncobjTimeline()) {
                 PROTO::sync = makeUnique<CDRMSyncobjProtocol>(&wp_linux_drm_syncobj_manager_v1_interface, 1, "DRMSyncobj");
                 LOG(Log::DEBUG, "DRM Syncobj Timeline support detected, enabling explicit sync protocol");
             } else

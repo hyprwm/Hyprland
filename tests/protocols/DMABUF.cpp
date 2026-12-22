@@ -439,11 +439,11 @@ void CDMABUFBufferTest::SetUp() {
 
     Event::bus() = makeUnique<Event::CEventBus>();
     // Config-only construction avoids compositor startup and all session setup.
-    Core::compositor()                     = makeUnique<Core::CCompositor>(true);
-    Core::display()->m_wlDisplay           = m_display.get();
-    Core::display()->m_wlEventLoop         = wl_display_get_event_loop(m_display.get());
-    Core::compositor()->m_drm.fd           = -1;
-    Core::compositor()->m_drmRenderNode.fd = -1;
+    Core::compositor()                  = makeUnique<Core::CCompositor>(true);
+    Core::display()->m_wlDisplay        = m_display.get();
+    Core::display()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+    Core::display()->m_drm.fd           = -1;
+    Core::display()->m_drmRenderNode.fd = -1;
     Aquamarine::SBackendImplementationOptions backend;
     backend.backendType          = Aquamarine::AQ_BACKEND_NULL;
     Core::display()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});

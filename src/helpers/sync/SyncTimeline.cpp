@@ -2,13 +2,14 @@
 #include "../../defines.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
 #include "../../Compositor.hpp"
+#include "../../core/Display.hpp"
 
 #include <xf86drm.h>
 #include <sys/eventfd.h>
 using namespace Hyprutils::OS;
 
 SP<CSyncTimeline> CSyncTimeline::create(int drmFD_) {
-    if (!Core::compositor()->supportsDrmSyncobjTimeline())
+    if (!Core::display()->supportsDrmSyncobjTimeline())
         return nullptr;
 
     auto timeline     = SP<CSyncTimeline>(new CSyncTimeline);
@@ -24,7 +25,7 @@ SP<CSyncTimeline> CSyncTimeline::create(int drmFD_) {
 }
 
 SP<CSyncTimeline> CSyncTimeline::create(int drmFD_, CFileDescriptor&& drmSyncobjFD) {
-    if (!Core::compositor()->supportsDrmSyncobjTimeline())
+    if (!Core::display()->supportsDrmSyncobjTimeline())
         return nullptr;
 
     auto timeline         = SP<CSyncTimeline>(new CSyncTimeline);

@@ -61,6 +61,7 @@
 #include "gl/GLTexture.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../core/Display.hpp"
 
 using namespace Hyprutils::OS;
 using namespace NColorManagement;
@@ -306,7 +307,7 @@ EGLDeviceEXT CHyprOpenGLImpl::eglDeviceFromDRMFD(int drmFD) {
     return EGL_NO_DEVICE_EXT;
 }
 
-CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(Core::compositor()->m_drmRenderNode.fd >= 0 ? Core::compositor()->m_drmRenderNode.fd : Core::compositor()->m_drm.fd) {
+CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(Core::display()->m_drmRenderNode.fd >= 0 ? Core::display()->m_drmRenderNode.fd : Core::display()->m_drm.fd) {
     const std::string EGLEXTENSIONS = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
 
     LOG(Log::DEBUG, "Supported EGL global extensions: ({}) {}", std::ranges::count(EGLEXTENSIONS, ' '), EGLEXTENSIONS);

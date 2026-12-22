@@ -200,10 +200,6 @@ void CCompositor::restoreNofile() {
         LOG(Log::ERR, "Failed restoring NOFILE limits");
 }
 
-bool CCompositor::supportsDrmSyncobjTimeline() const {
-    return m_drm.syncobjSupport || m_drmRenderNode.syncObjSupport;
-}
-
 bool CCompositor::isSessionActive() const {
     if (Core::display()->m_aqBackend->hasSession() && !Core::display()->m_aqBackend->session->active)
         return false;
@@ -326,14 +322,16 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         return;
     }
 
-    Core::display()->m_wlDisplay = wl_display_create();
+    const auto& DISPLAY = Core::display();
 
-    wl_display_set_global_filter(Core::display()->m_wlDisplay, ::filterGlobals, nullptr);
+    DISPLAY->m_wlDisplay = wl_display_create();
 
-    Core::display()->m_wlEventLoop = wl_display_get_event_loop(Core::display()->m_wlDisplay);
+    wl_display_set_global_filter(DISPLAY->m_wlDisplay, ::filterGlobals, nullptr);
+
+    DISPLAY->m_wlEventLoop = wl_display_get_event_loop(DISPLAY->m_wlDisplay);
 
     // register crit signal handler
-    m_critSigSource = wl_event_loop_add_signal(Core::display()->m_wlEventLoop, SIGTERM, handleCritSignal, nullptr);
+    m_critSigSource = wl_event_loop_add_signal(DISPLAY->m_wlEventLoop, SIGTERM, handleCritSignal, nullptr);
 
     if (!Env::envEnabled("HYPRLAND_NO_CRASHREPORTER")) {
         for (const auto& s : UNRECOVERABLE_SIGNALS) {
@@ -347,7 +345,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     Log::logger()->initCallbacks();
 
     // set the buffer size to 1MB to avoid disconnects due to an app hanging for a short while
-    wl_display_set_default_max_buffer_size(Core::display()->m_wlDisplay, 1_MB);
+    wl_display_set_default_max_buffer_size(DISPLAY->m_wlDisplay, 1_MB);
 
     Aquamarine::SBackendOptions           options{};
     SP<Hyprutils::CLI::CLoggerConnection> conn = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger()->hu());
@@ -367,9 +365,9 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     option.backendRequestMode = Aquamarine::eBackendRequestMode::AQ_BACKEND_REQUEST_FALLBACK;
     implementations.emplace_back(option);
 
-    Core::display()->m_aqBackend = CBackend::create(implementations, options);
+    DISPLAY->m_aqBackend = CBackend::create(implementations, options);
 
-    if (!Core::display()->m_aqBackend) {
+    if (!DISPLAY->m_aqBackend) {
         LOG(Log::CRIT,
             "m_pAqBackend was null! This usually means aquamarine could not find a GPU or encountered some issues. Make sure you're running either on a tty or on a Wayland "
             "session, NOT an X11 one.");
@@ -380,7 +378,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     initAllSignals();
 
-    if (!Core::display()->m_aqBackend->start()) {
+    if (!DISPLAY->m_aqBackend->start()) {
         LOG(Log::CRIT,
             "m_pAqBackend couldn't start! This usually means aquamarine could not find a GPU or encountered some issues. Make sure you're running either on a tty or on a "
             "Wayland session, NOT an X11 one.");
@@ -399,11 +397,11 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     LOG(Log::INFO, "If you are crashing, or encounter any bugs, please consult https://wiki.hypr.land/crashes-and-bugs/\n\n");
     LOG(Log::DEBUG, "\nCurrent splash: {}\n\n", m_currentSplash);
 
-    m_drm.fd = Core::display()->m_aqBackend->drmFD();
-    LOG(Log::DEBUG, "Running on DRMFD: {}", m_drm.fd);
+    DISPLAY->m_drm.fd = DISPLAY->m_aqBackend->drmFD();
+    LOG(Log::DEBUG, "Running on DRMFD: {}", DISPLAY->m_drm.fd);
 
-    m_drmRenderNode.fd = Core::display()->m_aqBackend->drmRenderNodeFD();
-    LOG(Log::DEBUG, "Using RENDERNODEFD: {}", m_drmRenderNode.fd);
+    DISPLAY->m_drmRenderNode.fd = DISPLAY->m_aqBackend->drmRenderNodeFD();
+    LOG(Log::DEBUG, "Using RENDERNODEFD: {}", DISPLAY->m_drmRenderNode.fd);
 
 #if defined(__linux__)
     auto syncObjSupport = [](auto fd) {
@@ -415,13 +413,13 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         return ret == 0 && cap != 0;
     };
 
-    m_drm.syncobjSupport = syncObjSupport(m_drm.fd);
-    LOG(Log::DEBUG, "DRM DisplayNode syncobj timeline support: {}", m_drm.syncobjSupport ? "yes" : "no");
+    DISPLAY->m_drm.syncobjSupport = syncObjSupport(DISPLAY->m_drm.fd);
+    LOG(Log::DEBUG, "DRM DisplayNode syncobj timeline support: {}", DISPLAY->m_drm.syncobjSupport ? "yes" : "no");
 
-    m_drmRenderNode.syncObjSupport = syncObjSupport(m_drmRenderNode.fd);
-    LOG(Log::DEBUG, "DRM RenderNode syncobj timeline support: {}", m_drmRenderNode.syncObjSupport ? "yes" : "no");
+    DISPLAY->m_drmRenderNode.syncObjSupport = syncObjSupport(DISPLAY->m_drmRenderNode.fd);
+    LOG(Log::DEBUG, "DRM RenderNode syncobj timeline support: {}", DISPLAY->m_drmRenderNode.syncObjSupport ? "yes" : "no");
 
-    if (!m_drm.syncobjSupport && !m_drmRenderNode.syncObjSupport)
+    if (!DISPLAY->m_drm.syncobjSupport && !DISPLAY->m_drmRenderNode.syncObjSupport)
         LOG(Log::DEBUG, "DRM no syncobj support, disabling explicit sync");
 #else
     LOG(Log::DEBUG, "DRM syncobj timeline support: no (not linux)");
@@ -429,7 +427,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     if (!socketName.empty() && socketFd != -1) {
         fcntl(socketFd, F_SETFD, FD_CLOEXEC);
-        const auto RETVAL = wl_display_add_socket_fd(Core::display()->m_wlDisplay, socketFd);
+        const auto RETVAL = wl_display_add_socket_fd(DISPLAY->m_wlDisplay, socketFd);
         if (RETVAL >= 0) {
             m_wlDisplaySocket = socketName;
             LOG(Log::DEBUG, "wl_display_add_socket_fd for {} succeeded with {}", socketName, RETVAL);
@@ -439,7 +437,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         // get socket, avoid using 0
         for (int candidate = 1; candidate <= 32; candidate++) {
             const auto CANDIDATESTR = std::format("wayland-{}", candidate);
-            const auto RETVAL       = wl_display_add_socket(Core::display()->m_wlDisplay, CANDIDATESTR.c_str());
+            const auto RETVAL       = wl_display_add_socket(DISPLAY->m_wlDisplay, CANDIDATESTR.c_str());
             if (RETVAL >= 0) {
                 m_wlDisplaySocket = CANDIDATESTR;
                 LOG(Log::DEBUG, "wl_display_add_socket for {} succeeded with {}", CANDIDATESTR, RETVAL);
@@ -451,7 +449,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     if (m_wlDisplaySocket.empty()) {
         LOG(Log::WARN, "All candidates failed, trying wl_display_add_socket_auto");
-        const auto SOCKETSTR = wl_display_add_socket_auto(Core::display()->m_wlDisplay);
+        const auto SOCKETSTR = wl_display_add_socket_auto(DISPLAY->m_wlDisplay);
         if (SOCKETSTR)
             m_wlDisplaySocket = SOCKETSTR;
     }

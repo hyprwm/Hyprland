@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <cstdint>
-#include "platform/WaylandProtocol.hpp"
+#include "../WaylandProtocol.hpp"
 #include "security-context-v1.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 

@@ -78,9 +78,6 @@ void CLayerSurface::registerCallbacks() {
 
 CLayerSurface::CLayerSurface(SP<CLayerShellResource> resource_) : IView(CWLSurface::create()), m_layerSurface(resource_), m_animationController(this), m_alpha(LS_ALPHA_LAST) {
     m_listeners.commit   = m_layerSurface->m_events.commit.listen([this] { onCommit(); });
-    m_listeners.map      = m_layerSurface->m_events.map.listen([this] { onMap(); });
-    m_listeners.unmap    = m_layerSurface->m_events.unmap.listen([this] { onUnmap(); });
-    m_listeners.destroy  = m_layerSurface->m_events.destroy.listen([this] { onDestroy(); });
     m_listeners.newPopup = m_layerSurface->m_events.newPopup.listen([this](const auto& resource) {
         if (popupHead())
             popupHead()->onNewPopup(makeWaylandPopupBackend(resource));
@@ -163,9 +160,6 @@ void CLayerSurface::onDestroy() {
     if (m_wlSurface)
         m_wlSurface->unassign();
 
-    m_listeners.unmap.reset();
-    m_listeners.destroy.reset();
-    m_listeners.map.reset();
     m_listeners.commit.reset();
     m_listeners.newPopup.reset();
 

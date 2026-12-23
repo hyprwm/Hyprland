@@ -71,6 +71,7 @@
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "../core/Display.hpp"
 #include "../lifecycle/WindowLifecycle.hpp"
+#include "../lifecycle/LayerLifecycle.hpp"
 
 #include <cstdlib>
 
@@ -150,6 +151,7 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
                                     SManaged<&Desktop::globalWindowController>,       //
                                     SManaged<&Fullscreen::controller>,                //
                                     SManaged<&Lifecycle::windowLifecycle>,            //
+                                    SManaged<&Lifecycle::layerLifecycle>,             //
                                     SManaged<&Input::Trackpad::gestures>,             //
                                     SManaged<&Input::workspaceSwipe>,                 //
                                     SManaged<&Hotkeys::mgr>,                          //

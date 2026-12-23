@@ -195,11 +195,14 @@ class CColorManagementProtocol : public IWaylandProtocol {
 
     void         onImagePreferredChanged(uint32_t preferredId);
     void         recheckFeedbacks();
-    void         onMonitorImageDescriptionChanged(PHLMONITORREF monitor);
 
     bool         isClientCMAware(wl_client* client);
 
   private:
+    void                                               onMonitorImageDescriptionChanged(PHLMONITORREF monitor);
+
+    CHyprSignalListener                                m_monitorImageDescriptionChanged;
+
     void                                               destroyResource(CColorManager* resource);
     void                                               destroyResource(CColorManagementOutput* resource);
     void                                               destroyResource(CColorManagementSurface* resource);

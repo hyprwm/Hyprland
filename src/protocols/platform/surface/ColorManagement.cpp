@@ -2,6 +2,7 @@
 #include "color-management-v1.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../core/Output.hpp"
+#include "../../../event/EventBus.hpp"
 #include "../../../helpers/cm/ColorManagement.hpp"
 #include <cstdint>
 
@@ -914,7 +915,7 @@ wl_client* CColorManagementImageDescriptionInfo::client() {
 
 CColorManagementProtocol::CColorManagementProtocol(const wl_interface* iface, const int& ver, const std::string& name, bool debug) :
     IWaylandProtocol(iface, ver, name), m_debug(debug) {
-    ;
+    m_monitorImageDescriptionChanged = Event::bus()->m_events.monitor.imageDescriptionChanged.listen([this](PHLMONITOR monitor) { onMonitorImageDescriptionChanged(monitor); });
 }
 
 void CColorManagementProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {

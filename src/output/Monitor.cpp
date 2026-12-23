@@ -565,8 +565,7 @@ void CMonitor::applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdr
 }
 
 void CMonitor::onImageDescriptionChanged() {
-    if (PROTO::colorManagement)
-        PROTO::colorManagement->onMonitorImageDescriptionChanged(m_self);
+    Event::bus()->m_events.monitor.imageDescriptionChanged.emit(m_self.lock());
     m_blurFBDirty = true;
     // the output's colour transform changed, so everything already composited is stale
     Monitor::Damage::monitor(m_self.lock());

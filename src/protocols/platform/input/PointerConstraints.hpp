@@ -56,6 +56,12 @@ class CPointerConstraintsProtocol : public IWaylandProtocol {
 
     virtual void bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
 
+    struct {
+        CSignalT<SP<CPointerConstraint>> newConstraint;
+        CSignalT<>                       constraintDestroyed;
+        CSignalT<>                       activeConstraintChanged; // its region or position hint changed
+    } m_events;
+
   private:
     void onManagerResourceDestroy(wl_resource* res);
     void destroyPointerConstraint(CPointerConstraint* constraint);

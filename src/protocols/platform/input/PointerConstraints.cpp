@@ -1,8 +1,6 @@
 #include "PointerConstraints.hpp"
-#include "../../../seat/SeatManager.hpp"
 #include "../core/Compositor.hpp"
 #include "../types/SurfaceHost.hpp"
-#include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 
 CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region_, zwpPointerConstraintsV1Lifetime lifetime_) :
@@ -34,7 +32,7 @@ CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWL
             m_positionHint = HOST->bufferToSurfaceLocal(m_positionHint);
 
         if (isActive())
-            Input::mgr()->pointerConstraints().enforce();
+            PROTO::constraints->m_events.activeConstraintChanged.emit();
     });
 
     sharedConstructions();
@@ -117,7 +115,7 @@ void CPointerConstraint::onSetRegion(wl_resource* wlRegion) {
     m_region.set(REGION);
     m_positionHint = m_region.closestPoint(m_positionHint);
     if (isActive())
-        Input::mgr()->pointerConstraints().enforce();
+        PROTO::constraints->m_events.activeConstraintChanged.emit();
 }
 
 SP<CWLSurfaceResource> CPointerConstraint::owner() {
@@ -179,7 +177,7 @@ void CPointerConstraintsProtocol::onManagerResourceDestroy(wl_resource* res) {
 
 void CPointerConstraintsProtocol::destroyPointerConstraint(CPointerConstraint* hyprlandEgg) {
     std::erase_if(m_constraints, [&](const auto& other) { return other.get() == hyprlandEgg; });
-    Input::mgr()->pointerConstraints().refresh();
+    m_events.constraintDestroyed.emit();
 }
 
 void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constraint, CZwpPointerConstraintsV1* pMgr) {
@@ -208,9 +206,7 @@ void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constra
 
     OWNER->m_constraint = constraint;
 
-    Input::mgr()->pointerConstraints().refresh(Seat::mgr()->state().pointerFocus == OWNER);
-    if (constraint->isActive())
-        Input::mgr()->pointerConstraints().enforce();
+    m_events.newConstraint.emit(constraint);
 }
 
 void CPointerConstraintsProtocol::onLockPointer(CZwpPointerConstraintsV1* pMgr, uint32_t id, wl_resource* surface, wl_resource* pointer, wl_resource* region,

@@ -1394,9 +1394,6 @@ void CInputManager::destroyPointer(SP<IPointer> mouse) {
 
     Seat::mgr()->setMouse(!m_pointers.empty() ? m_pointers.front() : nullptr);
 
-    if (!Seat::mgr()->m_mouse.expired())
-        unconstrainMouse();
-
     removeFromHIDs(mouse);
 }
 

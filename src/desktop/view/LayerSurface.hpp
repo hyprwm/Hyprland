@@ -15,6 +15,10 @@
 
 class CLayerShellResource;
 
+namespace Lifecycle {
+    class CLayerLifecycle;
+}
+
 namespace Desktop::View {
 
     enum eLayerAlpha : uint8_t {
@@ -83,12 +87,10 @@ namespace Desktop::View {
         std::string                             m_namespace = "";
         pid_t                                   getPID();
         void                                    updateSurfaceScaleTransformDetails();
-
-        void                                    onDestroy();
-        void                                    onMap();
-        void                                    onUnmap();
         void                                    onCommit();
         MONITORID                               monitorID();
+
+        friend class Lifecycle::CLayerLifecycle;
 
       private:
         bool m_mapped = false;

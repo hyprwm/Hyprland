@@ -15,6 +15,7 @@ runs:
         sed -i 's/SigLevel    = Required DatabaseOptional/SigLevel    = Optional TrustAll/' /etc/pacman.conf
         pacman --noconfirm --noprogressbar -Syyu
         pacman --noconfirm --noprogressbar -Sy \
+          aquamarine \
           base-devel \
           cairo \
           clang \
@@ -25,8 +26,12 @@ runs:
           go \
           gtest \
           hyprcursor \
+          hyprgraphics \
           hyprland-protocols \
           hyprtoolkit \
+          hyprutils \
+          hyprwayland-scanner \
+          hyprwire \
           jq \
           libc++ \
           libcanberra \
@@ -70,39 +75,6 @@ runs:
           libzip \
           librsvg \
           re2
-
-    - name: Get hyprwayland-scanner-git
-      shell: bash
-      run: |
-        git clone https://github.com/hyprwm/hyprwayland-scanner --recursive
-        cd hyprwayland-scanner
-        cmake --no-warn-unused-cli -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -S . -B ./build
-        cmake --build ./build --config Release --target all -j`nproc 2>/dev/null || getconf NPROCESSORS_CONF`
-        cmake --install build
-
-    - name: Get hyprwire-git
-      shell: bash
-      run: |
-        git clone https://github.com/hyprwm/hyprwire --recursive
-        cd hyprwire
-        cmake --no-warn-unused-cli -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -S . -B ./build
-        cmake --build ./build --config Release --target all -j`nproc 2>/dev/null || getconf NPROCESSORS_CONF`
-        cmake --install build
-
-    - name: Get hyprutils-git
-      shell: bash
-      run: |
-        git clone https://github.com/hyprwm/hyprutils && cd hyprutils && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target hyprutils && cmake --install build
-
-    - name: Get hyprgraphics-git
-      shell: bash
-      run: |
-        git clone https://github.com/hyprwm/hyprgraphics && cd hyprgraphics && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target hyprgraphics && cmake --install build
-
-    - name: Get aquamarine-git
-      shell: bash
-      run: |
-        git clone https://github.com/hyprwm/aquamarine && cd aquamarine && cmake -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH=/usr -B build && cmake --build build --target aquamarine && cmake --install build
 
     - name: Get hyprtoolkit-lua-git
       shell: bash

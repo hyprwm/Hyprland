@@ -82,6 +82,11 @@ namespace Desktop::View {
         //
         WP<Desktop::View::CPopup> m_self;
 
+        struct {
+            // the backend went away without a destroy
+            CSignalT<> orphaned;
+        } m_events;
+
         CPopupAnimationController m_animationController;
 
       private:
@@ -126,7 +131,6 @@ namespace Desktop::View {
         } m_listeners;
 
         void        initAllSignals();
-        void        onDestroy();
         void        reposition();
         void        recheckChildrenRecursive();
         void        sendScale();

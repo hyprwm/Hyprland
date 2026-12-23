@@ -56,6 +56,10 @@ CPopupLifecycle::CPopupLifecycle() {
                              if (const auto POPUP = REF.lock())
                                  destroy(POPUP);
                          }),
+                         POPUP->m_events.orphaned.listen([this, REF] {
+                             if (const auto POPUP = REF.lock())
+                                 destroy(POPUP);
+                         }),
                      });
     });
 }
@@ -85,8 +89,23 @@ void CPopupLifecycle::unmap(SP<Desktop::View::CPopup> popup) {
 }
 
 void CPopupLifecycle::destroy(SP<Desktop::View::CPopup> popup) {
-    popup->onDestroy();
     m_popups.remove(popup);
+
+    popup->m_inert = true;
+
+    popup->invalidateTreeExtentsCache();
+
+    if (!popup->m_parent)
+        return; // head node
+
+    popup->resetSubsurfaceHead();
+    popup->m_children.clear();
+    popup->m_wlSurface.reset();
+
+    popup->m_listeners.commit.reset();
+    popup->m_listeners.newPopup.reset();
+
+    popup->fullyDestroy();
 }
 
 bool CPopupLifecycle::mapBegin(SP<Desktop::View::CPopup> popup) {

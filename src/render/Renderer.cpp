@@ -102,9 +102,9 @@ extern "C" {
 IHyprRenderer::IHyprRenderer() {
     m_globalTimer.reset();
 
-    if (Core::display()->m_aqBackend->hasSession()) {
+    if (Core::display()->backend()->hasSession()) {
         size_t drmDevices = 0;
-        for (auto const& dev : Core::display()->m_aqBackend->session->sessionDevices) {
+        for (auto const& dev : Core::display()->backend()->session->sessionDevices) {
             const auto DRMV = drmGetVersion(dev->fd);
             if (!DRMV)
                 continue;

@@ -324,10 +324,10 @@ static std::string lineHyprland() {
     std::string backend = "?";
     bool        session = false;
 
-    if (const auto& D = Core::display(); D && D->m_aqBackend) {
-        session = D->m_aqBackend->hasSession();
+    if (const auto& D = Core::display(); D && D->backend()) {
+        session = D->backend()->hasSession();
 
-        for (const auto& impl : D->m_aqBackend->getImplementations()) {
+        for (const auto& impl : D->backend()->getImplementations()) {
             if (impl->type() == Aquamarine::AQ_BACKEND_NULL || impl->type() == Aquamarine::AQ_BACKEND_HEADLESS)
                 continue;
 
@@ -433,15 +433,15 @@ static std::string lineRenderer() {
 
 static std::string lineGPUs() {
     const auto& D = Core::display();
-    if (!D || !D->m_aqBackend)
+    if (!D || !D->backend())
         return "N:?";
 
     const auto  PRIMARY = fdNodeName(D->m_drm.fd);
     std::string gpus;
     size_t      count = 0;
 
-    if (D->m_aqBackend->hasSession()) {
-        for (const auto& dev : D->m_aqBackend->session->sessionDevices) {
+    if (D->backend()->hasSession()) {
+        for (const auto& dev : D->backend()->session->sessionDevices) {
             if (dev->fd < 0)
                 continue;
 

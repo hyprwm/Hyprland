@@ -15,10 +15,11 @@ namespace Core {
       public:
         explicit CDisplay(wl_display* display);
 
-        wl_display*              display() const;
-        wl_event_loop*           loop() const;
+        wl_display*                     display() const;
+        wl_event_loop*                  loop() const;
 
-        SP<Aquamarine::CBackend> m_aqBackend;
+        void                            setBackend(SP<Aquamarine::CBackend> backend);
+        const SP<Aquamarine::CBackend>& backend() const;
 
         struct {
             int  fd             = -1;
@@ -33,8 +34,9 @@ namespace Core {
         bool supportsDrmSyncobjTimeline() const;
 
       private:
-        wl_display*    m_display = nullptr;
-        wl_event_loop* m_loop    = nullptr;
+        wl_display*              m_display = nullptr;
+        wl_event_loop*           m_loop    = nullptr;
+        SP<Aquamarine::CBackend> m_backend;
     };
 
     UP<CDisplay>& display();

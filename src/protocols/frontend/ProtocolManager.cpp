@@ -249,7 +249,7 @@ CProtocolManager::CProtocolManager() {
 
     // ! please read the top of this file before adding another protocol
 
-    for (auto const& b : Core::display()->m_aqBackend->getImplementations()) {
+    for (auto const& b : Core::display()->backend()->getImplementations()) {
         if (b->type() != Aquamarine::AQ_BACKEND_DRM)
             continue;
 

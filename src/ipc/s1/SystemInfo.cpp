@@ -24,7 +24,7 @@ static void trimTrailingComma(std::string& str) {
 std::string SystemInfo::getStatus(eOutputFormat fmt) {
     Aquamarine::eBackendType backendType = Aquamarine::eBackendType::AQ_BACKEND_NULL;
 
-    for (const auto& i : Core::display()->m_aqBackend->getImplementations()) {
+    for (const auto& i : Core::display()->backend()->getImplementations()) {
         if (i->type() == Aquamarine::eBackendType::AQ_BACKEND_NULL || i->type() == Aquamarine::eBackendType::AQ_BACKEND_HEADLESS)
             continue;
 

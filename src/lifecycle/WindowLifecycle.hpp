@@ -19,6 +19,7 @@ namespace Lifecycle {
 
         void map(PHLWINDOW window);
         void unmap(PHLWINDOW window);
+        void destroy(PHLWINDOW window);
 
       private:
         struct SMapContext;

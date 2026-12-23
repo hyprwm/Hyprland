@@ -124,7 +124,6 @@ void CWindow::attachBackendListeners() {
         m_backendListeners.preUnmap = SURFACE->m_events.preUnmap.listen([this] { captureCloseSnapshots(); });
 
     m_backendListeners.commit            = m_backend->m_events.commit.listen([this](bool initial) { commitWindow(initial); });
-    m_backendListeners.destroy           = m_backend->m_events.destroy.listen([this] { destroyWindow(); });
     m_backendListeners.surfaceChanged    = m_backend->m_events.surfaceChanged.listen([this](const auto& surface) { onSurfaceChanged(surface); });
     m_backendListeners.metadataChanged   = m_backend->m_events.metadataChanged.listen([this](const auto& metadata) { onUpdateMeta(metadata); });
     m_backendListeners.traitsChanged     = m_backend->m_events.traitsChanged.listen([this] { onUpdateTraits(); });
@@ -1169,24 +1168,6 @@ void CWindow::commitWindow(bool initialCommit) {
     // tearing: if solitary, redraw it. This still might be a single surface window
     if (const auto PMONITOR = m_monitor.lock())
         PMONITOR->scanout().onSurfaceCommit(m_self.lock(), wlSurface()->resource(), HADDAMAGE);
-}
-
-void CWindow::destroyWindow() {
-    LOG(Log::DEBUG, "{:c} destroyed, queueing.", m_self.lock());
-
-    m_stateTracker->stop();
-    m_swallowing->onDestroy();
-
-    if (m_self.lock() == Desktop::focusState()->window())
-        Desktop::focusState()->resetWindowFocus();
-
-    wlSurface()->unassign();
-
-    m_backendListeners = {};
-
-    Layout::mgr()->removeTarget(m_target);
-
-    Desktop::windowState()->removeSafe(m_self.lock());
 }
 
 void CWindow::onActivationRequest() {

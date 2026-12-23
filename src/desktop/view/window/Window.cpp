@@ -28,10 +28,7 @@
 #include "../Popup.hpp"
 #include "../Subsurface.hpp"
 #include "../../state/FocusState.hpp"
-#include "../../state/FloatState.hpp"
-#include "../../state/FadingOutState.hpp"
 #include "../../state/GlobalWindowController.hpp"
-#include "../../state/WindowFadeout.hpp"
 #include "../../state/WindowState.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
 #include "../../../config/ConfigValue.hpp"
@@ -1121,69 +1118,6 @@ void CWindow::captureCloseSnapshots() {
         .monitor   = WANT_SNAPSHOT && presentation().visible() ? Render::renderer()->makeSnapshotFB(m_self.lock()) : nullptr,
         .workspace = WANT_SNAPSHOT ? Render::renderer()->makeSnapshotFB(m_self.lock(), Render::eSceneMode::WORKSPACE_WINDOWS) : nullptr,
     };
-}
-
-bool CWindow::unmapBegin(SWindowUnmapContext& ctx) {
-    if (!wlSurface()->exists() || !m_isMapped) {
-        LOG(Log::WARN, "{} unmapped without being mapped??", m_self.lock());
-        return false;
-    }
-
-    ctx.monitor = m_monitor.lock();
-
-    m_stateTracker->stop();
-    m_events.unmap.emit();
-    Event::bus()->m_events.window.close.emit(m_self.lock());
-
-    return true;
-}
-
-void CWindow::unmapRememberFloatingSize(SWindowUnmapContext& ctx) {
-    if (m_target->floating() && !m_backend->isX11() && m_ruleApplicator->persistentSize().valueOrDefault()) {
-        const auto SIZE = ctx.pendingSize.value_or(size(GEOMETRIC_CURRENT));
-        LOG(Log::DEBUG, "storing floating size {}x{} for window {}::{} on close", SIZE.x, SIZE.y, m_metadata->appID(), m_metadata->title());
-        Desktop::floatState()->remember(m_self.lock(), SIZE);
-    }
-}
-
-void CWindow::unmapTakeCloseSnapshots(SWindowUnmapContext& ctx) {
-    // Null-buffer commits captured before the old surface state was replaced;
-    // destroy-based unmaps can still capture the image here.
-    captureCloseSnapshots();
-    const auto SNAPSHOTS  = std::exchange(m_closeSnapshots, std::nullopt);
-    ctx.monitorSnapshot   = SNAPSHOTS->monitor;
-    ctx.workspaceSnapshot = SNAPSHOTS->workspace;
-}
-
-void CWindow::unmapMarkUnmapped() {
-    Monitor::Damage::window(m_self.lock());
-
-    // do this after onWindowRemoved because otherwise it'll think the window is invalid
-    m_isMapped = false;
-}
-
-void CWindow::unmapAnimateOut(SWindowUnmapContext& ctx) {
-    if (!m_backend->traits().suggestsNoBorder)                              // don't animate out if they weren't animated in.
-        *m_realPosition = m_realPosition->value() + Vector2D(0.01f, 0.01f); // it has to be animated, otherwise CesktopAnimationManager will ignore it
-
-    const float FADEOUTALPHA =
-        m_presentation->alphaValue(WINDOW_ALPHA_FADE) * m_presentation->alphaValue(WINDOW_ALPHA_FULLSCREEN) * m_presentation->alphaValue(WINDOW_ALPHA_LAYOUT);
-
-    // FIXME: this shouldn't be needed but it is because style is decided by the fuckin anim from this
-    m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsOut"));
-    m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsOut"));
-    m_presentation->alpha(WINDOW_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadeOut"));
-
-    Desktop::fadingOutState()->add(CWindowFadeout::create(m_self.lock(), ctx.monitorSnapshot, FADEOUTALPHA, ctx.workspaceSnapshot));
-}
-
-void CWindow::unmapFinish() {
-    // force report all sizes (QT sometimes has an issue with this)
-    if (m_workspace)
-        m_workspace->forceReportSizesToWindows();
-
-    // update lastwindow after focus
-    onUnmap();
 }
 
 void CWindow::commitWindow(bool initialCommit) {

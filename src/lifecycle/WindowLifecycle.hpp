@@ -26,6 +26,13 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
+        bool unmapBegin(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapRememberFloatingSize(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapTakeCloseSnapshots(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapMarkUnmapped(PHLWINDOW window);
+        void unmapAnimateOut(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
+        void unmapFinish(PHLWINDOW window);
+
         void mapBegin(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
         void mapInitialize(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
         void mapApplyWindowRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);

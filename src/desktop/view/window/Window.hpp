@@ -326,12 +326,6 @@ namespace Desktop::View {
         void attachBackendListeners();
 
         // the steps of unmapping, run in order by Lifecycle::CWindowLifecycle
-        bool unmapBegin(SWindowUnmapContext& ctx);
-        void unmapRememberFloatingSize(SWindowUnmapContext& ctx);
-        void unmapTakeCloseSnapshots(SWindowUnmapContext& ctx);
-        void unmapMarkUnmapped();
-        void unmapAnimateOut(SWindowUnmapContext& ctx);
-        void unmapFinish();
 
         // the steps of mapping, run in order by Lifecycle::CWindowLifecycle
 

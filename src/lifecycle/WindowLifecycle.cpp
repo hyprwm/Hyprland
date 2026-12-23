@@ -13,6 +13,10 @@
 #include "../config/shared/animation/AnimationTree.hpp"
 #include "../render/decorations/DecorationPositioner.hpp"
 #include "../desktop/state/WindowState.hpp"
+#include "../desktop/state/FloatState.hpp"
+#include "../desktop/state/FadingOutState.hpp"
+#include "../desktop/state/WindowFadeout.hpp"
+#include "../output/Damage.hpp"
 #include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "../fullscreen/FullscreenController.hpp"
@@ -140,19 +144,19 @@ void CWindowLifecycle::unmap(PHLWINDOW window) {
     const Hyprutils::Utils::CScopeGuard geometryGuard([&window] { window->m_geometryTransactionsBlocked = false; });
 
     unmapCaptureState(window, ctx);
-    if (!window->unmapBegin(ctx))
+    if (!unmapBegin(window, ctx))
         return;
 
-    window->unmapRememberFloatingSize(ctx);
+    unmapRememberFloatingSize(window, ctx);
     unmapExitFullscreen(window, ctx);
-    window->unmapTakeCloseSnapshots(ctx);
+    unmapTakeCloseSnapshots(window, ctx);
     unmapReleaseFocus(window, ctx);
     unmapRemoveFromLayout(window);
-    window->unmapMarkUnmapped();
+    unmapMarkUnmapped(window);
     unmapRefocus(window, ctx);
-    window->unmapAnimateOut(ctx);
+    unmapAnimateOut(window, ctx);
     unmapRecheckIdleInhibitors(window);
-    window->unmapFinish();
+    unmapFinish(window);
 }
 
 bool CWindowLifecycle::mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
@@ -759,4 +763,67 @@ void CWindowLifecycle::mapFinish(PHLWINDOW window, Desktop::View::SWindowMapCont
     window->m_stateTracker->start();
     Event::bus()->m_events.window.openLate.emit(window);
     ctx.workspace->ready();
+}
+
+bool CWindowLifecycle::unmapBegin(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    if (!window->wlSurface()->exists() || !window->m_isMapped) {
+        LOG(Log::WARN, "{} unmapped without being mapped??", window);
+        return false;
+    }
+
+    ctx.monitor = window->m_monitor.lock();
+
+    window->m_stateTracker->stop();
+    window->m_events.unmap.emit();
+    Event::bus()->m_events.window.close.emit(window);
+
+    return true;
+}
+
+void CWindowLifecycle::unmapRememberFloatingSize(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    if (window->m_target->floating() && !window->m_backend->isX11() && window->m_ruleApplicator->persistentSize().valueOrDefault()) {
+        const auto SIZE = ctx.pendingSize.value_or(window->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT));
+        LOG(Log::DEBUG, "storing floating size {}x{} for window {}::{} on close", SIZE.x, SIZE.y, window->m_metadata->appID(), window->m_metadata->title());
+        Desktop::floatState()->remember(window, SIZE);
+    }
+}
+
+void CWindowLifecycle::unmapTakeCloseSnapshots(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    // Null-buffer commits captured before the old surface state was replaced;
+    // destroy-based unmaps can still capture the image here.
+    window->captureCloseSnapshots();
+    const auto SNAPSHOTS  = std::exchange(window->m_closeSnapshots, std::nullopt);
+    ctx.monitorSnapshot   = SNAPSHOTS->monitor;
+    ctx.workspaceSnapshot = SNAPSHOTS->workspace;
+}
+
+void CWindowLifecycle::unmapMarkUnmapped(PHLWINDOW window) {
+    Monitor::Damage::window(window);
+
+    // do this after onWindowRemoved because otherwise it'll think the window is invalid
+    window->m_isMapped = false;
+}
+
+void CWindowLifecycle::unmapAnimateOut(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+    if (!window->m_backend->traits().suggestsNoBorder)                                      // don't animate out if they weren't animated in.
+        *window->m_realPosition = window->m_realPosition->value() + Vector2D(0.01f, 0.01f); // it has to be animated, otherwise CesktopAnimationManager will ignore it
+
+    const float FADEOUTALPHA = window->m_presentation->alphaValue(Desktop::View::WINDOW_ALPHA_FADE) * window->m_presentation->alphaValue(Desktop::View::WINDOW_ALPHA_FULLSCREEN) *
+        window->m_presentation->alphaValue(Desktop::View::WINDOW_ALPHA_LAYOUT);
+
+    // FIXME: this shouldn't be needed but it is because style is decided by the fuckin anim from this
+    window->m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsOut"));
+    window->m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsOut"));
+    window->m_presentation->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadeOut"));
+
+    Desktop::fadingOutState()->add(Desktop::CWindowFadeout::create(window, ctx.monitorSnapshot, FADEOUTALPHA, ctx.workspaceSnapshot));
+}
+
+void CWindowLifecycle::unmapFinish(PHLWINDOW window) {
+    // force report all sizes (QT sometimes has an issue with this)
+    if (window->m_workspace)
+        window->m_workspace->forceReportSizesToWindows();
+
+    // update lastwindow after focus
+    window->onUnmap();
 }

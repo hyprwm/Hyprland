@@ -50,6 +50,7 @@ namespace Desktop::View {
         std::optional<SSurfaceHostVisibility> visibility() const override;
         std::string                           windowAppID() const override;
         SP<CWLOutputProtocol>                 windowOutput() const override;
+        Vector2D                              bufferToSurfaceLocal(const Vector2D& buffer) const override;
 
         // allow stretching. Useful for plugins.
         bool m_fillIgnoreSmall = false;

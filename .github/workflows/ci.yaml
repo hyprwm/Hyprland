@@ -2,7 +2,14 @@ name: Build Hyprland
 
 on: [push, pull_request, workflow_dispatch]
 jobs:
+  mentioned-pr-gate:
+    # Always runs: for non-PR events it resolves nothing and passes, so the
+    # `needs` below does not accidentally skip builds on push.
+    uses: ./.github/workflows/mentioned-pr-gate.yml
+    secrets: inherit
+
   gcc:
+    needs: mentioned-pr-gate
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     name: "Build Hyprland (Arch)"
     runs-on: ubuntu-latest
@@ -12,12 +19,16 @@ jobs:
       - name: Checkout repository actions
         uses: actions/checkout@v6
         with:
-          sparse-checkout: .github/actions
+          sparse-checkout: |
+            .github/actions
+            .github/scripts
+          sparse-checkout-cone-mode: false
 
       - name: Setup base
         uses: ./.github/actions/setup_base
         with:
           INSTALL_XORG_PKGS: true
+          MENTIONED_PR_REFS: ${{ needs.mentioned-pr-gate.outputs.mentioned_pr_refs }}
 
       - name: Build Hyprland
         run: |

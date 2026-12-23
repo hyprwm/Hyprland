@@ -3,6 +3,7 @@
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../seat/SeatManager.hpp"
 #include "../core/Compositor.hpp"
+#include "../types/SurfaceHost.hpp"
 #include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 
@@ -15,9 +16,9 @@ CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWL
     resource_->setOnDestroy([this](CZwpLockedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
     resource_->setDestroy([this](CZwpLockedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
 
-    m_hlSurface = Desktop::View::CWLSurface::fromResource(surf);
+    m_surface = surf;
 
-    if (!m_hlSurface)
+    if (!m_surface)
         return;
 
     if (region_)
@@ -25,13 +26,14 @@ CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWL
 
     resource_->setSetRegion([this](CZwpLockedPointerV1* p, wl_resource* region) { onSetRegion(region); });
     resource_->setSetCursorPositionHint([this](CZwpLockedPointerV1* p, wl_fixed_t x, wl_fixed_t y) {
-        if (!m_hlSurface)
+        if (!m_surface)
             return;
 
         m_hintSet = true;
 
-        m_positionHint     = {wl_fixed_to_double(x), wl_fixed_to_double(y)};
-        const auto PWINDOW = Desktop::View::CWindow::fromView(m_hlSurface->view());
+        m_positionHint       = {wl_fixed_to_double(x), wl_fixed_to_double(y)};
+        const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(m_surface.lock());
+        const auto PWINDOW   = HLSURFACE ? Desktop::View::CWindow::fromView(HLSURFACE->view()) : nullptr;
         if (PWINDOW && PWINDOW->backend().isX11())
             m_positionHint = PWINDOW->backend().bufferToSurfaceLocal(m_positionHint);
 
@@ -51,9 +53,9 @@ CPointerConstraint::CPointerConstraint(SP<CZwpConfinedPointerV1> resource_, SP<C
     resource_->setOnDestroy([this](CZwpConfinedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
     resource_->setDestroy([this](CZwpConfinedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
 
-    m_hlSurface = Desktop::View::CWLSurface::fromResource(surf);
+    m_surface = surf;
 
-    if (!m_hlSurface)
+    if (!m_surface)
         return;
 
     if (region_)
@@ -65,14 +67,14 @@ CPointerConstraint::CPointerConstraint(SP<CZwpConfinedPointerV1> resource_, SP<C
 }
 
 CPointerConstraint::~CPointerConstraint() {
-    if (m_hlSurface)
-        m_hlSurface->m_constraint.reset();
+    if (m_surface)
+        m_surface->m_constraint.reset();
 }
 
 void CPointerConstraint::sharedConstructions() {
-    if (m_hlSurface) {
-        m_listeners.destroySurface = m_hlSurface->m_events.destroy.listen([this] {
-            m_hlSurface.reset();
+    if (m_surface) {
+        m_listeners.destroySurface = m_surface->m_events.destroy.listen([this] {
+            m_surface.reset();
             deactivate();
         });
     }
@@ -93,7 +95,7 @@ void CPointerConstraint::deactivate() {
 }
 
 void CPointerConstraint::activate() {
-    if (!m_hlSurface || !m_state.activate())
+    if (!m_surface || !m_state.activate())
         return;
 
     m_cursorPosOnActivate = Pointer::mgr()->position();
@@ -122,13 +124,18 @@ void CPointerConstraint::onSetRegion(wl_resource* wlRegion) {
         Input::mgr()->pointerConstraints().enforce();
 }
 
-SP<Desktop::View::CWLSurface> CPointerConstraint::owner() {
-    return m_hlSurface.lock();
+SP<CWLSurfaceResource> CPointerConstraint::owner() {
+    return m_surface.lock();
+}
+
+std::optional<CBox> CPointerConstraint::surfaceBoxGlobal() {
+    const auto HOST = m_surface ? m_surface->m_host.lock() : nullptr;
+    return HOST ? HOST->getSurfaceBoxGlobal() : std::nullopt;
 }
 
 CRegion CPointerConstraint::logicConstraintRegion() {
     CRegion    rg      = m_region;
-    const auto SURFBOX = m_hlSurface->getSurfaceBoxGlobal();
+    const auto SURFBOX = surfaceBoxGlobal();
 
     // if region wasn't set in pointer-constraints request take surface region
     if (rg.empty() && SURFBOX.has_value()) {
@@ -146,10 +153,10 @@ bool CPointerConstraint::isLocked() {
 }
 
 Vector2D CPointerConstraint::logicPositionHint() {
-    if UNLIKELY (!m_hlSurface)
+    if UNLIKELY (!m_surface)
         return {};
 
-    const auto SURFBOX       = m_hlSurface->getSurfaceBoxGlobal();
+    const auto SURFBOX       = surfaceBoxGlobal();
     const auto CONSTRAINTPOS = SURFBOX.has_value() ? SURFBOX->pos() : Vector2D{};
 
     return m_hintSet ? CONSTRAINTPOS + m_positionHint : m_cursorPosOnActivate;
@@ -188,7 +195,7 @@ void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constra
     }
 
     if UNLIKELY (!constraint->owner()) {
-        LOG(Log::ERR, "New constraint has no CWLSurface owner??");
+        LOG(Log::ERR, "New constraint has no surface??");
         return;
     }
 
@@ -203,9 +210,9 @@ void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constra
         return;
     }
 
-    OWNER->appendConstraint(constraint);
+    OWNER->m_constraint = constraint;
 
-    Input::mgr()->pointerConstraints().refresh(Seat::mgr()->state().pointerFocus == OWNER->resource());
+    Input::mgr()->pointerConstraints().refresh(Seat::mgr()->state().pointerFocus == OWNER);
     if (constraint->isActive())
         Input::mgr()->pointerConstraints().enforce();
 }

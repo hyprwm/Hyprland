@@ -138,8 +138,6 @@ void CWLSurface::destroy() {
 
     m_events.destroy.emit();
 
-    m_constraint.reset();
-
     m_listeners.destroy.reset();
     m_resource->m_hlSurface.reset();
     m_resource->m_host.reset();
@@ -181,14 +179,6 @@ std::optional<CBox> CWLSurface::getSurfaceBoxGlobal() const {
         return {};
 
     return m_view->surfaceLogicalBox();
-}
-
-void CWLSurface::appendConstraint(WP<CPointerConstraint> constraint) {
-    m_constraint = constraint;
-}
-
-SP<CPointerConstraint> CWLSurface::constraint() const {
-    return m_constraint.lock();
 }
 
 SP<Desktop::View::CWLSurface> CWLSurface::fromResource(SP<CWLSurfaceResource> pSurface) {

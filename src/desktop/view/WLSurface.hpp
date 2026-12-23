@@ -5,7 +5,6 @@
 #include "../../helpers/signal/Signal.hpp"
 #include "../../protocols/platform/types/SurfaceHost.hpp"
 
-class CPointerConstraint;
 class CWLSurfaceResource;
 
 namespace Desktop::View {
@@ -51,9 +50,6 @@ namespace Desktop::View {
         std::optional<SSurfaceHostVisibility> visibility() const override;
         std::string                           windowAppID() const override;
         SP<CWLOutputProtocol>                 windowOutput() const override;
-
-        void                                  appendConstraint(WP<CPointerConstraint> constraint);
-        SP<CPointerConstraint>                constraint() const;
 
         // allow stretching. Useful for plugins.
         bool m_fillIgnoreSmall = false;
@@ -108,16 +104,13 @@ namespace Desktop::View {
         WP<IView>              m_view;
 
         //
-        WP<CPointerConstraint> m_constraint;
 
-        void                   destroy();
-        void                   init();
-        bool                   desktopComponent() const;
+        void destroy();
+        void init();
+        bool desktopComponent() const;
 
         struct {
             CHyprSignalListener destroy;
         } m_listeners;
-
-        friend class ::CPointerConstraint;
     };
 }

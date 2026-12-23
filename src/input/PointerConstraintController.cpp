@@ -78,7 +78,7 @@ void CPointerConstraintController::refresh(bool rearm) {
 
     const auto SURFACE  = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
     const bool ELIGIBLE = eligible(SURFACE);
-    const auto NATIVE   = ELIGIBLE ? SURFACE->constraint() : nullptr;
+    const auto NATIVE   = ELIGIBLE ? SURFACE->resource()->m_constraint.lock() : nullptr;
 
     if (m_native != NATIVE) {
         if (const auto OLD = m_native.lock())
@@ -133,7 +133,7 @@ SP<Desktop::View::CWLSurface> CPointerConstraintController::activeSurface() cons
         return nullptr;
 
     const auto NATIVE  = m_native.lock();
-    const auto SURFACE = NATIVE && NATIVE->isActive() ? NATIVE->owner() : (m_ruleState.active() ? m_ruleSurface.lock() : nullptr);
+    const auto SURFACE = NATIVE && NATIVE->isActive() ? Desktop::View::CWLSurface::fromResource(NATIVE->owner()) : (m_ruleState.active() ? m_ruleSurface.lock() : nullptr);
     if (!SURFACE || SURFACE->resource() != Seat::mgr()->state().pointerFocus || !eligible(SURFACE) || SURFACE->view()->cantLockCursor())
         return nullptr;
 
@@ -157,11 +157,11 @@ bool CPointerConstraintController::locked() const {
 }
 
 bool CPointerConstraintController::blocksAbsoluteMotion() const {
-    const auto NATIVE  = m_native.lock();
-    const auto SURFACE = NATIVE ? NATIVE->owner() : nullptr;
+    const auto NATIVE = m_native.lock();
+    const auto OWNER  = NATIVE ? NATIVE->owner() : nullptr;
     // Suspension permits compositor hit-testing, not locked or unclamped
     // motion while the client's native constraint remains active.
-    return SURFACE && SURFACE->resource() == Seat::mgr()->state().pointerFocus && NATIVE->isActive() && (NATIVE->isLocked() || m_suspensions);
+    return OWNER && OWNER == Seat::mgr()->state().pointerFocus && NATIVE->isActive() && (NATIVE->isLocked() || m_suspensions);
 }
 
 bool CPointerConstraintController::preservesPointerFocus(SP<CWLSurfaceResource> target) const {
@@ -169,7 +169,7 @@ bool CPointerConstraintController::preservesPointerFocus(SP<CWLSurfaceResource> 
         return false;
 
     const auto NATIVE  = m_native.lock();
-    const auto SURFACE = NATIVE ? NATIVE->owner() : nullptr;
+    const auto SURFACE = NATIVE ? Desktop::View::CWLSurface::fromResource(NATIVE->owner()) : nullptr;
     if (!NATIVE || !NATIVE->isActive() || !eligible(SURFACE) || SURFACE->view()->cantLockCursor())
         return false;
 

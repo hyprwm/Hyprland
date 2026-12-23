@@ -36,6 +36,7 @@ class CWLSubsurfaceResource;
 class CViewportResource;
 class CDRMSyncobjSurfaceResource;
 class CFifoResource;
+class CPointerConstraint;
 class CCommitTimerResource;
 class CColorManagementSurface;
 class CContentType;
@@ -123,6 +124,7 @@ class CWLSurfaceResource {
     SP<ISurfaceRole>                       m_role;
     WP<CDRMSyncobjSurfaceResource>         m_syncobj;     // may not be present
     WP<CFifoResource>                      m_fifo;        // may not be present
+    WP<CPointerConstraint>                 m_constraint;  // may not be present
     WP<CCommitTimerResource>               m_commitTimer; // may not be present
     WP<CColorManagementSurface>            m_colorManagement;
     WP<CContentType>                       m_contentType;

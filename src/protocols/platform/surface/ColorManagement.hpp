@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstdint>
 #include "../WaylandProtocol.hpp"
-#include "../../../output/Monitor.hpp"
+#include "../../../helpers/signal/Signal.hpp"
 #include "../core/Compositor.hpp"
 #include "color-management-v1.hpp"
 #include "../../../helpers/cm/ColorManagement.hpp"

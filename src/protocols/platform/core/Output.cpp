@@ -89,6 +89,10 @@ void CWLOutputResource::updateState() {
         m_resource->sendDone();
 }
 
+NColorManagement::PImageDescription CWLOutputResource::imageDescription() const {
+    return m_monitor ? m_monitor->m_imageDescription : NColorManagement::PImageDescription{};
+}
+
 CWLOutputProtocol::CWLOutputProtocol(const wl_interface* iface, const int& ver, const std::string& name, PHLMONITOR pMonitor) :
     IWaylandProtocol(iface, ver, name), m_monitor(pMonitor), m_name(pMonitor->m_name) {
 

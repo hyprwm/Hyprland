@@ -51,9 +51,6 @@ namespace GPU {
 
         virtual std::vector<SDRMFormat> getDRMFormats()                         = 0;
         virtual std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format) = 0;
-        virtual bool                    explicitSyncSupported()                 = 0;
-        virtual bool                    isNvidia()                              = 0;
-        virtual bool                    isIntel()                               = 0;
     };
 
     // The renderer is the device. Defined next to Render::renderer().

@@ -5,6 +5,7 @@
 #include "../eventLoop/EventLoopManager.hpp"
 #include "OutputCommitCoordinator.hpp"
 #include "MonitorScanoutController.hpp"
+#include "../gpu/Device.hpp"
 
 using namespace Render::GL;
 using namespace Monitor;
@@ -16,7 +17,7 @@ CMonitorFrameScheduler::CMonitorFrameScheduler(PHLMONITOR m) : m_monitor(m) {
 bool CMonitorFrameScheduler::newSchedulingEnabled() {
     static auto PENABLENEW = CConfigValue<Config::BOOL>("render:new_render_scheduling");
 
-    return *PENABLENEW && Render::renderer()->explicitSyncSupported() && m_monitor && !m_monitor->scanout().directScanoutActive() &&
+    return *PENABLENEW && (GPU::device()->features() & GPU::eGPUFeature::EXPLICIT_SYNC) && m_monitor && !m_monitor->scanout().directScanoutActive() &&
         (!m_monitor->m_commitCoordinator->asyncEnabled());
 }
 

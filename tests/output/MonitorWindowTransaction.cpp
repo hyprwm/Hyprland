@@ -130,11 +130,8 @@ class CTransactionTestRenderer : public Render::IHyprRenderer {
     SP<GPU::ITexture> createTexture(std::span<const float>, size_t) override {
         return nullptr;
     }
-    bool explicitSyncSupported() override {
-        return false;
-    }
-    bool fp16Supported() override {
-        return false;
+    GPU::GPUFeatures backendFeatures() override {
+        return GPU::eGPUFeature::NONE;
     }
     std::vector<SDRMFormat> getDRMFormats() override {
         return {};

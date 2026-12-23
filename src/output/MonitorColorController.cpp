@@ -135,8 +135,8 @@ void CMonitorColorController::apply() {
     bool        wantHDR       = configuredHDR;
 
     // use primary WS when current WS is routed to overlay plane
-    const auto  FULLSCREEN_WORKSPACE = Render::renderer()->shouldUseOverlay(pMonitor, pMonitor->m_activeWorkspace) ? pMonitor->m_activeWorkspace : pMonitor->getCurrentWorkspace();
-    const auto  FULLSCREEN_WINDOW    = Fullscreen::controller()->getPresentedFullscreenModes(FULLSCREEN_WORKSPACE).internal == Fullscreen::FSMODE_FULLSCREEN ?
+    const auto FULLSCREEN_WORKSPACE = Render::renderer()->shouldUseOverlay(pMonitor, pMonitor->m_activeWorkspace) ? pMonitor->m_activeWorkspace : pMonitor->getCurrentWorkspace();
+    const auto FULLSCREEN_WINDOW    = Fullscreen::controller()->getPresentedFullscreenModes(FULLSCREEN_WORKSPACE).internal == Fullscreen::FSMODE_FULLSCREEN ?
         Fullscreen::controller()->getPresentedFullscreenWindow(FULLSCREEN_WORKSPACE) :
         nullptr;
 

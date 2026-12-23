@@ -25,7 +25,7 @@ static int onServerEvent(int fd, uint32_t mask, void* data) {
 }
 
 CUnixPeer::CUnixPeer(Hyprutils::OS::CFileDescriptor&& fd, void* parent) :
-    m_fd(std::move(fd)), m_eventSource(wl_event_loop_add_fd(Core::display()->m_wlEventLoop, m_fd.get(), 0, onClientEvent, parent)) {
+    m_fd(std::move(fd)), m_eventSource(wl_event_loop_add_fd(Core::display()->loop(), m_fd.get(), 0, onClientEvent, parent)) {
     ;
 }
 
@@ -110,7 +110,7 @@ CUnixImpl::CUnixImpl() : m_socket(socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | S
         return;
     }
 
-    m_eventSource = wl_event_loop_add_fd(Core::display()->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
+    m_eventSource = wl_event_loop_add_fd(Core::display()->loop(), m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
 }
 
 CUnixImpl::~CUnixImpl() {

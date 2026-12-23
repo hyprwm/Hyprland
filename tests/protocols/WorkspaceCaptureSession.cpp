@@ -461,8 +461,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         Event::bus()                        = makeUnique<Event::CEventBus>();
         Desktop::windowState()              = makeUnique<Desktop::CWindowState>();
         Core::compositor()                  = makeUnique<Core::CCompositor>(true);
-        Core::display()->m_wlDisplay        = m_display.get();
-        Core::display()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+        Core::display()                     = makeUnique<Core::CDisplay>(m_display.get());
         Core::display()->m_drm.fd           = -1;
         Core::display()->m_drmRenderNode.fd = -1;
         // Socket2 is lazy and workspace destruction/successful copies use it.
@@ -475,7 +474,7 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         Core::display()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
         ASSERT_TRUE(Core::display()->m_aqBackend);
         Core::compositor()->m_sessionActive = false;
-        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->m_wlEventLoop);
+        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->loop());
         Config::watcher()                   = makeUnique<Config::CConfigWatcher>();
         Config::mgr()                       = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();

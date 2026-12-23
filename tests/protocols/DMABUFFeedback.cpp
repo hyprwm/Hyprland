@@ -219,8 +219,7 @@ class CDMABUFFeedbackTest : public CDMABUFFormatTableTest {
 
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
-        Core::display()->m_wlDisplay   = m_display.get();
-        Core::display()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
+        Core::display() = makeUnique<Core::CDisplay>(m_display.get());
         std::array<int, 2> sockets{-1, -1};
         ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets.data()), 0);
         Hyprutils::OS::CFileDescriptor serverSocket{sockets[0]};
@@ -272,7 +271,7 @@ class CDMABUFFeedbackTest : public CDMABUFFormatTableTest {
             request.push_back(m_surface->id());
         request[1] = (sc<uint32_t>(request.size() * sizeof(uint32_t)) << 16) | (surface ? 3U : 2U);
         ASSERT_EQ(send(m_socket.get(), request.data(), request.size() * sizeof(uint32_t), MSG_NOSIGNAL), sc<ssize_t>(request.size() * sizeof(uint32_t)));
-        ASSERT_EQ(wl_event_loop_dispatch(Core::display()->m_wlEventLoop, 0), 0);
+        ASSERT_EQ(wl_event_loop_dispatch(Core::display()->loop(), 0), 0);
     }
 
     void rebuild() {
@@ -472,7 +471,7 @@ class CDMABUFConfigFeedbackTest : public CDMABUFFeedbackTest {
         CDMABUFFeedbackTest::SetUp();
         m_previousEventLoop                = std::move(EventLoop::mgr());
         m_previousRefresher                = std::move(Config::Supplementary::refresher());
-        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(Core::display()->m_wlDisplay, Core::display()->m_wlEventLoop);
+        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(Core::display()->display(), Core::display()->loop());
         Config::Supplementary::refresher() = makeUnique<Config::Supplementary::CPropRefresher>();
         m_lua.reset(luaL_newstate());
         ASSERT_TRUE(m_lua);
@@ -493,7 +492,7 @@ class CDMABUFConfigFeedbackTest : public CDMABUFFeedbackTest {
     }
 
     void dispatchRefresh() {
-        ASSERT_EQ(wl_event_loop_dispatch(Core::display()->m_wlEventLoop, 0), 0);
+        ASSERT_EQ(wl_event_loop_dispatch(Core::display()->loop(), 0), 0);
         readFeedback();
     }
 

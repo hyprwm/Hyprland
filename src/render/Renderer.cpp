@@ -2511,7 +2511,7 @@ static int handleCrashLoop(void* data) {
 void IHyprRenderer::initiateManualCrash() {
     Notification::overlay()->addNotification("Manual crash initiated. Farewell...", CHyprColor(0), 5000, ICON_INFO);
 
-    m_crashingLoop = wl_event_loop_add_timer(Core::display()->m_wlEventLoop, handleCrashLoop, nullptr);
+    m_crashingLoop = wl_event_loop_add_timer(Core::display()->loop(), handleCrashLoop, nullptr);
     wl_event_source_timer_update(m_crashingLoop, 1000);
 
     m_crashingInProgress = true;

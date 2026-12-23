@@ -48,10 +48,7 @@ src/desktop/view/LayerSurface.cpp -> src/fullscreen/FullscreenController.hpp
 src/desktop/view/LayerSurface.cpp -> src/input/InputManager.hpp
 src/desktop/view/Popup.cpp -> src/animation/AnimationManager.hpp
 src/desktop/view/Popup.cpp -> src/config/shared/animation/AnimationTree.hpp
-src/desktop/view/Popup.cpp -> src/input/InputManager.hpp
 src/desktop/view/Popup.cpp -> src/render/OpenGL.hpp
-src/desktop/view/Popup.cpp -> src/render/Renderer.hpp
-src/desktop/view/Popup.cpp -> src/render/scene/SceneSelection.hpp
 src/desktop/view/Subsurface.cpp -> src/input/InputManager.hpp
 src/desktop/view/Subsurface.cpp -> src/render/SurfaceGeometry.hpp
 src/desktop/view/WLSurface.cpp -> src/pointer/cursor/CursorVisibilityController.hpp
@@ -160,6 +157,9 @@ src/layout/supplementary/WorkspaceAlgoMatcher.cpp -> src/config/shared/workspace
 src/layout/target/WindowTarget.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/lifecycle/LayerLifecycle.cpp -> src/config/shared/animation/AnimationTree.hpp
 src/lifecycle/LayerLifecycle.cpp -> src/render/Renderer.hpp
+src/lifecycle/PopupLifecycle.cpp -> src/config/shared/animation/AnimationTree.hpp
+src/lifecycle/PopupLifecycle.cpp -> src/render/Renderer.hpp
+src/lifecycle/PopupLifecycle.cpp -> src/render/scene/SceneSelection.hpp
 src/lifecycle/WindowLifecycle.cpp -> src/actions/Actions.hpp
 src/lifecycle/WindowLifecycle.cpp -> src/config/shared/animation/AnimationTree.hpp
 src/lifecycle/WindowLifecycle.cpp -> src/render/decorations/DecorationPositioner.hpp

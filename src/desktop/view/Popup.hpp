@@ -66,9 +66,6 @@ namespace Desktop::View {
         const CBox&                                               popupTreeExtents() const;
 
         void                                                      onNewPopup(SP<IPopupBackend> popup);
-        void                                                      onDestroy();
-        void                                                      onMap();
-        void                                                      onUnmap();
         void                                                      onCommit(bool ignoreSiblings = false);
         void                                                      onReposition();
 
@@ -129,6 +126,7 @@ namespace Desktop::View {
         } m_listeners;
 
         void        initAllSignals();
+        void        onDestroy();
         void        reposition();
         void        recheckChildrenRecursive();
         void        sendScale();

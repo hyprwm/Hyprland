@@ -2,17 +2,11 @@
 #include "Subsurface.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../config/shared/animation/AnimationTree.hpp"
-#include "../state/FadingOutState.hpp"
-#include "../state/PopupFadeout.hpp"
 #include "../../../protocols/wlr-layer-shell-unstable-v1.hpp"
 #include "../../protocols/platform/core/Compositor.hpp"
-#include "../../seat/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "LayerSurface.hpp"
-#include "../../input/InputManager.hpp"
 #include "../../eventLoop/EventLoopManager.hpp"
-#include "../../render/Renderer.hpp"
-#include "../../render/scene/SceneSelection.hpp"
 #include "../../render/OpenGL.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../state/MonitorState.hpp"
@@ -190,111 +184,6 @@ void CPopup::fullyDestroy() {
     invalidateTreeExtentsCache();
 
     std::erase_if(m_parent->m_children, [this](const auto& other) { return other.get() == this; });
-}
-
-void CPopup::onMap() {
-    if (m_mapped)
-        return;
-
-    m_mapped   = true;
-    m_lastSize = m_backend->surfaceSize();
-
-    const auto COORDS   = coordsGlobal();
-    const auto PMONITOR = State::monitorState()->query().vec(COORDS).run();
-
-    CBox       box = m_wlSurface->resource()->extends();
-    box.translate(COORDS).expand(4);
-    Monitor::Damage::box(box);
-
-    m_lastPos = coordsRelativeToParent();
-
-    invalidateTreeExtentsCache();
-
-    Input::mgr()->simulateMouseMovement();
-
-    setSubsurfaceHead(CSubsurface::create(m_self));
-
-    //unconstrain();
-    sendScale();
-    m_wlSurface->resource()->breadthfirst([PMONITOR](SP<CWLSurfaceResource> s, const Vector2D& offset, void* d) { s->enter(PMONITOR->m_self.lock()); }, nullptr);
-
-    if (!m_layerOwner.expired() && m_layerOwner->m_layer < ZWLR_LAYER_SHELL_V1_LAYER_TOP) {
-        if (m_layerOwner->m_monitor)
-            m_layerOwner->m_monitor->m_blurFBDirty = true;
-    }
-
-    m_alpha.get(POPUP_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadePopupsIn"));
-    m_alpha.get(POPUP_ALPHA_FADE)->setValueAndWarp(0.F);
-    *m_alpha.get(POPUP_ALPHA_FADE) = 1.F;
-
-    LOG(Log::DEBUG, "popup {:x}: mapped", rc<uintptr_t>(this));
-}
-
-void CPopup::onUnmap() {
-    if (!m_mapped)
-        return;
-
-    if (!m_backend || !m_backend->valid()) {
-        LOG(Log::ERR, "CPopup: orphaned (no surface/resource) and unmaps??");
-        onDestroy();
-        return;
-    }
-
-    LOG(Log::DEBUG, "popup {:x}: unmapped", rc<uintptr_t>(this));
-
-    // if the popup committed a different size right now, we also need to damage the old size.
-    const auto     SURFACE_SIZE    = m_backend->surfaceSize();
-    const Vector2D MAX_DAMAGE_SIZE = {std::max(m_lastSize.x, SURFACE_SIZE.x), std::max(m_lastSize.y, SURFACE_SIZE.y)};
-
-    m_lastSize = SURFACE_SIZE;
-    m_lastPos  = coordsRelativeToParent();
-
-    invalidateTreeExtentsCache();
-
-    const auto COORDS = coordsGlobal();
-
-    CBox       box = m_wlSurface->resource()->extends();
-    box.translate(COORDS).expand(4);
-    Monitor::Damage::box(box);
-
-    // damage the last popup's explicit max size as well
-    box = CBox{COORDS, MAX_DAMAGE_SIZE}.expand(4);
-    Monitor::Damage::box(box);
-
-    m_lastSize = MAX_DAMAGE_SIZE;
-
-    const auto SNAPSHOT           = Render::renderer()->makeSnapshotFB(m_self);
-    const auto WORKSPACE_SNAPSHOT = Render::renderer()->makeSnapshotFB(m_self, Render::eSceneMode::WORKSPACE_WINDOWS);
-    const auto SOURCEALPHA        = m_alpha.get(POPUP_ALPHA_FADE)->value();
-
-    m_alpha.get(POPUP_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadePopupsOut"));
-    m_alpha.get(POPUP_ALPHA_FADE)->setValueAndWarp(1.F);
-    *m_alpha.get(POPUP_ALPHA_FADE) = 0.F;
-
-    Desktop::fadingOutState()->add(CPopupFadeout::create(m_self.lock(), SNAPSHOT, SOURCEALPHA, WORKSPACE_SNAPSHOT));
-
-    m_mapped = false;
-
-    resetSubsurfaceHead();
-
-    if (!m_layerOwner.expired() && m_layerOwner->m_layer < ZWLR_LAYER_SHELL_V1_LAYER_TOP) {
-        if (m_layerOwner->m_monitor)
-            m_layerOwner->m_monitor->m_blurFBDirty = true;
-    }
-
-    // damage all children
-    breadthfirst(
-        [](WP<CPopup> p, void* data) {
-            if (!p->m_backend)
-                return;
-
-            auto box = CBox{p->coordsGlobal(), p->size()};
-            Monitor::Damage::box(box);
-        },
-        nullptr);
-
-    if (Seat::mgr()->pointerFocusInTree(m_wlSurface->resource()))
-        Input::mgr()->refocusPointer();
 }
 
 void CPopup::onCommit(bool ignoreSiblings) {

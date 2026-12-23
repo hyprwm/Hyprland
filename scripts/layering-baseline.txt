@@ -160,6 +160,8 @@ src/layout/space/Space.cpp -> src/config/shared/workspace/WorkspaceRuleManager.h
 src/layout/supplementary/WorkspaceAlgoMatcher.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/layout/target/WindowTarget.cpp -> src/config/shared/workspace/WorkspaceRuleManager.hpp
 src/lifecycle/WindowLifecycle.cpp -> src/actions/Actions.hpp
+src/lifecycle/WindowLifecycle.cpp -> src/config/shared/animation/AnimationTree.hpp
+src/lifecycle/WindowLifecycle.cpp -> src/render/decorations/DecorationPositioner.hpp
 src/output/Monitor.cpp -> src/Compositor.hpp
 src/output/Monitor.cpp -> src/animation/AnimationManager.hpp
 src/output/Monitor.cpp -> src/animation/WorkspaceAnimationController.hpp

@@ -26,6 +26,16 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
+        void mapBegin(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapInitialize(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapApplyWindowRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapRestrictRules(PHLWINDOW window);
+        void mapAnnounce(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapSetupGeometry(PHLWINDOW window);
+        void mapRefreshProperties(PHLWINDOW window);
+        void mapStartAnimations(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapFinish(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+
         void unmapCaptureState(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
         void unmapExitFullscreen(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
         void unmapReleaseFocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);

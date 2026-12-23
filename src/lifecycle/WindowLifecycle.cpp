@@ -8,6 +8,11 @@
 #include "../desktop/view/window/WindowGroupMembership.hpp"
 #include "../desktop/view/window/WindowSwallowController.hpp"
 #include "../desktop/view/Group.hpp"
+#include "../helpers/AsyncDialogBox.hpp"
+#include "../desktop/view/window/WindowStateTracker.hpp"
+#include "../config/shared/animation/AnimationTree.hpp"
+#include "../render/decorations/DecorationPositioner.hpp"
+#include "../desktop/state/WindowState.hpp"
 #include "../desktop/view/window/WindowEffectsController.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
 #include "../fullscreen/FullscreenController.hpp"
@@ -35,6 +40,22 @@
 #include <hyprutils/utils/ScopeGuard.hpp>
 
 using namespace Lifecycle;
+
+static void setVector2DAnimToMove(WP<Hyprutils::Animation::CBaseAnimatedVariable> pav) {
+    if (!pav)
+        return;
+
+    CAnimatedVariable<Vector2D>* animvar = dc<CAnimatedVariable<Vector2D>*>(pav.get());
+    animvar->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsMove"));
+
+    if (animvar->m_Context.pWindow) {
+        animvar->m_Context.pWindow->presentation().setAnimatingIn(false);
+
+        if (!animvar->m_Context.pWindow->positionAnimation()->isBeingAnimated() && !animvar->m_Context.pWindow->sizeAnimation()->isBeingAnimated()) {
+            animvar->m_Context.pWindow->effects().reset();
+        }
+    }
+}
 
 UP<CWindowLifecycle>& Lifecycle::windowLifecycle() {
     static UP<CWindowLifecycle> p;
@@ -81,26 +102,26 @@ void CWindowLifecycle::map(PHLWINDOW window) {
     if (!mapResolveMonitor(window, ctx))
         return;
 
-    window->mapBegin(ctx);
+    mapBegin(window, ctx);
     mapApplyWorkspaceToken(window, ctx);
     mapReleaseButtonsAfterLayerFocus();
-    window->mapInitialize(ctx);
+    mapInitialize(window, ctx);
     mapApplyStaticRules(window, ctx);
-    window->mapRestrictRules();
+    mapRestrictRules(window);
     mapMoveToRequestedWorkspace(window, ctx);
     mapMoveToRequestedMonitor(window, ctx);
-    window->mapAnnounce(ctx);
+    mapAnnounce(window, ctx);
     mapInsertIntoLayout(window, ctx);
-    window->mapSetupGeometry();
+    mapSetupGeometry(window);
     mapPrepareFocus(window, ctx);
     mapTakeOverFullscreen(window, ctx);
     mapApplyInitialFocus(window, ctx);
     mapApplyInitialFullscreen(window, ctx);
-    window->mapRefreshProperties();
+    mapRefreshProperties(window);
     mapRestoreFocusIfSilent(window, ctx);
-    window->mapStartAnimations(ctx);
+    mapStartAnimations(window, ctx);
     mapSettleFullscreenAndPointer(window, ctx);
-    window->mapFinish(ctx);
+    mapFinish(window, ctx);
 }
 
 void CWindowLifecycle::unmap(PHLWINDOW window) {
@@ -189,11 +210,11 @@ void CWindowLifecycle::mapApplyWorkspaceToken(PHLWINDOW window, Desktop::View::S
 void CWindowLifecycle::mapApplyStaticRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
     const bool recheck = window->m_ruleApplicator->readStaticRules();
     mapApplyPlacementRules(window, ctx);
-    window->mapApplyWindowRules(ctx);
+    mapApplyWindowRules(window, ctx);
     if (recheck) {
         window->m_ruleApplicator->recheckStaticRules();
         mapApplyPlacementRules(window, ctx);
-        window->mapApplyWindowRules(ctx);
+        mapApplyWindowRules(window, ctx);
     }
 }
 
@@ -562,4 +583,180 @@ void CWindowLifecycle::unmapRefocus(PHLWINDOW window, Desktop::View::SWindowUnma
 void CWindowLifecycle::unmapRecheckIdleInhibitors(PHLWINDOW window) {
     // recheck idle inhibitors
     Input::mgr()->recheckIdleInhibitorStatus();
+}
+
+void CWindowLifecycle::mapBegin(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    window->m_monitor   = ctx.monitor;
+    window->m_workspace = ctx.workspace;
+    window->m_isMapped  = true;
+    window->m_presentation->setAnimatingIn(true);
+    const auto METADATA = window->m_backend->metadata();
+    ctx.traits          = window->m_backend->traits();
+    window->m_metadata->initializeOnFirstMap(METADATA.title, METADATA.appID);
+    window->m_state |= Desktop::View::WINDOW_STATE_FIRST_MAP;
+}
+
+void CWindowLifecycle::mapInitialize(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    // registers the animated vars and stuff
+    window->onMap();
+
+    if (window->suggestsFloat()) {
+        window->m_target->setFloatingInitial(true);
+    }
+
+    if (ctx.traits.suggestsNoInitialFocus)
+        window->m_state |= Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS;
+
+    // window rules
+    const auto& PENDING_CLIENT_FS = window->m_fullscreenPolicy->pendingClientRequest();
+    ctx.requestedClientFSMode     = PENDING_CLIENT_FS.mode;
+    if (!ctx.requestedClientFSMode.has_value() && window->m_backend->isX11() && ctx.traits.fullscreen)
+        ctx.requestedClientFSMode = Fullscreen::FSMODE_FULLSCREEN;
+    ctx.requestedFSMonitor = PENDING_CLIENT_FS.monitor.value_or(MONITOR_INVALID);
+}
+
+void CWindowLifecycle::mapApplyWindowRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    Desktop::View::SFullscreenRequestSuppression fullscreenSuppression;
+    window->m_requestSuppression = {};
+
+    window->m_target->setFloatingInitial(window->m_ruleApplicator->static_.floating.value_or(window->m_target->floating()));
+    window->m_target->setPseudo(window->m_ruleApplicator->static_.pseudo.value_or(window->m_target->isPseudo()));
+    if (window->m_ruleApplicator->static_.noInitialFocus.value_or(sc<bool>(window->m_state & Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS)))
+        window->m_state |= Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS;
+    else
+        window->m_state &= ~Desktop::View::WINDOW_STATE_NO_INITIAL_FOCUS;
+
+    window->setPinned(window->m_ruleApplicator->static_.pin.value_or(sc<bool>(window->m_state & Desktop::View::WINDOW_STATE_PINNED)));
+
+    if (window->m_ruleApplicator->static_.fullscreenStateClient || window->m_ruleApplicator->static_.fullscreenStateInternal) {
+        ctx.requestedFSState = Fullscreen::SFullscreenMode{
+            .internal = sc<Fullscreen::eFullscreenMode>(window->m_ruleApplicator->static_.fullscreenStateInternal.value_or(0)),
+            .client   = sc<Fullscreen::eFullscreenMode>(window->m_ruleApplicator->static_.fullscreenStateClient.value_or(0)),
+        };
+    }
+
+    for (const auto& var : window->m_ruleApplicator->static_.suppressEvent) {
+        if (var == "fullscreen")
+            fullscreenSuppression.fullscreen = true;
+        else if (var == "maximize")
+            fullscreenSuppression.maximize = true;
+        else if (var == "activate")
+            window->m_requestSuppression.activate = true;
+        else if (var == "activatefocus")
+            window->m_requestSuppression.activateFocusOnly = true;
+        else if (var == "fullscreenoutput")
+            fullscreenSuppression.fullscreenOutput = true;
+        else if (var == "x11configurerequest")
+            window->m_requestSuppression.x11ConfigureRequest = true;
+        else
+            LOG(Log::ERR, "Error while parsing suppressevent windowrule: unknown event type {}", var);
+    }
+    window->m_fullscreenPolicy->setRequestSuppression(fullscreenSuppression);
+
+    if (window->m_ruleApplicator->static_.fullscreen.value_or(false))
+        ctx.requestedInternalFSMode = Fullscreen::FSMODE_FULLSCREEN;
+
+    if (window->m_ruleApplicator->static_.maximize.value_or(false))
+        ctx.requestedInternalFSMode = Fullscreen::FSMODE_MAXIMIZED;
+
+    if (!window->m_ruleApplicator->static_.group.empty())
+        window->m_grouping->applyRule(window->m_ruleApplicator->static_.group);
+
+    if (window->m_ruleApplicator->static_.content)
+        window->setContentType(sc<NContentType::eContentType>(window->m_ruleApplicator->static_.content.value()));
+
+    if (window->m_ruleApplicator->static_.noCloseFor)
+        window->m_closeableSince = Time::steadyNow() + std::chrono::milliseconds(window->m_ruleApplicator->static_.noCloseFor.value());
+}
+
+void CWindowLifecycle::mapRestrictRules(PHLWINDOW window) {
+    // make it uncloseable if it's a Hyprland dialog
+    // TODO: make some closeable?
+    if (CAsyncDialogBox::isAsyncDialogBox(window->m_backend->pid()))
+        window->m_closeableSince = Time::steadyNow() + std::chrono::years(10 /* Should be enough, no? */);
+
+    // disallow tiled pinned
+    if ((window->m_state & Desktop::View::WINDOW_STATE_PINNED) && !window->m_target->floating())
+        window->setPinned(false);
+}
+
+void CWindowLifecycle::mapAnnounce(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    ctx.monitor = window->m_monitor.lock();
+
+    window->syncInitialWorkspaceToken(window->m_workspace);
+
+    window->m_swallowing->reserveCandidate();
+
+    // emit before the layout might focus the window, so IPC doesn't see a focus event first
+    Event::bus()->m_events.window.openEarly.emit(window);
+}
+
+void CWindowLifecycle::mapSetupGeometry(PHLWINDOW window) {
+    window->updateWindowData();
+
+    if (window->m_target->floating()) {
+        // all new floating windows are allowed over existing FS windows.
+        window->m_fullscreenPolicy->setAllowedOverFullscreen(true);
+
+        // set the pseudo size to the GOAL of our current size
+        // because the windows are animated on RealSize
+        window->m_target->setPseudoSize(window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL));
+
+        Desktop::windowState()->raise(window);
+    } else {
+        bool setPseudo = false;
+
+        if (window->m_ruleApplicator->static_.size) {
+            const auto COMPUTED = window->calculateExpression(*window->m_ruleApplicator->static_.size);
+            if (!COMPUTED)
+                LOG(Log::ERR, "failed to parse {} as an expression", window->m_ruleApplicator->static_.size->toString());
+            else {
+                setPseudo = true;
+                window->m_target->setPseudoSize(*COMPUTED);
+                window->setHidden(false);
+            }
+        }
+
+        if (!setPseudo)
+            window->m_target->setPseudoSize(window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Vector2D(10, 10));
+    }
+}
+
+void CWindowLifecycle::mapRefreshProperties(PHLWINDOW window) {
+    window->updateSurfaceScaleTransformDetails(true);
+    window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_ALL);
+}
+
+void CWindowLifecycle::mapStartAnimations(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    window->m_state &= ~Desktop::View::WINDOW_STATE_FIRST_MAP;
+    window->m_fullscreenPolicy->consumePendingClientRequest();
+
+    LOG(Log::DEBUG, "Map request dispatched, monitor {}, window pos: {:5j}, window size: {:5j}", ctx.monitor->m_name, window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL),
+        window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL));
+
+    // apply data from default decos. Borders, shadows.
+    Render::decorationPositioner()->forceRecalcFor(window);
+    window->m_presentation->updateDecorations();
+    window->layoutTarget()->recalc();
+
+    // do animations
+    window->m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsIn"));
+    window->m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsIn"));
+    window->m_presentation->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadeIn"));
+    window->m_presentation->applyAnimateIn();
+
+    window->m_realPosition->setCallbackOnEnd(setVector2DAnimToMove);
+    window->m_realSize->setCallbackOnEnd(setVector2DAnimToMove);
+
+    // recalc the values for this window
+    window->m_presentation->refreshValues();
+}
+
+void CWindowLifecycle::mapFinish(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+    if (window->m_workspace)
+        window->m_workspace->updateWindows();
+
+    window->m_stateTracker->start();
+    Event::bus()->m_events.window.openLate.emit(window);
+    ctx.workspace->ready();
 }

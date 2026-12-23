@@ -334,15 +334,6 @@ namespace Desktop::View {
         void unmapFinish();
 
         // the steps of mapping, run in order by Lifecycle::CWindowLifecycle
-        void         mapBegin(SWindowMapContext& ctx);
-        void         mapInitialize(SWindowMapContext& ctx);
-        void         mapApplyWindowRules(SWindowMapContext& ctx);
-        void         mapRestrictRules();
-        void         mapAnnounce(SWindowMapContext& ctx);
-        void         mapSetupGeometry();
-        void         mapRefreshProperties();
-        void         mapStartAnimations(SWindowMapContext& ctx);
-        void         mapFinish(SWindowMapContext& ctx);
 
         void         commitWindow(bool initialCommit);
         void         destroyWindow();

@@ -4,7 +4,7 @@
 #include "../devices/Tablet.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../seat/SeatManager.hpp"
-#include "../protocols/platform/input/PointerConstraints.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include "../protocols/platform/core/DataDevice.hpp"
 #include "../event/EventBus.hpp"
 
@@ -67,7 +67,7 @@ static void refocusTablet(SP<CTablet> tab, SP<CTabletTool> tool, bool motion = f
 
     const auto WINDOW = Desktop::View::CWindow::fromView(LASTHLSURFACE->view());
 
-    if (LASTHLSURFACE->constraint() && tool->aq()->type != Aquamarine::ITabletTool::AQ_TABLET_TOOL_TYPE_MOUSE) {
+    if (LASTHLSURFACE->resource() && LASTHLSURFACE->resource()->m_constraint && tool->aq()->type != Aquamarine::ITabletTool::AQ_TABLET_TOOL_TYPE_MOUSE) {
         // cursor logic will completely break here as the cursor will be locked.
         // let's just "map" the desired position to the constraint area.
 

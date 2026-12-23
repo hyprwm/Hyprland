@@ -19,33 +19,34 @@ class CPointerConstraint {
     CPointerConstraint(SP<CZwpConfinedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region, zwpPointerConstraintsV1Lifetime lifetime_);
     ~CPointerConstraint();
 
-    bool                          good();
+    bool                   good();
 
-    void                          deactivate();
-    void                          activate();
-    bool                          isActive();
+    void                   deactivate();
+    void                   activate();
+    bool                   isActive();
 
-    SP<Desktop::View::CWLSurface> owner();
+    SP<CWLSurfaceResource> owner();
 
-    CRegion                       logicConstraintRegion();
-    bool                          isLocked();
-    Vector2D                      logicPositionHint();
+    CRegion                logicConstraintRegion();
+    bool                   isLocked();
+    Vector2D               logicPositionHint();
 
   private:
-    SP<CZwpLockedPointerV1>       m_resourceLocked;
-    SP<CZwpConfinedPointerV1>     m_resourceConfined;
+    SP<CZwpLockedPointerV1>   m_resourceLocked;
+    SP<CZwpConfinedPointerV1> m_resourceConfined;
 
-    WP<Desktop::View::CWLSurface> m_hlSurface;
+    WP<CWLSurfaceResource>    m_surface;
 
-    CRegion                       m_region;
-    bool                          m_hintSet             = false;
-    Vector2D                      m_positionHint        = {-1, -1};
-    Vector2D                      m_cursorPosOnActivate = {-1, -1};
-    bool                          m_locked              = false;
-    CPointerConstraintState       m_state;
+    CRegion                   m_region;
+    bool                      m_hintSet             = false;
+    Vector2D                  m_positionHint        = {-1, -1};
+    Vector2D                  m_cursorPosOnActivate = {-1, -1};
+    bool                      m_locked              = false;
+    CPointerConstraintState   m_state;
 
-    void                          sharedConstructions();
-    void                          onSetRegion(wl_resource* region);
+    void                      sharedConstructions();
+    std::optional<CBox>       surfaceBoxGlobal();
+    void                      onSetRegion(wl_resource* region);
 
     struct {
         CHyprSignalListener destroySurface;

@@ -1891,7 +1891,7 @@ static std::string dispatchOutput(eHyprCtlOutputFormat format, std::string reque
         if (State::monitorState()->query().name(vars[3]).run())
             return "A real monitor already uses that name.";
 
-        for (auto const& impl : Core::display()->m_aqBackend->getImplementations() | std::views::reverse) {
+        for (auto const& impl : Core::display()->backend()->getImplementations() | std::views::reverse) {
             auto type = impl->type();
 
             if (type == Aquamarine::AQ_BACKEND_HEADLESS && (vars[2] == "headless" || vars[2] == "auto")) {

@@ -325,9 +325,9 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         m_previousSocket2                  = std::move(IPC::Socket2::sock());
         IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
         Aquamarine::SBackendImplementationOptions backend;
-        backend.backendType          = Aquamarine::AQ_BACKEND_NULL;
-        Core::display()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-        ASSERT_TRUE(Core::display()->m_aqBackend);
+        backend.backendType = Aquamarine::AQ_BACKEND_NULL;
+        Core::display()->setBackend(Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{}));
+        ASSERT_TRUE(Core::display()->backend());
         Core::compositor()->m_sessionActive = false;
         EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->loop());
         Render::renderer()                  = makeUnique<CTransactionTestRenderer>();

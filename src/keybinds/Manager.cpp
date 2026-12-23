@@ -929,8 +929,8 @@ bool CKeybindManager::handleVT(xkb_keysym_t keysym) {
     if (CUR && *CUR == VTNR)
         return true;
 
-    if (Core::display()->m_aqBackend->hasSession())
-        Core::display()->m_aqBackend->session->switchVT(VTNR);
+    if (Core::display()->backend()->hasSession())
+        Core::display()->backend()->session->switchVT(VTNR);
     return true;
 }
 

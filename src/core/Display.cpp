@@ -19,6 +19,14 @@ wl_event_loop* Core::CDisplay::loop() const {
     return m_loop;
 }
 
+void Core::CDisplay::setBackend(SP<Aquamarine::CBackend> backend) {
+    m_backend = std::move(backend);
+}
+
+const SP<Aquamarine::CBackend>& Core::CDisplay::backend() const {
+    return m_backend;
+}
+
 bool Core::CDisplay::supportsDrmSyncobjTimeline() const {
     return m_drm.syncobjSupport || m_drmRenderNode.syncObjSupport;
 }

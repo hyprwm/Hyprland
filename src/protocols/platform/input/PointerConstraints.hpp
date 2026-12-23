@@ -6,7 +6,7 @@
 #include "pointer-constraints-unstable-v1.hpp"
 #include "../../../helpers/math/Math.hpp"
 #include "../../../helpers/signal/Signal.hpp"
-#include "../../../input/PointerConstraintState.hpp"
+#include "PointerConstraintState.hpp"
 
 class CWLSurfaceResource;
 
@@ -19,7 +19,7 @@ class CPointerConstraint {
     bool                   good();
 
     void                   deactivate();
-    void                   activate();
+    void                   activate(const Vector2D& cursorPos);
     bool                   isActive();
 
     SP<CWLSurfaceResource> owner();

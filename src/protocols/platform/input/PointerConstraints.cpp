@@ -1,6 +1,4 @@
 #include "PointerConstraints.hpp"
-#include "../../../desktop/view/WLSurface.hpp"
-#include "../../../desktop/view/window/Window.hpp"
 #include "../../../seat/SeatManager.hpp"
 #include "../core/Compositor.hpp"
 #include "../types/SurfaceHost.hpp"
@@ -31,11 +29,9 @@ CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWL
 
         m_hintSet = true;
 
-        m_positionHint       = {wl_fixed_to_double(x), wl_fixed_to_double(y)};
-        const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(m_surface.lock());
-        const auto PWINDOW   = HLSURFACE ? Desktop::View::CWindow::fromView(HLSURFACE->view()) : nullptr;
-        if (PWINDOW && PWINDOW->backend().isX11())
-            m_positionHint = PWINDOW->backend().bufferToSurfaceLocal(m_positionHint);
+        m_positionHint = {wl_fixed_to_double(x), wl_fixed_to_double(y)};
+        if (const auto HOST = m_surface->m_host.lock())
+            m_positionHint = HOST->bufferToSurfaceLocal(m_positionHint);
 
         if (isActive())
             Input::mgr()->pointerConstraints().enforce();

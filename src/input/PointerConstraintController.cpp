@@ -1,6 +1,7 @@
 #include "PointerConstraintController.hpp"
 #include "InputManager.hpp"
 #include "../seat/SeatManager.hpp"
+#include "../desktop/view/WLSurface.hpp"
 #include "../desktop/view/Popup.hpp"
 #include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/view/window/Window.hpp"

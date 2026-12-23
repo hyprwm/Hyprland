@@ -9,6 +9,7 @@
 #include "../../protocols/platform/core/Output.hpp"
 #include "../../state/MonitorState.hpp"
 #include "window/WindowMetadata.hpp"
+#include "window/WindowBackend.hpp"
 #include "window/WindowPresentation.hpp"
 #include "types/AlphaModifiable.hpp"
 
@@ -249,4 +250,9 @@ std::string CWLSurface::windowAppID() const {
 SP<CWLOutputProtocol> CWLSurface::windowOutput() const {
     const auto WINDOW = CWindow::fromView(view());
     return WINDOW ? CWLOutputProtocol::forMonitor(WINDOW->m_monitor.lock()) : nullptr;
+}
+
+Vector2D CWLSurface::bufferToSurfaceLocal(const Vector2D& buffer) const {
+    const auto WINDOW = CWindow::fromView(view());
+    return WINDOW ? WINDOW->backend().bufferToSurfaceLocal(buffer) : buffer;
 }

@@ -230,11 +230,8 @@ src/protocols/platform/input/InputCapture.cpp -> src/state/MonitorState.hpp
 src/protocols/platform/input/InputCapture.hpp -> src/input/Eis.hpp
 src/protocols/platform/input/InputMethodV2.cpp -> src/desktop/state/FocusState.hpp
 src/protocols/platform/input/InputMethodV2.hpp -> src/desktop/view/WLSurface.hpp
-src/protocols/platform/input/PointerConstraints.cpp -> src/desktop/view/WLSurface.hpp
-src/protocols/platform/input/PointerConstraints.cpp -> src/desktop/view/window/Window.hpp
 src/protocols/platform/input/PointerConstraints.cpp -> src/input/InputManager.hpp
 src/protocols/platform/input/PointerConstraints.cpp -> src/pointer/PointerManager.hpp
-src/protocols/platform/input/PointerConstraints.hpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/input/PointerConstraints.hpp -> src/input/PointerConstraintState.hpp
 src/protocols/platform/input/ShortcutsInhibit.cpp -> src/desktop/state/FocusState.hpp
 src/protocols/platform/input/ShortcutsInhibit.cpp -> src/desktop/state/ViewState.hpp

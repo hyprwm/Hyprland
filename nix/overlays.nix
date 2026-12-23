@@ -71,6 +71,11 @@ in
 
       hyprland-with-tests = final.hyprland.override { withTests = true; };
 
+      hyprland-with-tests-asan = final.hyprland.override {
+        withTests = true;
+        withAsan = true;
+      };
+
       hyprland-with-hyprtester = builtins.trace ''
         hyprland-with-hyprtester was removed. Please use the hyprland package.
         Hyprtester is always built now.

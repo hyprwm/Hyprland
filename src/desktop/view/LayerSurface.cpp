@@ -1,19 +1,14 @@
 #include "LayerSurface.hpp"
 #include "../state/FocusState.hpp"
-#include "../state/FadingOutState.hpp"
-#include "../state/LayerState.hpp"
-#include "../state/LayerFadeout.hpp"
 #include "../../protocols/platform/shell/LayerShell.hpp"
 #include "../../protocols/platform/core/Compositor.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
-#include "../../render/Renderer.hpp"
 #include "../../config/shared/animation/AnimationTree.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../fullscreen/FullscreenController.hpp"
-#include "../../event/EventBus.hpp"
 #include "../../state/MonitorState.hpp"
 #include "popup/WaylandPopupBackend.hpp"
 #include "Popup.hpp"
@@ -127,183 +122,10 @@ bool CLayerSurface::desktopComponent() const {
     return true;
 }
 
-void CLayerSurface::onDestroy() {
-    LOG(Log::DEBUG, "LayerSurface {:x} destroyed", rc<uintptr_t>(m_layerSurface.get()));
-
-    const auto SELF     = m_self.lock();
-    const auto PMONITOR = m_monitor.lock();
-
-    if (!PMONITOR)
-        LOG(Log::WARN, "Layersurface destroyed on an invalid monitor (removed?)");
-
-    if (m_mapped) {
-        LOG(Log::DEBUG, "Forcing an unmap of a LS that did a straight destroy!");
-        onUnmap();
-    }
-
-    resetPopupHead();
-    resetSubsurfaceHead();
-
-    m_flags |= LAYER_FLAG_DEAD;
-
-    // rearrange to fix the reserved areas
-    if (PMONITOR) {
-        Desktop::View::arrangeLayersForMonitor(PMONITOR->m_id);
-        PMONITOR->m_scheduledRecalc = true;
-
-        // and damage
-        CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-        Monitor::Damage::box(geomFixed);
-    }
-
-    m_layerSurface.reset();
-    if (m_wlSurface)
-        m_wlSurface->unassign();
-
-    m_listeners.commit.reset();
-    m_listeners.newPopup.reset();
-
-    Desktop::layerState()->removeSafe(SELF);
-}
-
 // Monitor only recognises a window as FS if it is FSMODE_FULLSCREEN so that's guaranteed here
 bool CLayerSurface::isHiddenByFullscreen(const PHLMONITOR& monitor) const {
     return monitor && m_layer == ZWLR_LAYER_SHELL_V1_LAYER_TOP && !(m_flags & LAYER_FLAG_ABOVE_FULLSCREEN) &&
         Fullscreen::controller()->getPresentedFullscreenModes(monitor->getCurrentWorkspace()).internal == Fullscreen::FSMODE_FULLSCREEN;
-}
-
-void CLayerSurface::onMap() {
-    LOG(Log::DEBUG, "LayerSurface {:x} mapped", rc<uintptr_t>(m_layerSurface.get()));
-
-    m_mapped                = true;
-    m_keyboardInteractivity = m_layerSurface->m_current.keyboardInteractivity;
-
-    m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_ALL);
-
-    m_layerSurface->m_surface->map();
-
-    // fix if it changed its mon
-    const auto PMONITOR = m_monitor.lock();
-
-    if (!PMONITOR)
-        return;
-
-    static auto PALLOWNEWTOPOVERFULLSCREEN = CConfigValue<Config::BOOL>("layers:allow_new_top_layers_over_existing_fullscreen");
-
-    // if PALLOWNEWTOPOVERFULLSCREEN = true: guard against making top layer elements, like bars, visible ontop of fullscreen
-    // Monitor only recognises a window as FS if it is FSMODE_FULLSCREEN so that's guaranteed here
-    if ((m_layer >= ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY) || (m_layer == ZWLR_LAYER_SHELL_V1_LAYER_TOP && (*PALLOWNEWTOPOVERFULLSCREEN)))
-        m_flags |= LAYER_FLAG_ABOVE_FULLSCREEN;
-    else
-        m_flags &= ~LAYER_FLAG_ABOVE_FULLSCREEN;
-
-    PMONITOR->m_scheduledRecalc = true;
-
-    Desktop::View::arrangeLayersForMonitor(PMONITOR->m_id);
-
-    m_wlSurface->resource()->enter(PMONITOR->m_self.lock());
-
-    const bool KEYBOARD_EXCLUSIVE = m_layerSurface->m_current.keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE;
-
-    if (KEYBOARD_EXCLUSIVE)
-        Input::mgr()->addExclusiveKeyboardLayer(m_self);
-
-    const bool GRABS_KEYBOARD = KEYBOARD_EXCLUSIVE ||
-        (m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE &&
-         // don't focus if constrained
-         (Seat::mgr()->m_mouse.expired() || !Input::mgr()->isConstrained()));
-
-    if (GRABS_KEYBOARD) {
-        // TODO: use the new superb really very cool grab
-        if (Seat::mgr()->m_seatGrab && !Seat::mgr()->m_seatGrab->accepts(m_wlSurface->resource()))
-            Seat::mgr()->setGrab(nullptr);
-
-        takeKeyboardFocus();
-    }
-
-    // update pointer focus
-    Input::mgr()->refocusPointer();
-
-    m_position = Vector2D(m_geometry.x, m_geometry.y);
-
-    CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    Monitor::Damage::box(geomFixed);
-
-    m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
-    m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
-    m_alpha.get(LS_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadeLayersIn"));
-
-    // Only top layers should be hidden by a fullscreen window.
-    if (!isHiddenByFullscreen(PMONITOR))
-        m_animationController.apply(m_animationController.animateIn());
-
-    Event::bus()->m_events.layer.opened.emit(m_self.lock());
-
-    updateSurfaceScaleTransformDetails();
-}
-
-void CLayerSurface::onUnmap() {
-    LOG(Log::DEBUG, "LayerSurface {:x} unmapped", rc<uintptr_t>(m_layerSurface.get()));
-
-    Event::bus()->m_events.layer.closed.emit(m_self.lock());
-
-    Input::mgr()->removeExclusiveKeyboardLayer(m_self);
-
-    if (!m_monitor) {
-        LOG(Log::WARN, "Layersurface unmapping on invalid monitor (removed?) ignoring.");
-
-        m_mapped = false;
-        if (m_layerSurface && m_layerSurface->m_surface)
-            m_layerSurface->m_surface->unmap();
-
-        return;
-    }
-
-    // end any pending animations so that snapshot has right dimensions
-    m_realPosition->warp();
-    m_realSize->warp();
-
-    // make a snapshot and start fade
-    const auto SNAPSHOT    = !m_ruleApplicator->noanim().valueOrDefault() ? Render::renderer()->makeSnapshotFB(m_self.lock()) : nullptr;
-    const auto SOURCEALPHA = m_alpha.getTotal();
-
-    // FIXME: this shouldn't be needed but it is because style is decided by the fuckin anim from this
-    m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersOut"));
-    m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersOut"));
-    m_alpha.get(LS_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadeLayersOut"));
-
-    Desktop::fadingOutState()->add(CLayerFadeout::create(m_self.lock(), SNAPSHOT, SOURCEALPHA));
-
-    m_mapped = false;
-    if (m_layerSurface && m_layerSurface->m_surface)
-        m_layerSurface->m_surface->unmap();
-
-    const auto PMONITOR = m_monitor.lock();
-
-    const bool WASLASTFOCUS = Seat::mgr()->state().keyboardFocus == m_wlSurface->resource() || Seat::mgr()->state().pointerFocus == m_wlSurface->resource();
-
-    if (!PMONITOR)
-        return;
-
-    // refocus if needed
-    //                                vvvvvvvvvvvvv if there is a last focus and the last focus is not keyboard focusable, fallback to window
-    if (WASLASTFOCUS ||
-        (Desktop::focusState()->surface() && Desktop::focusState()->surface()->m_hlSurface && !Desktop::focusState()->surface()->m_hlSurface->keyboardFocusable())) {
-        if (!Input::mgr()->refocusLastWindow(PMONITOR))
-            Input::mgr()->refocus();
-    } else if (Desktop::focusState()->surface() && Desktop::focusState()->surface() != m_wlSurface->resource())
-        Seat::mgr()->setKeyboardFocus(Desktop::focusState()->surface());
-
-    CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    Monitor::Damage::box(geomFixed);
-
-    geomFixed = {m_geometry.x + sc<int>(PMONITOR->m_position.x), m_geometry.y + sc<int>(PMONITOR->m_position.y), sc<int>(m_layerSurface->m_surface->m_current.size.x),
-                 sc<int>(m_layerSurface->m_surface->m_current.size.y)};
-    Monitor::Damage::box(geomFixed);
-
-    Input::mgr()->simulateMouseMovement();
-
-    Desktop::View::arrangeLayersForMonitor(PMONITOR->m_id);
 }
 
 void CLayerSurface::onCommit() {

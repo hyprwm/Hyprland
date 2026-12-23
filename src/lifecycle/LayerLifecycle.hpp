@@ -21,6 +21,18 @@ namespace Lifecycle {
         void destroy(PHLLS layer);
 
       private:
+        // map steps, in order
+        void mapBegin(PHLLS layer);
+        void mapPlace(PHLLS layer, PHLMONITOR monitor);
+        void mapFocus(PHLLS layer);
+        void mapAnimateIn(PHLLS layer, PHLMONITOR monitor);
+
+        // unmap steps, in order
+        bool                unmapBegin(PHLLS layer);
+        void                unmapAnimateOut(PHLLS layer);
+        void                unmapRefocus(PHLLS layer, PHLMONITOR monitor);
+        void                unmapFinish(PHLLS layer, PHLMONITOR monitor);
+
         CViewListeners      m_layers;
         CHyprSignalListener m_viewCreated;
     };

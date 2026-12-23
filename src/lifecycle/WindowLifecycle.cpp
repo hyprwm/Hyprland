@@ -106,36 +106,30 @@ UP<CWindowLifecycle>& Lifecycle::windowLifecycle() {
 
 CWindowLifecycle::CWindowLifecycle() {
     m_listeners.windowCreated = Event::bus()->m_events.window.create.listen([this](PHLWINDOW window) {
-        auto& backendEvents = window->backend().m_events;
+        auto&      events = window->backend().m_events;
+        const auto REF    = PHLWINDOWREF{window};
 
-        m_windows.emplace_back(SWindowListeners{
-            .window = window,
-            .map    = backendEvents.map.listen([this, ref = PHLWINDOWREF{window}] {
-                if (const auto WINDOW = ref.lock())
-                    map(WINDOW);
-            }),
-            .unmap  = backendEvents.unmap.listen([this, ref = PHLWINDOWREF{window}] {
-                if (const auto WINDOW = ref.lock())
-                    unmap(WINDOW);
-            }),
-            // a destroyed backend doesn't map or unmap anymore
-            .backendDestroyed = backendEvents.destroy.listen([this, ref = PHLWINDOWREF{window}] {
-                for (auto& e : m_windows) {
-                    if (e.window != ref)
-                        continue;
+        m_windows.add(window,
+                      {
+                          events.map.listen([this, REF] {
+                              if (const auto WINDOW = REF.lock())
+                                  map(WINDOW);
+                          }),
+                          events.unmap.listen([this, REF] {
+                              if (const auto WINDOW = REF.lock())
+                                  unmap(WINDOW);
+                          }),
+                          events.destroy.listen([this, REF] {
+                              // a destroyed backend doesn't map or unmap anymore
+                              m_windows.remove(REF);
 
-                    e.map.reset();
-                    e.unmap.reset();
-                }
-
-                if (const auto WINDOW = ref.lock())
-                    destroy(WINDOW);
-            }),
-        });
+                              if (const auto WINDOW = REF.lock())
+                                  destroy(WINDOW);
+                          }),
+                      });
     });
 
-    m_listeners.windowDestroyed =
-        Event::bus()->m_events.window.destroy.listen([this](PHLWINDOWREF window) { std::erase_if(m_windows, [&window](const auto& e) { return e.window == window; }); });
+    m_listeners.windowDestroyed = Event::bus()->m_events.window.destroy.listen([this](PHLWINDOWREF window) { m_windows.remove(window); });
 }
 
 void CWindowLifecycle::map(PHLWINDOW window) {

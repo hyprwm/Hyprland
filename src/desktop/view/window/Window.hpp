@@ -53,8 +53,6 @@ namespace Desktop {
 namespace Desktop::View {
 
     class CGroup;
-    struct SWindowMapContext;
-    struct SWindowUnmapContext;
     class CWindowEffectsController;
     class CWindowFullscreenPolicy;
     class CWindowGroupMembership;
@@ -322,12 +320,8 @@ namespace Desktop::View {
         friend class ::CMonitorWindowTransactionTest;
         friend class Lifecycle::CWindowLifecycle;
 
-        void initialize();
-        void attachBackendListeners();
-
-        // the steps of unmapping, run in order by Lifecycle::CWindowLifecycle
-
-        // the steps of mapping, run in order by Lifecycle::CWindowLifecycle
+        void         initialize();
+        void         attachBackendListeners();
 
         void         commitWindow(bool initialCommit);
         void         destroyWindow();

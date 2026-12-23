@@ -11,11 +11,6 @@ namespace Event {
     class CEventBus;
 }
 
-namespace Desktop::View {
-    struct SWindowMapContext;
-    struct SWindowUnmapContext;
-}
-
 namespace Lifecycle {
     // Runs mapping and unmapping a window, across the modules involved.
     class CWindowLifecycle : public Core::Manager<Event::CEventBus> {
@@ -26,47 +21,48 @@ namespace Lifecycle {
         void unmap(PHLWINDOW window);
 
       private:
-        bool unmapBegin(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapRememberFloatingSize(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapTakeCloseSnapshots(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapMarkUnmapped(PHLWINDOW window);
-        void unmapAnimateOut(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapFinish(PHLWINDOW window);
+        struct SMapContext;
+        struct SUnmapContext;
 
-        void mapBegin(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapInitialize(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapApplyWindowRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapRestrictRules(PHLWINDOW window);
-        void mapAnnounce(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapSetupGeometry(PHLWINDOW window);
-        void mapRefreshProperties(PHLWINDOW window);
-        void mapStartAnimations(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapFinish(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-
-        void unmapCaptureState(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapExitFullscreen(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapReleaseFocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapRemoveFromLayout(PHLWINDOW window);
-        void unmapRefocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx);
-        void unmapRecheckIdleInhibitors(PHLWINDOW window);
-
+        // map steps, in order
+        bool mapResolveMonitor(PHLWINDOW window, SMapContext& ctx);
+        void mapBegin(PHLWINDOW window, SMapContext& ctx);
+        void mapApplyWorkspaceToken(PHLWINDOW window, SMapContext& ctx);
         void mapReleaseButtonsAfterLayerFocus();
-        void mapPrepareFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapApplyInitialFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapRestoreFocusIfSilent(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        void mapInitialize(PHLWINDOW window, SMapContext& ctx);
+        void mapApplyStaticRules(PHLWINDOW window, SMapContext& ctx);
+        // run by mapApplyStaticRules, once per rule pass
+        void mapApplyPlacementRules(PHLWINDOW window, SMapContext& ctx);
+        void mapApplyWindowRules(PHLWINDOW window, SMapContext& ctx);
+        void mapRestrictRules(PHLWINDOW window);
+        void mapMoveToRequestedWorkspace(PHLWINDOW window, SMapContext& ctx);
+        void mapMoveToRequestedMonitor(PHLWINDOW window, SMapContext& ctx);
+        void mapAnnounce(PHLWINDOW window, SMapContext& ctx);
+        void mapInsertIntoLayout(PHLWINDOW window, SMapContext& ctx);
+        void mapSetupGeometry(PHLWINDOW window);
+        void mapPrepareFocus(PHLWINDOW window, SMapContext& ctx);
+        void mapTakeOverFullscreen(PHLWINDOW window, SMapContext& ctx);
+        void mapApplyInitialFocus(PHLWINDOW window, SMapContext& ctx);
+        void mapApplyInitialFullscreen(PHLWINDOW window, SMapContext& ctx);
+        void mapRefreshProperties(PHLWINDOW window);
+        void mapRestoreFocusIfSilent(PHLWINDOW window, SMapContext& ctx);
+        void mapStartAnimations(PHLWINDOW window, SMapContext& ctx);
+        void mapSettleFullscreenAndPointer(PHLWINDOW window, SMapContext& ctx);
+        void mapFinish(PHLWINDOW window, SMapContext& ctx);
 
-        void mapTakeOverFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapApplyInitialFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapSettleFullscreenAndPointer(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-
-        void mapInsertIntoLayout(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-
-        bool mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapApplyWorkspaceToken(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapApplyStaticRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapApplyPlacementRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapMoveToRequestedWorkspace(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
-        void mapMoveToRequestedMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx);
+        // unmap steps, in order
+        void unmapCaptureState(PHLWINDOW window, SUnmapContext& ctx);
+        bool unmapBegin(PHLWINDOW window, SUnmapContext& ctx);
+        void unmapRememberFloatingSize(PHLWINDOW window, SUnmapContext& ctx);
+        void unmapExitFullscreen(PHLWINDOW window, SUnmapContext& ctx);
+        void unmapTakeCloseSnapshots(PHLWINDOW window, SUnmapContext& ctx);
+        void unmapReleaseFocus(PHLWINDOW window, SUnmapContext& ctx);
+        void unmapRemoveFromLayout(PHLWINDOW window);
+        void unmapMarkUnmapped(PHLWINDOW window);
+        void unmapRefocus(PHLWINDOW window, SUnmapContext& ctx);
+        void unmapAnimateOut(PHLWINDOW window, SUnmapContext& ctx);
+        void unmapRecheckIdleInhibitors();
+        void unmapFinish(PHLWINDOW window);
 
         struct SWindowListeners {
             PHLWINDOWREF        window;

@@ -114,6 +114,8 @@ namespace Render {
         void                            ensureLockTexturesRendered(bool load);
         void                            renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry);
         void                            onRenderbufferDestroy(IRenderbuffer* rb);
+        GPU::GPUVendors                 vendors() override;
+        GPU::GPUFeatures                features() override;
         bool                            isNvidia() override;
         bool                            isIntel() override;
         bool                            isSoftware();
@@ -296,6 +298,7 @@ namespace Render {
         bool                              m_intel    = false;
         bool                              m_software = false;
         bool                              m_mgpu     = false;
+        bool                              m_amd      = false;
 
         std::vector<SP<IRenderbuffer>>    m_renderbuffers;
         std::vector<PHLWINDOWREF>         m_renderUnfocused;

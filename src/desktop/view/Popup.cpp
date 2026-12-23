@@ -153,10 +153,6 @@ void CPopup::initAllSignals() {
         return;
 
     m_listeners.reposition = m_backend->m_events.reposition.listen([this] { this->onReposition(); });
-    m_listeners.map        = m_backend->m_events.map.listen([this] { this->onMap(); });
-    m_listeners.unmap      = m_backend->m_events.unmap.listen([this] { this->onUnmap(); });
-    m_listeners.dismissed  = m_backend->m_events.dismissed.listen([this] { this->onUnmap(); });
-    m_listeners.destroy    = m_backend->m_events.destroy.listen([this] { this->onDestroy(); });
     m_listeners.commit     = m_backend->m_events.commit.listen([this] { this->onCommit(); });
     m_listeners.newPopup   = m_backend->m_events.newPopup.listen([this](const auto& backend) { this->onNewPopup(backend); });
 }
@@ -182,8 +178,6 @@ void CPopup::onDestroy() {
     m_children.clear();
     m_wlSurface.reset();
 
-    m_listeners.map.reset();
-    m_listeners.unmap.reset();
     m_listeners.commit.reset();
     m_listeners.newPopup.reset();
 

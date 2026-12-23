@@ -160,24 +160,6 @@ void CPopup::onNewPopup(SP<IPopupBackend> popup) {
     LOG(Log::DEBUG, "New popup at {:x}", rc<uintptr_t>(this));
 }
 
-void CPopup::onDestroy() {
-    m_inert = true;
-
-    invalidateTreeExtentsCache();
-
-    if (!m_parent)
-        return; // head node
-
-    resetSubsurfaceHead();
-    m_children.clear();
-    m_wlSurface.reset();
-
-    m_listeners.commit.reset();
-    m_listeners.newPopup.reset();
-
-    fullyDestroy();
-}
-
 void CPopup::fullyDestroy() {
     LOG(Log::DEBUG, "popup {:x} fully destroying", rc<uintptr_t>(this));
 
@@ -189,7 +171,7 @@ void CPopup::fullyDestroy() {
 void CPopup::onCommit(bool ignoreSiblings) {
     if (!m_backend || !m_backend->valid()) {
         LOG(Log::ERR, "CPopup: orphaned (no surface/resource) and commits??");
-        onDestroy();
+        m_events.orphaned.emit();
         return;
     }
 
@@ -349,7 +331,7 @@ void CPopup::recheckChildrenRecursive() {
         if (!c || !c->mapped() || !c->acceptsInput() || !c->alphaNonZero())
             continue;
 
-        // keep ref, onCommit can call onDestroy
+        // keep ref, onCommit can destroy it
         auto x = c.lock();
 
         x->onCommit(true);

@@ -1,6 +1,5 @@
 #include "ColorManagement.hpp"
 #include "color-management-v1.hpp"
-#include "../../../output/Monitor.hpp"
 #include "../core/Output.hpp"
 #include "../../../event/EventBus.hpp"
 #include "../../../helpers/cm/ColorManagement.hpp"
@@ -268,7 +267,7 @@ CColorManagementOutput::CColorManagementOutput(SP<CWpColorManagementOutputV1> re
         if (!m_output || !m_output->m_monitor.valid())
             RESOURCE->m_resource->sendFailed(WP_IMAGE_DESCRIPTION_V1_CAUSE_NO_OUTPUT, "No output");
         else {
-            RESOURCE->m_settings = m_output->m_monitor->m_imageDescription;
+            RESOURCE->m_settings = m_output->imageDescription();
 
             RESOURCE->sendMaybeReady();
         }

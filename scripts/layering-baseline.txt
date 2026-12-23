@@ -266,8 +266,6 @@ src/protocols/platform/surface/AlphaModifier.cpp -> src/desktop/view/WLSurface.h
 src/protocols/platform/surface/AlphaModifier.cpp -> src/output/Damage.hpp
 src/protocols/platform/surface/BackgroundEffect.cpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/surface/BackgroundEffect.cpp -> src/output/Damage.hpp
-src/protocols/platform/surface/ColorManagement.cpp -> src/output/Monitor.hpp
-src/protocols/platform/surface/ColorManagement.hpp -> src/output/Monitor.hpp
 src/protocols/platform/surface/HyprlandSurface.cpp -> src/desktop/view/WLSurface.hpp
 src/protocols/platform/surface/HyprlandSurface.cpp -> src/output/Damage.hpp
 src/protocols/platform/surface/LinuxDMABUF.cpp -> src/desktop/view/window/Window.hpp

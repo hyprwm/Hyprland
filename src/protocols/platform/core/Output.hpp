@@ -21,9 +21,12 @@ class CWLOutputResource {
     SP<CWlOutput>                getResource();
     void                         updateState();
 
-    PHLMONITORREF                m_monitor;
-    WP<CWLOutputProtocol>        m_owner;
-    WP<CWLOutputResource>        m_self;
+    // the current image description of the output's monitor
+    NColorManagement::PImageDescription imageDescription() const;
+
+    PHLMONITORREF                       m_monitor;
+    WP<CWLOutputProtocol>               m_owner;
+    WP<CWLOutputResource>               m_self;
 
   private:
     SP<CWlOutput> m_resource;

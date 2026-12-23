@@ -179,6 +179,7 @@ namespace Event {
                 Event<PHLMONITOR>                         focused;
                 Event<PHLMONITOR>                         cursorMoved;           // the cursor moved while on the monitor
                 Event<PHLMONITOR>                         hardwareCursorChanged; // the monitor's hardware cursor plane moved or got a new image
+                Event<PHLMONITOR>                         imageDescriptionChanged;
                 Event<PHLMONITOR, const Time::steady_tp&> presented;
 
                 Event<>                                   layoutChanged;

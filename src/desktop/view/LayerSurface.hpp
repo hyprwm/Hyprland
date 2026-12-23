@@ -94,9 +94,6 @@ namespace Desktop::View {
         bool m_mapped = false;
 
         struct {
-            CHyprSignalListener destroy;
-            CHyprSignalListener map;
-            CHyprSignalListener unmap;
             CHyprSignalListener commit;
             CHyprSignalListener newPopup;
         } m_listeners;

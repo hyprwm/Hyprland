@@ -324,7 +324,6 @@ namespace Desktop::View {
         void         attachBackendListeners();
 
         void         commitWindow(bool initialCommit);
-        void         destroyWindow();
         void         onUpdateState(const SBackendStateRequest& request);
         void         onUpdateMeta(const SBackendMetadata& metadata);
         void         onUpdateTraits();
@@ -364,7 +363,6 @@ namespace Desktop::View {
         struct {
             CHyprSignalListener preUnmap;
             CHyprSignalListener commit;
-            CHyprSignalListener destroy;
             CHyprSignalListener surfaceChanged;
             CHyprSignalListener metadataChanged;
             CHyprSignalListener traitsChanged;

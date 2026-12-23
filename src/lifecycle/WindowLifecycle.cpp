@@ -127,6 +127,9 @@ CWindowLifecycle::CWindowLifecycle() {
                     e.map.reset();
                     e.unmap.reset();
                 }
+
+                if (const auto WINDOW = ref.lock())
+                    destroy(WINDOW);
             }),
         });
     });
@@ -164,6 +167,24 @@ void CWindowLifecycle::map(PHLWINDOW window) {
     mapStartAnimations(window, ctx);
     mapSettleFullscreenAndPointer(window, ctx);
     mapFinish(window, ctx);
+}
+
+void CWindowLifecycle::destroy(PHLWINDOW window) {
+    LOG(Log::DEBUG, "{:c} destroyed, queueing.", window);
+
+    window->m_stateTracker->stop();
+    window->m_swallowing->onDestroy();
+
+    if (window == Desktop::focusState()->window())
+        Desktop::focusState()->resetWindowFocus();
+
+    window->wlSurface()->unassign();
+
+    window->m_backendListeners = {};
+
+    Layout::mgr()->removeTarget(window->m_target);
+
+    Desktop::windowState()->removeSafe(window);
 }
 
 void CWindowLifecycle::unmap(PHLWINDOW window) {

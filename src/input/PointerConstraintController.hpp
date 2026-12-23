@@ -46,5 +46,8 @@ class CPointerConstraintController {
         CHyprSignalListener pointerFocus;
         CHyprSignalListener keyboardFocus;
         CHyprSignalListener rules;
+        CHyprSignalListener newConstraint;
+        CHyprSignalListener constraintDestroyed;
+        CHyprSignalListener activeConstraintChanged;
     } m_listeners;
 };

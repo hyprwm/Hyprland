@@ -61,6 +61,17 @@ void CPointerConstraintController::init() {
     m_listeners.pointerFocus  = Seat::mgr()->m_events.pointerFocusChange.listen([this] { refresh(true); });
     m_listeners.keyboardFocus = Seat::mgr()->m_events.keyboardFocusChange.listen([this] { refresh(true); });
     m_listeners.rules         = Event::bus()->m_events.window.updateRules.listen([this](auto) { refresh(); });
+
+    if (!PROTO::constraints)
+        return;
+
+    m_listeners.newConstraint           = PROTO::constraints->m_events.newConstraint.listen([this](const SP<CPointerConstraint>& constraint) {
+        refresh(Seat::mgr()->state().pointerFocus == constraint->owner());
+        if (constraint->isActive())
+            enforce();
+    });
+    m_listeners.constraintDestroyed     = PROTO::constraints->m_events.constraintDestroyed.listen([this] { refresh(); });
+    m_listeners.activeConstraintChanged = PROTO::constraints->m_events.activeConstraintChanged.listen([this] { enforce(); });
 }
 
 void CPointerConstraintController::release() {

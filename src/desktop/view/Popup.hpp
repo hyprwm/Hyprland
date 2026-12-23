@@ -14,6 +14,10 @@
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/AnimatedVariable.hpp"
 
+namespace Lifecycle {
+    class CPopupLifecycle;
+}
+
 namespace Desktop::View {
 
     enum ePopupAlpha : uint8_t {
@@ -86,6 +90,8 @@ namespace Desktop::View {
       private:
         CPopup();
 
+        friend class Lifecycle::CPopupLifecycle;
+
         // T1 owners, each popup has to have one of these
         PHLWINDOWREF m_windowOwner;
         PHLLSREF     m_layerOwner;
@@ -118,11 +124,7 @@ namespace Desktop::View {
 
         struct {
             CHyprSignalListener newPopup;
-            CHyprSignalListener destroy;
-            CHyprSignalListener map;
-            CHyprSignalListener unmap;
             CHyprSignalListener commit;
-            CHyprSignalListener dismissed;
             CHyprSignalListener reposition;
         } m_listeners;
 

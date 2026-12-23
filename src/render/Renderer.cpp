@@ -116,6 +116,8 @@ IHyprRenderer::IHyprRenderer() {
                 m_nvidia = true;
             else if (name.contains("i915"))
                 m_intel = true;
+            else if (name.contains("amdgpu"))
+                m_amd = true;
 
             LOG(Log::DEBUG, "DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});
@@ -136,6 +138,8 @@ IHyprRenderer::IHyprRenderer() {
                 m_nvidia = true;
             else if (name.contains("i915"))
                 m_intel = true;
+            else if (name.contains("amdgpu"))
+                m_amd = true;
 
             LOG(Log::DEBUG, "Primary DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});
@@ -2555,6 +2559,34 @@ bool IHyprRenderer::isNvidia() {
 
 bool IHyprRenderer::isIntel() {
     return m_intel;
+}
+
+GPU::GPUVendors IHyprRenderer::vendors() {
+    GPU::GPUVendors vendors = GPU::eGPUVendor::NONE;
+
+    if (m_nvidia)
+        vendors |= GPU::eGPUVendor::NVIDIA;
+    if (m_intel)
+        vendors |= GPU::eGPUVendor::INTEL;
+    if (m_amd)
+        vendors |= GPU::eGPUVendor::AMD;
+    if (m_software)
+        vendors |= GPU::eGPUVendor::SOFTWARE;
+
+    return vendors;
+}
+
+GPU::GPUFeatures IHyprRenderer::features() {
+    GPU::GPUFeatures features = GPU::eGPUFeature::NONE;
+
+    if (explicitSyncSupported())
+        features |= GPU::eGPUFeature::EXPLICIT_SYNC;
+    if (fp16Supported())
+        features |= GPU::eGPUFeature::FP16;
+    if (m_mgpu)
+        features |= GPU::eGPUFeature::MULTI_GPU;
+
+    return features;
 }
 
 bool IHyprRenderer::isSoftware() {

@@ -1,7 +1,6 @@
 #include "PointerConstraints.hpp"
 #include "../core/Compositor.hpp"
 #include "../types/SurfaceHost.hpp"
-#include "../../../pointer/PointerManager.hpp"
 
 CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region_, zwpPointerConstraintsV1Lifetime lifetime_) :
     m_resourceLocked(resource_), m_locked(true),
@@ -88,11 +87,11 @@ void CPointerConstraint::deactivate() {
         m_resourceConfined->sendUnconfined();
 }
 
-void CPointerConstraint::activate() {
+void CPointerConstraint::activate(const Vector2D& cursorPos) {
     if (!m_surface || !m_state.activate())
         return;
 
-    m_cursorPosOnActivate = Pointer::mgr()->position();
+    m_cursorPosOnActivate = cursorPos;
 
     if (m_locked)
         m_resourceLocked->sendLocked();

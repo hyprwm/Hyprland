@@ -1,4 +1,4 @@
-#include <input/PointerConstraintState.hpp>
+#include <protocols/platform/input/PointerConstraintState.hpp>
 #include <gtest/gtest.h>
 
 TEST(PointerConstraintState, PersistentReactivation) {

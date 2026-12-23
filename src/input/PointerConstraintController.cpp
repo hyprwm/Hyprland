@@ -99,7 +99,7 @@ void CPointerConstraintController::refresh(bool rearm) {
     }
 
     if (NATIVE && !m_released)
-        NATIVE->activate();
+        NATIVE->activate(Pointer::mgr()->position());
 
     const auto WINDOW = ELIGIBLE ? ruleWindow(SURFACE) : nullptr;
     const bool RULE   = WINDOW && WINDOW->m_ruleApplicator->confinePointer().valueOrDefault() && !(NATIVE && NATIVE->isActive());

@@ -53,8 +53,9 @@ CHyprGLRenderer::CHyprGLRenderer() : IHyprRenderer(), m_elementRenderer(makeUniq
     Render::GL::gl()->makeEGLCurrent();
     if (const auto* renderer = rc<const char*>(glGetString(GL_RENDERER))) {
         const std::string_view name{renderer};
-        m_software = StringUtils::containsCaseInsensitive(name, "llvmpipe") || StringUtils::containsCaseInsensitive(name, "softpipe") ||
-            StringUtils::containsCaseInsensitive(name, "Software Rasterizer");
+        if (StringUtils::containsCaseInsensitive(name, "llvmpipe") || StringUtils::containsCaseInsensitive(name, "softpipe") ||
+            StringUtils::containsCaseInsensitive(name, "Software Rasterizer"))
+            m_vendors |= GPU::eGPUVendor::SOFTWARE;
     }
 
     refreshBlurProvider();
@@ -166,7 +167,7 @@ void CHyprGLRenderer::syncPendingBufferUses() {
 }
 
 void CHyprGLRenderer::submitBufferUses(std::vector<SSurfaceBufferUse> uses, PHLMONITOR inFenceMonitor, const std::function<void()>& renderingDoneCallback) {
-    if (!explicitSyncSupported()) {
+    if (!(features() & GPU::eGPUFeature::EXPLICIT_SYNC)) {
         LOG(Log::TRACE, "renderer: Explicit sync unsupported, falling back to implicit in endRender");
 
         submitImplicitSync();
@@ -225,7 +226,7 @@ void CHyprGLRenderer::submitImplicitSync() {
     static auto PNVIDIAANTIFLICKER = CConfigValue<Config::BOOL>("opengl:nvidia_anti_flicker");
 
     // nvidia doesn't have implicit sync, so we have to explicitly wait here, llvmpipe and other software renderer seems to bug out as well.
-    if ((isNvidia() && *PNVIDIAANTIFLICKER) || isSoftware())
+    if (((m_vendors & GPU::eGPUVendor::NVIDIA) && *PNVIDIAANTIFLICKER) || (m_vendors & GPU::eGPUVendor::SOFTWARE))
         glFinish();
     else
         glFlush(); // mark an implicit sync point
@@ -332,12 +333,15 @@ SP<GPU::ITexture> CHyprGLRenderer::createTexture(std::span<const float> lut3D, s
     return makeShared<CGLTexture>(lut3D, N);
 }
 
-bool CHyprGLRenderer::explicitSyncSupported() {
-    return Render::GL::gl()->explicitSyncSupported();
-}
+GPU::GPUFeatures CHyprGLRenderer::backendFeatures() {
+    GPU::GPUFeatures features = GPU::eGPUFeature::NONE;
 
-bool CHyprGLRenderer::fp16Supported() {
-    return Render::GL::gl()->fp16Supported();
+    if (Render::GL::gl()->explicitSyncSupported())
+        features |= GPU::eGPUFeature::EXPLICIT_SYNC;
+    if (Render::GL::gl()->fp16Supported())
+        features |= GPU::eGPUFeature::FP16;
+
+    return features;
 }
 
 std::vector<SDRMFormat> CHyprGLRenderer::getDRMFormats() {

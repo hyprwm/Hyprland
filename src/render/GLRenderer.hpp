@@ -28,8 +28,7 @@ namespace Render::GL {
         SP<GPU::ITexture>       createTexture(const int width, const int height, unsigned char* const data) override;
         SP<GPU::ITexture>       createTexture(cairo_surface_t* cairo) override;
         SP<GPU::ITexture>       createTexture(std::span<const float> lut3D, size_t N) override;
-        bool                    explicitSyncSupported() override;
-        bool                    fp16Supported() override;
+        GPU::GPUFeatures        backendFeatures() override;
         std::vector<SDRMFormat> getDRMFormats() override;
         std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format) override;
         SP<IFramebuffer>        createFB(const std::string& name = "") override;

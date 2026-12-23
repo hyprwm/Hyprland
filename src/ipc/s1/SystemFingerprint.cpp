@@ -10,7 +10,7 @@
 #include "../../version.h"
 #include "../../plugins/PluginAPI.hpp"
 #include "../../plugins/PluginSystem.hpp"
-#include "../../render/Renderer.hpp"
+#include "../../gpu/Device.hpp"
 #include "../../render/OpenGL.hpp"
 #include "../../config/ConfigManager.hpp"
 #include "../../config/values/ConfigValues.hpp"
@@ -425,8 +425,8 @@ static std::string lineRenderer() {
     if (const auto& D = Core::display(); D)
         result += std::format(" SO{}/{}", yn(D->drmData().primary.syncobjTimeline), yn(D->drmData().renderNode.syncobjTimeline));
 
-    if (const auto& R = Render::renderer(); R)
-        result += std::format(" SW{} MG{}", yn(R->isSoftware()), yn(R->isMgpu()));
+    if (const auto DEV = GPU::device(); DEV)
+        result += std::format(" SW{} MG{}", yn(sc<bool>(DEV->vendors() & GPU::eGPUVendor::SOFTWARE)), yn(sc<bool>(DEV->features() & GPU::eGPUFeature::MULTI_GPU)));
 
     return result;
 }

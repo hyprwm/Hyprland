@@ -116,10 +116,6 @@ namespace Render {
         void                            onRenderbufferDestroy(IRenderbuffer* rb);
         GPU::GPUVendors                 vendors() override;
         GPU::GPUFeatures                features() override;
-        bool                            isNvidia() override;
-        bool                            isIntel() override;
-        bool                            isSoftware();
-        bool                            isMgpu();
         void                            addWindowToRenderUnfocused(PHLWINDOW window);
         SP<IFramebuffer>                makeSnapshotFB(PHLWINDOW);
         SP<IFramebuffer>                makeSnapshotFB(PHLWINDOW, eSceneMode mode);
@@ -191,7 +187,6 @@ namespace Render {
         virtual SP<GPU::ITexture>           renderText(Hyprgraphics::CTextResource::STextResourceData&& data);
         SP<GPU::ITexture>                   loadAsset(const std::string& filename);
         virtual bool                        shouldUseNewBlurOptimizations(CRenderContext& ctx, PHLLS pLayer, PHLWINDOW pWindow);
-        virtual bool                        fp16Supported()                                                                                                                     = 0;
         virtual SP<IFramebuffer>            createFB(const std::string& name = "")                                                                                              = 0;
         virtual void                        disableScissor()                                                                                                                    = 0;
         virtual void                        blend(bool enabled)                                                                                                                 = 0;
@@ -233,6 +228,9 @@ namespace Render {
         virtual bool reloadShaders(const std::string& path = "") = 0;
 
       protected:
+        // what the rendering backend supports, features() adds the device topology
+        virtual GPU::GPUFeatures  backendFeatures() = 0;
+
         CRenderContext            m_context;
         void                      finishRender();
         virtual void              renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off)                    = 0;
@@ -294,11 +292,8 @@ namespace Render {
         ASP<Hyprgraphics::CImageResource> m_backgroundResource;
         bool                              m_backgroundResourceFailed = false;
 
-        bool                              m_nvidia   = false;
-        bool                              m_intel    = false;
-        bool                              m_software = false;
-        bool                              m_mgpu     = false;
-        bool                              m_amd      = false;
+        GPU::GPUVendors                   m_vendors = GPU::eGPUVendor::NONE;
+        bool                              m_mgpu    = false;
 
         std::vector<SP<IRenderbuffer>>    m_renderbuffers;
         std::vector<PHLWINDOWREF>         m_renderUnfocused;

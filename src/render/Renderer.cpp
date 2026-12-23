@@ -113,11 +113,11 @@ IHyprRenderer::IHyprRenderer() {
             std::ranges::transform(name, name.begin(), tolower);
 
             if (name.contains("nvidia"))
-                m_nvidia = true;
+                m_vendors |= GPU::eGPUVendor::NVIDIA;
             else if (name.contains("i915"))
-                m_intel = true;
+                m_vendors |= GPU::eGPUVendor::INTEL;
             else if (name.contains("amdgpu"))
-                m_amd = true;
+                m_vendors |= GPU::eGPUVendor::AMD;
 
             LOG(Log::DEBUG, "DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});
@@ -135,11 +135,11 @@ IHyprRenderer::IHyprRenderer() {
             std::ranges::transform(name, name.begin(), tolower);
 
             if (name.contains("nvidia"))
-                m_nvidia = true;
+                m_vendors |= GPU::eGPUVendor::NVIDIA;
             else if (name.contains("i915"))
-                m_intel = true;
+                m_vendors |= GPU::eGPUVendor::INTEL;
             else if (name.contains("amdgpu"))
-                m_amd = true;
+                m_vendors |= GPU::eGPUVendor::AMD;
 
             LOG(Log::DEBUG, "Primary DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});
@@ -150,7 +150,7 @@ IHyprRenderer::IHyprRenderer() {
         drmFreeVersion(DRMV);
     }
 
-    if (m_nvidia)
+    if (m_vendors & GPU::eGPUVendor::NVIDIA)
         LOG(Log::WARN, "NVIDIA detected, please remember to follow nvidia instructions on the wiki");
 
     m_listeners.windowUpdateRules = Event::bus()->m_events.window.updateRules.listen([this](PHLWINDOW window) {
@@ -2553,48 +2553,17 @@ void IHyprRenderer::onRenderbufferDestroy(IRenderbuffer* rb) {
     std::erase_if(m_renderbuffers, [&](const auto& rbo) { return rbo.get() == rb; });
 }
 
-bool IHyprRenderer::isNvidia() {
-    return m_nvidia;
-}
-
-bool IHyprRenderer::isIntel() {
-    return m_intel;
-}
-
 GPU::GPUVendors IHyprRenderer::vendors() {
-    GPU::GPUVendors vendors = GPU::eGPUVendor::NONE;
-
-    if (m_nvidia)
-        vendors |= GPU::eGPUVendor::NVIDIA;
-    if (m_intel)
-        vendors |= GPU::eGPUVendor::INTEL;
-    if (m_amd)
-        vendors |= GPU::eGPUVendor::AMD;
-    if (m_software)
-        vendors |= GPU::eGPUVendor::SOFTWARE;
-
-    return vendors;
+    return m_vendors;
 }
 
 GPU::GPUFeatures IHyprRenderer::features() {
-    GPU::GPUFeatures features = GPU::eGPUFeature::NONE;
+    auto features = backendFeatures();
 
-    if (explicitSyncSupported())
-        features |= GPU::eGPUFeature::EXPLICIT_SYNC;
-    if (fp16Supported())
-        features |= GPU::eGPUFeature::FP16;
     if (m_mgpu)
         features |= GPU::eGPUFeature::MULTI_GPU;
 
     return features;
-}
-
-bool IHyprRenderer::isSoftware() {
-    return m_software;
-}
-
-bool IHyprRenderer::isMgpu() {
-    return m_mgpu;
 }
 
 void IHyprRenderer::addWindowToRenderUnfocused(PHLWINDOW window) {

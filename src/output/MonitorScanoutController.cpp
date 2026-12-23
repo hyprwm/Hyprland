@@ -570,7 +570,7 @@ bool CMonitorScanoutController::attemptDirectScanout() {
     m_monitor->m_output->state->addDamage(scanoutDamage);
 
     // multigpu needs a fence to trigger fence syncing blits and also committing with the recreated dgpu fence
-    if (Render::renderer()->explicitSyncSupported() && m_monitor->isMultiGPU()) {
+    if ((Render::renderer()->features() & GPU::eGPUFeature::EXPLICIT_SYNC) && m_monitor->isMultiGPU()) {
         auto sync = Render::renderer()->createSyncFDManager();
 
         if (sync && sync->isValid()) {

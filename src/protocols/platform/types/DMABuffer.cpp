@@ -125,7 +125,7 @@ std::vector<CFileDescriptor> CDMABuffer::exportSyncFiles() {
 
         // buffer readability checks are rather slow on some Intel laptops
         // see https://gitlab.freedesktop.org/drm/intel/-/issues/9415
-        if (const auto DEVICE = GPU::device(); DEVICE && !DEVICE->isIntel()) {
+        if (const auto DEVICE = GPU::device(); DEVICE && !(DEVICE->vendors() & GPU::eGPUVendor::INTEL)) {
             if (CFileDescriptor::isReadable(fd))
                 continue;
         }

@@ -60,6 +60,7 @@
 #include "MonitorScanoutController.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "../core/Display.hpp"
+#include "../gpu/Device.hpp"
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -1438,7 +1439,9 @@ bool CMonitor::shouldUseSoftwareCursors() {
     switch (*PNOHW) {
         case 0: return false;
         case 1: return true;
-        case 2: return Render::renderer()->isNvidia() && (Render::renderer()->isMgpu() || State::monitorLayoutController()->isVRRActiveOnAnyMonitor());
+        case 2:
+            return (GPU::device()->vendors() & GPU::eGPUVendor::NVIDIA) &&
+                ((GPU::device()->features() & GPU::eGPUFeature::MULTI_GPU) || State::monitorLayoutController()->isVRRActiveOnAnyMonitor());
         default: break;
     }
 
@@ -1921,7 +1924,7 @@ bool CMonitor::useFP16() {
     };
 
     // Auto: use FP16 if the monitor is not sRGB or is 10 bit
-    return Render::renderer()->fp16Supported() && (*PFP16 == 1 || (*PFP16 == 2 && (!isSRGB() || m_enabled10bit)));
+    return (GPU::device()->features() & GPU::eGPUFeature::FP16) && (*PFP16 == 1 || (*PFP16 == 2 && (!isSRGB() || m_enabled10bit)));
 }
 
 PImageDescription CMonitor::workBufferImageDescription() {

@@ -20,6 +20,7 @@
 #include "../state/MonitorState.hpp"
 #include "../output/Damage.hpp"
 #include "cursor/CursorVisibilityController.hpp"
+#include "../gpu/Device.hpp"
 #include <climits>
 #include <cstring>
 #include <gbm.h>
@@ -554,7 +555,7 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
 
     static auto PCPUBUFFER = CConfigValue<Config::INTEGER>("cursor:use_cpu_buffer");
 
-    const bool  shouldUseCpuBuffer = *PCPUBUFFER == 1 || (*PCPUBUFFER != 0 && Render::renderer()->isNvidia());
+    const bool  shouldUseCpuBuffer = *PCPUBUFFER == 1 || (*PCPUBUFFER != 0 && (GPU::device()->vendors() & GPU::eGPUVendor::NVIDIA));
 
     // CPU buffers aren't color managed, and sRGB values are blinding on a PQ output
     if (shouldUseCpuBuffer && state->monitor->m_imageDescription->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ) {

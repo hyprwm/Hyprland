@@ -112,7 +112,7 @@ bool CHyprlandCTMControlProtocol::isCTMAnimationEnabled() {
     static auto PENABLEANIM = CConfigValue<Config::INTEGER>("render:ctm_animation");
 
     if (*PENABLEANIM == 2 /* auto */) {
-        if (!GPU::device()->isNvidia())
+        if (!(GPU::device()->vendors() & GPU::eGPUVendor::NVIDIA))
             return true;
         // CTM animations are bugged on versions below.
         return isNvidiaDriverVersionAtLeast(575);

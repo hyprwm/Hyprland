@@ -117,7 +117,7 @@ bool CMesaDRMResource::good() {
 
 CMesaDRMProtocol::CMesaDRMProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
     drmDevice* dev   = nullptr;
-    int        drmFD = Core::display()->m_drmRenderNode.fd >= 0 ? Core::display()->m_drmRenderNode.fd : Core::display()->m_drm.fd;
+    int        drmFD = Core::display()->drmData().renderNode.fd >= 0 ? Core::display()->drmData().renderNode.fd : Core::display()->drmData().primary.fd;
 
     if (drmGetDevice2(drmFD, 0, &dev) != 0) {
         LOG(Log::ERR, "Failed to get device from fd {}, disabling MesaDRM", drmFD);

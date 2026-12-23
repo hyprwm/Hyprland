@@ -320,7 +320,6 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
         Core::display()                    = makeUnique<Core::CDisplay>(m_display.get());
-        Core::display()->m_drm.fd          = -1;
         Core::compositor()->m_instancePath = std::string(128, 'x');
         m_previousSocket2                  = std::move(IPC::Socket2::sock());
         IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();

@@ -423,7 +423,7 @@ static std::string lineRenderer() {
         std::format("R:{} [{}] ES{} MOD{} FP16{} F{}", version, glString(GL_RENDERER), yn(GL->explicitSyncSupported()), yn(MODIFIERS), yn(GL->fp16Supported()), FORMATS.size());
 
     if (const auto& D = Core::display(); D)
-        result += std::format(" SO{}/{}", yn(D->m_drm.syncobjSupport), yn(D->m_drmRenderNode.syncObjSupport));
+        result += std::format(" SO{}/{}", yn(D->drmData().primary.syncobjTimeline), yn(D->drmData().renderNode.syncobjTimeline));
 
     if (const auto& R = Render::renderer(); R)
         result += std::format(" SW{} MG{}", yn(R->isSoftware()), yn(R->isMgpu()));
@@ -436,7 +436,8 @@ static std::string lineGPUs() {
     if (!D || !D->backend())
         return "N:?";
 
-    const auto  PRIMARY = fdNodeName(D->m_drm.fd);
+    const auto& DRM     = D->drmData();
+    const auto  PRIMARY = fdNodeName(DRM.primary.fd);
     std::string gpus;
     size_t      count = 0;
 
@@ -449,12 +450,12 @@ static std::string lineGPUs() {
             gpus += std::format(" {}{}={}", NODE, NODE == PRIMARY ? "*" : "", drmDriver(dev->fd));
             count++;
         }
-    } else if (D->m_drm.fd >= 0) {
-        gpus += std::format(" {}*={}", PRIMARY, drmDriver(D->m_drm.fd));
+    } else if (DRM.primary.fd >= 0) {
+        gpus += std::format(" {}*={}", PRIMARY, drmDriver(DRM.primary.fd));
         count++;
     }
 
-    std::string result = std::format("N:G{}{} rn={}", count, gpus, fdNodeName(D->m_drmRenderNode.fd));
+    std::string result = std::format("N:G{}{} rn={}", count, gpus, fdNodeName(DRM.renderNode.fd));
 
     if (std::error_code ec; std::filesystem::exists("/sys/module/nvidia_drm", ec))
         result += std::format(" nv:{}/ms{}fb{}", firstLine("/sys/module/nvidia/version"), firstLine("/sys/module/nvidia_drm/parameters/modeset"),

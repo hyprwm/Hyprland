@@ -21,22 +21,26 @@ namespace Core {
         void                            setBackend(SP<Aquamarine::CBackend> backend);
         const SP<Aquamarine::CBackend>& backend() const;
 
-        struct {
-            int  fd             = -1;
-            bool syncobjSupport = false;
-        } m_drm;
+        struct SDrmNode {
+            int  fd              = -1;
+            bool syncobjTimeline = false;
+        };
 
-        struct {
-            int  fd             = -1;
-            bool syncObjSupport = false;
-        } m_drmRenderNode;
+        struct SDrmData {
+            SDrmNode primary;
+            SDrmNode renderNode;
+        };
 
-        bool supportsDrmSyncobjTimeline() const;
+        void            setDrmData(SDrmData&& data);
+        const SDrmData& drmData() const;
+
+        bool            supportsDrmSyncobjTimeline() const;
 
       private:
         wl_display*              m_display = nullptr;
         wl_event_loop*           m_loop    = nullptr;
         SP<Aquamarine::CBackend> m_backend;
+        SDrmData                 m_drmData;
     };
 
     UP<CDisplay>& display();

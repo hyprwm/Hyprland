@@ -9,26 +9,37 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [tests, tests-asan]
     steps:
       - uses: hyprwm/actions/nix-setup@main
         with:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Run test VM
-        run: nix build 'github:${{ github.repository }}?ref=${{ github.ref }}#checks.x86_64-linux.tests' -L --extra-substituters "https://hyprland.cachix.org"
+        run: nix build 'github:${{ github.repository }}?ref=${{ github.ref }}#checks.x86_64-linux.${{ matrix.check }}' -L --extra-substituters "https://hyprland.cachix.org"
 
       - name: Check exit status
         run: |
           grep 0 result/exit_status || echo "hyprtester failed"
+          grep -qx 124 result/exit_status && echo "hyprtester timed out"
           grep 0 result/exit_status_gtests || echo "gtests failed"
           grep 0 result/exit_status_hyprpm_gtests || echo "hyprpm gtests failed"
           grep 0 result/exit_status_verify || echo "example config verify failed"
           grep 0 result/exit_status_shipping || echo "hyprtester (shipping) failed"
           [ 0 = $(cat result/exit_status) ] && [ 0 = $(cat result/exit_status_gtests) ] && [ 0 = $(cat result/exit_status_hyprpm_gtests) ] && [ 0 = $(cat result/exit_status_verify) ] && [ 0 = $(cat result/exit_status_shipping) ]
 
+      - name: Check ASan status
+        if: always() && matrix.check == 'tests-asan'
+        run: |
+          grep 0 result/exit_status_asan || echo "ASan reported errors"
+          [ 0 = $(cat result/exit_status_asan) ]
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: logs
+          name: logs-${{ matrix.check }}
           path: result

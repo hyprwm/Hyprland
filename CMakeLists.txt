@@ -327,15 +327,15 @@ target_link_libraries(hyprland_lib PRIVATE glaze::glaze)
 
 set(USE_GPROF OFF)
 
+if(WITH_ASAN)
+  message(STATUS "Enabling ASan")
+
+  target_compile_options(hyprland_lib PUBLIC -fsanitize=address -fno-omit-frame-pointer)
+  target_link_options(hyprland_lib PUBLIC -fsanitize=address)
+endif()
+
 if(CMAKE_BUILD_TYPE MATCHES Debug OR CMAKE_BUILD_TYPE MATCHES DEBUG)
   message(STATUS "Setting debug flags")
-
-  if(WITH_ASAN)
-    message(STATUS "Enabling ASan")
-
-    target_link_libraries(hyprland_lib PUBLIC asan)
-    target_compile_options(hyprland_lib PUBLIC -fsanitize=address)
-  endif()
 
   add_compile_options(-fno-pie -fno-builtin -fno-omit-frame-pointer)
   add_link_options(-no-pie -fno-builtin)

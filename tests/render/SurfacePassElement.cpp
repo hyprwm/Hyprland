@@ -88,7 +88,7 @@ class CSurfacePassElementTest : public ::testing::Test {
 
         Event::bus()                             = makeUnique<Event::CEventBus>();
         Core::compositor()                       = makeUnique<Core::CCompositor>(true);
-        Core::display()->m_wlDisplay             = m_display.get();
+        Core::display()                          = makeUnique<Core::CDisplay>(m_display.get());
         Core::compositor()->m_explicitConfigPath = "surface-pass-element-test.lua";
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         Config::watcher() = makeUnique<Config::CConfigWatcher>();

@@ -63,14 +63,14 @@ class CColorRepresentationTest : public ::testing::Test {
         m_previousColorRepresentation = std::move(PROTO::colorRepresentation);
         m_installedGlobals            = true;
 
-        Event::bus()                 = makeUnique<Event::CEventBus>();
-        State::monitorState()        = makeUnique<State::CMonitorStateTracker>();
-        Core::compositor()           = makeUnique<Core::CCompositor>(true);
-        Core::display()->m_wlDisplay = m_display.get();
-        EventLoop::mgr()             = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
-        PROTO::presentation          = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "color-representation-test-presentation");
-        PROTO::compositor            = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "color-representation-test-compositor");
-        PROTO::colorRepresentation   = makeUnique<CColorRepresentationProtocol>(&wp_color_representation_manager_v1_interface, 1, "color-representation-test");
+        Event::bus()               = makeUnique<Event::CEventBus>();
+        State::monitorState()      = makeUnique<State::CMonitorStateTracker>();
+        Core::compositor()         = makeUnique<Core::CCompositor>(true);
+        Core::display()            = makeUnique<Core::CDisplay>(m_display.get());
+        EventLoop::mgr()           = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+        PROTO::presentation        = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "color-representation-test-presentation");
+        PROTO::compositor          = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "color-representation-test-compositor");
+        PROTO::colorRepresentation = makeUnique<CColorRepresentationProtocol>(&wp_color_representation_manager_v1_interface, 1, "color-representation-test");
 
         PROTO::colorRepresentation->bindManager(m_client, nullptr, 1, m_manager);
     }

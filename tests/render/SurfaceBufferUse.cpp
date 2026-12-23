@@ -67,16 +67,16 @@ class CSurfaceBufferUseTest : public ::testing::Test {
         ASSERT_NE(m_client, nullptr);
         server.take();
 
-        m_previousCompositor         = std::move(Core::compositor());
-        m_previousEventLoop          = std::move(EventLoop::mgr());
-        m_previousEventBus           = std::move(Event::bus());
-        m_previousPresentation       = std::move(PROTO::presentation);
-        m_installedGlobals           = true;
-        Event::bus()                 = makeUnique<Event::CEventBus>();
-        Core::compositor()           = makeUnique<Core::CCompositor>(true);
-        Core::display()->m_wlDisplay = m_display.get();
-        EventLoop::mgr()             = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
-        PROTO::presentation          = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "buffer-use-test");
+        m_previousCompositor   = std::move(Core::compositor());
+        m_previousEventLoop    = std::move(EventLoop::mgr());
+        m_previousEventBus     = std::move(Event::bus());
+        m_previousPresentation = std::move(PROTO::presentation);
+        m_installedGlobals     = true;
+        Event::bus()           = makeUnique<Event::CEventBus>();
+        Core::compositor()     = makeUnique<Core::CCompositor>(true);
+        Core::display()        = makeUnique<Core::CDisplay>(m_display.get());
+        EventLoop::mgr()       = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+        PROTO::presentation    = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "buffer-use-test");
     }
 
     void TearDown() override {

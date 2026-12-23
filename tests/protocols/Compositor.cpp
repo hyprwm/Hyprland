@@ -93,15 +93,15 @@ class CSurfaceCommitTest : public ::testing::Test {
         m_previousViewporter     = std::move(PROTO::viewport);
         m_installedGlobals       = true;
 
-        Event::bus()                 = makeUnique<Event::CEventBus>();
-        State::monitorState()        = makeUnique<State::CMonitorStateTracker>();
-        Core::compositor()           = makeUnique<Core::CCompositor>(true);
-        Core::display()->m_wlDisplay = m_display.get();
-        EventLoop::mgr()             = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
-        PROTO::presentation          = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "surface-commit-test");
-        PROTO::compositor            = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "surface-commit-test-compositor");
-        PROTO::subcompositor         = makeUnique<CWLSubcompositorProtocol>(&wl_subcompositor_interface, 1, "surface-commit-test-subcompositor");
-        PROTO::viewport              = makeUnique<CViewporterProtocol>(&wp_viewporter_interface, 1, "surface-commit-test-viewporter");
+        Event::bus()          = makeUnique<Event::CEventBus>();
+        State::monitorState() = makeUnique<State::CMonitorStateTracker>();
+        Core::compositor()    = makeUnique<Core::CCompositor>(true);
+        Core::display()       = makeUnique<Core::CDisplay>(m_display.get());
+        EventLoop::mgr()      = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+        PROTO::presentation   = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "surface-commit-test");
+        PROTO::compositor     = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "surface-commit-test-compositor");
+        PROTO::subcompositor  = makeUnique<CWLSubcompositorProtocol>(&wl_subcompositor_interface, 1, "surface-commit-test-subcompositor");
+        PROTO::viewport       = makeUnique<CViewporterProtocol>(&wp_viewporter_interface, 1, "surface-commit-test-viewporter");
     }
 
     void TearDown() override {

@@ -405,7 +405,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
         m_installedGlobals                   = true;
         Event::bus()                         = makeUnique<Event::CEventBus>();
         Core::compositor()                   = makeUnique<Core::CCompositor>(true);
-        Core::display()->m_wlDisplay         = display();
+        Core::display()                      = makeUnique<Core::CDisplay>(display());
         Core::compositor()->m_isShuttingDown = true; // skip input hit testing
         EventLoop::mgr()                     = makeUnique<EventLoop::CEventLoopManager>(display(), wl_display_get_event_loop(display()));
         PROTO::seat                          = makeUnique<CWLSeatProtocol>(&wl_seat_interface, 9, "dnd-test-seat");

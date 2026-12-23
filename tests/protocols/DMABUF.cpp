@@ -440,15 +440,14 @@ void CDMABUFBufferTest::SetUp() {
     Event::bus() = makeUnique<Event::CEventBus>();
     // Config-only construction avoids compositor startup and all session setup.
     Core::compositor()                  = makeUnique<Core::CCompositor>(true);
-    Core::display()->m_wlDisplay        = m_display.get();
-    Core::display()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+    Core::display()                     = makeUnique<Core::CDisplay>(m_display.get());
     Core::display()->m_drm.fd           = -1;
     Core::display()->m_drmRenderNode.fd = -1;
     Aquamarine::SBackendImplementationOptions backend;
     backend.backendType          = Aquamarine::AQ_BACKEND_NULL;
     Core::display()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
     ASSERT_TRUE(Core::display()->m_aqBackend);
-    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->m_wlEventLoop);
+    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->loop());
     Render::renderer() = makeRenderer();
 
     // Do not emit ready: it would initialize real DRM format tables/devices.

@@ -61,7 +61,7 @@ CVisibilityController::CVisibilityController() {
         m_pressHistory.push(TOUCH_COORDS, Input::mgr()->getClickMode() == CLICKMODE_KILL, true);
     });
 
-    m_ticker = wl_event_loop_add_timer(Core::display()->m_wlEventLoop, onTicker, this);
+    m_ticker = wl_event_loop_add_timer(Core::display()->loop(), onTicker, this);
     wl_event_source_timer_update(m_ticker, 500);
 }
 

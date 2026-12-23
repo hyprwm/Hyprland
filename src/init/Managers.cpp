@@ -84,10 +84,10 @@ struct Core::SManagerDependencies<Hyprgraphics::CAsyncResourceGatherer> {
 struct SEventLoopFactory {
     static UP<EventLoop::CEventLoopManager> create() {
         // config verification runs without a wayland display
-        if (!Core::display()->m_wlEventLoop)
+        if (!Core::display())
             return nullptr;
 
-        return makeUnique<EventLoop::CEventLoopManager>(Core::display()->m_wlDisplay, Core::display()->m_wlEventLoop);
+        return makeUnique<EventLoop::CEventLoopManager>(Core::display()->display(), Core::display()->loop());
     }
 };
 

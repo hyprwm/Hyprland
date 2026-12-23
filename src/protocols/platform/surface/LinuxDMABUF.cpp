@@ -465,7 +465,7 @@ CLinuxDMABufV1Protocol::CLinuxDMABufV1Protocol(const wl_interface* iface, const 
     });
 
     m_listeners.ready = Event::bus()->m_events.ready.listen([this] {
-        int  rendererFD = Core::display()->m_drmRenderNode.fd >= 0 ? Core::display()->m_drmRenderNode.fd : Core::display()->m_drm.fd;
+        int  rendererFD = Core::display()->drmData().renderNode.fd >= 0 ? Core::display()->drmData().renderNode.fd : Core::display()->drmData().primary.fd;
         auto dev        = devIDFromFD(rendererFD);
 
         if (!dev.has_value()) {
@@ -522,9 +522,9 @@ CLinuxDMABufV1Protocol::CLinuxDMABufV1Protocol(const wl_interface* iface, const 
             return;
         }
 
-        if (Core::display()->m_drmRenderNode.fd >= 0 && rendererFD == Core::display()->m_drmRenderNode.fd) {
+        if (Core::display()->drmData().renderNode.fd >= 0 && rendererFD == Core::display()->drmData().renderNode.fd) {
             // Already using the compositor's render node, reuse it.
-            m_mainDeviceFD = CFileDescriptor{fcntl(Core::display()->m_drmRenderNode.fd, F_DUPFD_CLOEXEC, 0)};
+            m_mainDeviceFD = CFileDescriptor{fcntl(Core::display()->drmData().renderNode.fd, F_DUPFD_CLOEXEC, 0)};
             drmFreeDevice(&device);
             if (!m_mainDeviceFD.isValid()) {
                 LOG(Log::ERR, "failed to open rendernode, disabling linux dmabuf");

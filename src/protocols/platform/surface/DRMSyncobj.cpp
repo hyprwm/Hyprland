@@ -199,10 +199,10 @@ bool CDRMSyncobjManagerResource::good() {
 }
 
 CDRMSyncobjProtocol::CDRMSyncobjProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    if (Core::display()->m_drmRenderNode.syncObjSupport)
-        m_drmFD = Core::display()->m_drmRenderNode.fd;
-    else if (Core::display()->m_drm.syncobjSupport)
-        m_drmFD = Core::display()->m_drm.fd;
+    if (Core::display()->drmData().renderNode.syncobjTimeline)
+        m_drmFD = Core::display()->drmData().renderNode.fd;
+    else if (Core::display()->drmData().primary.syncobjTimeline)
+        m_drmFD = Core::display()->drmData().primary.fd;
     else {
         LOG(Log::ERR, "CDRMSyncobjProtocol: no nodes support explicit sync?");
         return;

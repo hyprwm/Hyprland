@@ -392,11 +392,13 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     LOG(Log::INFO, "If you are crashing, or encounter any bugs, please consult https://wiki.hypr.land/crashes-and-bugs/\n\n");
     LOG(Log::DEBUG, "\nCurrent splash: {}\n\n", m_currentSplash);
 
-    DISPLAY->m_drm.fd = DISPLAY->backend()->drmFD();
-    LOG(Log::DEBUG, "Running on DRMFD: {}", DISPLAY->m_drm.fd);
+    Core::CDisplay::SDrmData drm;
 
-    DISPLAY->m_drmRenderNode.fd = DISPLAY->backend()->drmRenderNodeFD();
-    LOG(Log::DEBUG, "Using RENDERNODEFD: {}", DISPLAY->m_drmRenderNode.fd);
+    drm.primary.fd = DISPLAY->backend()->drmFD();
+    LOG(Log::DEBUG, "Running on DRMFD: {}", drm.primary.fd);
+
+    drm.renderNode.fd = DISPLAY->backend()->drmRenderNodeFD();
+    LOG(Log::DEBUG, "Using RENDERNODEFD: {}", drm.renderNode.fd);
 
 #if defined(__linux__)
     auto syncObjSupport = [](auto fd) {
@@ -408,17 +410,19 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         return ret == 0 && cap != 0;
     };
 
-    DISPLAY->m_drm.syncobjSupport = syncObjSupport(DISPLAY->m_drm.fd);
-    LOG(Log::DEBUG, "DRM DisplayNode syncobj timeline support: {}", DISPLAY->m_drm.syncobjSupport ? "yes" : "no");
+    drm.primary.syncobjTimeline = syncObjSupport(drm.primary.fd);
+    LOG(Log::DEBUG, "DRM DisplayNode syncobj timeline support: {}", drm.primary.syncobjTimeline ? "yes" : "no");
 
-    DISPLAY->m_drmRenderNode.syncObjSupport = syncObjSupport(DISPLAY->m_drmRenderNode.fd);
-    LOG(Log::DEBUG, "DRM RenderNode syncobj timeline support: {}", DISPLAY->m_drmRenderNode.syncObjSupport ? "yes" : "no");
+    drm.renderNode.syncobjTimeline = syncObjSupport(drm.renderNode.fd);
+    LOG(Log::DEBUG, "DRM RenderNode syncobj timeline support: {}", drm.renderNode.syncobjTimeline ? "yes" : "no");
 
-    if (!DISPLAY->m_drm.syncobjSupport && !DISPLAY->m_drmRenderNode.syncObjSupport)
+    if (!drm.primary.syncobjTimeline && !drm.renderNode.syncobjTimeline)
         LOG(Log::DEBUG, "DRM no syncobj support, disabling explicit sync");
 #else
     LOG(Log::DEBUG, "DRM syncobj timeline support: no (not linux)");
 #endif
+
+    DISPLAY->setDrmData(std::move(drm));
 
     if (!socketName.empty() && socketFd != -1) {
         fcntl(socketFd, F_SETFD, FD_CLOEXEC);

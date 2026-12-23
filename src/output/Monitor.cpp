@@ -1394,7 +1394,7 @@ bool CMonitor::isMultiGPU() {
 
     const auto PREFERREDALLOCATOR = m_output->getBackend()->preferredAllocator();
     const int  allocatorFD        = PREFERREDALLOCATOR ? PREFERREDALLOCATOR->drmFD() : -1;
-    const int  compositorFD       = Core::display()->m_drm.fd;
+    const int  compositorFD       = Core::display()->drmData().primary.fd;
 
     if (allocatorFD < 0 || compositorFD < 0) {
         m_cachedAllocatorDRMDev.reset();

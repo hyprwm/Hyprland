@@ -27,6 +27,14 @@ const SP<Aquamarine::CBackend>& Core::CDisplay::backend() const {
     return m_backend;
 }
 
+void Core::CDisplay::setDrmData(SDrmData&& data) {
+    m_drmData = std::move(data);
+}
+
+const Core::CDisplay::SDrmData& Core::CDisplay::drmData() const {
+    return m_drmData;
+}
+
 bool Core::CDisplay::supportsDrmSyncobjTimeline() const {
-    return m_drm.syncobjSupport || m_drmRenderNode.syncObjSupport;
+    return m_drmData.primary.syncobjTimeline || m_drmData.renderNode.syncobjTimeline;
 }

@@ -262,6 +262,7 @@ namespace Input {
 
         uint32_t           m_capabilities = 0;
 
+        bool               applyPointerConstraints(uint32_t time, const Vector2D& coords);
         void               mouseMoveUnified(uint32_t, bool refocus = false, bool mouse = false, std::optional<Vector2D> overridePos = std::nullopt, bool pointerOnly = false);
         void               recheckMouseWarpOnMouseInput();
 

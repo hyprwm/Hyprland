@@ -1,8 +1,9 @@
 #include "WindowLifecycle.hpp"
 
 #include "../desktop/view/window/Window.hpp"
-#include "../desktop/view/window/WindowMapContext.hpp"
-#include "../desktop/view/window/WindowUnmapContext.hpp"
+#include "../desktop/view/window/WindowBackend.hpp"
+#include "../desktop/types/FullscreenTypes.hpp"
+#include "../state/workspace/Target.hpp"
 #include "../output/MonitorWindowTransaction.hpp"
 #include "../desktop/view/window/WindowFullscreenPolicy.hpp"
 #include "../desktop/view/window/WindowGroupMembership.hpp"
@@ -44,6 +45,43 @@
 #include <hyprutils/utils/ScopeGuard.hpp>
 
 using namespace Lifecycle;
+
+// what mapping a window decides along the way, shared between the map steps
+struct CWindowLifecycle::SMapContext {
+    PHLMONITOR                                 monitor;
+    PHLWORKSPACE                               workspace;
+    Desktop::View::SBackendTraits              traits;
+
+    std::string                                requestedWorkspace;
+    std::optional<State::Workspace::STarget>   requestedWorkspaceTarget;
+    bool                                       workspaceSilent = false;
+    bool                                       monitorSilent   = false;
+
+    std::optional<Fullscreen::eFullscreenMode> requestedInternalFSMode;
+    std::optional<Fullscreen::eFullscreenMode> requestedClientFSMode;
+    std::optional<Fullscreen::SFullscreenMode> requestedFSState;
+    MONITORID                                  requestedFSMonitor = MONITOR_INVALID;
+
+    PHLWINDOW                                  focusedBefore;
+    PHLWINDOW                                  forceFocus;
+};
+
+// what unmapping a window needs to remember along the way, shared between the unmap steps
+struct CWindowLifecycle::SUnmapContext {
+    std::optional<Vector2D>     pendingSize;
+
+    bool                        wasFullscreen           = false;
+    Fullscreen::SFullscreenMode fullscreenModes         = {};
+    bool                        fullscreenLayoutHandled = false;
+    bool                        wasFocused              = false;
+
+    PHLMONITOR                  monitor;
+    PHLWINDOW                   restoredSwallowWindow;
+    PHLWINDOW                   nextInGroup;
+
+    SP<Render::IFramebuffer>    monitorSnapshot;
+    SP<Render::IFramebuffer>    workspaceSnapshot;
+};
 
 static void setVector2DAnimToMove(WP<Hyprutils::Animation::CBaseAnimatedVariable> pav) {
     if (!pav)
@@ -102,7 +140,7 @@ void CWindowLifecycle::map(PHLWINDOW window) {
     window->m_geometryTransactionsBlocked = true;
     const Hyprutils::Utils::CScopeGuard geometryGuard([&window] { window->m_geometryTransactionsBlocked = false; });
 
-    Desktop::View::SWindowMapContext    ctx;
+    SMapContext                         ctx;
     if (!mapResolveMonitor(window, ctx))
         return;
 
@@ -137,7 +175,7 @@ void CWindowLifecycle::unmap(PHLWINDOW window) {
             TRANSACTION->endLayoutUpdate();
     });
 
-    Desktop::View::SWindowUnmapContext  ctx;
+    SUnmapContext                       ctx;
     ctx.pendingSize = window->m_pendingGeometry.transform([](const auto& geometry) { return geometry.box.size(); });
     window->cancelPendingGeometry();
     window->m_geometryTransactionsBlocked = true;
@@ -155,11 +193,11 @@ void CWindowLifecycle::unmap(PHLWINDOW window) {
     unmapMarkUnmapped(window);
     unmapRefocus(window, ctx);
     unmapAnimateOut(window, ctx);
-    unmapRecheckIdleInhibitors(window);
+    unmapRecheckIdleInhibitors();
     unmapFinish(window);
 }
 
-bool CWindowLifecycle::mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+bool CWindowLifecycle::mapResolveMonitor(PHLWINDOW window, SMapContext& ctx) {
     ctx.monitor = Desktop::focusState()->monitor();
     if (!Desktop::focusState()->monitor()) {
         Desktop::focusState()->rawMonitorFocus(State::monitorState()->query().vec({}).run());
@@ -174,7 +212,7 @@ bool CWindowLifecycle::mapResolveMonitor(PHLWINDOW window, Desktop::View::SWindo
     return true;
 }
 
-void CWindowLifecycle::mapApplyWorkspaceToken(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapApplyWorkspaceToken(PHLWINDOW window, SMapContext& ctx) {
     static auto PINITIALWSTRACKING = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
 
     // check for token
@@ -211,7 +249,7 @@ void CWindowLifecycle::mapApplyWorkspaceToken(PHLWINDOW window, Desktop::View::S
     }
 }
 
-void CWindowLifecycle::mapApplyStaticRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapApplyStaticRules(PHLWINDOW window, SMapContext& ctx) {
     const bool recheck = window->m_ruleApplicator->readStaticRules();
     mapApplyPlacementRules(window, ctx);
     mapApplyWindowRules(window, ctx);
@@ -222,7 +260,7 @@ void CWindowLifecycle::mapApplyStaticRules(PHLWINDOW window, Desktop::View::SWin
     }
 }
 
-void CWindowLifecycle::mapApplyPlacementRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapApplyPlacementRules(PHLWINDOW window, SMapContext& ctx) {
     if (!window->m_ruleApplicator->static_.monitor.empty()) {
         const auto& MONITORSTR = window->m_ruleApplicator->static_.monitor;
         if (MONITORSTR == "unset")
@@ -273,7 +311,7 @@ void CWindowLifecycle::mapApplyPlacementRules(PHLWINDOW window, Desktop::View::S
     }
 }
 
-void CWindowLifecycle::mapMoveToRequestedWorkspace(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapMoveToRequestedWorkspace(PHLWINDOW window, SMapContext& ctx) {
     Hyprutils::String::CVarList2 WORKSPACEARGS = Hyprutils::String::CVarList2(std::move(ctx.requestedWorkspace), 0, ' ', false, false);
 
     if (ctx.requestedWorkspaceTarget || !WORKSPACEARGS[0].empty()) {
@@ -320,7 +358,7 @@ void CWindowLifecycle::mapMoveToRequestedWorkspace(PHLWINDOW window, Desktop::Vi
     }
 }
 
-void CWindowLifecycle::mapMoveToRequestedMonitor(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapMoveToRequestedMonitor(PHLWINDOW window, SMapContext& ctx) {
     if (window->m_fullscreenPolicy->requestSuppression().fullscreenOutput)
         ctx.requestedFSMonitor = MONITOR_INVALID;
     else if (ctx.requestedFSMonitor != MONITOR_INVALID) {
@@ -340,7 +378,7 @@ void CWindowLifecycle::mapMoveToRequestedMonitor(PHLWINDOW window, Desktop::View
     }
 }
 
-void CWindowLifecycle::mapInsertIntoLayout(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapInsertIntoLayout(PHLWINDOW window, SMapContext& ctx) {
     static auto PAUTOGROUP = CConfigValue<Config::BOOL>("group:auto_group");
 
     if (window->m_swallowing->activate()) {
@@ -362,7 +400,7 @@ void CWindowLifecycle::mapInsertIntoLayout(PHLWINDOW window, Desktop::View::SWin
         Desktop::View::CGroup::create({window->m_self});
 }
 
-void CWindowLifecycle::mapTakeOverFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapTakeOverFullscreen(PHLWINDOW window, SMapContext& ctx) {
     static auto PNEWTAKESOVERFS = CConfigValue<Config::INTEGER>("misc:on_focus_under_fullscreen");
 
     if (Fullscreen::controller()->hasFullscreen(window->m_workspace) && !ctx.requestedInternalFSMode.has_value() && !ctx.requestedClientFSMode.has_value() &&
@@ -376,7 +414,7 @@ void CWindowLifecycle::mapTakeOverFullscreen(PHLWINDOW window, Desktop::View::SW
     }
 }
 
-void CWindowLifecycle::mapApplyInitialFullscreen(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapApplyInitialFullscreen(PHLWINDOW window, SMapContext& ctx) {
     if (ctx.requestedClientFSMode == Fullscreen::FSMODE_FULLSCREEN && window->m_fullscreenPolicy->requestSuppression().fullscreen)
         ctx.requestedClientFSMode.reset();
     if (ctx.requestedClientFSMode == Fullscreen::FSMODE_MAXIMIZED && window->m_fullscreenPolicy->requestSuppression().maximize)
@@ -407,7 +445,7 @@ void CWindowLifecycle::mapApplyInitialFullscreen(PHLWINDOW window, Desktop::View
     Input::mgr()->recheckIdleInhibitorStatus();
 }
 
-void CWindowLifecycle::mapSettleFullscreenAndPointer(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapSettleFullscreenAndPointer(PHLWINDOW window, SMapContext& ctx) {
     // avoid this window being visible if it's not the current covering FS window in workspace
     if (ctx.workspace && Fullscreen::controller()->hasFullscreen(ctx.workspace) && Fullscreen::controller()->getFullscreenWindow(ctx.workspace, true) != window &&
         !window->m_target->floating()) {
@@ -425,7 +463,7 @@ void CWindowLifecycle::mapReleaseButtonsAfterLayerFocus() {
         Input::mgr()->releaseAllMouseButtons();
 }
 
-void CWindowLifecycle::mapPrepareFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapPrepareFocus(PHLWINDOW window, SMapContext& ctx) {
     ctx.focusedBefore = Desktop::focusState()->window();
 
     if (window->m_ruleApplicator->allowsInput().valueOrDefault()) { // if default value wasn't set to false getPriority() would throw an exception
@@ -444,7 +482,7 @@ void CWindowLifecycle::mapPrepareFocus(PHLWINDOW window, Desktop::View::SWindowM
     Event::bus()->m_events.window.open.emit(window);
 }
 
-void CWindowLifecycle::mapApplyInitialFocus(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapApplyInitialFocus(PHLWINDOW window, SMapContext& ctx) {
     static auto PINACTIVEALPHA = CConfigValue<Config::FLOAT>("decoration:inactive_opacity");
     static auto PACTIVEALPHA   = CConfigValue<Config::FLOAT>("decoration:active_opacity");
     static auto PDIMSTRENGTH   = CConfigValue<Config::FLOAT>("decoration:dim_strength");
@@ -466,7 +504,7 @@ void CWindowLifecycle::mapApplyInitialFocus(PHLWINDOW window, Desktop::View::SWi
     }
 }
 
-void CWindowLifecycle::mapRestoreFocusIfSilent(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapRestoreFocusIfSilent(PHLWINDOW window, SMapContext& ctx) {
     if (ctx.workspaceSilent) {
         if (validMapped(ctx.focusedBefore)) {
             Desktop::focusState()->rawWindowFocus(ctx.focusedBefore, Desktop::FOCUS_REASON_NEW_WINDOW);
@@ -476,7 +514,7 @@ void CWindowLifecycle::mapRestoreFocusIfSilent(PHLWINDOW window, Desktop::View::
     }
 }
 
-void CWindowLifecycle::unmapCaptureState(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+void CWindowLifecycle::unmapCaptureState(PHLWINDOW window, SUnmapContext& ctx) {
     LOG(Log::DEBUG, "{:c} unmapped", window);
 
     ctx.wasFullscreen           = Fullscreen::controller()->isFullscreen(window);
@@ -485,7 +523,7 @@ void CWindowLifecycle::unmapCaptureState(PHLWINDOW window, Desktop::View::SWindo
     ctx.wasFocused              = window == Desktop::focusState()->window();
 }
 
-void CWindowLifecycle::unmapExitFullscreen(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+void CWindowLifecycle::unmapExitFullscreen(PHLWINDOW window, SUnmapContext& ctx) {
     const auto SWALLOW_UNMAP_RESULT = window->m_swallowing->onUnmap(ctx.wasFullscreen ? std::optional(ctx.fullscreenModes.internal) : std::nullopt, ctx.fullscreenLayoutHandled);
     ctx.restoredSwallowWindow       = SWALLOW_UNMAP_RESULT.restoredWindow;
 
@@ -497,7 +535,7 @@ void CWindowLifecycle::unmapExitFullscreen(PHLWINDOW window, Desktop::View::SWin
     }
 }
 
-void CWindowLifecycle::unmapReleaseFocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+void CWindowLifecycle::unmapReleaseFocus(PHLWINDOW window, SUnmapContext& ctx) {
     ctx.nextInGroup = ctx.restoredSwallowWindow ? ctx.restoredSwallowWindow : [&window] -> PHLWINDOW {
         if (!window->m_grouping->group())
             return nullptr;
@@ -535,7 +573,7 @@ void CWindowLifecycle::unmapRemoveFromLayout(PHLWINDOW window) {
     Layout::mgr()->removeTarget(window->m_target);
 }
 
-void CWindowLifecycle::unmapRefocus(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+void CWindowLifecycle::unmapRefocus(PHLWINDOW window, SUnmapContext& ctx) {
     static auto PEXITRETAINSFS = CConfigValue<Config::INTEGER>("misc:exit_window_retains_fullscreen");
 
     // refocus on a new window if needed
@@ -584,12 +622,12 @@ void CWindowLifecycle::unmapRefocus(PHLWINDOW window, Desktop::View::SWindowUnma
     }
 }
 
-void CWindowLifecycle::unmapRecheckIdleInhibitors(PHLWINDOW window) {
+void CWindowLifecycle::unmapRecheckIdleInhibitors() {
     // recheck idle inhibitors
     Input::mgr()->recheckIdleInhibitorStatus();
 }
 
-void CWindowLifecycle::mapBegin(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapBegin(PHLWINDOW window, SMapContext& ctx) {
     window->m_monitor   = ctx.monitor;
     window->m_workspace = ctx.workspace;
     window->m_isMapped  = true;
@@ -600,7 +638,7 @@ void CWindowLifecycle::mapBegin(PHLWINDOW window, Desktop::View::SWindowMapConte
     window->m_state |= Desktop::View::WINDOW_STATE_FIRST_MAP;
 }
 
-void CWindowLifecycle::mapInitialize(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapInitialize(PHLWINDOW window, SMapContext& ctx) {
     // registers the animated vars and stuff
     window->onMap();
 
@@ -619,7 +657,7 @@ void CWindowLifecycle::mapInitialize(PHLWINDOW window, Desktop::View::SWindowMap
     ctx.requestedFSMonitor = PENDING_CLIENT_FS.monitor.value_or(MONITOR_INVALID);
 }
 
-void CWindowLifecycle::mapApplyWindowRules(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapApplyWindowRules(PHLWINDOW window, SMapContext& ctx) {
     Desktop::View::SFullscreenRequestSuppression fullscreenSuppression;
     window->m_requestSuppression = {};
 
@@ -684,7 +722,7 @@ void CWindowLifecycle::mapRestrictRules(PHLWINDOW window) {
         window->setPinned(false);
 }
 
-void CWindowLifecycle::mapAnnounce(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapAnnounce(PHLWINDOW window, SMapContext& ctx) {
     ctx.monitor = window->m_monitor.lock();
 
     window->syncInitialWorkspaceToken(window->m_workspace);
@@ -731,7 +769,7 @@ void CWindowLifecycle::mapRefreshProperties(PHLWINDOW window) {
     window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_ALL);
 }
 
-void CWindowLifecycle::mapStartAnimations(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapStartAnimations(PHLWINDOW window, SMapContext& ctx) {
     window->m_state &= ~Desktop::View::WINDOW_STATE_FIRST_MAP;
     window->m_fullscreenPolicy->consumePendingClientRequest();
 
@@ -756,7 +794,7 @@ void CWindowLifecycle::mapStartAnimations(PHLWINDOW window, Desktop::View::SWind
     window->m_presentation->refreshValues();
 }
 
-void CWindowLifecycle::mapFinish(PHLWINDOW window, Desktop::View::SWindowMapContext& ctx) {
+void CWindowLifecycle::mapFinish(PHLWINDOW window, SMapContext& ctx) {
     if (window->m_workspace)
         window->m_workspace->updateWindows();
 
@@ -765,7 +803,7 @@ void CWindowLifecycle::mapFinish(PHLWINDOW window, Desktop::View::SWindowMapCont
     ctx.workspace->ready();
 }
 
-bool CWindowLifecycle::unmapBegin(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+bool CWindowLifecycle::unmapBegin(PHLWINDOW window, SUnmapContext& ctx) {
     if (!window->wlSurface()->exists() || !window->m_isMapped) {
         LOG(Log::WARN, "{} unmapped without being mapped??", window);
         return false;
@@ -780,7 +818,7 @@ bool CWindowLifecycle::unmapBegin(PHLWINDOW window, Desktop::View::SWindowUnmapC
     return true;
 }
 
-void CWindowLifecycle::unmapRememberFloatingSize(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+void CWindowLifecycle::unmapRememberFloatingSize(PHLWINDOW window, SUnmapContext& ctx) {
     if (window->m_target->floating() && !window->m_backend->isX11() && window->m_ruleApplicator->persistentSize().valueOrDefault()) {
         const auto SIZE = ctx.pendingSize.value_or(window->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT));
         LOG(Log::DEBUG, "storing floating size {}x{} for window {}::{} on close", SIZE.x, SIZE.y, window->m_metadata->appID(), window->m_metadata->title());
@@ -788,7 +826,7 @@ void CWindowLifecycle::unmapRememberFloatingSize(PHLWINDOW window, Desktop::View
     }
 }
 
-void CWindowLifecycle::unmapTakeCloseSnapshots(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+void CWindowLifecycle::unmapTakeCloseSnapshots(PHLWINDOW window, SUnmapContext& ctx) {
     // Null-buffer commits captured before the old surface state was replaced;
     // destroy-based unmaps can still capture the image here.
     window->captureCloseSnapshots();
@@ -804,7 +842,7 @@ void CWindowLifecycle::unmapMarkUnmapped(PHLWINDOW window) {
     window->m_isMapped = false;
 }
 
-void CWindowLifecycle::unmapAnimateOut(PHLWINDOW window, Desktop::View::SWindowUnmapContext& ctx) {
+void CWindowLifecycle::unmapAnimateOut(PHLWINDOW window, SUnmapContext& ctx) {
     if (!window->m_backend->traits().suggestsNoBorder)                                      // don't animate out if they weren't animated in.
         *window->m_realPosition = window->m_realPosition->value() + Vector2D(0.01f, 0.01f); // it has to be animated, otherwise CesktopAnimationManager will ignore it
 

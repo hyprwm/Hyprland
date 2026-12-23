@@ -16,8 +16,6 @@
 #include <fstream>
 #include <string_view>
 #include "Window.hpp"
-#include "WindowMapContext.hpp"
-#include "WindowUnmapContext.hpp"
 #include "WindowEffectsController.hpp"
 #include "WindowFullscreenPolicy.hpp"
 #include "WindowGroupMembership.hpp"

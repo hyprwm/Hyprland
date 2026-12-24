@@ -104,8 +104,10 @@ CRegion CWLSurface::computeDamage(const std::optional<CBox>& box) const {
     CRegion damage = m_resource->m_current.accumulateBufferDamage();
     damage.transform(Math::wlTransformToHyprutils(m_resource->m_current.transform), BUFSIZE.x, BUFSIZE.y);
 
-    if (m_resource->m_current.viewport.hasSource)
-        damage.intersect(m_resource->m_current.viewport.source);
+    if (m_resource->m_current.viewport.hasSource) {
+        const auto SOURCE = m_resource->m_current.viewport.source.copy().scale(m_resource->m_current.scale);
+        damage.intersect(SOURCE).translate(-SOURCE.pos());
+    }
 
     // Convert buffer damage to logical coordinates
     damage.scale(SURFSIZE / SCALEDSRCSIZE);

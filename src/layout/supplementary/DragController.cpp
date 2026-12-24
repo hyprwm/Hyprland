@@ -499,11 +499,10 @@ void CDragStateController::mouseMove(const Vector2D& mousePos) {
     if (TRACKMOTION)
         MOTIONWINDOW->effects().onPositionUpdate(previousFull, MOTIONWINDOW->getFullWindowBoundingBox(), Desktop::View::WINDOW_UPDATE_MOUSE);
 
-    // get middle point
-    Vector2D middle = DRAGGINGTARGET->position().middle();
+    // a moved target follows the cursor, a resized one its middle point
+    const Vector2D REFPOINT = m_dragMode == MBIND_MOVE ? mousePos : DRAGGINGTARGET->position().middle();
 
-    // and check its monitor
-    const auto PMONITOR = State::monitorState()->query().vec(middle).run();
+    const auto     PMONITOR = State::monitorState()->query().vec(REFPOINT).run();
 
     if (PMONITOR && PMONITOR->m_activeWorkspace && DRAGGINGTARGET->floating() /* If we're resizing a tiled target, don't do this */) {
         const auto WS = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;

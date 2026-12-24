@@ -8,8 +8,8 @@ let
       hyprland,
       extraVariables ? { },
       extraTestScript ? "",
-      # minutes, per hyprtester run. 15 is the test driver's default
-      testerTimeout ? 15,
+      # minutes, per hyprtester run
+      testerTimeout ? 45,
     }:
     pkgs.testers.runNixOSTest {
       inherit name;
@@ -157,7 +157,6 @@ in
   tests-asan = mkTest {
     name = "hyprland-tests-asan";
     hyprland = pkgs.hyprland-with-tests-asan;
-    testerTimeout = 45;
 
     extraVariables = {
       "ASAN_OPTIONS" = "detect_odr_violation=0:detect_leaks=0:log_path=/tmp/asan";

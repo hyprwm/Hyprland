@@ -56,7 +56,7 @@ using namespace Hyprutils::String;
 #include "../../helpers/Format.hpp"
 #include "../../helpers/MiscFunctions.hpp"
 #include "../../keybinds/Manager.hpp"
-#include "../../helpers/SystemInfo.hpp"
+#include "SystemInfo.hpp"
 #include "../../helpers/string/StringUtils.hpp"
 #include "../../desktop/view/LayerSurface.hpp"
 #include "../../desktop/view/Group.hpp"
@@ -1328,7 +1328,7 @@ static std::string bindsRequest(eHyprCtlOutputFormat format, std::string request
 }
 
 std::string IPC::Socket1::version(eOutputFormat format) {
-    return Helpers::SystemInfo::getVersion(format);
+    return SystemInfo::getVersion(format);
 }
 
 static std::string versionRequest(eHyprCtlOutputFormat format, std::string request) {
@@ -1336,7 +1336,7 @@ static std::string versionRequest(eHyprCtlOutputFormat format, std::string reque
 }
 
 static std::string statusRequest(eHyprCtlOutputFormat format, std::string request) {
-    return Helpers::SystemInfo::getStatus(format);
+    return SystemInfo::getStatus(format);
 }
 
 static std::string deprecatedConfigRequest(eHyprCtlOutputFormat format, std::string request) {
@@ -1368,7 +1368,7 @@ static std::string deprecatedConfigRequest(eHyprCtlOutputFormat format, std::str
 }
 
 std::string IPC::Socket1::systemInfo(eOutputFormat format, bool includeConfig) {
-    auto result = Helpers::SystemInfo::getSystemInfo();
+    auto result = SystemInfo::getSystemInfo();
 
     if (includeConfig) {
         result += "\n\n======Config-Start======\n";

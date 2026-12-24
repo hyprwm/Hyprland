@@ -9,7 +9,7 @@
 #include "desktop/history/WindowHistoryTracker.hpp"
 #include "desktop/history/WorkspaceHistoryTracker.hpp"
 #include "helpers/Splashes.hpp"
-#include "helpers/SystemInfo.hpp"
+#include "ipc/s1/SystemInfo.hpp"
 #include "config/ConfigValue.hpp"
 #include "config/shared/inotify/ConfigWatcher.hpp"
 #include "config/shared/monitor/MonitorRuleManager.hpp"
@@ -388,7 +388,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     LOG(Log::DEBUG, "Runtime directory: {}", m_instancePath);
     LOG(Log::DEBUG, "Hyprland PID: {}", m_hyprlandPID);
     LOG(Log::DEBUG, "===== SYSTEM INFO: =====");
-    LOG(Log::DEBUG, "{}", Helpers::SystemInfo::getSystemInfo());
+    LOG(Log::DEBUG, "{}", IPC::Socket1::SystemInfo::getSystemInfo());
     LOG(Log::DEBUG, "========================");
     LOG(Log::DEBUG, "\n\n"); // pad
     LOG(Log::INFO, "If you are crashing, or encounter any bugs, please consult https://wiki.hypr.land/crashes-and-bugs/\n\n");

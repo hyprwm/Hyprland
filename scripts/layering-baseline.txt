@@ -127,13 +127,6 @@ src/helpers/AsyncDialogBox.cpp -> src/desktop/rule/Engine.hpp
 src/helpers/AsyncDialogBox.cpp -> src/desktop/rule/windowRule/WindowRule.hpp
 src/helpers/AsyncDialogBox.cpp -> src/eventLoop/EventLoopManager.hpp
 src/helpers/MainLoopExecutor.cpp -> src/eventLoop/EventLoopManager.hpp
-src/helpers/SystemInfo.cpp -> src/Compositor.hpp
-src/helpers/SystemInfo.cpp -> src/config/ConfigManager.hpp
-src/helpers/SystemInfo.cpp -> src/plugins/PluginAPI.hpp
-src/helpers/SystemInfo.cpp -> src/plugins/PluginSystem.hpp
-src/helpers/SystemInfo.cpp -> src/render/OpenGL.hpp
-src/helpers/SystemInfo.cpp -> src/state/MonitorState.hpp
-src/helpers/SystemInfo.hpp -> src/ipc/s1/S1.hpp
 src/helpers/TransferFunction.cpp -> src/config/ConfigValue.hpp
 src/helpers/TransferFunction.cpp -> src/event/EventBus.hpp
 src/helpers/WLClasses.hpp -> src/desktop/DesktopTypes.hpp

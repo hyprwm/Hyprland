@@ -101,6 +101,7 @@ namespace Core {
 
         uint64_t                       m_hyprlandPID    = 0;
         wl_event_source*               m_critSigSource  = nullptr;
+        wl_event_source*               m_hupSigSource   = nullptr;
         rlimit                         m_originalNofile = {};
         Hyprutils::OS::CFileDescriptor m_watchdogWriteFd;
 

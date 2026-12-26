@@ -186,6 +186,16 @@ static std::optional<Input::eKeyboardModifiers> modifierFromXkb(xkb_keysym_t sym
     return std::nullopt;
 }
 
+// Check the device keymap so remapped modifiers and level switches also work.
+static bool isModifierKey(const IKeyboard& keyboard, xkb_keycode_t keycode) {
+    auto* state = xkb_state_new(xkb_state_get_keymap(keyboard.m_xkbState));
+    if (!state)
+        return false;
+
+    Hyprutils::Utils::CScopeGuard cleanup([state] { xkb_state_unref(state); });
+    return xkb_state_update_key(state, keycode, XKB_KEY_DOWN) & XKB_STATE_MODS_DEPRESSED;
+}
+
 bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
     if (!Core::compositor()->m_sessionActive) {
         invokeReleaseCallbacks(m_inputState.takeAllReleaseCallbacks());
@@ -220,7 +230,11 @@ bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
     m_invocation.lastCode      = KEYCODE;
     m_invocation.lastMouseCode = 0;
 
-    const bool DRAG_WAS_ACTIVE = Layout::mgr()->endDragTarget();
+    static auto PENDDRAGONMODRELEASE = CConfigValue<Config::BOOL>("binds:drag_release_on_modifier_release");
+
+    const bool  KEEP_DRAG =
+        !*PENDDRAGONMODRELEASE && KEY_EVENT.state == WL_KEYBOARD_KEY_STATE_RELEASED && Layout::mgr()->dragController()->mouseBindDrag() && isModifierKey(*keyboard, KEYCODE);
+    const bool DRAG_WAS_ACTIVE = !KEEP_DRAG && Layout::mgr()->endDragTarget();
     cancelTimedBinds();
 
     const auto KEY_AS_MOD = modifierFromXkb(KEYSYM);
@@ -384,6 +398,10 @@ bool CKeybindManager::onMouseEvent(const IPointer::SButtonEvent& event, SP<IPoin
                 .submap           = std::string{currentSubmap()},
             },
             nullptr, pressedInput);
+
+        // An uncaptured button press ends the previous drag before dispatching its binds.
+        if (!captured && Layout::mgr()->dragController()->target())
+            Layout::mgr()->dragController()->markMouseBindDrag();
 
         m_inputState.setForwarded(KEY, pointer, result.passEvent);
         if (!result.passEvent)

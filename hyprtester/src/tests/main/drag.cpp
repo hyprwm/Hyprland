@@ -1,5 +1,6 @@
 #include <chrono>
 #include <cmath>
+#include <linux/input-event-codes.h>
 #include <format>
 #include <string>
 #include <thread>
@@ -269,6 +270,57 @@ TEST_CASE(dragLifecycleSignals) {
 
     Tests::killAllWindows();
     OK(getFromSocket("/reload"));
+}
+
+TEST_CASE(dragModifierRelease) {
+    SPAWN_KITTY("drag_modifier");
+    ASSERT(Tests::windowCount(), 1);
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set' })"));
+    Hyprutils::Utils::CScopeGuard cleanup([] {
+        Tests::killAllWindows();
+        getFromSocket("/reload");
+    });
+    OK(getFromSocket("/eval hl.config({ general = { snap = { enabled = false } }, binds = { drag_threshold = 0 } }); "
+                     "hl.bind('SUPER + SHIFT + mouse:272', hl.dsp.window.drag(), { mouse = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 400, y = 300 })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 200, y = 200 })"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    // Physical keyboards send the key event before publishing the new modifier mask.
+    constexpr int META = 1 << 6, SHIFT = 1;
+    const auto    key = [](int code, int before, int after) {
+        return getFromSocket(
+            std::format("/eval hl.plugin.test.keybind_modmask({}, {}, {}); hl.plugin.test.set_mods(0, {}, 0, 0, 0)", after > before ? 1 : 0, before, code + 8, after));
+    };
+    for (const bool KEEP : {false, true}) {
+        if (KEEP)
+            OK(getFromSocket("/eval hl.config({ binds = { drag_release_on_modifier_release = false } })"));
+
+        for (const auto& [BUTTON, EXTRA] : {std::pair{BTN_LEFT, 0}, std::pair{BTN_RIGHT, 0}, std::pair{BTN_LEFT, SHIFT}}) {
+            const auto [X, Y] = activeWindowAt();
+            const auto [W, H] = activeWindowSize();
+            const auto GRAB_X = X + W * 3 / 4;
+            const auto GRAB_Y = Y + H * 3 / 4;
+            OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", GRAB_X, GRAB_Y)));
+            OK(key(KEY_LEFTMETA, 0, META));
+            if (EXTRA)
+                OK(key(KEY_LEFTSHIFT, META, META | SHIFT));
+            OK(getFromSocket(std::format("/eval hl.plugin.test.click({}, 1)", BUTTON)));
+            EXPECT_OK(getFromSocket("/eval hl.plugin.test.expect_drag_state(true, true)"));
+            EXPECT_OK(key(KEY_LEFTMETA, META | EXTRA, EXTRA));
+            if (EXTRA)
+                EXPECT_OK(key(KEY_LEFTSHIFT, SHIFT, 0));
+            EXPECT_OK(getFromSocket(std::format("/eval hl.plugin.test.expect_drag_state({}, {})", KEEP, KEEP)));
+            // Resize motion is throttled to the monitor refresh rate, even across consecutive drags.
+            if (BUTTON == BTN_RIGHT)
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            EXPECT_OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", GRAB_X + 40, GRAB_Y)));
+            EXPECT_OK(getFromSocket(std::format("/eval hl.plugin.test.click({}, 0)", BUTTON)));
+            EXPECT_OK(getFromSocket("/eval hl.plugin.test.expect_drag_state(false, false)"));
+            EXPECT(nearly(activeWindowAt().first, X + (KEEP && BUTTON == BTN_LEFT ? 40 : 0)), true);
+            EXPECT(nearly(activeWindowSize().first, W + (KEEP && BUTTON == BTN_RIGHT ? 40 : 0)), true);
+        }
+    }
 }
 
 TEST_CASE(dragThresholdSurvivesScrollEvents) {

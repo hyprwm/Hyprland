@@ -19,6 +19,11 @@
 #include <unistd.h>
 #include <wayland-server-core.h>
 
+static std::string currentKeymap() {
+    const auto KEYBOARD = Seat::mgr()->m_keyboard.lock();
+    return KEYBOARD ? KEYBOARD->m_xkbKeymapString : "";
+}
+
 // libei does not guarantee a client name
 static const char* getClientName(eis_client* client) {
     const char* name = client ? eis_client_get_name(client) : nullptr;
@@ -200,6 +205,8 @@ void CEis::ensureKeyboard() {
     eis_device_configure_name(keyboard, "captured keyboard");
     eis_device_configure_capability(keyboard, EIS_DEVICE_CAP_KEYBOARD);
 
+    m_lastKeymap = currentKeymap();
+
     SKeymap _keymap = getKeymap();
     if (_keymap.m_fd != -1) {
         LOG(Log::INFO, "[EIS] Using keymap {}", _keymap.m_fd, _keymap.m_size);
@@ -282,6 +289,11 @@ void CEis::stopEmulating() {
 void CEis::resetKeyboard() {
     if (!m_client.m_keyboard) //We don't re-create the keyboard if it doesn't exist
         return;
+
+    // switching between keyboards with the same keymap doesn't need a new device
+    if (currentKeymap() == m_lastKeymap)
+        return;
+
     clearKeyboard();
     ensureKeyboard();
 }

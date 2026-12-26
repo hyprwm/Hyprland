@@ -1208,6 +1208,7 @@ TEST_CASE(dwindleFullsreenCenterDispatchSavesPos) {
 
     SPAWN_KITTY("kot");
     OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set', window = 'class:kot' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 1000, y = 500, window = 'class:kot' })"));
 
     OK(getFromSocket("/dispatch hl.dsp.window.move({ x =100 , y =100 , relative = false, window = 'class:kot' })"));
 
@@ -1224,7 +1225,7 @@ TEST_CASE(dwindleFullsreenCenterDispatchSavesPos) {
     {
         auto str = getFromSocket("/activewindow");
         EXPECT_CONTAINS(str, "class: kot");
-        EXPECT_CONTAINS(str, "at: 0,0");
+        EXPECT_CONTAINS(str, "at: 460,290");
         EXPECT_CONTAINS(str, "fullscreen: 0");
         EXPECT_CONTAINS(str, "fullscreenClient: 0");
     }
@@ -1235,7 +1236,7 @@ TEST_CASE(dwindleFullsreenCenterDispatchSavesPos) {
     {
         auto str = getFromSocket("/activewindow");
         EXPECT_CONTAINS(str, "class: kot");
-        EXPECT_CONTAINS(str, "at: 0,0");
+        EXPECT_CONTAINS(str, "at: 460,290");
         EXPECT_CONTAINS(str, "fullscreen: 0");
         EXPECT_CONTAINS(str, "fullscreenClient: 0");
     }

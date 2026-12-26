@@ -148,6 +148,23 @@ TEST(Keybinds, SingleKeyAllowsOtherHeldKeys) {
               BIND_MATCH_FULL);
 }
 
+TEST(Keybinds, SingleKeyDoesNotClaimOtherKeyPresses) {
+    const auto       GRAVE = resolvedKey("grave", 49);
+    const auto       A     = resolvedKey("A", 38);
+    const std::array held  = {GRAVE, A};
+
+    for (const auto flags : {sc<eBindFlags>(0), BIND_FLAG_RELEASE}) {
+        auto result = makeBind({"grave"}, flags);
+        ASSERT_TRUE(result.has_value());
+
+        EXPECT_EQ(result->matches({
+                      .heldKeys = held,
+                      .trigger  = A,
+                  }),
+                  BIND_MATCH_NONE);
+    }
+}
+
 TEST(Keybinds, ModifierOnlyPressAllowsOtherHeldKeys) {
     auto result = makeBind({"ALT_R"});
     ASSERT_TRUE(result.has_value());

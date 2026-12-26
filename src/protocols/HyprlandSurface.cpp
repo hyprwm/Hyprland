@@ -6,6 +6,22 @@
 #include <hyprutils/math/Region.hpp>
 #include <wayland-server.h>
 
+CHyprlandSurface::SMappingState CHyprlandSurface::captureMapping(const SSurfaceState& cur) {
+    if (cur.bufferSize.x <= 0 || cur.bufferSize.y <= 0)
+        return {};
+
+    return {
+        .valid          = true,
+        .bufferSize     = cur.bufferSize,
+        .scale          = cur.scale,
+        .transform      = cur.transform,
+        .hasDestination = cur.viewport.hasDestination,
+        .hasSource      = cur.viewport.hasSource,
+        .destination    = cur.viewport.hasDestination ? cur.viewport.destination : Vector2D{},
+        .source         = cur.viewport.hasSource ? cur.viewport.source : CBox{},
+    };
+}
+
 CHyprlandSurface::CHyprlandSurface(SP<CHyprlandSurfaceV1> resource, SP<CWLSurfaceResource> surface) : m_surface(surface) {
     setResource(std::move(resource));
 }
@@ -41,33 +57,43 @@ void CHyprlandSurface::setResource(SP<CHyprlandSurfaceV1> resource) {
 
     m_resource->setSetVisibleRegion([this](CHyprlandSurfaceV1* resource, wl_resource* region) {
         if (!region) {
-            if (!m_visibleRegion.empty())
-                m_visibleRegionChanged = true;
-
             m_visibleRegion.clear();
             markPending();
             return;
         }
 
-        m_visibleRegionChanged = true;
-        m_visibleRegion        = CWLRegionResource::fromResource(region)->m_region;
+        m_visibleRegion = CWLRegionResource::fromResource(region)->m_region;
         markPending();
     });
 
+    if (!m_lastMapping.valid && m_surface)
+        m_lastMapping = captureMapping(m_surface->m_current);
+
     m_listeners.surfaceCommitted = m_surface->m_events.commit.listen([this] {
         auto surface = Desktop::View::CWLSurface::fromResource(m_surface.lock());
-
-        if (surface && (surface->m_overallOpacity != m_opacity || m_visibleRegionChanged)) {
-            surface->m_overallOpacity = m_opacity;
-            surface->m_visibleRegion  = m_visibleRegion;
-            auto box                  = surface->getSurfaceBoxGlobal();
-
-            if (box.has_value())
-                Monitor::Damage::box(*box);
-
+        if (!surface) {
             if (!m_resource)
                 PROTO::hyprlandSurface->destroySurface(this);
+            return;
         }
+
+        const auto&   cur            = m_surface->m_current;
+        const auto    curMapping     = captureMapping(cur);
+        const bool    opacityChanged = surface->m_overallOpacity != m_opacity;
+        const bool    regionChanged  = !pixman_region32_equal(surface->m_visibleRegion.pixman(), m_visibleRegion.pixman());
+        const bool    hasMask        = !surface->m_visibleRegion.empty() || !m_visibleRegion.empty();
+        const bool    mappingChanged = hasMask && m_lastMapping.valid && curMapping.valid && curMapping != m_lastMapping;
+
+        const CRegion prevVisibleRegion = surface->m_visibleRegion;
+        surface->m_overallOpacity       = m_opacity;
+        surface->m_visibleRegion        = m_visibleRegion;
+        m_lastMapping                   = curMapping;
+
+        if (opacityChanged || mappingChanged || regionChanged)
+            Monitor::Damage::hyprlandSurfaceVisibleRegion(surface, prevVisibleRegion, m_visibleRegion, opacityChanged || mappingChanged);
+
+        if (!m_resource)
+            PROTO::hyprlandSurface->destroySurface(this);
     });
 
     m_listeners.surfaceDestroyed = m_surface->m_events.destroy.listen([this] {
@@ -79,9 +105,6 @@ void CHyprlandSurface::setResource(SP<CHyprlandSurfaceV1> resource) {
 void CHyprlandSurface::destroy() {
     m_resource.reset();
     m_opacity = 1.F;
-
-    if (!m_visibleRegion.empty())
-        m_visibleRegionChanged = true;
 
     m_visibleRegion.clear();
     markPending();

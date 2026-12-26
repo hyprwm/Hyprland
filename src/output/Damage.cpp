@@ -1,7 +1,10 @@
 #include "Damage.hpp"
 #include "SurfaceDamage.hpp"
+#include "SurfaceUV.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../debug/log/Logger.hpp"
+#include "../desktop/view/LayerSurface.hpp"
+#include "../desktop/view/Popup.hpp"
 #include "../desktop/view/Subsurface.hpp"
 #include "../desktop/view/WLSurface.hpp"
 #include "../desktop/view/window/Window.hpp"
@@ -188,6 +191,149 @@ void Monitor::Damage::regionDiff(const CRegion& oldRegion, const CRegion& newReg
         if (*PLOGDAMAGE)
             LOG(Log::DEBUG, "Damage: Box: xy: {}, {} wh: {}, {}", clipped.x, clipped.y, clipped.w, clipped.h);
     });
+}
+
+static CRegion clipVisibleMask(const CRegion& region, const CBox& bufferBox) {
+    CRegion clipped = region.copy();
+    clipped.intersect(bufferBox);
+    if (!clipped.empty())
+        clipped.expand(1);
+    return clipped;
+}
+
+static CBox projectedSurfaceBox(SP<Desktop::View::CSubsurface> subsurface, const CBox& rawBox) {
+    if (!subsurface)
+        return rawBox;
+
+    CBox       projected  = {rawBox.x, rawBox.y, std::max(rawBox.w, 2.0), std::max(rawBox.h, 2.0)};
+    const auto PROJECTION = subsurface->renderScale();
+    if (PROJECTION != Vector2D{1.0, 1.0}) {
+        projected.translate(subsurface->coordsRelativeToParent() * (PROJECTION - Vector2D{1.0, 1.0}));
+        projected.w *= PROJECTION.x;
+        projected.h *= PROJECTION.y;
+    }
+    return projected;
+}
+
+static bool isSquishedSubsurface(SP<Desktop::View::CSubsurface> subsurface, const CBox& rawBox) {
+    if (!subsurface)
+        return false;
+
+    if (rawBox.w < 2.0 || rawBox.h < 2.0 || subsurface->renderScale() != Vector2D{1.0, 1.0})
+        return true;
+
+    const auto localPos = subsurface->coordsRelativeToParent();
+    if (const auto parentWindow = subsurface->windowParent()) {
+        const auto parentSize = parentWindow->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
+        return localPos.x + rawBox.width > parentSize.x || localPos.y + rawBox.height > parentSize.y;
+    }
+
+    if (const auto parentLS = subsurface->layerSurfaceParent()) {
+        const auto parentSize = parentLS->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
+        return localPos.x + rawBox.width > parentSize.x || localPos.y + rawBox.height > parentSize.y;
+    }
+
+    return false;
+}
+
+void Monitor::Damage::hyprlandSurfaceVisibleRegion(SP<Desktop::View::CWLSurface> surface, const CRegion& prevVisibleRegion, const CRegion& newVisibleRegion, bool forceFullDamage) {
+    if (!surface)
+        return;
+
+    const auto surfaceBox = surface->getSurfaceBoxGlobal();
+    if (!surfaceBox.has_value())
+        return;
+
+    const auto view       = surface->view();
+    const auto subsurface = Desktop::View::CSubsurface::fromView(view);
+    const auto popup      = Desktop::View::CPopup::fromView(view);
+
+    PHLWINDOW  pWindow;
+    PHLLS      pLS;
+    if (subsurface) {
+        pWindow = subsurface->windowParent();
+        pLS     = subsurface->layerSurfaceParent();
+        if (!pWindow && !pLS) {
+            if (const auto parentPopup = subsurface->popupParent()) {
+                pWindow = parentPopup->windowOwner();
+                pLS     = parentPopup->layerOwner();
+            }
+        }
+    } else if (popup) {
+        pWindow = popup->windowOwner();
+        pLS     = popup->layerOwner();
+    } else {
+        pWindow = Desktop::View::CWindow::fromView(view);
+        pLS     = Desktop::View::CLayerSurface::fromView(view);
+    }
+
+    const bool transformed = pWindow && pWindow->effects().hasActiveTransformers();
+    if (forceFullDamage || transformed) {
+        const CBox fullBox = projectedSurfaceBox(subsurface, *surfaceBox);
+        box(transformed ? pWindow->effects().transformBoxForDamage(fullBox) : fullBox);
+        return;
+    }
+
+    const auto rawSurface = surface->resource();
+    if (surface->small() || isSquishedSubsurface(subsurface, *surfaceBox)) {
+        box(projectedSurfaceBox(subsurface, *surfaceBox));
+        return;
+    }
+
+    if (!rawSurface || rawSurface->m_current.bufferSize.x <= 0 || rawSurface->m_current.bufferSize.y <= 0)
+        return;
+
+    const auto&   cur = rawSurface->m_current;
+    const CBox    bufferBox{Vector2D(), cur.bufferSize};
+    const bool    oldUnrestricted = prevVisibleRegion.empty();
+    const bool    newUnrestricted = newVisibleRegion.empty();
+    const CRegion clippedOld      = oldUnrestricted ? CRegion{} : clipVisibleMask(prevVisibleRegion, bufferBox);
+    const CRegion clippedNew      = newUnrestricted ? CRegion{} : clipVisibleMask(newVisibleRegion, bufferBox);
+
+    if (!oldUnrestricted && !newUnrestricted && pixman_region32_equal(clippedOld.pixman(), clippedNew.pixman()))
+        return;
+
+    const bool main = !subsurface && !popup && pWindow != nullptr;
+
+    for (auto const& m : State::monitorState()->monitors()) {
+        if (m->isMirror())
+            continue;
+
+        const CBox localBox = surfaceBox->copy().translate(-m->m_position);
+        const CBox projBox  = localBox.copy().scale(m->m_scale).round();
+        if (projBox.w <= 0 || projBox.h <= 0)
+            continue;
+
+        const bool     misalignedFSV1 = Monitor::isMisalignedFSV1(pWindow, pLS, rawSurface, m, projBox.size());
+        const auto     uv             = Monitor::calculateSurfaceUV(pWindow, rawSurface, m, main, projBox.size(), misalignedFSV1);
+        const auto     uvExtent       = uv.bottomRight - uv.topLeft;
+        const Vector2D uvMin          = uv.topLeft * cur.bufferSize;
+        const Vector2D uvMax          = uv.bottomRight * cur.bufferSize;
+        const bool     validUV = uvExtent.x > 0.0 && uvExtent.y > 0.0 && std::isfinite(uvMin.x) && std::isfinite(uvMin.y) && std::isfinite(uvMax.x) && std::isfinite(uvMax.y) &&
+            std::abs(uvMin.x) < 1e8 && std::abs(uvMin.y) < 1e8 && std::abs(uvMax.x) < 1e8 && std::abs(uvMax.y) < 1e8;
+
+        if (validUV) {
+            const double   x1 = std::floor(uvMin.x);
+            const double   y1 = std::floor(uvMin.y);
+            const double   x2 = std::ceil(uvMax.x);
+            const double   y2 = std::ceil(uvMax.y);
+            const CBox     unrestrictedBox{x1, y1, std::max(0.0, x2 - x1), std::max(0.0, y2 - y1)};
+
+            CRegion        oldRegion = oldUnrestricted ? CRegion{unrestrictedBox} : clippedOld.copy();
+            CRegion        newRegion = newUnrestricted ? CRegion{unrestrictedBox} : clippedNew.copy();
+            const Vector2D uvOffset  = -uvMin;
+            oldRegion.translate(uvOffset);
+            newRegion.translate(uvOffset);
+
+            const Vector2D projLogicalSize = projBox.size() / m->m_scale;
+            const Vector2D scale           = projLogicalSize / (uvExtent * cur.bufferSize);
+            regionDiff(oldRegion, newRegion, *surfaceBox, scale, CBox{{}, projLogicalSize}, m);
+        } else {
+            const CBox fullDamage = Monitor::pixelBoxForLogical(localBox, m->m_scale);
+            if (!fullDamage.empty())
+                m->addDamage(fullDamage);
+        }
+    }
 }
 
 void Monitor::Damage::mirrorsWith(PHLMONITOR pMonitor, const CRegion& pRegion) {

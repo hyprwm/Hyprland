@@ -9,6 +9,7 @@
 
 class CWLSurfaceResource;
 class CHyprlandSurfaceProtocol;
+struct SSurfaceState;
 
 class CHyprlandSurface {
   public:
@@ -18,10 +19,25 @@ class CHyprlandSurface {
     void setResource(SP<CHyprlandSurfaceV1> resource);
 
   private:
+    struct SMappingState {
+        bool                valid          = false;
+        Vector2D            bufferSize     = {};
+        int                 scale          = 1;
+        wl_output_transform transform      = WL_OUTPUT_TRANSFORM_NORMAL;
+        bool                hasDestination = false;
+        bool                hasSource      = false;
+        Vector2D            destination    = {};
+        CBox                source         = {};
+
+        bool                operator==(const SMappingState&) const = default;
+    };
+
+    static SMappingState   captureMapping(const SSurfaceState& cur);
+
     SP<CHyprlandSurfaceV1> m_resource;
     WP<CWLSurfaceResource> m_surface;
-    float                  m_opacity              = 1.0;
-    bool                   m_visibleRegionChanged = false;
+    float                  m_opacity = 1.0;
+    SMappingState          m_lastMapping;
     CRegion                m_visibleRegion;
 
     void                   destroy();

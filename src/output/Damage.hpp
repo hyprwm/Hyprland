@@ -6,6 +6,10 @@
 
 class CWLSurfaceResource;
 
+namespace Desktop::View {
+    class CWLSurface;
+}
+
 namespace Monitor::Damage {
     void monitor(PHLMONITOR pMonitor);
     void window(PHLWINDOW pWindow, bool forceFull = false);
@@ -14,6 +18,7 @@ namespace Monitor::Damage {
     void region(const CRegion& rg);
     void regionDiff(const CRegion& oldRegion, const CRegion& newRegion, const CBox& surfaceBox, const Vector2D& scale = {1.0, 1.0},
                     const std::optional<CBox>& clipBox = std::nullopt, PHLMONITOR targetMonitor = nullptr);
+    void hyprlandSurfaceVisibleRegion(SP<Desktop::View::CWLSurface> surface, const CRegion& prevVisibleRegion, const CRegion& newVisibleRegion, bool forceFullDamage);
     void surface(SP<CWLSurfaceResource> pSurface, double x, double y, double scale = 1.0);
     void mirrorsWith(PHLMONITOR pMonitor, const CRegion& pRegion);
 }

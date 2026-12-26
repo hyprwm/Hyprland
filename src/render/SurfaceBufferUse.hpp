@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../protocols/types/Buffer.hpp"
+#include "../protocols/platform/types/Buffer.hpp"
 
 namespace Render {
     struct SSurfaceBufferUse {

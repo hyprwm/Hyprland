@@ -2,7 +2,6 @@
 #include "FullscreenPresentation.hpp"
 
 #include "handler/FullscreenHandler.hpp"
-#include "../ipc/s2/S2.hpp"
 
 #include "../layout/algorithm/Algorithm.hpp"
 #include "../layout/algorithm/FloatingAlgorithm.hpp"
@@ -81,6 +80,18 @@ bool CFullscreenController::isFullscreen(const PHLWINDOW window, const std::opti
     return false;
 }
 
+// Temporary, until the window owns its modes: they should always match the handler's, log where they drift apart.
+static void checkWindowModes(const PHLWINDOW& window, const SFullscreenMode& handlerModes) {
+    const auto& WINDOW_MODES = window->fullscreenModes();
+    if (WINDOW_MODES == handlerModes)
+        return;
+
+    LOG(Log::ERR, "[fullscreen] modes of {} drifted: handler has {}/{}, window has {}/{}", window, sc<int>(handlerModes.internal), sc<int>(handlerModes.client),
+        sc<int>(WINDOW_MODES.internal), sc<int>(WINDOW_MODES.client));
+
+    window->setFullscreenModes(handlerModes);
+}
+
 SFullscreenMode CFullscreenController::getFullscreenModes(const PHLWINDOW window) {
     if (!window)
         return {};
@@ -95,9 +106,10 @@ SFullscreenMode CFullscreenController::getFullscreenModes(const PHLWINDOW window
     /* Error correction - try once*/
     if (fsModes.internal != FSMODE_NONE && !FS_HANDLER->isFullscreen(window->windowTarget(), std::nullopt, std::nullopt)) {
         FS_HANDLER->syncFullscreenTargets();
-        return FS_HANDLER->getFullscreenModes(window->windowTarget());
+        fsModes = FS_HANDLER->getFullscreenModes(window->windowTarget());
     }
 
+    checkWindowModes(window, fsModes);
     return fsModes;
 }
 
@@ -566,6 +578,8 @@ void CFullscreenController::setWindowFullscreenModeInternal(const PHLWINDOW wind
     const eFullscreenRequestResult FULLSCREEN_REQUEST_RESULT =
         WINDOW_FS_HANDLER->requestFullscreen({.target = window->windowTarget(), .currentMode = WINDOW_FS_MODE.internal, .mode = mode});
 
+    window->setFullscreenModes(WINDOW_FS_HANDLER->getFullscreenModes(window->windowTarget()));
+
     if (mode == FSMODE_NONE && window->isFloating())
         // If window group, use the group target to set all member windows
         ALGORITHM->recenter(window->layoutTarget());
@@ -573,8 +587,7 @@ void CFullscreenController::setWindowFullscreenModeInternal(const PHLWINDOW wind
     SPACE->recalculate(FULLSCREEN_REQUEST_RESULT == FULLSCREEN_REQUEST_DEFAULT_HANDLED ? Layout::RECALCULATE_REASON_TOGGLE_DEFAULT_HANDLED_FULLSCREEN :
                                                                                          Layout::RECALCULATE_REASON_TOGGLE_LAYOUT_HANDLED_FULLSCREEN);
 
-    IPC::Socket2::sock()->postEvent({.event = "fullscreen", .data = std::to_string(sc<int>(mode) != FSMODE_NONE)});
-    Event::bus()->m_events.window.fullscreen.emit(window);
+    Event::bus()->m_events.window.fullscreen.emit(window, mode);
 
     window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_FULLSCREEN | Desktop::Rule::RULE_PROP_FULLSCREENSTATE_CLIENT |
                                                 Desktop::Rule::RULE_PROP_FULLSCREENSTATE_INTERNAL | Desktop::Rule::RULE_PROP_ON_WORKSPACE);
@@ -606,6 +619,8 @@ void CFullscreenController::setWindowFullscreenModeClient(const PHLWINDOW window
     }
 
     FS_HANDLER->setTargetFullscreenModeClient(window->windowTarget(), mode);
+
+    window->setFullscreenModes(FS_HANDLER->getFullscreenModes(window->windowTarget()));
 
     window->backend().setFullscreen(mode == FSMODE_FULLSCREEN);
 }

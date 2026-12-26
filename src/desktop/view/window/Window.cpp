@@ -1,10 +1,10 @@
 #include <algorithm>
+#include "../../../state/workspace/PlacementController.hpp"
+#include "../../../output/MonitorScanoutController.hpp"
 #include <cmath>
 #include <ranges>
 #include <utility>
 #include <hyprutils/animation/AnimatedVariable.hpp>
-
-#include "../Group.hpp"
 
 #if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
 #include <sys/types.h>
@@ -23,41 +23,30 @@
 #include "WindowPresentation.hpp"
 #include "WindowStateTracker.hpp"
 #include "WindowSwallowController.hpp"
-#include "../LayerSurface.hpp"
 #include "../Popup.hpp"
 #include "../Subsurface.hpp"
 #include "../../state/FocusState.hpp"
-#include "../../state/FloatState.hpp"
-#include "../../state/FadingOutState.hpp"
 #include "../../state/GlobalWindowController.hpp"
-#include "../../state/WindowFadeout.hpp"
 #include "../../state/WindowState.hpp"
-#include "../../history/WindowHistoryTracker.hpp"
 #include "../../../render/decorations/CHyprGroupBarDecoration.hpp"
 #include "../../../config/ConfigValue.hpp"
-#include "../../../actions/Actions.hpp"
 #include "../../../config/ConfigManager.hpp"
 #include "../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../../../state/MonitorState.hpp"
-#include "../../../state/workspace/State.hpp"
-#include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/query/Query.hpp"
 #include "../../../token/TokenManager.hpp"
 #include "../../../animation/AnimationManager.hpp"
 #include "../../../anr/ANRManager.hpp"
 #include "../../../eventLoop/EventLoopManager.hpp"
 #include "../../../eventLoop/EventLoopTimer.hpp"
-#include "../../../protocols/core/Compositor.hpp"
-#include "../../../protocols/core/Subcompositor.hpp"
-#include "../../../protocols/ContentType.hpp"
-#include "../../../protocols/LayerShell.hpp"
+#include "../../../protocols/platform/core/Compositor.hpp"
+#include "../../../protocols/platform/core/Subcompositor.hpp"
+#include "../../../protocols/platform/surface/ContentType.hpp"
 #include "../../../helpers/Color.hpp"
 #include "../../../helpers/math/Expression.hpp"
 #include "../../../render/Renderer.hpp"
 #include "../../../render/scene/SceneSelection.hpp"
-#include "../../../ipc/s2/S2.hpp"
-#include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerController.hpp"
 #include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../layout/algorithm/Algorithm.hpp"
@@ -67,7 +56,6 @@
 #include "../../../layout/target/WindowGroupTarget.hpp"
 #include "../../../output/MonitorWindowTransaction.hpp"
 #include "../../../event/EventBus.hpp"
-#include "../../state/ViewState.hpp"
 #include "../../../output/Damage.hpp"
 
 #include <hyprutils/string/String.hpp>
@@ -135,10 +123,7 @@ void CWindow::attachBackendListeners() {
     if (const auto SURFACE = m_backend->surface(); SURFACE && !m_backend->isX11())
         m_backendListeners.preUnmap = SURFACE->m_events.preUnmap.listen([this] { captureCloseSnapshots(); });
 
-    m_backendListeners.map               = m_backend->m_events.map.listen([this] { mapWindow(); });
-    m_backendListeners.unmap             = m_backend->m_events.unmap.listen([this] { unmapWindow(); });
     m_backendListeners.commit            = m_backend->m_events.commit.listen([this](bool initial) { commitWindow(initial); });
-    m_backendListeners.destroy           = m_backend->m_events.destroy.listen([this] { destroyWindow(); });
     m_backendListeners.surfaceChanged    = m_backend->m_events.surfaceChanged.listen([this](const auto& surface) { onSurfaceChanged(surface); });
     m_backendListeners.metadataChanged   = m_backend->m_events.metadataChanged.listen([this](const auto& metadata) { onUpdateMeta(metadata); });
     m_backendListeners.traitsChanged     = m_backend->m_events.traitsChanged.listen([this] { onUpdateTraits(); });
@@ -468,9 +453,6 @@ void CWindow::moveToWorkspace(PHLWORKSPACE pWorkspace) {
     Desktop::globalWindowController()->updateAllWindowsDecorations();
 
     if (valid(pWorkspace)) {
-        IPC::Socket2::sock()->postEvent({.event = "movewindow", .data = std::format("{:x},{}", rc<uintptr_t>(this), pWorkspace->addressableName())});
-        IPC::Socket2::sock()->postEvent(
-            {.event = "movewindowv2", .data = std::format("{:x},{},{}", rc<uintptr_t>(this), pWorkspace->addressableName(), pWorkspace->displayName())});
         Event::bus()->m_events.window.moveToWorkspace.emit(m_self.lock(), pWorkspace);
     }
 
@@ -478,7 +460,7 @@ void CWindow::moveToWorkspace(PHLWORKSPACE pWorkspace) {
 
     if (OLDWORKSPACE && OLDWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL && OLDWORKSPACE->getWindowCount() == 0 && *PCLOSEONLASTSPECIAL) {
         if (const auto PMONITOR = OLDWORKSPACE->m_monitor.lock(); PMONITOR)
-            PMONITOR->setSpecialWorkspace(nullptr);
+            State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
     }
 }
 
@@ -517,13 +499,8 @@ void CWindow::onUnmap() {
     if (*PCLOSEONLASTSPECIAL && m_workspace && m_workspace->getWindowCount() == 0 && onSpecialWorkspace()) {
         const auto PMONITOR = m_monitor.lock();
         if (PMONITOR && PMONITOR->m_activeSpecialWorkspace && PMONITOR->m_activeSpecialWorkspace == m_workspace)
-            PMONITOR->setSpecialWorkspace(nullptr);
+            State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
     }
-
-    const auto PMONITOR = m_monitor.lock();
-
-    if (PMONITOR && PMONITOR->m_solitaryClient == m_self)
-        PMONITOR->m_solitaryClient.reset();
 
     m_effects->reset();
 
@@ -816,7 +793,6 @@ void CWindow::markUrgent() {
 
     m_hints |= WINDOW_HINT_URGENT;
 
-    IPC::Socket2::sock()->postEvent({.event = "urgent", .data = std::format("{:x}", rc<uintptr_t>(this))});
     Event::bus()->m_events.window.urgent.emit(m_self.lock());
 }
 
@@ -912,16 +888,7 @@ void CWindow::onUpdateMeta(const SBackendMetadata& metadata) {
     bool        doUpdate = false;
 
     if (m_metadata->updateTitle(NEWTITLE)) {
-        IPC::Socket2::sock()->postEvent({.event = "windowtitle", .data = std::format("{:x}", rc<uintptr_t>(this))});
-        IPC::Socket2::sock()->postEvent({.event = "windowtitlev2", .data = std::format("{:x},{}", rc<uintptr_t>(this), m_metadata->title())});
         Event::bus()->m_events.window.title.emit(m_self.lock());
-
-        if (m_self == Desktop::focusState()->window()) { // if it's the active, let's post an event to update others
-            IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = std::format("{},{}", m_metadata->appID(), m_metadata->title())});
-            IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = std::format("{:x}", rc<uintptr_t>(this))});
-
-            // no need for a hook event
-        }
 
         LOG(Log::DEBUG, "Window {:x} set title to {}", rc<uintptr_t>(this), m_metadata->title());
         doUpdate = true;
@@ -930,13 +897,6 @@ void CWindow::onUpdateMeta(const SBackendMetadata& metadata) {
     const auto& NEWCLASS = metadata.appID;
     if (m_metadata->updateAppID(NEWCLASS)) {
         Event::bus()->m_events.window.class_.emit(m_self.lock());
-
-        if (m_self == Desktop::focusState()->window()) { // if it's the active, let's post an event to update others
-            IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = std::format("{},{}", m_metadata->appID(), m_metadata->title())});
-            IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = std::format("{:x}", rc<uintptr_t>(this))});
-
-            // no need for a hook event
-        }
 
         LOG(Log::DEBUG, "Window {:x} set class to {}", rc<uintptr_t>(this), m_metadata->appID());
         doUpdate = true;
@@ -1142,473 +1102,6 @@ std::optional<Vector2D> CWindow::calculateExpression(const Math::SExpressionVec2
     return m_target->calculateExpression(expr);
 }
 
-static void setVector2DAnimToMove(WP<CBaseAnimatedVariable> pav) {
-    if (!pav)
-        return;
-
-    CAnimatedVariable<Vector2D>* animvar = dc<CAnimatedVariable<Vector2D>*>(pav.get());
-    animvar->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsMove"));
-
-    if (animvar->m_Context.pWindow) {
-        animvar->m_Context.pWindow->presentation().setAnimatingIn(false);
-
-        if (!animvar->m_Context.pWindow->positionAnimation()->isBeingAnimated() && !animvar->m_Context.pWindow->sizeAnimation()->isBeingAnimated()) {
-            animvar->m_Context.pWindow->effects().reset();
-        }
-    }
-}
-
-void CWindow::mapWindow() {
-    cancelPendingGeometry();
-    m_geometryTransactionsBlocked = true;
-    const Hyprutils::Utils::CScopeGuard geometryGuard([this] { m_geometryTransactionsBlocked = false; });
-
-    static auto                         PINACTIVEALPHA     = CConfigValue<Config::FLOAT>("decoration:inactive_opacity");
-    static auto                         PACTIVEALPHA       = CConfigValue<Config::FLOAT>("decoration:active_opacity");
-    static auto                         PDIMSTRENGTH       = CConfigValue<Config::FLOAT>("decoration:dim_strength");
-    static auto                         PNEWTAKESOVERFS    = CConfigValue<Config::INTEGER>("misc:on_focus_under_fullscreen");
-    static auto                         PINITIALWSTRACKING = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
-    static auto                         PAUTOGROUP         = CConfigValue<Config::BOOL>("group:auto_group");
-
-    auto                                PMONITOR = Desktop::focusState()->monitor();
-    if (!Desktop::focusState()->monitor()) {
-        Desktop::focusState()->rawMonitorFocus(State::monitorState()->query().vec({}).run());
-        PMONITOR = Desktop::focusState()->monitor();
-    }
-    if (!PMONITOR || (!PMONITOR->m_activeSpecialWorkspace && !PMONITOR->m_activeWorkspace)) {
-        LOG(Log::ERR, "mapWindow: no valid monitor/workspace, aborting map for {:x}", (uintptr_t)this);
-        return;
-    }
-    auto PWORKSPACE = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;
-    m_monitor       = PMONITOR;
-    m_workspace     = PWORKSPACE;
-    m_isMapped      = true;
-    m_presentation->setAnimatingIn(true);
-    const auto METADATA = m_backend->metadata();
-    const auto TRAITS   = m_backend->traits();
-    m_metadata->initializeOnFirstMap(METADATA.title, METADATA.appID);
-    m_state |= WINDOW_STATE_FIRST_MAP;
-
-    // check for token
-    std::string                              requestedWorkspace = "";
-    std::optional<State::Workspace::STarget> requestedWorkspaceTarget;
-    bool                                     workspaceSilent = false;
-
-    bool                                     monitorSilent = false;
-
-    if (*PINITIALWSTRACKING) {
-        const auto WINDOWENV = getEnv();
-        if (WINDOWENV.contains("HL_INITIAL_WORKSPACE_TOKEN")) {
-            const auto SZTOKEN = WINDOWENV.at("HL_INITIAL_WORKSPACE_TOKEN");
-            LOG(Log::DEBUG, "New window contains HL_INITIAL_WORKSPACE_TOKEN: {}", SZTOKEN);
-            const auto TOKEN = Token::mgr()->getToken(SZTOKEN);
-            if (TOKEN) {
-                // find workspace and use it
-                Desktop::View::SInitialWorkspaceToken WS = std::any_cast<Desktop::View::SInitialWorkspaceToken>(TOKEN->m_data);
-
-                LOG(Log::DEBUG, "HL_INITIAL_WORKSPACE_TOKEN {} -> {}", SZTOKEN, WS.workspaceAddress);
-
-                if (State::Workspace::state()->query().identity(WS.workspaceID, WS.workspaceAddress, WS.workspaceType).run() != m_workspace) {
-                    requestedWorkspaceTarget =
-                        State::Workspace::STarget{.id = WS.workspaceID, .address = WS.workspaceAddress, .displayName = WS.workspaceAddress, .type = WS.workspaceType};
-                    workspaceSilent = true;
-                }
-
-                if (*PINITIALWSTRACKING == 1) // one-shot token
-                    Token::mgr()->removeToken(TOKEN);
-                else if (*PINITIALWSTRACKING == 2) { // persistent
-                    if (WS.primaryOwner.expired()) {
-                        WS.primaryOwner = m_self.lock();
-                        TOKEN->m_data   = WS;
-                    }
-
-                    m_initialWorkspaceToken = SZTOKEN;
-                }
-            }
-        }
-    }
-
-    if (Input::mgr()->m_lastFocusOnLS) // waybar fix
-        Input::mgr()->releaseAllMouseButtons();
-
-    // registers the animated vars and stuff
-    onMap();
-
-    if (suggestsFloat()) {
-        m_target->setFloatingInitial(true);
-    }
-
-    if (TRAITS.suggestsNoInitialFocus)
-        m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
-
-    // window rules
-    std::optional<Fullscreen::eFullscreenMode> requestedInternalFSMode, requestedClientFSMode;
-    std::optional<Fullscreen::SFullscreenMode> requestedFSState;
-    const auto&                                PENDING_CLIENT_FS = m_fullscreenPolicy->pendingClientRequest();
-    requestedClientFSMode                                        = PENDING_CLIENT_FS.mode;
-    if (!requestedClientFSMode.has_value() && m_backend->isX11() && TRAITS.fullscreen)
-        requestedClientFSMode = Fullscreen::FSMODE_FULLSCREEN;
-    MONITORID requestedFSMonitor = PENDING_CLIENT_FS.monitor.value_or(MONITOR_INVALID);
-
-    auto      setStaticProps = [&]() {
-        SFullscreenRequestSuppression fullscreenSuppression;
-        m_requestSuppression = {};
-
-        if (!m_ruleApplicator->static_.monitor.empty()) {
-            const auto& MONITORSTR = m_ruleApplicator->static_.monitor;
-            if (MONITORSTR == "unset")
-                m_monitor = PMONITOR;
-            else {
-                const auto ARGPOS = MONITORSTR.find_last_of(' ');
-                monitorSilent     = ARGPOS != std::string::npos && MONITORSTR.substr(ARGPOS).contains("silent");
-                const auto MONITOR =
-                    State::monitorState()->query().relativeTo(Desktop::focusState()->monitor()).configString(monitorSilent ? MONITORSTR.substr(0, ARGPOS) : MONITORSTR).run();
-
-                if (MONITOR) {
-                    m_monitor = MONITOR;
-
-                    const auto PMONITORFROMID = m_monitor.lock();
-
-                    if (m_monitor != PMONITOR && !monitorSilent) // NOLINTNEXTLINE
-                        Actions::focusMonitor(PMONITORFROMID);
-
-                    PMONITOR = PMONITORFROMID;
-
-                    m_workspace = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;
-                    PWORKSPACE  = m_workspace;
-
-                    LOG(Log::DEBUG, "Rule monitor, applying to {:mw}", m_self.lock());
-                    requestedFSMonitor = MONITOR_INVALID;
-                } else
-                    LOG(Log::ERR, "No monitor in monitor {} rule", MONITORSTR);
-            }
-        }
-
-        if (!m_ruleApplicator->static_.workspace.empty()) {
-            const auto WORKSPACERQ = m_ruleApplicator->static_.workspace;
-            requestedWorkspaceTarget.reset();
-
-            if (WORKSPACERQ == "unset")
-                requestedWorkspace = "";
-            else
-                requestedWorkspace = WORKSPACERQ;
-
-            const auto JUSTWORKSPACE = WORKSPACERQ.contains(' ') ? WORKSPACERQ.substr(0, WORKSPACERQ.find_first_of(' ')) : WORKSPACERQ;
-
-            const auto RULE_TARGET = State::Workspace::resolver()->getWorkspaceTargetFromString(JUSTWORKSPACE, PMONITOR);
-            if (RULE_TARGET.valid() && State::Workspace::state()->find(RULE_TARGET) == PWORKSPACE)
-                requestedWorkspace = "";
-
-            LOG(Log::DEBUG, "Rule workspace matched by {}, {} applied.", m_self.lock(), m_ruleApplicator->static_.workspace);
-            requestedFSMonitor = MONITOR_INVALID;
-        }
-
-        m_target->setFloatingInitial(m_ruleApplicator->static_.floating.value_or(m_target->floating()));
-        m_target->setPseudo(m_ruleApplicator->static_.pseudo.value_or(m_target->isPseudo()));
-        if (m_ruleApplicator->static_.noInitialFocus.value_or(sc<bool>(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)))
-            m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
-        else
-            m_state &= ~WINDOW_STATE_NO_INITIAL_FOCUS;
-
-        setPinned(m_ruleApplicator->static_.pin.value_or(sc<bool>(m_state & WINDOW_STATE_PINNED)));
-
-        if (m_ruleApplicator->static_.fullscreenStateClient || m_ruleApplicator->static_.fullscreenStateInternal) {
-            requestedFSState = Fullscreen::SFullscreenMode{
-                .internal = sc<Fullscreen::eFullscreenMode>(m_ruleApplicator->static_.fullscreenStateInternal.value_or(0)),
-                .client   = sc<Fullscreen::eFullscreenMode>(m_ruleApplicator->static_.fullscreenStateClient.value_or(0)),
-            };
-        }
-
-        for (const auto& var : m_ruleApplicator->static_.suppressEvent) {
-            if (var == "fullscreen")
-                fullscreenSuppression.fullscreen = true;
-            else if (var == "maximize")
-                fullscreenSuppression.maximize = true;
-            else if (var == "activate")
-                m_requestSuppression.activate = true;
-            else if (var == "activatefocus")
-                m_requestSuppression.activateFocusOnly = true;
-            else if (var == "fullscreenoutput")
-                fullscreenSuppression.fullscreenOutput = true;
-            else if (var == "x11configurerequest")
-                m_requestSuppression.x11ConfigureRequest = true;
-            else
-                LOG(Log::ERR, "Error while parsing suppressevent windowrule: unknown event type {}", var);
-        }
-        m_fullscreenPolicy->setRequestSuppression(fullscreenSuppression);
-
-        if (m_ruleApplicator->static_.fullscreen.value_or(false))
-            requestedInternalFSMode = Fullscreen::FSMODE_FULLSCREEN;
-
-        if (m_ruleApplicator->static_.maximize.value_or(false))
-            requestedInternalFSMode = Fullscreen::FSMODE_MAXIMIZED;
-
-        if (!m_ruleApplicator->static_.group.empty())
-            m_grouping->applyRule(m_ruleApplicator->static_.group);
-
-        if (m_ruleApplicator->static_.content)
-            setContentType(sc<NContentType::eContentType>(m_ruleApplicator->static_.content.value()));
-
-        if (m_ruleApplicator->static_.noCloseFor)
-            m_closeableSince = Time::steadyNow() + std::chrono::milliseconds(m_ruleApplicator->static_.noCloseFor.value());
-    };
-
-    const bool recheck = m_ruleApplicator->readStaticRules();
-    setStaticProps();
-    if (recheck) {
-        m_ruleApplicator->recheckStaticRules();
-        setStaticProps();
-    }
-
-    // make it uncloseable if it's a Hyprland dialog
-    // TODO: make some closeable?
-    if (CAsyncDialogBox::isAsyncDialogBox(m_backend->pid()))
-        m_closeableSince = Time::steadyNow() + std::chrono::years(10 /* Should be enough, no? */);
-
-    // disallow tiled pinned
-    if ((m_state & WINDOW_STATE_PINNED) && !m_target->floating())
-        setPinned(false);
-
-    CVarList2 WORKSPACEARGS = CVarList2(std::move(requestedWorkspace), 0, ' ', false, false);
-
-    if (requestedWorkspaceTarget || !WORKSPACEARGS[0].empty()) {
-        State::Workspace::STarget target;
-        if (WORKSPACEARGS.contains("silent"))
-            workspaceSilent = true;
-
-        auto joined = WORKSPACEARGS.join(" ", 0, workspaceSilent ? WORKSPACEARGS.size() - 1 : 0);
-        if (requestedWorkspaceTarget)
-            target = *requestedWorkspaceTarget;
-        else if (joined.starts_with("empty") && PWORKSPACE->getWindowCount() == 0)
-            target = {.id = PWORKSPACE->id(), .address = PWORKSPACE->addressableName(), .displayName = PWORKSPACE->displayName(), .type = PWORKSPACE->type()};
-        else
-            target = State::Workspace::resolver()->getWorkspaceTargetFromString(joined);
-
-        if (target.valid()) {
-            auto pWorkspace = State::Workspace::state()->findOrCreate(target, m_monitor.lock(), false);
-
-            if (!pWorkspace) {
-                LOG(Log::ERR, "Failed to create requested workspace {}", joined);
-                workspaceSilent = false;
-            } else {
-                PWORKSPACE = pWorkspace;
-
-                m_workspace = pWorkspace;
-                m_monitor   = pWorkspace->m_monitor;
-
-                if (m_monitor && m_monitor->m_activeSpecialWorkspace && pWorkspace->type() != Workspace::eWorkspaceType::SPECIAL)
-                    workspaceSilent = true;
-
-                if (!workspaceSilent) {
-                    if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL && pWorkspace->m_monitor)
-                        pWorkspace->m_monitor->setSpecialWorkspace(pWorkspace);
-                    else if (PMONITOR->m_activeWorkspace != pWorkspace && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)) // NOLINTNEXTLINE
-                        Actions::changeWorkspace(pWorkspace);
-
-                    PMONITOR = Desktop::focusState()->monitor();
-                }
-
-                requestedFSMonitor = MONITOR_INVALID;
-            }
-        } else
-            workspaceSilent = false;
-    }
-
-    if (m_fullscreenPolicy->requestSuppression().fullscreenOutput)
-        requestedFSMonitor = MONITOR_INVALID;
-    else if (requestedFSMonitor != MONITOR_INVALID) {
-        if (const auto PM = State::monitorState()->query().id(requestedFSMonitor).run(); PM)
-            m_monitor = PM;
-
-        const auto PMONITORFROMID = m_monitor.lock();
-
-        if (m_monitor != PMONITOR) { // NOLINTNEXTLINE
-            Actions::focusMonitor(PMONITORFROMID);
-            PMONITOR = PMONITORFROMID;
-        }
-        m_workspace = PMONITOR->m_activeSpecialWorkspace ? PMONITOR->m_activeSpecialWorkspace : PMONITOR->m_activeWorkspace;
-        PWORKSPACE  = m_workspace;
-
-        LOG(Log::DEBUG, "Requested monitor, applying to {:mw}", m_self.lock());
-    }
-
-    PMONITOR = m_monitor.lock();
-
-    syncInitialWorkspaceToken(m_workspace);
-
-    m_swallowing->reserveCandidate();
-
-    // emit the IPC event before the layout might focus the window to avoid a focus event first
-    IPC::Socket2::sock()->postEvent({"openwindow", std::format("{:x},{},{},{}", m_self.lock(), PWORKSPACE->addressableName(), m_metadata->appID(), m_metadata->title())});
-    Event::bus()->m_events.window.openEarly.emit(m_self.lock());
-
-    if (m_swallowing->activate()) {
-        ;
-    } else if (*PAUTOGROUP                                                                          // auto_group enabled
-               && Desktop::focusState()->window()                                                   // focused window exists
-               && m_grouping->canBeGroupedInto(Desktop::focusState()->window()->grouping().group()) // we can group
-               && Desktop::focusState()->window()->m_workspace == m_workspace                       // workspaces match, we're not opening on another ws
-               && !suggestsFloat() && !TRAITS.overrideRedirect                                      // not a window that should float or X11
-               && !(m_target->floating() && !Desktop::focusState()->window()->isFloating())         // do not auto-group a floated window into a tiled group
-               && !TRAITS.modal                                                                     // no modal grouping
-    ) {
-        // add to group if we are focused on one
-        Desktop::focusState()->window()->grouping().group()->add(m_self.lock());
-    } else
-        Layout::mgr()->newTarget(m_target, m_workspace->space());
-
-    if (!m_grouping->group() && (m_grouping->rules() & GROUP_SET))
-        CGroup::create({m_self});
-
-    updateWindowData();
-
-    if (m_target->floating()) {
-        // all new floating windows are allowed over existing FS windows.
-        m_fullscreenPolicy->setAllowedOverFullscreen(true);
-
-        // set the pseudo size to the GOAL of our current size
-        // because the windows are animated on RealSize
-        m_target->setPseudoSize(size(GEOMETRIC_GOAL));
-
-        Desktop::windowState()->raise(m_self.lock());
-    } else {
-        bool setPseudo = false;
-
-        if (m_ruleApplicator->static_.size) {
-            const auto COMPUTED = calculateExpression(*m_ruleApplicator->static_.size);
-            if (!COMPUTED)
-                LOG(Log::ERR, "failed to parse {} as an expression", m_ruleApplicator->static_.size->toString());
-            else {
-                setPseudo = true;
-                m_target->setPseudoSize(*COMPUTED);
-                setHidden(false);
-            }
-        }
-
-        if (!setPseudo)
-            m_target->setPseudoSize(size(GEOMETRIC_GOAL) - Vector2D(10, 10));
-    }
-
-    const auto PFOCUSEDWINDOWPREV = Desktop::focusState()->window();
-
-    if (m_ruleApplicator->allowsInput().valueOrDefault()) { // if default value wasn't set to false getPriority() would throw an exception
-        m_ruleApplicator->noFocusOverride(Desktop::Types::COverridableVar(false, m_ruleApplicator->allowsInput().getPriority()));
-        m_state &= ~WINDOW_STATE_NO_INITIAL_FOCUS;
-    }
-
-    // check LS focus grab
-    const auto PFORCEFOCUS  = Desktop::viewState()->query().forceFocus().runWindow();
-    const auto PLSFROMFOCUS = Desktop::viewState()->query().type(VIEW_TYPE_LAYER_SURFACE).surface(Desktop::focusState()->surface()).runLayer();
-    if (PLSFROMFOCUS && PLSFROMFOCUS->m_layerSurface->m_current.keyboardInteractivity != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE)
-        m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
-
-    // emit the hook event here after basic stuff has been initialized
-    // It must emit before FS operations so that window has decorations data
-    Event::bus()->m_events.window.open.emit(m_self.lock());
-
-    if (Fullscreen::controller()->hasFullscreen(m_workspace) && !requestedInternalFSMode.has_value() && !requestedClientFSMode.has_value() && !m_target->floating()) {
-        if (*PNEWTAKESOVERFS == 0)
-            m_state |= WINDOW_STATE_NO_INITIAL_FOCUS;
-        else if (*PNEWTAKESOVERFS == 1)
-            requestedInternalFSMode = Fullscreen::controller()->getFullscreenModes(m_workspace).internal;
-        else if (*PNEWTAKESOVERFS == 2)
-            Fullscreen::controller()->setFullscreenMode(Fullscreen::controller()->getFullscreenWindow(m_workspace), Fullscreen::FSMODE_NONE, std::nullopt);
-    }
-
-    if (!m_ruleApplicator->noFocus().valueOrDefault() && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (!TRAITS.overrideRedirect || TRAITS.wantsFocus) && !workspaceSilent &&
-        !monitorSilent && (!PFORCEFOCUS || PFORCEFOCUS == m_self.lock()) && !Input::mgr()->isConstrained()) {
-
-        // don't steal pointer focus with X11 when buttons are held (e.g., during drags)
-        // if the incoming window is an OR
-        if (!m_backend->isX11() || !Input::mgr()->hasHeldButtons() || !TRAITS.overrideRedirect)
-            Desktop::focusState()->fullWindowFocus(m_self.lock(), FOCUS_REASON_NEW_WINDOW);
-
-        m_presentation->alpha(WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PACTIVEALPHA);
-        m_presentation->warpDimPercent(m_ruleApplicator->noDim().valueOrDefault() ? 0.F : *PDIMSTRENGTH);
-    } else {
-        m_presentation->alpha(WINDOW_ALPHA_ACTIVE)->setValueAndWarp(*PINACTIVEALPHA);
-        m_presentation->warpDimPercent(0.F);
-    }
-
-    if (requestedClientFSMode == Fullscreen::FSMODE_FULLSCREEN && m_fullscreenPolicy->requestSuppression().fullscreen)
-        requestedClientFSMode.reset();
-    if (requestedClientFSMode == Fullscreen::FSMODE_MAXIMIZED && m_fullscreenPolicy->requestSuppression().maximize)
-        requestedClientFSMode.reset();
-
-    if (!(m_state & WINDOW_STATE_NO_INITIAL_FOCUS) && (requestedInternalFSMode.has_value() || requestedClientFSMode.has_value() || requestedFSState.has_value())) {
-        // fix fullscreen on requested (basically do a switcheroo)
-        std::optional<bool> wasFullscreenLayoutHandled = std::nullopt;
-        if (Fullscreen::controller()->hasFullscreen(m_workspace)) {
-            auto fsWindow              = Fullscreen::controller()->getFullscreenWindow(m_workspace);
-            wasFullscreenLayoutHandled = Fullscreen::controller()->layoutManagedFS(fsWindow);
-            Fullscreen::controller()->setFullscreenMode(fsWindow, Fullscreen::FSMODE_NONE);
-        }
-        m_realPosition->warp();
-        m_realSize->warp();
-        m_effects->reset();
-        if (requestedFSState.has_value()) {
-            m_ruleApplicator->syncFullscreenOverride(Desktop::Types::COverridableVar(false, Desktop::Types::PRIORITY_WINDOW_RULE));
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), requestedFSState.value().internal, requestedFSState.value().client, wasFullscreenLayoutHandled);
-        } else if (requestedInternalFSMode.has_value() && requestedClientFSMode.has_value() && !m_ruleApplicator->syncFullscreen().valueOrDefault())
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), requestedInternalFSMode, requestedClientFSMode, wasFullscreenLayoutHandled);
-        else if (requestedInternalFSMode.has_value() || requestedClientFSMode.has_value())
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), requestedInternalFSMode, requestedClientFSMode, wasFullscreenLayoutHandled);
-    }
-
-    // recheck idle inhibitors
-    Input::mgr()->recheckIdleInhibitorStatus();
-
-    updateSurfaceScaleTransformDetails(true);
-    m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_ALL);
-
-    if (workspaceSilent) {
-        if (validMapped(PFOCUSEDWINDOWPREV)) {
-            Desktop::focusState()->rawWindowFocus(PFOCUSEDWINDOWPREV, FOCUS_REASON_NEW_WINDOW);
-            PFOCUSEDWINDOWPREV->presentation().updateDecorations(); // need to for some reason i cba to find out why
-        } else if (!PFOCUSEDWINDOWPREV)
-            Desktop::focusState()->rawWindowFocus(nullptr, FOCUS_REASON_NEW_WINDOW);
-    }
-
-    m_state &= ~WINDOW_STATE_FIRST_MAP;
-    m_fullscreenPolicy->consumePendingClientRequest();
-
-    LOG(Log::DEBUG, "Map request dispatched, monitor {}, window pos: {:5j}, window size: {:5j}", PMONITOR->m_name, position(GEOMETRIC_GOAL), size(GEOMETRIC_GOAL));
-
-    // apply data from default decos. Borders, shadows.
-    Render::decorationPositioner()->forceRecalcFor(m_self.lock());
-    m_presentation->updateDecorations();
-    layoutTarget()->recalc();
-
-    // do animations
-    m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsIn"));
-    m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsIn"));
-    m_presentation->alpha(WINDOW_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadeIn"));
-    m_presentation->applyAnimateIn();
-
-    m_realPosition->setCallbackOnEnd(setVector2DAnimToMove);
-    m_realSize->setCallbackOnEnd(setVector2DAnimToMove);
-
-    // recalc the values for this window
-    m_presentation->refreshValues();
-    // avoid this window being visible if it's not the current covering FS window in workspace
-    if (PWORKSPACE && Fullscreen::controller()->hasFullscreen(PWORKSPACE) && Fullscreen::controller()->getFullscreenWindow(PWORKSPACE, true) != m_self.lock() &&
-        !m_target->floating()) {
-        m_fullscreenPolicy->setAllowedOverFullscreen(false);
-        updateFullscreenInputState();
-        m_presentation->alpha(WINDOW_ALPHA_FULLSCREEN)->setValueAndWarp(0.f);
-    }
-
-    if (Seat::mgr()->m_mouse.expired() || !Input::mgr()->isConstrained())
-        Input::mgr()->sendMotionEventsToFocused();
-
-    if (m_workspace)
-        m_workspace->updateWindows();
-
-    m_stateTracker->start();
-    Event::bus()->m_events.window.openLate.emit(m_self.lock());
-    PWORKSPACE->ready();
-}
-
 void CWindow::captureCloseSnapshots() {
     if (!mapped() || m_closeSnapshots)
         return;
@@ -1622,172 +1115,6 @@ void CWindow::captureCloseSnapshots() {
         .monitor   = WANT_SNAPSHOT && presentation().visible() ? Render::renderer()->makeSnapshotFB(m_self.lock()) : nullptr,
         .workspace = WANT_SNAPSHOT ? Render::renderer()->makeSnapshotFB(m_self.lock(), Render::eSceneMode::WORKSPACE_WINDOWS) : nullptr,
     };
-}
-
-void CWindow::unmapWindow() {
-    const auto TRANSACTION = m_monitor ? WP<Monitor::CMonitorWindowTransaction>(m_monitor->m_windowTransaction) : nullptr;
-    if (TRANSACTION)
-        TRANSACTION->beginLayoutUpdate();
-    const Hyprutils::Utils::CScopeGuard transactionGuard([TRANSACTION] {
-        if (TRANSACTION)
-            TRANSACTION->endLayoutUpdate();
-    });
-    const auto                          PENDING_SIZE = m_pendingGeometry.transform([](const auto& geometry) { return geometry.box.size(); });
-    cancelPendingGeometry();
-    m_geometryTransactionsBlocked = true;
-    const Hyprutils::Utils::CScopeGuard geometryGuard([this] { m_geometryTransactionsBlocked = false; });
-
-    LOG(Log::DEBUG, "{:c} unmapped", m_self.lock());
-
-    static auto PEXITRETAINSFS = CConfigValue<Config::INTEGER>("misc:exit_window_retains_fullscreen");
-
-    const bool  IS_CURRENT_WINDOW_FS      = Fullscreen::controller()->isFullscreen(m_self.lock());
-    const auto  CURRENT_WINDOW_FS_MODES   = Fullscreen::controller()->getFullscreenModes(m_self.lock());
-    const bool  CURRENT_FS_LAYOUT_HANDLED = IS_CURRENT_WINDOW_FS ? Fullscreen::controller()->layoutManagedFS(m_self.lock()) : false;
-    const bool  WAS_FOCUSED               = m_self.lock() == Desktop::focusState()->window();
-    if (!wlSurface()->exists() || !m_isMapped) {
-        LOG(Log::WARN, "{} unmapped without being mapped??", m_self.lock());
-        return;
-    }
-
-    const auto PMONITOR = m_monitor.lock();
-
-    m_stateTracker->stop();
-    m_events.unmap.emit();
-    IPC::Socket2::sock()->postEvent({"closewindow", std::format("{:x}", m_self.lock())});
-    Event::bus()->m_events.window.close.emit(m_self.lock());
-
-    if (m_target->floating() && !m_backend->isX11() && m_ruleApplicator->persistentSize().valueOrDefault()) {
-        const auto SIZE = PENDING_SIZE.value_or(size(GEOMETRIC_CURRENT));
-        LOG(Log::DEBUG, "storing floating size {}x{} for window {}::{} on close", SIZE.x, SIZE.y, m_metadata->appID(), m_metadata->title());
-        Desktop::floatState()->remember(m_self.lock(), SIZE);
-    }
-
-    const auto SWALLOW_UNMAP_RESULT    = m_swallowing->onUnmap(IS_CURRENT_WINDOW_FS ? std::optional(CURRENT_WINDOW_FS_MODES.internal) : std::nullopt, CURRENT_FS_LAYOUT_HANDLED);
-    const auto RESTORED_SWALLOW_WINDOW = SWALLOW_UNMAP_RESULT.restoredWindow;
-
-    if (IS_CURRENT_WINDOW_FS) {
-        if (SWALLOW_UNMAP_RESULT.transferredInternalFullscreen)
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), std::nullopt, Fullscreen::FSMODE_NONE, std::nullopt, Fullscreen::FULLSCREEN_MUTATION_TRANSFER);
-        else
-            Fullscreen::controller()->setFullscreenMode(m_self.lock(), Fullscreen::FSMODE_NONE, Fullscreen::FSMODE_NONE);
-    }
-
-    // Null-buffer commits captured before the old surface state was replaced;
-    // destroy-based unmaps can still capture the image here.
-    captureCloseSnapshots();
-    const auto SNAPSHOTS = std::exchange(m_closeSnapshots, std::nullopt);
-
-    bool       wasLastWindow = WAS_FOCUSED;
-    PHLWINDOW  nextInGroup   = RESTORED_SWALLOW_WINDOW ? RESTORED_SWALLOW_WINDOW : [this] -> PHLWINDOW {
-        if (!m_grouping->group())
-            return nullptr;
-
-        // walk the history to find a suitable window
-        const auto HISTORY = Desktop::History::windowTracker()->fullHistory();
-        for (const auto& w : HISTORY | std::views::reverse) {
-            if (!w || !w->m_isMapped || w == m_self)
-                continue;
-
-            if (!m_grouping->group()->has(w.lock()))
-                continue;
-
-            return w.lock();
-        }
-
-        return nullptr;
-    }();
-
-    if (wasLastWindow) {
-        if (m_self.lock() == Desktop::focusState()->window())
-            Desktop::focusState()->resetWindowFocus();
-
-        Input::mgr()->releaseAllMouseButtons();
-    }
-
-    if (layoutTarget() == Layout::mgr()->dragController()->target())
-        Layout::mgr()->endDragTarget();
-
-    if (m_grouping->group())
-        m_grouping->group()->remove(m_self.lock(), Math::DIRECTION_DEFAULT, CGroup::REMOVE_FROM_GROUP_REASON_UNMAP_WINDOW);
-
-    Layout::mgr()->removeTarget(m_target);
-
-    Monitor::Damage::window(m_self.lock());
-
-    // do this after onWindowRemoved because otherwise it'll think the window is invalid
-    m_isMapped = false;
-
-    // refocus on a new window if needed
-    if (wasLastWindow) {
-        static auto FOCUSONCLOSE = CConfigValue<Config::INTEGER>("input:focus_on_close");
-        PHLWINDOW   candidate    = nextInGroup;
-
-        if (!candidate) {
-            if (*FOCUSONCLOSE == 1)
-                candidate = (Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
-                                                                      Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING));
-            else if (m_workspace) {
-                const auto CAND = Layout::mgr()->getNextCandidate(m_workspace->space(), layoutTarget());
-                if (CAND)
-                    candidate = CAND->window();
-            }
-        }
-
-        if (candidate && PMONITOR && PMONITOR->m_activeSpecialWorkspace && candidate->m_workspace != PMONITOR->m_activeSpecialWorkspace)
-            candidate = nullptr;
-
-        LOG(Log::DEBUG, "On closed window, new focused candidate is {}", candidate);
-
-        if (candidate != Desktop::focusState()->window() && candidate) {
-            if (candidate == nextInGroup)
-                Desktop::focusState()->rawWindowFocus(candidate, FOCUS_REASON_UNMAP_GROUPED_WINDOW);
-            else
-                Desktop::focusState()->fullWindowFocus(candidate, m_target->floating() ? FOCUS_REASON_UNMAP_WINDOW_FLOATING : FOCUS_REASON_UNMAP_WINDOW_TILING);
-
-            if ((*PEXITRETAINSFS == 1 || (candidate != nextInGroup && *PEXITRETAINSFS == 3) || (candidate == nextInGroup && *PEXITRETAINSFS == 2)) && IS_CURRENT_WINDOW_FS)
-                // set the candidate to the current window's FS state - use the current window's layoutAware FS behaviour
-                Fullscreen::controller()->setFullscreenMode(candidate, CURRENT_WINDOW_FS_MODES.internal, std::nullopt, CURRENT_FS_LAYOUT_HANDLED);
-        }
-
-        if (!candidate && m_workspace && (m_workspace->getWindowCount() == 0 || PMONITOR->m_activeSpecialWorkspace))
-            Input::mgr()->refocus();
-
-        Input::mgr()->sendMotionEventsToFocused();
-
-        // CWindow::onUnmap will remove this window's active status, but we can't really do it above.
-        if (m_self.lock() == Desktop::focusState()->window() || !Desktop::focusState()->window()) {
-            IPC::Socket2::sock()->postEvent({"activewindow", ","});
-            IPC::Socket2::sock()->postEvent({"activewindowv2", ""});
-
-            Event::bus()->m_events.window.active.emit(m_self.lock(), FOCUS_REASON_OTHER);
-        }
-    } else {
-        LOG(Log::DEBUG, "Unmapped was not focused, ignoring a refocus.");
-    }
-
-    if (!m_backend->traits().suggestsNoBorder)                              // don't animate out if they weren't animated in.
-        *m_realPosition = m_realPosition->value() + Vector2D(0.01f, 0.01f); // it has to be animated, otherwise CesktopAnimationManager will ignore it
-
-    const float FADEOUTALPHA =
-        m_presentation->alphaValue(WINDOW_ALPHA_FADE) * m_presentation->alphaValue(WINDOW_ALPHA_FULLSCREEN) * m_presentation->alphaValue(WINDOW_ALPHA_LAYOUT);
-
-    // FIXME: this shouldn't be needed but it is because style is decided by the fuckin anim from this
-    m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsOut"));
-    m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsOut"));
-    m_presentation->alpha(WINDOW_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadeOut"));
-
-    Desktop::fadingOutState()->add(CWindowFadeout::create(m_self.lock(), SNAPSHOTS->monitor, FADEOUTALPHA, SNAPSHOTS->workspace));
-
-    // recheck idle inhibitors
-    Input::mgr()->recheckIdleInhibitorStatus();
-
-    // force report all sizes (QT sometimes has an issue with this)
-    if (m_workspace)
-        m_workspace->forceReportSizesToWindows();
-
-    // update lastwindow after focus
-    onUnmap();
 }
 
 void CWindow::commitWindow(bool initialCommit) {
@@ -1839,40 +1166,8 @@ void CWindow::commitWindow(bool initialCommit) {
     }
 
     // tearing: if solitary, redraw it. This still might be a single surface window
-    tearOnSurfaceCommit(wlSurface()->resource(), HADDAMAGE);
-}
-
-void CWindow::tearOnSurfaceCommit(SP<CWLSurfaceResource> surface, bool hadDamage) {
-    const auto PMONITOR = m_monitor.lock();
-
-    if (!hadDamage || !surface || !PMONITOR || PMONITOR->m_solitaryClient.lock() != m_self.lock() || !canBeTorn() || !PMONITOR->m_tearingState.canTear ||
-        !surface->m_current.texture)
-        return;
-
-    if (PMONITOR->m_tearingState.busy)
-        PMONITOR->m_tearingState.frameScheduledWhileBusy = true;
-    else {
-        PMONITOR->m_tearingState.nextRenderTorn = true;
-        Render::renderer()->renderMonitor(PMONITOR);
-    }
-}
-
-void CWindow::destroyWindow() {
-    LOG(Log::DEBUG, "{:c} destroyed, queueing.", m_self.lock());
-
-    m_stateTracker->stop();
-    m_swallowing->onDestroy();
-
-    if (m_self.lock() == Desktop::focusState()->window())
-        Desktop::focusState()->resetWindowFocus();
-
-    wlSurface()->unassign();
-
-    m_backendListeners = {};
-
-    Layout::mgr()->removeTarget(m_target);
-
-    Desktop::windowState()->removeSafe(m_self.lock());
+    if (const auto PMONITOR = m_monitor.lock())
+        PMONITOR->scanout().onSurfaceCommit(m_self.lock(), wlSurface()->resource(), HADDAMAGE);
 }
 
 void CWindow::onActivationRequest() {
@@ -1986,6 +1281,14 @@ SP<Layout::ITarget> CWindow::layoutTarget() const {
         return m_grouping->group()->target();
 
     return m_target;
+}
+
+const Fullscreen::SFullscreenMode& CWindow::fullscreenModes() const {
+    return m_fullscreenModes;
+}
+
+void CWindow::setFullscreenModes(const Fullscreen::SFullscreenMode& modes) {
+    m_fullscreenModes = modes;
 }
 
 bool CWindow::isFloating() const {

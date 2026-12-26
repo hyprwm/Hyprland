@@ -10,7 +10,7 @@
 #include "../../eventLoop/EventLoopManager.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../desktop/state/FocusState.hpp"
-#include "../../protocols/core/Compositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
 #include "../../state/MonitorState.hpp"
 #include "RectPassElement.hpp"
 #include "BackdropScopePassElement.hpp"
@@ -297,7 +297,7 @@ void CRenderPass::renderDebugData(CRenderContext& ctx) {
     std::unordered_map<CWLSurfaceResource*, float> offsets;
 
     // render focus stuff
-    auto renderHLSurface = [&ctx, &offsets, pMonitor, this](SP<ITexture> texture, SP<CWLSurfaceResource> surface, const CHyprColor& color) {
+    auto renderHLSurface = [&ctx, &offsets, pMonitor, this](SP<GPU::ITexture> texture, SP<CWLSurfaceResource> surface, const CHyprColor& color) {
         if (!surface || !texture)
             return;
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../protocols/types/DataDevice.hpp"
+#include "../protocols/platform/types/DataDevice.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
 namespace XWayland {

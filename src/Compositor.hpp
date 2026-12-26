@@ -30,49 +30,36 @@ namespace Core {
         CCompositor(bool onlyConfig = false);
         ~CCompositor();
 
-        wl_display*    m_wlDisplay   = nullptr;
-        wl_event_loop* m_wlEventLoop = nullptr;
-        struct {
-            int  fd             = -1;
-            bool syncobjSupport = false;
-        } m_drm;
+        bool        m_initialized = false;
+        bool        m_safeMode    = false;
+        bool        m_startLocked = false;
 
-        struct {
-            int  fd             = -1;
-            bool syncObjSupport = false;
-        } m_drmRenderNode;
+        std::string m_hyprTempDataRoot = "";
 
-        bool                     m_initialized = false;
-        bool                     m_safeMode    = false;
-        bool                     m_startLocked = false;
-        SP<Aquamarine::CBackend> m_aqBackend;
+        std::string m_wlDisplaySocket   = "";
+        std::string m_instanceSignature = "";
+        std::string m_instancePath      = "";
+        std::string m_currentSplash     = "error";
 
-        std::string              m_hyprTempDataRoot = "";
+        std::string m_startLockedCommand = "";
 
-        std::string              m_wlDisplaySocket   = "";
-        std::string              m_instanceSignature = "";
-        std::string              m_instancePath      = "";
-        std::string              m_currentSplash     = "error";
+        void        initServer(std::string socketName, int socketFd);
+        void        startCompositor();
+        void        stopCompositor();
+        void        cleanup();
+        void        bumpNofile();
+        void        restoreNofile();
+        bool        setWatchdogFd(int fd);
+        bool        writeWatchdogFd(std::string);
 
-        std::string              m_startLockedCommand = "";
-
-        void                     initServer(std::string socketName, int socketFd);
-        void                     startCompositor();
-        void                     stopCompositor();
-        void                     cleanup();
-        void                     bumpNofile();
-        void                     restoreNofile();
-        bool                     setWatchdogFd(int fd);
-        bool                     writeWatchdogFd(std::string);
-
-        bool                     m_sessionActive          = true;
-        bool                     m_dpmsStateOn            = true;
-        bool                     m_isShuttingDown         = false;
-        bool                     m_finalRequests          = false;
-        bool                     m_desktopEnvSet          = false;
-        bool                     m_wantsXwayland          = true;
-        bool                     m_onlyConfigVerification = false;
-        bool                     m_sdSessionTarget        = false;
+        bool        m_sessionActive          = true;
+        bool        m_dpmsStateOn            = true;
+        bool        m_isShuttingDown         = false;
+        bool        m_finalRequests          = false;
+        bool        m_desktopEnvSet          = false;
+        bool        m_wantsXwayland          = true;
+        bool        m_onlyConfigVerification = false;
+        bool        m_sdSessionTarget        = false;
 
         // ------------------------------------------------- //
 
@@ -83,7 +70,6 @@ namespace Core {
         NColorManagement::PImageDescription getHDRImageDescription();
         bool                                shouldChangePreferredImageDescription();
 
-        bool                                supportsDrmSyncobjTimeline() const;
         bool                                shouldManageSdEnv() const;
         bool                                isSessionActive() const;
         std::string                         m_explicitConfigPath;

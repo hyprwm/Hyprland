@@ -755,8 +755,8 @@ void IElementRenderer::drawTransformedWindow(CRenderContext& ctx, WP<CTransforme
         last                   = transformWindowFB({.framebuffer = fb, .box = SOURCECANVAS});
     }
 
-    SP<IFramebuffer>     blurAlphaMatteFB;
-    SP<Render::ITexture> blurAlphaMatte;
+    SP<IFramebuffer>  blurAlphaMatteFB;
+    SP<GPU::ITexture> blurAlphaMatte;
     if (matteFB) {
         SWindowTransformBuffer matteLast;
         {

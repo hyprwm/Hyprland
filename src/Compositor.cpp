@@ -36,13 +36,14 @@
 #include "debug/crash/CrashReporter.hpp"
 #include "render/GLRenderer.hpp"
 #include "render/ShaderLoader.hpp"
+#include "gpu/Device.hpp"
 #ifdef USES_SYSTEMD
 #include <helpers/SdDaemon.hpp> // for SdNotify
 #endif
 #include "helpers/fs/FsUtils.hpp"
 #include "helpers/env/Env.hpp"
-#include "protocols/SecurityContext.hpp"
-#include "protocols/ColorManagement.hpp"
+#include "protocols/platform/core/SecurityContext.hpp"
+#include "protocols/platform/surface/ColorManagement.hpp"
 #include "render/Renderer.hpp"
 #include "xwayland/XWayland.hpp"
 #include "helpers/ByteOperations.hpp"
@@ -55,7 +56,7 @@
 #include "input/InputManager.hpp"
 #include "animation/AnimationManager.hpp"
 #include "ipc/s2/S2.hpp"
-#include "protocols/ProtocolManager.hpp"
+#include "protocols/frontend/ProtocolManager.hpp"
 #include "nag/WelcomeManager.hpp"
 #include "render/AsyncResourceGatherer.hpp"
 #include "plugins/PluginSystem.hpp"
@@ -71,6 +72,7 @@
 #include "desktop/view/window/Window.hpp"
 #include "output/Damage.hpp"
 #include "pointer/cursor/CursorVisibilityController.hpp"
+#include "core/Display.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -199,12 +201,8 @@ void CCompositor::restoreNofile() {
         LOG(Log::ERR, "Failed restoring NOFILE limits");
 }
 
-bool CCompositor::supportsDrmSyncobjTimeline() const {
-    return m_drm.syncobjSupport || m_drmRenderNode.syncObjSupport;
-}
-
 bool CCompositor::isSessionActive() const {
-    if (m_aqBackend->hasSession() && !m_aqBackend->session->active)
+    if (Core::display()->backend()->hasSession() && !Core::display()->backend()->session->active)
         return false;
 
     return m_sessionActive;
@@ -213,7 +211,7 @@ bool CCompositor::isSessionActive() const {
 bool CCompositor::shouldManageSdEnv() const {
     return
         /* Session-less Hyprland usually means a nest, don't update the env in that case */
-        m_aqBackend->hasSession() &&
+        Core::display()->backend()->hasSession() &&
         /* Activation environment management is not disabled */
         !Env::envEnabled("HYPRLAND_NO_SD_VARS");
 }
@@ -281,6 +279,8 @@ CCompositor::CCompositor(bool onlyConfig) : m_onlyConfigVerification(onlyConfig)
 CCompositor::~CCompositor() {
     if (!m_isShuttingDown && !m_onlyConfigVerification)
         cleanup();
+
+    Core::display().reset();
 }
 
 void CCompositor::setRandomSplash() {
@@ -321,14 +321,13 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         return;
     }
 
-    m_wlDisplay = wl_display_create();
+    Core::display()     = makeUnique<Core::CDisplay>(wl_display_create());
+    const auto& DISPLAY = Core::display();
 
-    wl_display_set_global_filter(m_wlDisplay, ::filterGlobals, nullptr);
-
-    m_wlEventLoop = wl_display_get_event_loop(m_wlDisplay);
+    wl_display_set_global_filter(DISPLAY->display(), ::filterGlobals, nullptr);
 
     // register crit signal handler
-    m_critSigSource = wl_event_loop_add_signal(m_wlEventLoop, SIGTERM, handleCritSignal, nullptr);
+    m_critSigSource = wl_event_loop_add_signal(DISPLAY->loop(), SIGTERM, handleCritSignal, nullptr);
 
     if (!Env::envEnabled("HYPRLAND_NO_CRASHREPORTER")) {
         for (const auto& s : UNRECOVERABLE_SIGNALS) {
@@ -342,7 +341,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     Log::logger()->initCallbacks();
 
     // set the buffer size to 1MB to avoid disconnects due to an app hanging for a short while
-    wl_display_set_default_max_buffer_size(m_wlDisplay, 1_MB);
+    wl_display_set_default_max_buffer_size(DISPLAY->display(), 1_MB);
 
     Aquamarine::SBackendOptions           options{};
     SP<Hyprutils::CLI::CLoggerConnection> conn = makeShared<Hyprutils::CLI::CLoggerConnection>(Log::logger()->hu());
@@ -362,9 +361,9 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     option.backendRequestMode = Aquamarine::eBackendRequestMode::AQ_BACKEND_REQUEST_FALLBACK;
     implementations.emplace_back(option);
 
-    m_aqBackend = CBackend::create(implementations, options);
+    DISPLAY->setBackend(CBackend::create(implementations, options));
 
-    if (!m_aqBackend) {
+    if (!DISPLAY->backend()) {
         LOG(Log::CRIT,
             "m_pAqBackend was null! This usually means aquamarine could not find a GPU or encountered some issues. Make sure you're running either on a tty or on a Wayland "
             "session, NOT an X11 one.");
@@ -375,7 +374,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     initAllSignals();
 
-    if (!m_aqBackend->start()) {
+    if (!DISPLAY->backend()->start()) {
         LOG(Log::CRIT,
             "m_pAqBackend couldn't start! This usually means aquamarine could not find a GPU or encountered some issues. Make sure you're running either on a tty or on a "
             "Wayland session, NOT an X11 one.");
@@ -394,11 +393,13 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
     LOG(Log::INFO, "If you are crashing, or encounter any bugs, please consult https://wiki.hypr.land/crashes-and-bugs/\n\n");
     LOG(Log::DEBUG, "\nCurrent splash: {}\n\n", m_currentSplash);
 
-    m_drm.fd = m_aqBackend->drmFD();
-    LOG(Log::DEBUG, "Running on DRMFD: {}", m_drm.fd);
+    Core::CDisplay::SDrmData drm;
 
-    m_drmRenderNode.fd = m_aqBackend->drmRenderNodeFD();
-    LOG(Log::DEBUG, "Using RENDERNODEFD: {}", m_drmRenderNode.fd);
+    drm.primary.fd = DISPLAY->backend()->drmFD();
+    LOG(Log::DEBUG, "Running on DRMFD: {}", drm.primary.fd);
+
+    drm.renderNode.fd = DISPLAY->backend()->drmRenderNodeFD();
+    LOG(Log::DEBUG, "Using RENDERNODEFD: {}", drm.renderNode.fd);
 
 #if defined(__linux__)
     auto syncObjSupport = [](auto fd) {
@@ -410,21 +411,23 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         return ret == 0 && cap != 0;
     };
 
-    m_drm.syncobjSupport = syncObjSupport(m_drm.fd);
-    LOG(Log::DEBUG, "DRM DisplayNode syncobj timeline support: {}", m_drm.syncobjSupport ? "yes" : "no");
+    drm.primary.syncobjTimeline = syncObjSupport(drm.primary.fd);
+    LOG(Log::DEBUG, "DRM DisplayNode syncobj timeline support: {}", drm.primary.syncobjTimeline ? "yes" : "no");
 
-    m_drmRenderNode.syncObjSupport = syncObjSupport(m_drmRenderNode.fd);
-    LOG(Log::DEBUG, "DRM RenderNode syncobj timeline support: {}", m_drmRenderNode.syncObjSupport ? "yes" : "no");
+    drm.renderNode.syncobjTimeline = syncObjSupport(drm.renderNode.fd);
+    LOG(Log::DEBUG, "DRM RenderNode syncobj timeline support: {}", drm.renderNode.syncobjTimeline ? "yes" : "no");
 
-    if (!m_drm.syncobjSupport && !m_drmRenderNode.syncObjSupport)
+    if (!drm.primary.syncobjTimeline && !drm.renderNode.syncobjTimeline)
         LOG(Log::DEBUG, "DRM no syncobj support, disabling explicit sync");
 #else
     LOG(Log::DEBUG, "DRM syncobj timeline support: no (not linux)");
 #endif
 
+    DISPLAY->setDrmData(std::move(drm));
+
     if (!socketName.empty() && socketFd != -1) {
         fcntl(socketFd, F_SETFD, FD_CLOEXEC);
-        const auto RETVAL = wl_display_add_socket_fd(m_wlDisplay, socketFd);
+        const auto RETVAL = wl_display_add_socket_fd(DISPLAY->display(), socketFd);
         if (RETVAL >= 0) {
             m_wlDisplaySocket = socketName;
             LOG(Log::DEBUG, "wl_display_add_socket_fd for {} succeeded with {}", socketName, RETVAL);
@@ -434,7 +437,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
         // get socket, avoid using 0
         for (int candidate = 1; candidate <= 32; candidate++) {
             const auto CANDIDATESTR = std::format("wayland-{}", candidate);
-            const auto RETVAL       = wl_display_add_socket(m_wlDisplay, CANDIDATESTR.c_str());
+            const auto RETVAL       = wl_display_add_socket(DISPLAY->display(), CANDIDATESTR.c_str());
             if (RETVAL >= 0) {
                 m_wlDisplaySocket = CANDIDATESTR;
                 LOG(Log::DEBUG, "wl_display_add_socket for {} succeeded with {}", CANDIDATESTR, RETVAL);
@@ -446,7 +449,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 
     if (m_wlDisplaySocket.empty()) {
         LOG(Log::WARN, "All candidates failed, trying wl_display_add_socket_auto");
-        const auto SOCKETSTR = wl_display_add_socket_auto(m_wlDisplay);
+        const auto SOCKETSTR = wl_display_add_socket_auto(DISPLAY->display());
         if (SOCKETSTR)
             m_wlDisplaySocket = SOCKETSTR;
     }
@@ -495,7 +498,7 @@ void CCompositor::initServer(std::string socketName, int socketFd) {
 }
 
 void CCompositor::initAllSignals() {
-    m_aqBackend->events.newOutput.listenStatic([this](const SP<Aquamarine::IOutput>& output) {
+    Core::display()->backend()->events.newOutput.listenStatic([this](const SP<Aquamarine::IOutput>& output) {
         LOG(Log::DEBUG, "New aquamarine output with name {}", output->name);
         if (m_initialized)
             State::monitorState()->add(output);
@@ -503,42 +506,42 @@ void CCompositor::initAllSignals() {
             pendingOutputs.emplace_back(output);
     });
 
-    m_aqBackend->events.newPointer.listenStatic([](const SP<Aquamarine::IPointer>& dev) {
+    Core::display()->backend()->events.newPointer.listenStatic([](const SP<Aquamarine::IPointer>& dev) {
         LOG(Log::DEBUG, "New aquamarine pointer with name {}", dev->getName());
         Input::mgr()->newMouse(dev);
         Input::mgr()->updateCapabilities();
     });
 
-    m_aqBackend->events.newKeyboard.listenStatic([](const SP<Aquamarine::IKeyboard>& dev) {
+    Core::display()->backend()->events.newKeyboard.listenStatic([](const SP<Aquamarine::IKeyboard>& dev) {
         LOG(Log::DEBUG, "New aquamarine keyboard with name {}", dev->getName());
         Input::mgr()->newKeyboard(dev);
         Input::mgr()->updateCapabilities();
     });
 
-    m_aqBackend->events.newTouch.listenStatic([](const SP<Aquamarine::ITouch>& dev) {
+    Core::display()->backend()->events.newTouch.listenStatic([](const SP<Aquamarine::ITouch>& dev) {
         LOG(Log::DEBUG, "New aquamarine touch with name {}", dev->getName());
         Input::mgr()->newTouchDevice(dev);
         Input::mgr()->updateCapabilities();
     });
 
-    m_aqBackend->events.newSwitch.listenStatic([](const SP<Aquamarine::ISwitch>& dev) {
+    Core::display()->backend()->events.newSwitch.listenStatic([](const SP<Aquamarine::ISwitch>& dev) {
         LOG(Log::DEBUG, "New aquamarine switch with name {}", dev->getName());
         Input::mgr()->newSwitch(dev);
     });
 
-    m_aqBackend->events.newTablet.listenStatic([](const SP<Aquamarine::ITablet>& dev) {
+    Core::display()->backend()->events.newTablet.listenStatic([](const SP<Aquamarine::ITablet>& dev) {
         LOG(Log::DEBUG, "New aquamarine tablet with name {}", dev->getName());
         Input::mgr()->newTablet(dev);
     });
 
-    m_aqBackend->events.newTabletPad.listenStatic([](const SP<Aquamarine::ITabletPad>& dev) {
+    Core::display()->backend()->events.newTabletPad.listenStatic([](const SP<Aquamarine::ITabletPad>& dev) {
         LOG(Log::DEBUG, "New aquamarine tablet pad with name {}", dev->getName());
         Input::mgr()->newTabletPad(dev);
     });
 
-    if (m_aqBackend->hasSession()) {
-        m_aqBackend->session->events.changeActive.listenStatic([this] {
-            if (m_aqBackend->session->active) {
+    if (Core::display()->backend()->hasSession()) {
+        Core::display()->backend()->session->events.changeActive.listenStatic([this] {
+            if (Core::display()->backend()->session->active) {
                 LOG(Log::DEBUG, "Session got activated!");
 
                 m_sessionActive = true;
@@ -604,12 +607,12 @@ void CCompositor::stopCompositor() {
     LOG(Log::DEBUG, "Hyprland is stopping!");
 
     // this stops the wayland loop, wl_display_run
-    wl_display_terminate(m_wlDisplay);
+    wl_display_terminate(Core::display()->display());
     m_isShuttingDown = true;
 }
 
 void CCompositor::cleanup() {
-    if (!m_wlDisplay)
+    if (!Core::display())
         return;
 
     writeWatchdogFd("end");
@@ -648,7 +651,7 @@ void CCompositor::cleanup() {
 
     XWayland::xwayland().reset();
 
-    wl_display_destroy_clients(Core::compositor()->m_wlDisplay);
+    wl_display_destroy_clients(Core::display()->display());
 
     State::monitorState()->finish();
 
@@ -663,14 +666,13 @@ void CCompositor::cleanup() {
     unsetenv("DISPLAY");
 #endif
 
-    if (m_aqBackend)
-        m_aqBackend.reset();
+    Core::display()->setBackend(nullptr);
 
     if (m_critSigSource)
         wl_event_source_remove(m_critSigSource);
 
     // this frees all wayland resources, including sockets
-    wl_display_destroy(m_wlDisplay);
+    wl_display_destroy(Core::display()->display());
 }
 
 void CCompositor::initManagers(eManagersInitStage stage) {
@@ -780,7 +782,7 @@ void CCompositor::performUserChecks() {
     if (!m_watchdogWriteFd.isValid() && !*PNOWATCHDOG)
         Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_NO_WATCHDOG), CHyprColor{1.0, 0.1, 0.1, 1.0}, 15000, ICON_WARNING);
 
-    if (!Render::renderer()->fp16Supported())
+    if (!(GPU::device()->features() & GPU::eGPUFeature::FP16))
         Notification::overlay()->addNotification(I18n::i18nEngine()->localize(I18n::TXT_KEY_NOTIF_NO_FP16), CHyprColor{}, 12000, ICON_WARNING);
 
     if (m_safeMode)
@@ -860,7 +862,7 @@ bool CCompositor::shouldChangePreferredImageDescription() {
 }
 
 std::optional<unsigned int> CCompositor::getVTNr() {
-    if (!m_aqBackend->hasSession())
+    if (!Core::display()->backend()->hasSession())
         return std::nullopt;
 
     unsigned int                   ttynum = 0;

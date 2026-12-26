@@ -7,6 +7,7 @@
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../output/Damage.hpp"
 #include "../../../output/Monitor.hpp"
+#include "../../../state/workspace/PlacementController.hpp"
 
 #include <cmath>
 
@@ -85,7 +86,7 @@ void CSpecialWorkspaceGesture::begin(const ITrackpadGesture::STrackpadGestureBeg
 
     // Publish the session and attach listeners only after our activation has emitted its signals.
     if (!ANIMATING_OUT)
-        MONITOR->setSpecialWorkspace(workspace);
+        State::Workspace::placementController()->setSpecialWorkspace(MONITOR, workspace);
 
     workspace->ready();
 
@@ -202,7 +203,7 @@ void CSpecialWorkspaceGesture::finish(bool close) {
         const auto CURR_MON_DIM   = MONITOR->m_specialDim->value();
         const auto CURR_MON_BLUR  = MONITOR->m_specialBlur->value();
 
-        MONITOR->setSpecialWorkspace(nullptr);
+        State::Workspace::placementController()->setSpecialWorkspace(MONITOR, nullptr);
 
         // A synchronous listener may have installed new external state while we closed ours.
         if (!MONITOR->m_enabled || MONITOR->m_activeSpecialWorkspace || WORKSPACE->m_monitor != MONITOR || WORKSPACE->visible())

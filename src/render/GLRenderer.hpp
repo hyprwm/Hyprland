@@ -21,15 +21,14 @@ namespace Render::GL {
         void                    abortRender() override;
         void                    syncPendingBufferUses() override;
         UP<ISyncFDManager>      createSyncFDManager() override;
-        SP<ITexture>            createStencilTexture(const int width, const int height) override;
-        SP<ITexture>            createTexture(bool opaque = false) override;
-        SP<ITexture>            createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy = false, bool opaque = false) override;
-        SP<ITexture>            createTexture(const Aquamarine::SDMABUFAttrs&, bool opaque = false, const NColorManagement::SColorRepresentation& representation = {}) override;
-        SP<ITexture>            createTexture(const int width, const int height, unsigned char* const data) override;
-        SP<ITexture>            createTexture(cairo_surface_t* cairo) override;
-        SP<ITexture>            createTexture(std::span<const float> lut3D, size_t N) override;
-        bool                    explicitSyncSupported() override;
-        bool                    fp16Supported() override;
+        SP<GPU::ITexture>       createStencilTexture(const int width, const int height) override;
+        SP<GPU::ITexture>       createTexture(bool opaque = false) override;
+        SP<GPU::ITexture>       createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy = false, bool opaque = false) override;
+        SP<GPU::ITexture>       createTexture(const Aquamarine::SDMABUFAttrs&, bool opaque = false, const NColorManagement::SColorRepresentation& representation = {}) override;
+        SP<GPU::ITexture>       createTexture(const int width, const int height, unsigned char* const data) override;
+        SP<GPU::ITexture>       createTexture(cairo_surface_t* cairo) override;
+        SP<GPU::ITexture>       createTexture(std::span<const float> lut3D, size_t N) override;
+        GPU::GPUFeatures        backendFeatures() override;
         std::vector<SDRMFormat> getDRMFormats() override;
         std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format) override;
         SP<IFramebuffer>        createFB(const std::string& name = "") override;
@@ -65,7 +64,7 @@ namespace Render::GL {
         void                 initRender() override;
         bool                 initRenderBuffer(CRenderContext& ctx, SP<Aquamarine::IBuffer> buffer, uint32_t fmt) override;
 
-        SP<ITexture>         getBlurTexture(PHLMONITORREF pMonitor) override;
+        SP<GPU::ITexture>    getBlurTexture(PHLMONITORREF pMonitor) override;
 
         UP<IElementRenderer> m_elementRenderer;
         UP<IGLBlurProvider>  m_blur;

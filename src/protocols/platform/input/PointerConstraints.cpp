@@ -1,0 +1,227 @@
+#include "PointerConstraints.hpp"
+#include "../core/Compositor.hpp"
+#include "../types/SurfaceHost.hpp"
+
+CPointerConstraint::CPointerConstraint(SP<CZwpLockedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region_, zwpPointerConstraintsV1Lifetime lifetime_) :
+    m_resourceLocked(resource_), m_locked(true),
+    m_state(lifetime_ == ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ONESHOT ? CPointerConstraintState::LIFETIME_ONESHOT : CPointerConstraintState::LIFETIME_PERSISTENT) {
+    if UNLIKELY (!resource_->resource())
+        return;
+
+    resource_->setOnDestroy([this](CZwpLockedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
+    resource_->setDestroy([this](CZwpLockedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
+
+    m_surface = surf;
+
+    if (!m_surface)
+        return;
+
+    if (region_)
+        m_region.set(CWLRegionResource::fromResource(region_)->m_region);
+
+    resource_->setSetRegion([this](CZwpLockedPointerV1* p, wl_resource* region) { onSetRegion(region); });
+    resource_->setSetCursorPositionHint([this](CZwpLockedPointerV1* p, wl_fixed_t x, wl_fixed_t y) {
+        if (!m_surface)
+            return;
+
+        m_hintSet = true;
+
+        m_positionHint = {wl_fixed_to_double(x), wl_fixed_to_double(y)};
+        if (const auto HOST = m_surface->m_host.lock())
+            m_positionHint = HOST->bufferToSurfaceLocal(m_positionHint);
+
+        if (isActive())
+            PROTO::constraints->m_events.activeConstraintChanged.emit();
+    });
+
+    sharedConstructions();
+}
+
+CPointerConstraint::CPointerConstraint(SP<CZwpConfinedPointerV1> resource_, SP<CWLSurfaceResource> surf, wl_resource* region_, zwpPointerConstraintsV1Lifetime lifetime_) :
+    m_resourceConfined(resource_),
+    m_state(lifetime_ == ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ONESHOT ? CPointerConstraintState::LIFETIME_ONESHOT : CPointerConstraintState::LIFETIME_PERSISTENT) {
+    if UNLIKELY (!resource_->resource())
+        return;
+
+    resource_->setOnDestroy([this](CZwpConfinedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
+    resource_->setDestroy([this](CZwpConfinedPointerV1* p) { PROTO::constraints->destroyPointerConstraint(this); });
+
+    m_surface = surf;
+
+    if (!m_surface)
+        return;
+
+    if (region_)
+        m_region.set(CWLRegionResource::fromResource(region_)->m_region);
+
+    resource_->setSetRegion([this](CZwpConfinedPointerV1* p, wl_resource* region) { onSetRegion(region); });
+
+    sharedConstructions();
+}
+
+CPointerConstraint::~CPointerConstraint() {
+    if (m_surface)
+        m_surface->m_constraint.reset();
+}
+
+void CPointerConstraint::sharedConstructions() {
+    if (m_surface) {
+        m_listeners.destroySurface = m_surface->m_events.destroy.listen([this] {
+            m_surface.reset();
+            deactivate();
+        });
+    }
+}
+
+bool CPointerConstraint::good() {
+    return m_locked ? m_resourceLocked->resource() : m_resourceConfined->resource();
+}
+
+void CPointerConstraint::deactivate() {
+    if (!m_state.deactivate())
+        return;
+
+    if (m_locked)
+        m_resourceLocked->sendUnlocked();
+    else
+        m_resourceConfined->sendUnconfined();
+}
+
+void CPointerConstraint::activate(const Vector2D& cursorPos) {
+    if (!m_surface || !m_state.activate())
+        return;
+
+    m_cursorPosOnActivate = cursorPos;
+
+    if (m_locked)
+        m_resourceLocked->sendLocked();
+    else
+        m_resourceConfined->sendConfined();
+}
+
+bool CPointerConstraint::isActive() {
+    return m_state.active();
+}
+
+void CPointerConstraint::onSetRegion(wl_resource* wlRegion) {
+    if (!wlRegion) {
+        m_region.clear();
+        return;
+    }
+
+    const auto REGION = m_region.set(CWLRegionResource::fromResource(wlRegion)->m_region);
+
+    m_region.set(REGION);
+    m_positionHint = m_region.closestPoint(m_positionHint);
+    if (isActive())
+        PROTO::constraints->m_events.activeConstraintChanged.emit();
+}
+
+SP<CWLSurfaceResource> CPointerConstraint::owner() {
+    return m_surface.lock();
+}
+
+std::optional<CBox> CPointerConstraint::surfaceBoxGlobal() {
+    const auto HOST = m_surface ? m_surface->m_host.lock() : nullptr;
+    return HOST ? HOST->getSurfaceBoxGlobal() : std::nullopt;
+}
+
+CRegion CPointerConstraint::logicConstraintRegion() {
+    CRegion    rg      = m_region;
+    const auto SURFBOX = surfaceBoxGlobal();
+
+    // if region wasn't set in pointer-constraints request take surface region
+    if (rg.empty() && SURFBOX.has_value()) {
+        rg.set(SURFBOX.value());
+        return rg;
+    }
+
+    const auto CONSTRAINTPOS = SURFBOX.has_value() ? SURFBOX->pos() : Vector2D{};
+    rg.translate(CONSTRAINTPOS);
+    return rg;
+}
+
+bool CPointerConstraint::isLocked() {
+    return m_locked;
+}
+
+Vector2D CPointerConstraint::logicPositionHint() {
+    if UNLIKELY (!m_surface)
+        return {};
+
+    const auto SURFBOX       = surfaceBoxGlobal();
+    const auto CONSTRAINTPOS = SURFBOX.has_value() ? SURFBOX->pos() : Vector2D{};
+
+    return m_hintSet ? CONSTRAINTPOS + m_positionHint : m_cursorPosOnActivate;
+}
+
+CPointerConstraintsProtocol::CPointerConstraintsProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
+    ;
+}
+
+void CPointerConstraintsProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {
+    const auto RESOURCE = m_managers.emplace_back(makeUnique<CZwpPointerConstraintsV1>(client, ver, id)).get();
+    RESOURCE->setOnDestroy([this](CZwpPointerConstraintsV1* p) { this->onManagerResourceDestroy(p->resource()); });
+
+    RESOURCE->setDestroy([this](CZwpPointerConstraintsV1* pMgr) { this->onManagerResourceDestroy(pMgr->resource()); });
+    RESOURCE->setConfinePointer([this](CZwpPointerConstraintsV1* pMgr, uint32_t id, wl_resource* surface, wl_resource* pointer, wl_resource* region,
+                                       zwpPointerConstraintsV1Lifetime lifetime) { this->onConfinePointer(pMgr, id, surface, pointer, region, lifetime); });
+    RESOURCE->setLockPointer([this](CZwpPointerConstraintsV1* pMgr, uint32_t id, wl_resource* surface, wl_resource* pointer, wl_resource* region,
+                                    zwpPointerConstraintsV1Lifetime lifetime) { this->onLockPointer(pMgr, id, surface, pointer, region, lifetime); });
+}
+
+void CPointerConstraintsProtocol::onManagerResourceDestroy(wl_resource* res) {
+    std::erase_if(m_managers, [&](const auto& other) { return other->resource() == res; });
+}
+
+void CPointerConstraintsProtocol::destroyPointerConstraint(CPointerConstraint* hyprlandEgg) {
+    std::erase_if(m_constraints, [&](const auto& other) { return other.get() == hyprlandEgg; });
+    m_events.constraintDestroyed.emit();
+}
+
+void CPointerConstraintsProtocol::onNewConstraint(SP<CPointerConstraint> constraint, CZwpPointerConstraintsV1* pMgr) {
+    if UNLIKELY (!constraint->good()) {
+        LOG(Log::ERR, "Couldn't create constraint??");
+        pMgr->noMemory();
+        m_constraints.pop_back();
+        return;
+    }
+
+    if UNLIKELY (!constraint->owner()) {
+        LOG(Log::ERR, "New constraint has no surface??");
+        return;
+    }
+
+    const auto OWNER = constraint->owner();
+
+    const auto DUPES = std::ranges::count_if(m_constraints, [OWNER](const auto& c) { return c->owner() == OWNER; });
+
+    if UNLIKELY (DUPES > 1) {
+        LOG(Log::ERR, "Constraint for surface duped");
+        pMgr->error(ZWP_POINTER_CONSTRAINTS_V1_ERROR_ALREADY_CONSTRAINED, "Surface already confined");
+        m_constraints.pop_back();
+        return;
+    }
+
+    OWNER->m_constraint = constraint;
+
+    m_events.newConstraint.emit(constraint);
+}
+
+void CPointerConstraintsProtocol::onLockPointer(CZwpPointerConstraintsV1* pMgr, uint32_t id, wl_resource* surface, wl_resource* pointer, wl_resource* region,
+                                                zwpPointerConstraintsV1Lifetime lifetime) {
+    const auto CLIENT   = pMgr->client();
+    const auto RESOURCE = m_constraints.emplace_back(
+        makeShared<CPointerConstraint>(makeShared<CZwpLockedPointerV1>(CLIENT, pMgr->version(), id), CWLSurfaceResource::fromResource(surface), region, lifetime));
+
+    onNewConstraint(RESOURCE, pMgr);
+}
+
+void CPointerConstraintsProtocol::onConfinePointer(CZwpPointerConstraintsV1* pMgr, uint32_t id, wl_resource* surface, wl_resource* pointer, wl_resource* region,
+                                                   zwpPointerConstraintsV1Lifetime lifetime) {
+    const auto CLIENT   = pMgr->client();
+    const auto RESOURCE = m_constraints.emplace_back(
+        makeShared<CPointerConstraint>(makeShared<CZwpConfinedPointerV1>(CLIENT, pMgr->version(), id), CWLSurfaceResource::fromResource(surface), region, lifetime));
+
+    onNewConstraint(RESOURCE, pMgr);
+}

@@ -1,14 +1,14 @@
 #pragma once
 
-#include "../Texture.hpp"
+#include "../../gpu/Texture.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
 #include <hyprutils/math/Misc.hpp>
 
 namespace Render::GL {
 
-    class CGLTexture : public ITexture {
+    class CGLTexture : public GPU::ITexture {
       public:
-        using ITexture::ITexture;
+        using GPU::ITexture::ITexture;
 
         CGLTexture(CGLTexture&)        = delete;
         CGLTexture(CGLTexture&&)       = delete;

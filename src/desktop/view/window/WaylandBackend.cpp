@@ -4,13 +4,13 @@
 
 #include "Window.hpp"
 #include "../popup/WaylandPopupBackend.hpp"
-#include "../../../protocols/ServerDecorationKDE.hpp"
-#include "../../../protocols/XDGDecoration.hpp"
-#include "../../../protocols/XDGDialog.hpp"
-#include "../../../protocols/XDGShell.hpp"
-#include "../../../protocols/core/Compositor.hpp"
+#include "../../../protocols/platform/shell/ServerDecorationKDE.hpp"
+#include "../../../protocols/platform/shell/XDGDecoration.hpp"
+#include "../../../protocols/platform/shell/XDGDialog.hpp"
+#include "../../../protocols/platform/shell/XDGShell.hpp"
+#include "../../../protocols/platform/core/Compositor.hpp"
 #include "fullscreen/FullscreenController.hpp"
-#include "fullscreen/FullscreenTypes.hpp"
+#include "desktop/types/FullscreenTypes.hpp"
 
 using namespace Desktop::View;
 

@@ -3,10 +3,11 @@
 #include "../state/FocusState.hpp"
 #include "window/Window.hpp"
 #include "../../config/ConfigValue.hpp"
-#include "../../protocols/core/Compositor.hpp"
-#include "../../protocols/core/Subcompositor.hpp"
+#include "../../protocols/platform/core/Compositor.hpp"
+#include "../../protocols/platform/core/Subcompositor.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../output/MonitorScanoutController.hpp"
 #include "window/WindowPresentation.hpp"
 #include "../../output/Damage.hpp"
 #include "LayerSurface.hpp"
@@ -247,8 +248,8 @@ void CSubsurface::onCommit() {
     }
 
     // tearing: if we are the solitary resource (e.g. wine wayland), our commits drive torn repaints
-    if (const auto PWINDOW = m_windowParent.lock(); PWINDOW && PWINDOW->getSolitaryResource() == m_wlSurface->resource())
-        PWINDOW->tearOnSurfaceCommit(m_wlSurface->resource(), HADDAMAGE);
+    if (const auto PWINDOW = m_windowParent.lock(); PWINDOW && PWINDOW->m_monitor && PWINDOW->getSolitaryResource() == m_wlSurface->resource())
+        PWINDOW->m_monitor->scanout().onSurfaceCommit(PWINDOW, m_wlSurface->resource(), HADDAMAGE);
 }
 
 void CSubsurface::onDestroy() {

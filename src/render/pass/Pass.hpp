@@ -5,9 +5,11 @@
 
 class CGradientValueData;
 
-namespace Render {
+namespace GPU {
     class ITexture;
+}
 
+namespace Render {
     class CRenderPass {
       public:
         bool    empty() const;
@@ -39,8 +41,8 @@ namespace Render {
         void                          renderDebugData(CRenderContext& ctx);
 
         struct {
-            bool         present = false;
-            SP<ITexture> keyboardFocusText, pointerFocusText, lastWindowText;
+            bool              present = false;
+            SP<GPU::ITexture> keyboardFocusText, pointerFocusText, lastWindowText;
         } m_debugData;
     };
 }

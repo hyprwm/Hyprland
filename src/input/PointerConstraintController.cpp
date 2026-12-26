@@ -1,6 +1,7 @@
 #include "PointerConstraintController.hpp"
 #include "InputManager.hpp"
 #include "../seat/SeatManager.hpp"
+#include "../desktop/view/WLSurface.hpp"
 #include "../desktop/view/Popup.hpp"
 #include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/view/window/Window.hpp"
@@ -8,12 +9,13 @@
 #include "../event/EventBus.hpp"
 #include "../helpers/time/Time.hpp"
 #include "../pointer/PointerController.hpp"
-#include "../protocols/PointerConstraints.hpp"
-#include "../protocols/RelativePointer.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/core/DataDevice.hpp"
-#include "../protocols/core/Subcompositor.hpp"
+#include "../protocols/platform/input/PointerConstraints.hpp"
+#include "../protocols/platform/input/RelativePointer.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
+#include "../protocols/platform/core/Subcompositor.hpp"
 #include "../workspace/HLWorkspace.hpp"
+#include "../pointer/PointerManager.hpp"
 
 static SP<CWLSurfaceResource> focusOwner(SP<CWLSurfaceResource> surface) {
     while (surface && surface->m_role->role() == SURFACE_ROLE_SUBSURFACE) {
@@ -59,6 +61,17 @@ void CPointerConstraintController::init() {
     m_listeners.pointerFocus  = Seat::mgr()->m_events.pointerFocusChange.listen([this] { refresh(true); });
     m_listeners.keyboardFocus = Seat::mgr()->m_events.keyboardFocusChange.listen([this] { refresh(true); });
     m_listeners.rules         = Event::bus()->m_events.window.updateRules.listen([this](auto) { refresh(); });
+
+    if (!PROTO::constraints)
+        return;
+
+    m_listeners.newConstraint           = PROTO::constraints->m_events.newConstraint.listen([this](const SP<CPointerConstraint>& constraint) {
+        refresh(Seat::mgr()->state().pointerFocus == constraint->owner());
+        if (constraint->isActive())
+            enforce();
+    });
+    m_listeners.constraintDestroyed     = PROTO::constraints->m_events.constraintDestroyed.listen([this] { refresh(); });
+    m_listeners.activeConstraintChanged = PROTO::constraints->m_events.activeConstraintChanged.listen([this] { enforce(); });
 }
 
 void CPointerConstraintController::release() {
@@ -77,7 +90,7 @@ void CPointerConstraintController::refresh(bool rearm) {
 
     const auto SURFACE  = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
     const bool ELIGIBLE = eligible(SURFACE);
-    const auto NATIVE   = ELIGIBLE ? SURFACE->constraint() : nullptr;
+    const auto NATIVE   = ELIGIBLE ? SURFACE->resource()->m_constraint.lock() : nullptr;
 
     if (m_native != NATIVE) {
         if (const auto OLD = m_native.lock())
@@ -86,7 +99,7 @@ void CPointerConstraintController::refresh(bool rearm) {
     }
 
     if (NATIVE && !m_released)
-        NATIVE->activate();
+        NATIVE->activate(Pointer::mgr()->position());
 
     const auto WINDOW = ELIGIBLE ? ruleWindow(SURFACE) : nullptr;
     const bool RULE   = WINDOW && WINDOW->m_ruleApplicator->confinePointer().valueOrDefault() && !(NATIVE && NATIVE->isActive());
@@ -103,7 +116,7 @@ Hyprutils::Utils::CScopeGuard CPointerConstraintController::suspend() {
     if (!m_suspensions) {
         m_hadConstraint  = !!activeSurface();
         m_keyboardBefore = Seat::mgr()->state().keyboardFocus;
-        m_positionBefore = Input::mgr()->getMouseCoordsInternal();
+        m_positionBefore = Pointer::mgr()->position();
     }
     ++m_suspensions;
     return Hyprutils::Utils::CScopeGuard([this] { resume(); });
@@ -116,7 +129,7 @@ void CPointerConstraintController::resume() {
         const auto POINTER = Desktop::View::CWLSurface::fromResource(Seat::mgr()->state().pointerFocus.lock());
         // Preserve ordinary pointer/keyboard separation, and pointer focus that
         // the focus policy has already transferred to the destination.
-        if (!surfaceVisible(POINTER) || (m_hadConstraint && !eligible(POINTER)) || m_positionBefore != Input::mgr()->getMouseCoordsInternal())
+        if (!surfaceVisible(POINTER) || (m_hadConstraint && !eligible(POINTER)) || m_positionBefore != Pointer::mgr()->position())
             Input::mgr()->refocusPointer();
     }
 
@@ -132,7 +145,7 @@ SP<Desktop::View::CWLSurface> CPointerConstraintController::activeSurface() cons
         return nullptr;
 
     const auto NATIVE  = m_native.lock();
-    const auto SURFACE = NATIVE && NATIVE->isActive() ? NATIVE->owner() : (m_ruleState.active() ? m_ruleSurface.lock() : nullptr);
+    const auto SURFACE = NATIVE && NATIVE->isActive() ? Desktop::View::CWLSurface::fromResource(NATIVE->owner()) : (m_ruleState.active() ? m_ruleSurface.lock() : nullptr);
     if (!SURFACE || SURFACE->resource() != Seat::mgr()->state().pointerFocus || !eligible(SURFACE) || SURFACE->view()->cantLockCursor())
         return nullptr;
 
@@ -156,11 +169,11 @@ bool CPointerConstraintController::locked() const {
 }
 
 bool CPointerConstraintController::blocksAbsoluteMotion() const {
-    const auto NATIVE  = m_native.lock();
-    const auto SURFACE = NATIVE ? NATIVE->owner() : nullptr;
+    const auto NATIVE = m_native.lock();
+    const auto OWNER  = NATIVE ? NATIVE->owner() : nullptr;
     // Suspension permits compositor hit-testing, not locked or unclamped
     // motion while the client's native constraint remains active.
-    return SURFACE && SURFACE->resource() == Seat::mgr()->state().pointerFocus && NATIVE->isActive() && (NATIVE->isLocked() || m_suspensions);
+    return OWNER && OWNER == Seat::mgr()->state().pointerFocus && NATIVE->isActive() && (NATIVE->isLocked() || m_suspensions);
 }
 
 bool CPointerConstraintController::preservesPointerFocus(SP<CWLSurfaceResource> target) const {
@@ -168,7 +181,7 @@ bool CPointerConstraintController::preservesPointerFocus(SP<CWLSurfaceResource> 
         return false;
 
     const auto NATIVE  = m_native.lock();
-    const auto SURFACE = NATIVE ? NATIVE->owner() : nullptr;
+    const auto SURFACE = NATIVE ? Desktop::View::CWLSurface::fromResource(NATIVE->owner()) : nullptr;
     if (!NATIVE || !NATIVE->isActive() || !eligible(SURFACE) || SURFACE->view()->cantLockCursor())
         return false;
 
@@ -178,7 +191,7 @@ bool CPointerConstraintController::preservesPointerFocus(SP<CWLSurfaceResource> 
 }
 
 void CPointerConstraintController::enforce() {
-    apply(Time::millis(Time::steadyNow()), Input::mgr()->getMouseCoordsInternal());
+    apply(Time::millis(Time::steadyNow()), Pointer::mgr()->position());
 }
 
 bool CPointerConstraintController::apply(uint32_t time, const Vector2D& position) {

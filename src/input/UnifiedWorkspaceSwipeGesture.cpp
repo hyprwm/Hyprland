@@ -11,6 +11,7 @@
 #include "../output/Monitor.hpp"
 #include "../desktop/view/LayerSurface.hpp"
 #include "../config/ConfigValue.hpp"
+#include "../state/workspace/PlacementController.hpp"
 
 using namespace Input;
 
@@ -453,7 +454,7 @@ bool CUnifiedWorkspaceSwipeGesture::endSegment() {
                 return false;
             }
         }
-        MONITOR->changeWorkspace(PWORKSPACEL);
+        State::Workspace::placementController()->changeWorkspace(MONITOR, PWORKSPACEL);
         PWORKSPACEL->ready();
         if (!OWNS_SESSION())
             return false;
@@ -491,7 +492,7 @@ bool CUnifiedWorkspaceSwipeGesture::endSegment() {
                 return false;
             }
         }
-        MONITOR->changeWorkspace(PWORKSPACER);
+        State::Workspace::placementController()->changeWorkspace(MONITOR, PWORKSPACER);
         PWORKSPACER->ready();
         if (!OWNS_SESSION())
             return false;

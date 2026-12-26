@@ -22,9 +22,9 @@
 #include "../config/ConfigManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../desktop/view/LayerSurface.hpp"
-#include "../protocols/LayerShell.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/ColorManagement.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/surface/ColorManagement.hpp"
 #include "../helpers/cm/ColorManagement.hpp"
 #include "../input/InputManager.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
@@ -56,11 +56,12 @@
 #include <cstring>
 #include "./shaders/Shaders.hpp"
 #include "ShaderLoader.hpp"
-#include "Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "gl/GLFramebuffer.hpp"
 #include "gl/GLTexture.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../core/Display.hpp"
 
 using namespace Hyprutils::OS;
 using namespace NColorManagement;
@@ -306,7 +307,7 @@ EGLDeviceEXT CHyprOpenGLImpl::eglDeviceFromDRMFD(int drmFD) {
     return EGL_NO_DEVICE_EXT;
 }
 
-CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(Core::compositor()->m_drmRenderNode.fd >= 0 ? Core::compositor()->m_drmRenderNode.fd : Core::compositor()->m_drm.fd) {
+CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(Core::display()->drmData().renderNode.fd >= 0 ? Core::display()->drmData().renderNode.fd : Core::display()->drmData().primary.fd) {
     const std::string EGLEXTENSIONS = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
 
     LOG(Log::DEBUG, "Supported EGL global extensions: ({}) {}", std::ranges::count(EGLEXTENSIONS, ' '), EGLEXTENSIONS);
@@ -1284,7 +1285,7 @@ void CHyprOpenGLImpl::renderRectWithDamageInternal(CRenderContext& ctx, const CB
     disableScissor();
 }
 
-void CHyprOpenGLImpl::renderTexture(CRenderContext& ctx, SP<ITexture> tex, const CBox& box, STextureRenderData data) {
+void CHyprOpenGLImpl::renderTexture(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& box, STextureRenderData data) {
     RASSERT(ctx.m_data.pMonitor, "Tried to render texture without begin()!");
 
     if (!data.damage) {
@@ -1446,7 +1447,7 @@ WP<CShader> CHyprOpenGLImpl::renderScreenShaderInternal(CRenderContext& ctx) {
     return shader;
 }
 
-WP<CShader> CHyprOpenGLImpl::renderToFBInternal(CRenderContext& ctx, SP<ITexture> tex, const STextureRenderData& data, eTextureType texType, const CBox& newBox) {
+WP<CShader> CHyprOpenGLImpl::renderToFBInternal(CRenderContext& ctx, SP<GPU::ITexture> tex, const STextureRenderData& data, GPU::eTextureType texType, const CBox& newBox) {
     static const auto  PENABLECM = CConfigValue<Config::BOOL>("render:cm_enabled");
     static auto        PBLEND    = CConfigValue<Config::BOOL>("render:use_shader_blur_blend");
 
@@ -1459,9 +1460,9 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(CRenderContext& ctx, SP<ITexture
     ShaderFeatureFlags shaderFeatures = 0;
 
     switch (texType) {
-        case TEXTURE_RGBA: shaderFeatures |= SH_FEAT_RGBA; break;
-        case TEXTURE_RGBX: shaderFeatures &= ~SH_FEAT_RGBA; break;
-        case TEXTURE_EXTERNAL: shaderFeatures |= SH_FEAT_EXTERNAL | (tex->m_opaque ? 0 : SH_FEAT_RGBA); break;
+        case GPU::TEXTURE_RGBA: shaderFeatures |= SH_FEAT_RGBA; break;
+        case GPU::TEXTURE_RGBX: shaderFeatures &= ~SH_FEAT_RGBA; break;
+        case GPU::TEXTURE_EXTERNAL: shaderFeatures |= SH_FEAT_EXTERNAL | (tex->m_opaque ? 0 : SH_FEAT_RGBA); break;
         default: RASSERT(false, "tex->m_iTarget unsupported!");
     }
 
@@ -1669,7 +1670,7 @@ static GLenum wrapModeToGl(const uint8_t wrapMode) {
     }
 }
 
-void CHyprOpenGLImpl::renderTextureInternal(CRenderContext& ctx, SP<ITexture> tex, const CBox& box, const STextureRenderData& data) {
+void CHyprOpenGLImpl::renderTextureInternal(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& box, const STextureRenderData& data) {
     RASSERT(ctx.m_data.pMonitor, "Tried to render texture without begin()!");
     RASSERT(tex, "Attempted to draw nullptr texture!");
     RASSERT(tex->ok(), "Attempted to draw invalid texture!");
@@ -1768,7 +1769,7 @@ void CHyprOpenGLImpl::renderTextureInternal(CRenderContext& ctx, SP<ITexture> te
     tex->unbind();
 }
 
-void CHyprOpenGLImpl::renderTextureMesh(CRenderContext& ctx, SP<ITexture> tex, const CBox& box, const std::vector<SMeshRenderVertex>& vertices, STextureRenderData data) {
+void CHyprOpenGLImpl::renderTextureMesh(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& box, const std::vector<SMeshRenderVertex>& vertices, STextureRenderData data) {
     RASSERT(ctx.m_data.pMonitor, "Tried to render texture mesh without begin()!");
     RASSERT(tex, "Attempted to draw nullptr texture mesh!");
     RASSERT(tex->ok(), "Attempted to draw invalid texture mesh!");
@@ -1835,7 +1836,7 @@ void CHyprOpenGLImpl::renderTextureMesh(CRenderContext& ctx, SP<ITexture> tex, c
     tex->unbind();
 }
 
-void CHyprOpenGLImpl::renderTexturePrimitive(CRenderContext& ctx, SP<ITexture> tex, const CBox& box) {
+void CHyprOpenGLImpl::renderTexturePrimitive(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& box) {
     RASSERT(ctx.m_data.pMonitor, "Tried to render texture without begin()!");
     RASSERT((tex->ok()), "Attempted to draw nullptr texture!");
 
@@ -1878,7 +1879,7 @@ void CHyprOpenGLImpl::renderTexturePrimitive(CRenderContext& ctx, SP<ITexture> t
     tex->unbind();
 }
 
-void CHyprOpenGLImpl::renderTextureMatte(CRenderContext& ctx, SP<ITexture> tex, const CBox& box, SP<IFramebuffer> matte) {
+void CHyprOpenGLImpl::renderTextureMatte(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& box, SP<IFramebuffer> matte) {
     RASSERT(ctx.m_data.pMonitor, "Tried to render texture without begin()!");
     RASSERT((tex->ok()), "Attempted to draw nullptr texture!");
 
@@ -1914,7 +1915,7 @@ void CHyprOpenGLImpl::renderTextureMatte(CRenderContext& ctx, SP<ITexture> tex, 
     tex->unbind();
 }
 
-void CHyprOpenGLImpl::renderTextureWithBlurInternal(CRenderContext& ctx, SP<ITexture> tex, const CBox& box, const STextureRenderData& data) {
+void CHyprOpenGLImpl::renderTextureWithBlurInternal(CRenderContext& ctx, SP<GPU::ITexture> tex, const CBox& box, const STextureRenderData& data) {
     auto& m_renderData = ctx.m_data;
     RASSERT(m_renderData.pMonitor, "Tried to render texture with blur without begin()!");
 

@@ -1,13 +1,12 @@
 #include "SeatManager.hpp"
-#include "../protocols/core/Seat.hpp"
-#include "../protocols/core/DataDevice.hpp"
-#include "../protocols/DataDeviceWlr.hpp"
-#include "../protocols/ExtDataDevice.hpp"
-#include "../protocols/PrimarySelection.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/LayerShell.hpp"
-#include "../protocols/InputCapture.hpp"
-#include "../Compositor.hpp"
+#include "../protocols/platform/core/Seat.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
+#include "../protocols/platform/selection/DataDeviceWlr.hpp"
+#include "../protocols/platform/selection/ExtDataDevice.hpp"
+#include "../protocols/platform/selection/PrimarySelection.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
+#include "../protocols/platform/input/InputCapture.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../desktop/view/LayerSurface.hpp"
@@ -17,6 +16,8 @@
 #include "sessionLock/SessionLockManager.hpp"
 #include "wlr-layer-shell-unstable-v1.hpp"
 #include "../desktop/view/window/Window.hpp"
+#include "../core/Display.hpp"
+#include "../pointer/PointerManager.hpp"
 #include <algorithm>
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <ranges>
@@ -125,7 +126,7 @@ uint32_t CSeatManager::nextSerial(SP<CWLSeatResource> seatResource, bool enter) 
 
     ASSERT(container);
 
-    auto serial = wl_display_next_serial(Core::compositor()->m_wlDisplay);
+    auto serial = wl_display_next_serial(Core::display()->display());
 
     if (enter)
         container->enterSerial = serial;
@@ -682,7 +683,7 @@ void CSeatManager::refocusGrab(bool keyboard, bool pointer) {
 
     if (!m_seatGrab->m_surfs.empty()) {
         // try to find a surf in focus first
-        const auto MOUSE = Input::mgr()->getMouseCoordsInternal();
+        const auto MOUSE = Pointer::mgr()->position();
         for (auto const& s : m_seatGrab->m_surfs) {
             auto hlSurf = Desktop::View::CWLSurface::fromResource(s.lock());
             if (!hlSurf)
@@ -840,7 +841,7 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
         } else {
             static auto PFOLLOWMOUSE = CConfigValue<Config::INTEGER>("input:follow_mouse");
             if (*PFOLLOWMOUSE == 0 || *PFOLLOWMOUSE == 2 || *PFOLLOWMOUSE == 3) {
-                const auto PMONITOR = State::monitorState()->query().vec(Input::mgr()->getMouseCoordsInternal()).run();
+                const auto PMONITOR = State::monitorState()->query().vec(Pointer::mgr()->position()).run();
 
                 // If this was a popup grab, focus its parent window to maintain context
                 if (validMapped(parentWindow)) {
@@ -880,7 +881,7 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
             if (candidate && candidate->m_workspace && candidate->m_workspace->isVisibleNotCovered())
                 Desktop::focusState()->rawWindowFocus(candidate, Desktop::FOCUS_REASON_FFM);
             else {
-                const auto PMONITOR = State::monitorState()->query().vec(Input::mgr()->getMouseCoordsInternal()).run();
+                const auto PMONITOR = State::monitorState()->query().vec(Pointer::mgr()->position()).run();
                 Input::mgr()->refocusLastWindow(PMONITOR);
             }
         }

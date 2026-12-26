@@ -76,7 +76,7 @@ bool CGLFramebuffer::internalAlloc(int w, int h, uint32_t drmFormat) {
     return true;
 }
 
-void CGLFramebuffer::addStencil(SP<ITexture> tex) {
+void CGLFramebuffer::addStencil(SP<GPU::ITexture> tex) {
     if (m_stencilTex == tex)
         return;
 

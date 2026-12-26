@@ -1,7 +1,7 @@
 #include "WaylandPopupBackend.hpp"
 
-#include "../../../protocols/XDGShell.hpp"
-#include "../../../protocols/core/Compositor.hpp"
+#include "../../../protocols/platform/shell/XDGShell.hpp"
+#include "../../../protocols/platform/core/Compositor.hpp"
 
 using namespace Desktop::View;
 

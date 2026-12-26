@@ -151,7 +151,7 @@ SP<Render::IFramebuffer> CMonitorResources::mirrorFB() {
     return m_monitorMirrorFB;
 }
 
-SP<Render::ITexture> CMonitorResources::getMirrorTexture() {
+SP<GPU::ITexture> CMonitorResources::getMirrorTexture() {
     return hasMirrorFB() ? mirrorFB()->getTexture() : nullptr;
 }
 

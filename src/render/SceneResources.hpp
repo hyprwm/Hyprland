@@ -6,9 +6,12 @@
 #include <drm_fourcc.h>
 #include <optional>
 
+namespace GPU {
+    class ITexture;
+}
+
 namespace Render {
     class IFramebuffer;
-    class ITexture;
 
     struct SSceneBufferDescription {
         DRMFormat                           format = DRM_FORMAT_INVALID;
@@ -30,7 +33,7 @@ namespace Render {
         const std::optional<SSceneBufferDescription>& bufferDescription() const;
         bool                                          prepare(const Vector2D& size, DRMFormat format, NColorManagement::PImageDescription description);
         SP<IFramebuffer>                              blurFramebuffer() const;
-        SP<ITexture>                                  blurTexture() const;
+        SP<GPU::ITexture>                             blurTexture() const;
         bool                                          canPrecomputeBlur() const;
         SP<IFramebuffer>                              prepareWorkBuffer(SP<IFramebuffer> framebuffer) const;
         bool                                          blurDirty() const;

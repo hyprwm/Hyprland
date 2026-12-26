@@ -17,6 +17,7 @@
 #include "../../../../state/MonitorState.hpp"
 #include "../../../../desktop/view/window/Window.hpp"
 #include "../../../../desktop/state/ViewState.hpp"
+#include "../../../../pointer/PointerManager.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -83,7 +84,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
 
     SP<SDwindleNodeData> OPENINGON;
 
-    const auto           MOUSECOORDS = m_overrideFocalPoint.value_or(Input::mgr()->getMouseCoordsInternal());
+    const auto           MOUSECOORDS = m_overrideFocalPoint.value_or(Pointer::mgr()->position());
     const auto           ACTIVE_MON  = Desktop::focusState()->monitor();
 
     if ((PWORKSPACE == ACTIVE_MON->m_activeWorkspace || (PWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL && PMONITOR->m_activeSpecialWorkspace)) && !*PUSEACTIVE) {

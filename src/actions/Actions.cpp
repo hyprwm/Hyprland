@@ -27,9 +27,9 @@
 #include "../layout/target/Target.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
-#include "../protocols/IdleNotify.hpp"
-#include "../protocols/GlobalShortcuts.hpp"
-#include "../protocols/InputCapture.hpp"
+#include "../protocols/platform/input/IdleNotify.hpp"
+#include "../protocols/platform/input/GlobalShortcuts.hpp"
+#include "../protocols/platform/input/InputCapture.hpp"
 #include "../event/EventBus.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include "../layout/algorithm/Algorithm.hpp"
@@ -70,7 +70,7 @@ static void updateRelativeCursorCoords() {
         return;
 
     if (Desktop::focusState()->window())
-        Desktop::focusState()->window()->m_relativeCursorCoordsOnLastWarp = Input::mgr()->getMouseCoordsInternal() - Desktop::focusState()->window()->layoutBox().pos();
+        Desktop::focusState()->window()->m_relativeCursorCoordsOnLastWarp = Pointer::mgr()->position() - Desktop::focusState()->window()->layoutBox().pos();
 }
 
 static void switchToWindow(PHLWINDOW PWINDOWTOCHANGETO, bool forceFSCycle = false) {
@@ -300,8 +300,7 @@ ActionResult Actions::pinWindow(eTogglableAction action, std::optional<PHLWINDOW
     window->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_PINNED);
 
     const auto PWORKSPACE = window->m_workspace;
-    PWORKSPACE->rememberFocusedWindow(
-        Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS));
+    PWORKSPACE->rememberFocusedWindow(Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS));
 
     IPC::Socket2::sock()->postEvent({.event = "pin", .data = std::format("{:x},{}", rc<uintptr_t>(window.get()), sc<int>(wantPin))});
     Event::bus()->m_events.window.pin.emit(window);
@@ -434,11 +433,11 @@ ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optiona
         POLDWS->rememberFocusedWindow(POLDWS->getFirstWindow());
 
         if (ws->type() == Workspace::eWorkspaceType::SPECIAL)
-            pMonitor->setSpecialWorkspace(ws);
+            State::Workspace::placementController()->setSpecialWorkspace(pMonitor, ws);
         else if (POLDWS->type() == Workspace::eWorkspaceType::SPECIAL)
-            POLDWS->m_monitor.lock()->setSpecialWorkspace(nullptr);
+            State::Workspace::placementController()->setSpecialWorkspace(POLDWS->m_monitor.lock(), nullptr);
 
-        pMonitor->changeWorkspace(ws);
+        State::Workspace::placementController()->changeWorkspace(pMonitor, ws);
 
         Desktop::focusState()->fullWindowFocus(window, Desktop::FOCUS_REASON_KEYBIND);
         window->warpCursor();
@@ -1072,7 +1071,7 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
     auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     if (ws->type() == Workspace::eWorkspaceType::SPECIAL) {
-        PMONITOR->setSpecialWorkspace(ws);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, ws);
         Input::mgr()->simulateMouseMovement();
         return {};
     }
@@ -1087,9 +1086,10 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
         Desktop::focusState()->rawMonitorFocus(PMONITORWORKSPACEOWNER);
 
     if (*PHIDESPECIALONWORKSPACECHANGE)
-        PMONITORWORKSPACEOWNER->setSpecialWorkspace(nullptr);
-    PMONITORWORKSPACEOWNER->changeWorkspace(
-        ws, noFocus ? sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) : Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITORWORKSPACEOWNER, nullptr);
+    State::Workspace::placementController()->changeWorkspace(
+        PMONITORWORKSPACEOWNER, ws,
+        noFocus ? sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) : Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
 
     if (noFocus) {
         // Everything else is only relevant when we want to change the focus.
@@ -1227,10 +1227,10 @@ ActionResult Actions::toggleSpecial(PHLWORKSPACE special) {
     PHLWORKSPACEREF focusedWorkspace;
 
     if (requestedWorkspaceIsAlreadyOpen && specialOpenOnMonitor == special) {
-        PMONITOR->setSpecialWorkspace(nullptr);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
         focusedWorkspace = PMONITOR->m_activeWorkspace;
     } else {
-        PMONITOR->setSpecialWorkspace(special);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, special);
         focusedWorkspace = special;
     }
 
@@ -1593,7 +1593,7 @@ ActionResult Actions::pass(std::optional<PHLWINDOW> w) {
             Seat::mgr()->forgetPointerFocus();
     }
 
-    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
+    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Pointer::mgr()->position();
 
     if (S.lastCode != 0)
         Seat::mgr()->setKeyboardFocus(LASTKBSURF);
@@ -1664,7 +1664,7 @@ ActionResult Actions::pass(Input::ModifierMask modMask, uint32_t key, std::optio
             Seat::mgr()->forgetPointerFocus();
     }
 
-    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Input::mgr()->getMouseCoordsInternal();
+    const auto SL = window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - Pointer::mgr()->position();
 
     if (!isMouse)
         Seat::mgr()->setKeyboardFocus(LASTSURFACE);
@@ -1748,7 +1748,7 @@ ActionResult Actions::mouse(const std::string& action) {
         }
     }
 
-    const auto      MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
+    const auto      MOUSECOORDS = Pointer::mgr()->position();
     const PHLWINDOW PWINDOW = Desktop::viewState()->hitTest().windowAt(MOUSECOORDS, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
     if (!PWINDOW)

@@ -2,7 +2,7 @@
 
 #include "../InputManager.hpp"
 #include "../../config/ConfigValue.hpp"
-#include "../../protocols/ShortcutsInhibit.hpp"
+#include "../../protocols/platform/input/ShortcutsInhibit.hpp"
 
 #include <ranges>
 

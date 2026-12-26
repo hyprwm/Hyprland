@@ -4,7 +4,6 @@
 #include "../view/window/Window.hpp"
 #include "../view/window/WindowPresentation.hpp"
 #include "../view/WLSurface.hpp"
-#include "../../ipc/s2/S2.hpp"
 #include "../../input/InputManager.hpp"
 #include "../../seat/SeatManager.hpp"
 #include "animation/WorkspaceAnimationController.hpp"
@@ -15,6 +14,7 @@
 #include "../../workspace/query/Query.hpp"
 #include "../../output/Damage.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../state/workspace/PlacementController.hpp"
 
 using namespace Desktop;
 
@@ -159,9 +159,6 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 
         Seat::mgr()->setKeyboardFocus(nullptr);
 
-        IPC::Socket2::sock()->postEvent({"activewindow", ","});
-        IPC::Socket2::sock()->postEvent({"activewindowv2", ""});
-
         Event::bus()->m_events.window.active.emit(nullptr, reason);
 
         m_focusSurface.reset();
@@ -190,15 +187,17 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         // This is to fix incorrect feedback on the focus history.
         PWORKSPACE->rememberFocusedWindow(pWindow);
         if (PWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL)
-            m_focusMonitor->changeWorkspace(PWORKSPACE,
-                                            NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ? static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE |
-                                                                                                                              Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
-                                                                                  Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE); // if special ws, open on current monitor
+            State::Workspace::placementController()->changeWorkspace(
+                m_focusMonitor.lock(), PWORKSPACE,
+                NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ?
+                    static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE | Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
+                    Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE); // if special ws, open on current monitor
         else if (PMONITOR)
-            PMONITOR->changeWorkspace(PWORKSPACE,
-                                      NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ?
-                                          static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE | Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
-                                          Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+            State::Workspace::placementController()->changeWorkspace(
+                PMONITOR, PWORKSPACE,
+                NEW_WORKSPACE_FOCUSED_WINDOW_CHANGE ?
+                    static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE | Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE) :
+                    Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
         // changeworkspace already calls focusWindow
         return;
     }
@@ -214,7 +213,7 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
        window focuses are "via keybinds" and which ones aren't. */
     if (PMONITOR && PMONITOR->m_activeSpecialWorkspace && PMONITOR->m_activeSpecialWorkspace != pWindow->m_workspace && !(pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED) &&
         !*PSPECIALFALLTHROUGH)
-        PMONITOR->setSpecialWorkspace(nullptr);
+        State::Workspace::placementController()->setSpecialWorkspace(PMONITOR, nullptr);
 
     // we need to make the PLASTWINDOW not equal to m_pLastWindow so that RENDERDATA is correct for an unfocused window
     if (PLASTWINDOW && PLASTWINDOW->mapped()) {
@@ -236,10 +235,6 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
 
     if (pWindow->m_hints & Desktop::View::WINDOW_HINT_URGENT)
         pWindow->m_hints &= ~Desktop::View::WINDOW_HINT_URGENT;
-
-    // Send an event
-    IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = std::format("{},{}", pWindow->metadata().appID(), pWindow->metadata().title())});
-    IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = std::format("{:x}", rc<uintptr_t>(pWindow.get()))});
 
     Event::bus()->m_events.window.active.emit(pWindow, reason);
 
@@ -272,8 +267,6 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
 
     if (!pSurface) {
         Seat::mgr()->setKeyboardFocus(nullptr);
-        IPC::Socket2::sock()->postEvent({.event = "activewindow", .data = ","});
-        IPC::Socket2::sock()->postEvent({.event = "activewindowv2", .data = ""});
         Event::bus()->m_events.input.keyboard.focus.emit(nullptr);
         m_focusSurface.reset();
         return;
@@ -303,14 +296,6 @@ void CFocusState::rawMonitorFocus(PHLMONITOR pMonitor) {
         m_focusMonitor.reset();
         return;
     }
-
-    const auto PWORKSPACE = pMonitor->m_activeWorkspace;
-
-    const auto WORKSPACE_ADDRESS = PWORKSPACE ? PWORKSPACE->addressableName() : "";
-    const auto WORKSPACE_NAME    = PWORKSPACE ? PWORKSPACE->addressableName() : "?";
-
-    IPC::Socket2::sock()->postEvent({.event = "focusedmon", .data = std::format("{},{}", pMonitor->m_name, WORKSPACE_NAME)});
-    IPC::Socket2::sock()->postEvent({.event = "focusedmonv2", .data = std::format("{},{}", pMonitor->m_name, WORKSPACE_ADDRESS)});
 
     Event::bus()->m_events.monitor.focused.emit(pMonitor);
     m_focusMonitor = pMonitor;

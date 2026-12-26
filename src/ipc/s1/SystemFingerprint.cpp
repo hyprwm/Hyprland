@@ -6,16 +6,18 @@
 #include "../../helpers/string/StringUtils.hpp"
 
 #include "../../Compositor.hpp"
+#include "../../core/Display.hpp"
 #include "../../version.h"
 #include "../../plugins/PluginAPI.hpp"
 #include "../../plugins/PluginSystem.hpp"
-#include "../../render/Renderer.hpp"
+#include "../../gpu/Device.hpp"
 #include "../../render/OpenGL.hpp"
 #include "../../config/ConfigManager.hpp"
 #include "../../config/values/ConfigValues.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../state/workspace/State.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../output/MonitorScanoutController.hpp"
 #include "../../desktop/state/WindowState.hpp"
 #include "../../desktop/state/LayerState.hpp"
 #include "../../xwayland/XWayland.hpp"
@@ -322,10 +324,10 @@ static std::string lineHyprland() {
     std::string backend = "?";
     bool        session = false;
 
-    if (const auto& C = Core::compositor(); C && C->m_aqBackend) {
-        session = C->m_aqBackend->hasSession();
+    if (const auto& D = Core::display(); D && D->backend()) {
+        session = D->backend()->hasSession();
 
-        for (const auto& impl : C->m_aqBackend->getImplementations()) {
+        for (const auto& impl : D->backend()->getImplementations()) {
             if (impl->type() == Aquamarine::AQ_BACKEND_NULL || impl->type() == Aquamarine::AQ_BACKEND_HEADLESS)
                 continue;
 
@@ -420,26 +422,27 @@ static std::string lineRenderer() {
     std::string result =
         std::format("R:{} [{}] ES{} MOD{} FP16{} F{}", version, glString(GL_RENDERER), yn(GL->explicitSyncSupported()), yn(MODIFIERS), yn(GL->fp16Supported()), FORMATS.size());
 
-    if (const auto& C = Core::compositor(); C)
-        result += std::format(" SO{}/{}", yn(C->m_drm.syncobjSupport), yn(C->m_drmRenderNode.syncObjSupport));
+    if (const auto& D = Core::display(); D)
+        result += std::format(" SO{}/{}", yn(D->drmData().primary.syncobjTimeline), yn(D->drmData().renderNode.syncobjTimeline));
 
-    if (const auto& R = Render::renderer(); R)
-        result += std::format(" SW{} MG{}", yn(R->isSoftware()), yn(R->isMgpu()));
+    if (const auto DEV = GPU::device(); DEV)
+        result += std::format(" SW{} MG{}", yn(sc<bool>(DEV->vendors() & GPU::eGPUVendor::SOFTWARE)), yn(sc<bool>(DEV->features() & GPU::eGPUFeature::MULTI_GPU)));
 
     return result;
 }
 
 static std::string lineGPUs() {
-    const auto& C = Core::compositor();
-    if (!C || !C->m_aqBackend)
+    const auto& D = Core::display();
+    if (!D || !D->backend())
         return "N:?";
 
-    const auto  PRIMARY = fdNodeName(C->m_drm.fd);
+    const auto& DRM     = D->drmData();
+    const auto  PRIMARY = fdNodeName(DRM.primary.fd);
     std::string gpus;
     size_t      count = 0;
 
-    if (C->m_aqBackend->hasSession()) {
-        for (const auto& dev : C->m_aqBackend->session->sessionDevices) {
+    if (D->backend()->hasSession()) {
+        for (const auto& dev : D->backend()->session->sessionDevices) {
             if (dev->fd < 0)
                 continue;
 
@@ -447,12 +450,12 @@ static std::string lineGPUs() {
             gpus += std::format(" {}{}={}", NODE, NODE == PRIMARY ? "*" : "", drmDriver(dev->fd));
             count++;
         }
-    } else if (C->m_drm.fd >= 0) {
-        gpus += std::format(" {}*={}", PRIMARY, drmDriver(C->m_drm.fd));
+    } else if (DRM.primary.fd >= 0) {
+        gpus += std::format(" {}*={}", PRIMARY, drmDriver(DRM.primary.fd));
         count++;
     }
 
-    std::string result = std::format("N:G{}{} rn={}", count, gpus, fdNodeName(C->m_drmRenderNode.fd));
+    std::string result = std::format("N:G{}{} rn={}", count, gpus, fdNodeName(DRM.renderNode.fd));
 
     if (std::error_code ec; std::filesystem::exists("/sys/module/nvidia_drm", ec))
         result += std::format(" nv:{}/ms{}fb{}", firstLine("/sys/module/nvidia/version"), firstLine("/sys/module/nvidia_drm/parameters/modeset"),
@@ -680,8 +683,8 @@ static std::string lineMonitors() {
                               yn(EDID.supportsBT2020),
                               NCMType::toString(m->m_cmType),
                               m->m_sdrBrightness,
-                              yn(m->m_tearingState.activelyTearing),
-                              yn(m->m_directScanoutIsActive),
+                              yn(m->scanout().activelyTearing()),
+                              yn(m->scanout().directScanoutActive()),
                               yn(!m->shouldUseSoftwareCursors()),
                               yn(m->m_output->supportsExplicit),
                               yn(m->isMultiGPU()),

@@ -1,7 +1,7 @@
 #include "EventLoopManager.hpp"
 #include "../debug/log/Logger.hpp"
-#include "../Compositor.hpp"
 #include "../config/shared/inotify/ConfigWatcher.hpp"
+#include "../core/Display.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -9,6 +9,7 @@
 #include <ranges>
 
 #include <sys/timerfd.h>
+#include <unistd.h>
 #include <ctime>
 
 #include <aquamarine/backend/Backend.hpp>
@@ -134,11 +135,11 @@ void CEventLoopManager::enterLoop() {
         m_configWatcherInotifySource = wl_event_loop_add_fd(m_wayland.loop, FD.get(), WL_EVENT_READABLE, configWatcherWrite, nullptr);
 
     syncPollFDs();
-    m_listeners.pollFDsChanged = Core::compositor()->m_aqBackend->events.pollFDsChanged.listen([this] { syncPollFDs(); });
+    m_listeners.pollFDsChanged = Core::display()->backend()->events.pollFDsChanged.listen([this] { syncPollFDs(); });
 
     // if we have a session, dispatch it to get the pending input devices
-    if (Core::compositor()->m_aqBackend->hasSession())
-        Core::compositor()->m_aqBackend->session->dispatchPendingEventsAsync();
+    if (Core::display()->backend()->hasSession())
+        Core::display()->backend()->session->dispatchPendingEventsAsync();
 
     wl_display_run(m_wayland.display);
 
@@ -307,7 +308,7 @@ void CEventLoopManager::removeReadableWaiter(const WP<SReadableWaiter>& waiter) 
 }
 
 void CEventLoopManager::syncPollFDs() {
-    auto aqPollFDs = Core::compositor()->m_aqBackend->getPollFDs();
+    auto aqPollFDs = Core::display()->backend()->getPollFDs();
 
     std::erase_if(m_aqEventSources, [&](const auto& item) {
         auto const& [fd, eventSourceData] = item;

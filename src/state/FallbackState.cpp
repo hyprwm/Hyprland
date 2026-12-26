@@ -1,10 +1,10 @@
 #include "FallbackState.hpp"
 #include "MonitorState.hpp"
 
-#include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
 #include "../output/Monitor.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
+#include "../core/Display.hpp"
 
 #include <aquamarine/backend/Headless.hpp>
 
@@ -99,7 +99,7 @@ void CFallbackStateKeeper::initSignals() {
 
 void CFallbackStateKeeper::initOutput() {
     SP<Aquamarine::IBackendImplementation> headless;
-    for (auto const& impl : Core::compositor()->m_aqBackend->getImplementations()) {
+    for (auto const& impl : Core::display()->backend()->getImplementations()) {
         if (impl->type() == Aquamarine::AQ_BACKEND_HEADLESS) {
             headless = impl;
             break;

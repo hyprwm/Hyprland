@@ -1,11 +1,11 @@
 #include "InputManager.hpp"
 #include "../desktop/view/window/Window.hpp"
-#include "../protocols/Tablet.hpp"
+#include "../protocols/platform/input/Tablet.hpp"
 #include "../devices/Tablet.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../seat/SeatManager.hpp"
-#include "../protocols/PointerConstraints.hpp"
-#include "../protocols/core/DataDevice.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
 #include "../event/EventBus.hpp"
 
 using namespace Input;
@@ -58,7 +58,7 @@ static void refocusTablet(SP<CTablet> tab, SP<CTabletTool> tool, bool motion = f
         return;
     }
 
-    const auto CURSORPOS = Input::mgr()->getMouseCoordsInternal();
+    const auto CURSORPOS = Pointer::mgr()->position();
 
     focusTool(tool, tab, Seat::mgr()->state().pointerFocus.lock());
 
@@ -67,7 +67,7 @@ static void refocusTablet(SP<CTablet> tab, SP<CTabletTool> tool, bool motion = f
 
     const auto WINDOW = Desktop::View::CWindow::fromView(LASTHLSURFACE->view());
 
-    if (LASTHLSURFACE->constraint() && tool->aq()->type != Aquamarine::ITabletTool::AQ_TABLET_TOOL_TYPE_MOUSE) {
+    if (LASTHLSURFACE->resource() && LASTHLSURFACE->resource()->m_constraint && tool->aq()->type != Aquamarine::ITabletTool::AQ_TABLET_TOOL_TYPE_MOUSE) {
         // cursor logic will completely break here as the cursor will be locked.
         // let's just "map" the desired position to the constraint area.
 

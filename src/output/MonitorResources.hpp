@@ -30,13 +30,13 @@ namespace Monitor {
         void                               enableMirror();
         void                               disableMirror();
         SP<Render::IFramebuffer>           mirrorFB();
-        SP<Render::ITexture>               getMirrorTexture();
+        SP<GPU::ITexture>                  getMirrorTexture();
         void                               refreshBlurFB();
         const SP<Render::CSceneResources>& sceneResources() const;
         bool                               prepareSceneResources(Render::CSceneResources& resources) const;
-        SP<Render::ITexture>               m_mirrorTex;
+        SP<GPU::ITexture>                  m_mirrorTex;
 
-        SP<Render::ITexture>               m_stencilTex; // TODO fix blur ignore alpha and remove
+        SP<GPU::ITexture>                  m_stencilTex; // TODO fix blur ignore alpha and remove
         SP<Render::IFramebuffer>           m_blurFB;
 
       private:

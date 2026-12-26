@@ -7,8 +7,8 @@
 #include "../devices/IPointer.hpp"
 #include "../devices/ITouch.hpp"
 #include "../devices/Tablet.hpp"
-#include "../protocols/IdleNotify.hpp"
-#include "../protocols/PointerGestures.hpp"
+#include "../protocols/platform/input/IdleNotify.hpp"
+#include "../protocols/platform/input/PointerGestures.hpp"
 #include "../seat/SeatManager.hpp"
 
 using namespace Input;

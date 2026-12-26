@@ -11,7 +11,7 @@
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
 #include "../output/Monitor.hpp"
-#include "../protocols/XDGOutput.hpp"
+#include "../protocols/platform/output/XDGOutput.hpp"
 #include "../xwayland/XWayland.hpp"
 #include "../desktop/view/LayerArrangement.hpp"
 

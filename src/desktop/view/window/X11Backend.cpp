@@ -9,7 +9,7 @@
 #include "../../../config/ConfigValue.hpp"
 #include "../../../xwayland/Coord.hpp"
 #include "../../../output/Monitor.hpp"
-#include "../../../protocols/core/Compositor.hpp"
+#include "../../../protocols/platform/core/Compositor.hpp"
 #include "../../../xwayland/XSurface.hpp"
 #include "../../state/WindowState.hpp"
 

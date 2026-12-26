@@ -14,6 +14,10 @@
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/AnimatedVariable.hpp"
 
+namespace Lifecycle {
+    class CPopupLifecycle;
+}
+
 namespace Desktop::View {
 
     enum ePopupAlpha : uint8_t {
@@ -62,9 +66,6 @@ namespace Desktop::View {
         const CBox&                                               popupTreeExtents() const;
 
         void                                                      onNewPopup(SP<IPopupBackend> popup);
-        void                                                      onDestroy();
-        void                                                      onMap();
-        void                                                      onUnmap();
         void                                                      onCommit(bool ignoreSiblings = false);
         void                                                      onReposition();
 
@@ -81,10 +82,17 @@ namespace Desktop::View {
         //
         WP<Desktop::View::CPopup> m_self;
 
+        struct {
+            // the backend went away without a destroy
+            CSignalT<> orphaned;
+        } m_events;
+
         CPopupAnimationController m_animationController;
 
       private:
         CPopup();
+
+        friend class Lifecycle::CPopupLifecycle;
 
         // T1 owners, each popup has to have one of these
         PHLWINDOWREF m_windowOwner;
@@ -118,11 +126,7 @@ namespace Desktop::View {
 
         struct {
             CHyprSignalListener newPopup;
-            CHyprSignalListener destroy;
-            CHyprSignalListener map;
-            CHyprSignalListener unmap;
             CHyprSignalListener commit;
-            CHyprSignalListener dismissed;
             CHyprSignalListener reposition;
         } m_listeners;
 

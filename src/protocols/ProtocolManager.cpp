@@ -112,8 +112,10 @@ static void retireOutputGlobal(const std::string& name) {
     if (!old->isDefunct())
         old->remove();
 
-    if (old->hasBoundResources())
-        PROTO::defunctOutputs.emplace_back(old);
+    PROTO::defunctOutputs.emplace_back(old);
+
+    if (!old->hasBoundResources())
+        old->retireLater();
 }
 
 void CProtocolManager::onMonitorModeChange(PHLMONITOR pMonitor) {

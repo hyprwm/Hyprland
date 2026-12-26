@@ -146,8 +146,13 @@ CProtocolManager::CProtocolManager() {
 
     // Outputs are a bit dumb, we have to agree.
     m_listeners.monitorAdded = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR M) {
-        // ignore mirrored outputs. I don't think this will ever be hit as mirrors are applied after
-        // this event is emitted iirc.
+        // listen even for mirrors, as un-mirroring creates the global via onMonitorModeChange
+        m_modeChangeListeners[M->m_name] = M->m_events.modeChanged.listen([this, monitor = PHLMONITORREF{M}] {
+            if (monitor)
+                onMonitorModeChange(monitor.lock());
+        });
+
+        // mirrored outputs don't get a global
         if (M->isMirror())
             return;
 
@@ -156,18 +161,15 @@ CProtocolManager::CProtocolManager() {
         auto ref = makeShared<CWLOutputProtocol>(&wl_output_interface, 4, std::format("WLOutput ({})", M->m_name), M->m_self.lock());
         PROTO::outputs.emplace(M->m_name, ref);
         ref->m_self = ref;
-
-        m_modeChangeListeners[M->m_name] = M->m_events.modeChanged.listen([this, monitor = PHLMONITORREF{M}] {
-            if (monitor)
-                onMonitorModeChange(monitor.lock());
-        });
     });
 
     m_listeners.monitorRemoved = Event::bus()->m_events.monitor.removed.listen([this](PHLMONITOR M) {
+        m_modeChangeListeners.erase(M->m_name);
+
         if (!PROTO::outputs.contains(M->m_name))
             return;
+
         PROTO::outputs.at(M->m_name)->remove();
-        m_modeChangeListeners.erase(M->m_name);
     });
 
     // Core

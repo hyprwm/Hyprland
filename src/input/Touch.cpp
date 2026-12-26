@@ -21,11 +21,9 @@ using namespace Input;
 void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     m_lastInputTouch = true;
 
-    static auto          PSWIPETOUCH  = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch");
-    static auto          PGAPSOUTDATA = CConfigValue<Config::IComplexConfigValue>("general:gaps_out");
-    auto* const          PGAPSOUT     = sc<Config::CCssGapData*>(PGAPSOUTDATA.ptr());
-    static auto          PBORDERSIZE  = CConfigValue<Config::INTEGER>("general:border_size");
-    static auto          PSWIPEINVR   = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch_invert");
+    static auto          PSWIPETOUCH = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch");
+    static auto          PBORDERSIZE = CConfigValue<Config::INTEGER>("general:border_size");
+    static auto          PSWIPEINVR  = CConfigValue<Config::BOOL>("gestures:workspace_swipe_touch_invert");
 
     Event::SCallbackInfo info;
     Event::bus()->m_events.input.touch.down.emit(e, info);
@@ -59,7 +57,13 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
 
     const auto PWORKSPACE = PMONITOR->getCurrentWorkspace();
 
-    const auto gapsOut = Config::workspaceRuleMgr()->getWorkspaceRuleFor(PWORKSPACE)->m_gapsOut.value_or(*PGAPSOUT);
+    const auto GAPS_OUT = [&]() {
+        static auto PGAPSOUTDATA = CConfigValue<Config::IComplexConfigValue>("general:gaps_out");
+        auto* const PGAPSOUT     = sc<Config::CCssGapData*>(PGAPSOUTDATA.ptr());
+
+        const auto  GAPS_OUT_WS_RULE = Config::workspaceRuleMgr()->getWorkspaceRuleFor(PWORKSPACE);
+        return GAPS_OUT_WS_RULE.has_value() && GAPS_OUT_WS_RULE->m_gapsOut.has_value() ? GAPS_OUT_WS_RULE->m_gapsOut.value() : (*PGAPSOUT);
+    }();
 
     const auto TOUCH_COORDS = PMONITOR->m_position + (e.pos * PMONITOR->m_size);
 
@@ -78,8 +82,8 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
     if (*PSWIPETOUCH && (m_foundLSToFocus.expired() || m_foundLSToFocus->m_layer <= 1) && !SessionLock::mgr()->isSessionLocked()) {
         const auto   STYLE       = PWORKSPACE->m_renderOffset->getStyle();
         const bool   VERTANIMS   = STYLE == "slidevert" || STYLE.starts_with("slidefadevert");
-        const double TARGETLEFT  = ((VERTANIMS ? gapsOut.m_top : gapsOut.m_left) + *PBORDERSIZE) / (VERTANIMS ? PMONITOR->m_size.y : PMONITOR->m_size.x);
-        const double TARGETRIGHT = 1 - (((VERTANIMS ? gapsOut.m_bottom : gapsOut.m_right) + *PBORDERSIZE) / (VERTANIMS ? PMONITOR->m_size.y : PMONITOR->m_size.x));
+        const double TARGETLEFT  = ((VERTANIMS ? GAPS_OUT.m_top : GAPS_OUT.m_left) + *PBORDERSIZE) / (VERTANIMS ? PMONITOR->m_size.y : PMONITOR->m_size.x);
+        const double TARGETRIGHT = 1 - (((VERTANIMS ? GAPS_OUT.m_bottom : GAPS_OUT.m_right) + *PBORDERSIZE) / (VERTANIMS ? PMONITOR->m_size.y : PMONITOR->m_size.x));
         const double POSITION    = (VERTANIMS ? e.pos.y : e.pos.x);
         if ((POSITION < TARGETLEFT || POSITION > TARGETRIGHT) && Input::workspaceSwipe()->begin(PMONITOR)) {
             m_touchData.workspaceSwipe = STouchData::SWorkspaceSwipe{};

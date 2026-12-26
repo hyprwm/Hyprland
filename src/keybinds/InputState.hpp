@@ -16,6 +16,7 @@ namespace Keybinds {
     struct SPressedInput {
         SResolvedKey           key;
         Input::ModifierMask    modifiersAtPress = Input::HL_MODIFIER_NONE;
+        xkb_layout_index_t     layoutAtPress    = 0;
         bool                   forwarded        = true;
         bool                   capturedAtPress  = false;
         uint32_t               actionCode       = 0;

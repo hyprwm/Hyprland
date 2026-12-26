@@ -81,6 +81,14 @@ bool CDragStateController::draggingTiled() const {
     return m_draggingTiled;
 }
 
+void CDragStateController::markMouseBindDrag() {
+    m_mouseBindDrag = true;
+}
+
+bool CDragStateController::mouseBindDrag() const {
+    return m_mouseBindDrag && !m_target.expired();
+}
+
 bool CDragStateController::exclusiveDeviceGrab() const {
     return m_exclusiveDeviceGrab && !m_target.expired();
 }
@@ -163,6 +171,7 @@ void CDragStateController::dragBegin(SP<ITarget> target, eMouseBindMode mode, st
     m_draggingTiled       = false;
     m_forcedGrabbedCorner = forcedEdge;
     m_exclusiveDeviceGrab = exclusiveDeviceGrab;
+    m_mouseBindDrag       = false;
     m_grabbedCorner       = CORNER_NONE;
 
     const auto  DRAGGINGTARGET = m_target.lock();
@@ -276,6 +285,7 @@ bool CDragStateController::dragEnd() {
 
     Hyprutils::Utils::CScopeGuard notifyEnded([this] { m_events.ended.emit(); });
 
+    m_mouseBindDrag       = false;
     m_mouseMoveEventCount = 1;
 
     if (!validMapped(draggingTarget->window())) {

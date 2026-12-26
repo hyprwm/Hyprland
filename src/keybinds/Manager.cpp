@@ -186,6 +186,18 @@ static std::optional<Input::eKeyboardModifiers> modifierFromXkb(xkb_keysym_t sym
     return std::nullopt;
 }
 
+// Check the device keymap so remapped modifiers and level switches also work.
+static bool isModifierKey(const IKeyboard& keyboard, xkb_keycode_t keycode, const SPressedInput* press) {
+    auto* state = xkb_state_new(xkb_state_get_keymap(keyboard.m_xkbState));
+    if (!state)
+        return false;
+
+    Hyprutils::Utils::CScopeGuard cleanup([state] { xkb_state_unref(state); });
+    // XKB selects the action on press. Keep the modifier mask clear so the key can depress its own modifier.
+    xkb_state_update_mask(state, 0, 0, 0, 0, 0, press ? press->layoutAtPress : keyboard.m_modifiersState.group);
+    return xkb_state_update_key(state, keycode, XKB_KEY_DOWN) & XKB_STATE_MODS_DEPRESSED;
+}
+
 bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
     if (!Core::compositor()->m_sessionActive) {
         invokeReleaseCallbacks(m_inputState.takeAllReleaseCallbacks());
@@ -220,9 +232,6 @@ bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
     m_invocation.lastCode      = KEYCODE;
     m_invocation.lastMouseCode = 0;
 
-    const bool DRAG_WAS_ACTIVE = Layout::mgr()->endDragTarget();
-    cancelTimedBinds();
-
     const auto KEY_AS_MOD = modifierFromXkb(KEYSYM);
 
     const auto KEY = SResolvedKey{
@@ -231,10 +240,18 @@ bool CKeybindManager::onKeyEvent(std::any event, SP<IKeyboard> keyboard) {
         .modifier = KEY_AS_MOD,
     };
 
+    static auto PENDDRAGONMODRELEASE = CConfigValue<Config::BOOL>("binds:end_drag_on_mod_release");
+
+    const bool  KEEP_DRAG = !*PENDDRAGONMODRELEASE && KEY_EVENT.state == WL_KEYBOARD_KEY_STATE_RELEASED && Layout::mgr()->dragController()->mouseBindDrag() &&
+        isModifierKey(*keyboard, KEYCODE, m_inputState.find(KEY, keyboard));
+    const bool DRAG_WAS_ACTIVE = !KEEP_DRAG && Layout::mgr()->endDragTarget();
+    cancelTimedBinds();
+
     if (KEY_EVENT.state == WL_KEYBOARD_KEY_STATE_PRESSED) {
         if (!m_inputState.press({
                 .key              = KEY,
                 .modifiersAtPress = MODIFIERS,
+                .layoutAtPress    = keyboard->m_modifiersState.group,
                 .forwarded        = true,
                 .capturedAtPress  = PROTO::inputCapture->isCaptured(),
                 .actionCode       = KEYCODE,
@@ -384,6 +401,10 @@ bool CKeybindManager::onMouseEvent(const IPointer::SButtonEvent& event, SP<IPoin
                 .submap           = std::string{currentSubmap()},
             },
             nullptr, pressedInput);
+
+        // An uncaptured button press ends the previous drag before dispatching its binds.
+        if (!captured && Layout::mgr()->dragController()->target())
+            Layout::mgr()->dragController()->markMouseBindDrag();
 
         m_inputState.setForwarded(KEY, pointer, result.passEvent);
         if (!result.passEvent)

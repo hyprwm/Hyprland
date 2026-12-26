@@ -24,6 +24,23 @@
 using namespace Desktop;
 using namespace Desktop::View;
 
+static void damageLayerChildren(const PHLLS& layer) {
+    if (!layer)
+        return;
+
+    if (const auto POPUP_HEAD = layer->popupHead()) {
+        POPUP_HEAD->breadthfirst(
+            [](SP<CPopup> p, void*) {
+                if (p && p->mapped())
+                    Monitor::Damage::box(p->geometricBox(IGeometric::GEOMETRIC_CURRENT));
+            },
+            nullptr);
+    }
+
+    if (const auto SUBSURFACE_HEAD = layer->subsurfaceHead())
+        SUBSURFACE_HEAD->recheckDamageForSubsurfaces();
+}
+
 PHLLS CLayerSurface::create(SP<CLayerShellResource> resource) {
     PHLLS pLS = SP<CLayerSurface>(new CLayerSurface(resource));
 
@@ -156,8 +173,10 @@ void CLayerSurface::onDestroy() {
         PMONITOR->m_scheduledRecalc = true;
 
         // and damage
-        CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-        Monitor::Damage::box(geomFixed);
+        if (m_ruleApplicator->dimAround().valueOrDefault())
+            Monitor::Damage::monitor(PMONITOR);
+        else
+            Monitor::Damage::box(m_geometry);
     }
 
     m_layerSurface.reset();
@@ -233,8 +252,10 @@ void CLayerSurface::onMap() {
 
     m_position = Vector2D(m_geometry.x, m_geometry.y);
 
-    CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    Monitor::Damage::box(geomFixed);
+    if (m_ruleApplicator->dimAround().valueOrDefault())
+        Monitor::Damage::monitor(PMONITOR);
+    else
+        Monitor::Damage::box(m_geometry);
 
     m_realPosition->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
     m_realSize->setConfig(Config::animationTree()->getAnimationPropertyConfig("layersIn"));
@@ -303,12 +324,14 @@ void CLayerSurface::onUnmap() {
     } else if (Desktop::focusState()->surface() && Desktop::focusState()->surface() != m_wlSurface->resource())
         Seat::mgr()->setKeyboardFocus(Desktop::focusState()->surface());
 
-    CBox geomFixed = {m_geometry.x + PMONITOR->m_position.x, m_geometry.y + PMONITOR->m_position.y, m_geometry.width, m_geometry.height};
-    Monitor::Damage::box(geomFixed);
+    if (m_ruleApplicator->dimAround().valueOrDefault())
+        Monitor::Damage::monitor(PMONITOR);
+    else {
+        Monitor::Damage::box(m_geometry);
 
-    geomFixed = {m_geometry.x + sc<int>(PMONITOR->m_position.x), m_geometry.y + sc<int>(PMONITOR->m_position.y), sc<int>(m_layerSurface->m_surface->m_current.size.x),
-                 sc<int>(m_layerSurface->m_surface->m_current.size.y)};
-    Monitor::Damage::box(geomFixed);
+        CBox surfGeom = {m_geometry.x, m_geometry.y, sc<int>(m_layerSurface->m_surface->m_current.size.x), sc<int>(m_layerSurface->m_surface->m_current.size.y)};
+        Monitor::Damage::box(surfGeom);
+    }
 
     Input::mgr()->simulateMouseMovement();
 
@@ -337,10 +360,9 @@ void CLayerSurface::onCommit() {
     if (m_layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND || m_layer == ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM)
         PMONITOR->m_blurFBDirty = true;
 
-    CBox geomFixed = {m_geometry.x, m_geometry.y, m_geometry.width, m_geometry.height};
-    Monitor::Damage::box(geomFixed);
-
-    if (m_layerSurface->m_current.committed != 0) {
+    CBox           geomFixed       = {m_geometry.x, m_geometry.y, m_geometry.width, m_geometry.height};
+    const uint32_t layoutCommitted = m_layerSurface->m_current.committed & ~CLayerShellResource::eCommittedState::STATE_KEYBOARD_INTERACTIVITY;
+    if (layoutCommitted != 0) {
         if (m_layerSurface->m_current.committed & CLayerShellResource::eCommittedState::STATE_LAYER && m_layerSurface->m_current.layer != m_layer) {
 
             const auto NEW_LAYER = std::clamp(m_layerSurface->m_current.layer, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
@@ -354,6 +376,13 @@ void CLayerSurface::onCommit() {
             }
 
             m_layer = NEW_LAYER;
+
+            if (m_ruleApplicator->dimAround().valueOrDefault())
+                Monitor::Damage::monitor(PMONITOR);
+            else {
+                Monitor::Damage::box(geomFixed);
+                damageLayerChildren(m_self.lock());
+            }
 
             static auto PALLOWNEWTOPOVERFULLSCREEN = CConfigValue<Config::BOOL>("layers:allow_new_top_layers_over_existing_fullscreen");
 
@@ -378,8 +407,6 @@ void CLayerSurface::onCommit() {
 
         PMONITOR->m_scheduledRecalc = true;
     } else {
-        m_position = Vector2D(m_geometry.x, m_geometry.y);
-
         // update geom if it changed
         if (m_layerSurface->m_surface->m_current.scale == 1 && PMONITOR->m_scale != 1.f && m_layerSurface->m_surface->m_current.viewport.hasDestination) {
             // fractional scaling. Dirty hack.
@@ -388,7 +415,14 @@ void CLayerSurface::onCommit() {
             // this is because some apps like e.g. rofi-lbonn can't fucking use the protocol correctly.
             m_geometry = {m_geometry.pos(), m_layerSurface->m_surface->m_current.size};
         }
+
+        if (m_geometry != geomFixed) {
+            Monitor::Damage::box(geomFixed);
+            Monitor::Damage::box(m_geometry);
+        }
     }
+
+    m_position = Vector2D(m_geometry.x, m_geometry.y);
 
     if (m_realPosition->goal() != m_geometry.pos()) {
         if (m_realPosition->isBeingAnimated())

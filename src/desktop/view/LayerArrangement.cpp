@@ -1,5 +1,7 @@
 #include "LayerArrangement.hpp"
 #include "LayerSurface.hpp"
+#include "Popup.hpp"
+#include "Subsurface.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../protocols/LayerShell.hpp"
@@ -7,6 +9,23 @@
 #include "../../state/MonitorState.hpp"
 
 using namespace Desktop::View;
+
+static void damageLayerChildren(const PHLLS& layer) {
+    if (!layer)
+        return;
+
+    if (const auto POPUP_HEAD = layer->popupHead()) {
+        POPUP_HEAD->breadthfirst(
+            [](SP<CPopup> p, void*) {
+                if (p && p->mapped())
+                    Monitor::Damage::box(p->geometricBox(IGeometric::GEOMETRIC_CURRENT));
+            },
+            nullptr);
+    }
+
+    if (const auto SUBSURFACE_HEAD = layer->subsurfaceHead())
+        SUBSURFACE_HEAD->recheckDamageForSubsurfaces();
+}
 
 static void applyExclusive(CBox& usableArea, uint32_t anchor, int32_t exclusive, uint32_t exclusiveEdge, int32_t marginTop, int32_t marginRight, int32_t marginBottom,
                            int32_t marginLeft) {
@@ -84,9 +103,9 @@ static void arrangeLayerArray(PHLMONITOR pMonitor, const std::vector<PHLLSREF>& 
         else
             bounds = *usableArea;
 
-        const Vector2D OLDSIZE = {ls->m_geometry.width, ls->m_geometry.height};
+        const CBox OLD_GEOM = ls->m_geometry;
 
-        CBox           box = {{}, PSTATE->desiredSize};
+        CBox       box = {{}, PSTATE->desiredSize};
         // Horizontal axis
         const uint32_t both_horiz = ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT;
         if (box.width == 0)
@@ -141,11 +160,22 @@ static void arrangeLayerArray(PHLMONITOR pMonitor, const std::vector<PHLLSREF>& 
 
         box.round(); // fix rounding errors
 
+        const bool GEOM_CHANGED = ls->mapped() && box != OLD_GEOM;
+        if (GEOM_CHANGED && !OLD_GEOM.empty()) {
+            Monitor::Damage::box(OLD_GEOM);
+            damageLayerChildren(ls.lock());
+        }
+
         ls->m_geometry = box;
+
+        if (GEOM_CHANGED) {
+            Monitor::Damage::box(ls->m_geometry);
+            damageLayerChildren(ls.lock());
+        }
 
         applyExclusive(*usableArea, PSTATE->anchor, PSTATE->exclusive, PSTATE->exclusiveEdge, PSTATE->margin.top, PSTATE->margin.right, PSTATE->margin.bottom, PSTATE->margin.left);
 
-        if (Vector2D{box.width, box.height} != OLDSIZE)
+        if (Vector2D{box.width, box.height} != OLD_GEOM.size())
             ls->m_layerSurface->configure(box.size());
 
         ls->setBox(box);
@@ -158,6 +188,8 @@ void Desktop::View::arrangeLayersForMonitor(const MONITORID& monitor) {
     if (!PMONITOR || PMONITOR->m_size.x <= 0 || PMONITOR->m_size.y <= 0)
         return;
 
+    const CBox OLD_USABLE_AREA = PMONITOR->logicalBoxMinusReserved();
+
     // Reset the reserved
     PMONITOR->m_reservedArea.resetType(Desktop::RESERVED_DYNAMIC_TYPE_LS);
 
@@ -165,8 +197,26 @@ void Desktop::View::arrangeLayersForMonitor(const MONITORID& monitor) {
     CBox       usableArea           = ORIGINAL_USABLE_AREA;
 
     for (auto& la : PMONITOR->m_layerSurfaceLayers) {
+        const auto PREV_ORDER = la;
         std::ranges::stable_sort(
             la, [](const PHLLSREF& a, const PHLLSREF& b) { return a->m_ruleApplicator->order().valueOrDefault() > b->m_ruleApplicator->order().valueOrDefault(); });
+
+        for (size_t i = 0; i < la.size(); ++i) {
+            if (la[i] == PREV_ORDER[i])
+                continue;
+
+            const auto LS = la[i].lock();
+            if (!LS || !LS->mapped())
+                continue;
+
+            if (LS->m_ruleApplicator->dimAround().valueOrDefault())
+                Monitor::Damage::monitor(PMONITOR);
+            else {
+                if (!LS->m_geometry.empty())
+                    Monitor::Damage::box(LS->m_geometry);
+                damageLayerChildren(LS);
+            }
+        }
     }
 
     for (auto const& la : PMONITOR->m_layerSurfaceLayers)
@@ -177,8 +227,9 @@ void Desktop::View::arrangeLayersForMonitor(const MONITORID& monitor) {
 
     PMONITOR->m_reservedArea.addType(Desktop::RESERVED_DYNAMIC_TYPE_LS, Desktop::CReservedArea{ORIGINAL_USABLE_AREA, usableArea});
 
-    // damage the monitor if can
-    Monitor::Damage::monitor(PMONITOR);
+    // Damage the monitor only if reserved area changed (affecting tiled windows).
+    if (usableArea != OLD_USABLE_AREA)
+        Monitor::Damage::monitor(PMONITOR);
 
     Layout::mgr()->invalidateMonitorGeometries(PMONITOR);
 }

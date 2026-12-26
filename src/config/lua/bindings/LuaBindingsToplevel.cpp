@@ -381,6 +381,19 @@ static int hlUnbind(lua_State* L) {
     return 0;
 }
 
+static int hlGetBinds(lua_State* L) {
+    const auto BINDS = Keybinds::mgr()->registry().binds();
+    lua_createtable(L, BINDS.size(), 0);
+
+    int i = 1;
+    for (const auto& bind : BINDS) {
+        Objects::CLuaKeybind::push(L, bind);
+        lua_rawseti(L, -2, i++);
+    }
+
+    return 1;
+}
+
 static int hlIsKeyDown(lua_State* L) {
     if (lua_isinteger(L, 1)) {
         // Confirm code is valid
@@ -483,6 +496,7 @@ void Internal::registerToplevelBindings(lua_State* L, CConfigManager* mgr) {
     Internal::setFn(L, "exec_scheduled_prop_refresh_immediately", hlExecuteScheduledRefreshImmediately);
 
     Internal::setFn(L, "unbind", hlUnbind);
+    Internal::setFn(L, "get_binds", hlGetBinds);
 
     Internal::setFn(L, "is_key_down", hlIsKeyDown);
 }

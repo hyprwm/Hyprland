@@ -7,8 +7,10 @@
 #include <pointer/PointerManager.hpp>
 #include <pointer/cursor/CursorShapeOverrideController.hpp>
 #include <protocols/CursorShape.hpp>
+#include <protocols/FocusGrab.hpp>
 #include <protocols/IdleInhibit.hpp>
 #include <protocols/InputMethodV2.hpp>
+#include <protocols/LockNotify.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/SessionLock.hpp>
 #include <protocols/TextInputV1.hpp>
@@ -45,7 +47,10 @@ class CFocusGrabFocusTest : public ::testing::Test {
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
 
-        std::array<int, 2> sockets = {-1, -1};
+        std::array<int, 2> sockets = {
+            -1,
+            -1,
+        };
         ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sockets.data()), 0);
         CFileDescriptor server{sockets[0]};
         m_socket = CFileDescriptor{sockets[1]};
@@ -65,6 +70,7 @@ class CFocusGrabFocusTest : public ::testing::Test {
         m_previousTextInputV1         = std::move(PROTO::textInputV1);
         m_previousTextInputV3         = std::move(PROTO::textInputV3);
         m_previousIME                 = std::move(PROTO::ime);
+        m_previousLockNotify          = std::move(PROTO::lockNotify);
         m_previousSessionLockProtocol = std::move(PROTO::sessionLock);
         m_previousSeatManager         = std::move(Seat::mgr());
         m_previousSessionLockManager  = std::move(SessionLock::mgr());
@@ -88,6 +94,7 @@ class CFocusGrabFocusTest : public ::testing::Test {
         PROTO::textInputV3                    = makeUnique<CTextInputV3Protocol>(&zwp_text_input_manager_v3_interface, 1, "focus-grab-test-text-v3");
         PROTO::ime                            = makeUnique<CInputMethodV2Protocol>(&zwp_input_method_manager_v2_interface, 1, "focus-grab-test-ime");
         PROTO::sessionLock                    = makeUnique<CSessionLockProtocol>(&ext_session_lock_manager_v1_interface, 1, "focus-grab-test-lock");
+        PROTO::lockNotify                     = makeUnique<CLockNotifyProtocol>(&hyprland_lock_notifier_v1_interface, 1, "focus-grab-test-lock-notify");
         Seat::mgr()                           = makeUnique<Seat::CSeatManager>();
         SessionLock::mgr()                    = makeUnique<SessionLock::CSessionLockManager>();
         Pointer::Cursor::overrideController() = makeUnique<Pointer::Cursor::CShapeOverrideController>();
@@ -111,6 +118,7 @@ class CFocusGrabFocusTest : public ::testing::Test {
         Pointer::Cursor::overrideController() = std::move(m_previousOverrideController);
         SessionLock::mgr()                    = std::move(m_previousSessionLockManager);
         Seat::mgr()                           = std::move(m_previousSeatManager);
+        PROTO::lockNotify                     = std::move(m_previousLockNotify);
         PROTO::sessionLock                    = std::move(m_previousSessionLockProtocol);
         PROTO::ime                            = std::move(m_previousIME);
         PROTO::textInputV3                    = std::move(m_previousTextInputV3);
@@ -146,6 +154,10 @@ class CFocusGrabFocusTest : public ::testing::Test {
         return grab;
     }
 
+    SP<CHyprlandFocusGrabV1> grabResource() {
+        return makeShared<CHyprlandFocusGrabV1>(m_client, 1, m_nextID++);
+    }
+
   private:
     std::unique_ptr<wl_display, decltype(&wl_display_destroy)> m_display{nullptr, wl_display_destroy};
     CFileDescriptor                                            m_socket;
@@ -166,6 +178,7 @@ class CFocusGrabFocusTest : public ::testing::Test {
     UP<CTextInputV1Protocol>                                   m_previousTextInputV1;
     UP<CTextInputV3Protocol>                                   m_previousTextInputV3;
     UP<CInputMethodV2Protocol>                                 m_previousIME;
+    UP<CLockNotifyProtocol>                                    m_previousLockNotify;
     UP<CSessionLockProtocol>                                   m_previousSessionLockProtocol;
     UP<Seat::CSeatManager>                                     m_previousSeatManager;
     UP<SessionLock::CSessionLockManager>                       m_previousSessionLockManager;
@@ -227,10 +240,64 @@ TEST_F(CFocusGrabFocusTest, UnmappedGrabSurfaceWaitsForMapBeforeTakingFocus) {
     focusEvents.clear();
 
     PENDING->map();
-    Desktop::focusState()->rawSurfaceFocus(PENDING);
 
     ASSERT_EQ(focusEvents.size(), 1u);
     EXPECT_EQ(focusEvents.front(), PENDING);
     EXPECT_EQ(Desktop::focusState()->surface(), PENDING);
     EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PENDING);
+}
+
+TEST_F(CFocusGrabFocusTest, RejectedGrabPreservesLockedKeyboardFocus) {
+    const auto LOCK = mappedSurface();
+    Desktop::focusState()->rawSurfaceFocus(LOCK);
+    PROTO::sessionLock->forceLock();
+    ASSERT_EQ(Seat::mgr()->state().keyboardFocus.lock(), LOCK);
+
+    CFocusGrab grab{grabResource()};
+    ASSERT_TRUE(grab.good());
+    grab.start();
+
+    EXPECT_FALSE(Seat::mgr()->m_seatGrab);
+    EXPECT_EQ(Desktop::focusState()->surface(), LOCK);
+    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), LOCK);
+}
+
+TEST_F(CFocusGrabFocusTest, MappingAnotherGrabSurfacePreservesExistingFocus) {
+    const auto MAPPED  = mappedSurface();
+    const auto PENDING = surface();
+    auto       grab    = keyboardGrab(PENDING);
+    grab->add(MAPPED);
+    Seat::mgr()->setGrab(grab);
+    ASSERT_EQ(Seat::mgr()->state().keyboardFocus.lock(), MAPPED);
+
+    PENDING->map();
+    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), MAPPED);
+}
+
+TEST_F(CFocusGrabFocusTest, MappingGrabSurfaceReplacesUnmappedFocus) {
+    const auto PREVIOUS = mappedSurface();
+    const auto PENDING  = surface();
+    auto       grab     = keyboardGrab(PREVIOUS);
+    grab->add(PENDING);
+    Seat::mgr()->setGrab(grab);
+    ASSERT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PREVIOUS);
+
+    PREVIOUS->unmap();
+    PENDING->map();
+    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PENDING);
+    EXPECT_EQ(Desktop::focusState()->surface(), PENDING);
+}
+
+TEST_F(CFocusGrabFocusTest, RemovedSurfaceMappingDoesNotRefocusGrab) {
+    const auto REMOVED = surface();
+    const auto MAPPED  = mappedSurface();
+    auto       grab    = keyboardGrab(REMOVED);
+    grab->add(MAPPED);
+    Seat::mgr()->setGrab(grab);
+    grab->remove(REMOVED);
+    Desktop::focusState()->clearSurfaceFocus();
+
+    REMOVED->map();
+    EXPECT_TRUE(Seat::mgr()->state().keyboardFocus.expired());
+    EXPECT_EQ(Desktop::focusState()->surface(), nullptr);
 }

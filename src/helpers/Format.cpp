@@ -215,6 +215,8 @@ DRMFormat NFormatUtils::alphaFormat(DRMFormat prevFormat) {
         case DRM_FORMAT_XBGR2101010: return DRM_FORMAT_ABGR2101010;
         case DRM_FORMAT_RGBX1010102: return DRM_FORMAT_RGBA1010102;
         case DRM_FORMAT_BGRX1010102: return DRM_FORMAT_BGRA1010102;
+        case DRM_FORMAT_XRGB16161616F: return DRM_FORMAT_ARGB16161616F; break;
+        case DRM_FORMAT_XBGR16161616F: return DRM_FORMAT_ABGR16161616F; break;
         default: return 0;
     }
 }

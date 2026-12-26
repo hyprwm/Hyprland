@@ -5,6 +5,7 @@
 #include "../desktop/rule/windowRule/WindowRuleApplicator.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../fullscreen/FullscreenController.hpp"
+#include "../render/Renderer.hpp"
 #include "../i18n/Engine.hpp"
 #include "../notification/NotificationOverlay.hpp"
 #include "../protocols/ColorManagement.hpp"
@@ -133,8 +134,9 @@ void CMonitorColorController::apply() {
     const bool  canAutoHDR    = *PAUTOHDR && pMonitor->m_activeMonitorRule.m_iccFile.empty();
     bool        wantHDR       = configuredHDR;
 
-    const auto  FULLSCREEN_WORKSPACE = pMonitor->getCurrentWorkspace();
-    const auto  FULLSCREEN_WINDOW    = Fullscreen::controller()->getPresentedFullscreenModes(FULLSCREEN_WORKSPACE).internal == Fullscreen::FSMODE_FULLSCREEN ?
+    // use primary WS when current WS is routed to overlay plane
+    const auto FULLSCREEN_WORKSPACE = Render::renderer()->shouldUseOverlay(pMonitor, pMonitor->m_activeWorkspace) ? pMonitor->m_activeWorkspace : pMonitor->getCurrentWorkspace();
+    const auto FULLSCREEN_WINDOW    = Fullscreen::controller()->getPresentedFullscreenModes(FULLSCREEN_WORKSPACE).internal == Fullscreen::FSMODE_FULLSCREEN ?
         Fullscreen::controller()->getPresentedFullscreenWindow(FULLSCREEN_WORKSPACE) :
         nullptr;
 

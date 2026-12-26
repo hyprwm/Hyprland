@@ -190,6 +190,40 @@ void Monitor::Damage::regionDiff(const CRegion& oldRegion, const CRegion& newReg
     });
 }
 
+void Monitor::Damage::backgroundEffect(SP<Desktop::View::CWLSurface> hlSurface, const CRegion& oldBlurRegion, const CRegion& newBlurRegion, bool hadBackgroundEffect,
+                                       bool destroyed) {
+    if (!hlSurface)
+        return;
+
+    const auto surfaceBox = hlSurface->getSurfaceBoxGlobal();
+    if (!surfaceBox.has_value())
+        return;
+
+    const auto pWindow     = Desktop::View::CWindow::fromView(hlSurface->view());
+    const bool transformed = pWindow && pWindow->effects().hasActiveTransformers();
+    if (destroyed) {
+        box(transformed ? pWindow->effects().transformBoxForDamage(*surfaceBox) : *surfaceBox);
+        return;
+    }
+
+    static auto PSHADERBLURBLEND = CConfigValue<Config::BOOL>("render:use_shader_blur_blend");
+
+    const bool  emptyToggled = oldBlurRegion.empty() != newBlurRegion.empty();
+    if (transformed) {
+        if (!hadBackgroundEffect || emptyToggled)
+            box(pWindow->effects().transformBoxForDamage(*surfaceBox));
+        return;
+    }
+
+    const bool wholeSurfaceBlur    = *PSHADERBLURBLEND || (hlSurface->small() && !hlSurface->m_fillIgnoreSmall);
+    const bool blurChangesWholeBox = wholeSurfaceBlur && emptyToggled;
+
+    if (!hadBackgroundEffect || blurChangesWholeBox)
+        box(*surfaceBox);
+    else
+        regionDiff(oldBlurRegion, newBlurRegion, *surfaceBox);
+}
+
 void Monitor::Damage::mirrorsWith(PHLMONITOR pMonitor, const CRegion& pRegion) {
     for (auto const& mirror : pMonitor->m_mirrors) {
         const auto monitor = mirror.lock();

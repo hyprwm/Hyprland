@@ -1,3 +1,4 @@
+#include <atomic>
 #include <csignal>
 #include <cstring>
 #include <print>
@@ -27,7 +28,9 @@ Additional arguments for start-hyprland:
 
 //
 static void onSignal(int sig) {
-    if (!g_instance)
+    static std::atomic<bool> exiting = false;
+
+    if (!g_instance || exiting.exchange(true))
         return;
 
     g_instance->forceQuit();
@@ -53,6 +56,7 @@ int main(int argc, const char** argv, const char** envp) {
 
     terminateChildOnSignal(SIGTERM);
     terminateChildOnSignal(SIGINT);
+    terminateChildOnSignal(SIGHUP);
 
     int startArgv = -1;
 

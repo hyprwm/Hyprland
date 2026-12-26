@@ -118,14 +118,7 @@ CSessionLock::CSessionLock(SP<CExtSessionLockV1> resource_) : m_resource(resourc
     m_resource->setDestroy([this](CExtSessionLockV1* r) { PROTO::sessionLock->destroyResource(this); });
     m_resource->setOnDestroy([this](CExtSessionLockV1* r) { PROTO::sessionLock->destroyResource(this); });
 
-    m_resource->setGetLockSurface([this](CExtSessionLockV1* r, uint32_t id, wl_resource* surf, wl_resource* output) {
-        if (m_inert) {
-            LOG(Log::ERR, "Lock is trying to send getLockSurface after it's inert");
-            return;
-        }
-
-        PROTO::sessionLock->onGetLockSurface(r, id, surf, output);
-    });
+    m_resource->setGetLockSurface([](CExtSessionLockV1* r, uint32_t id, wl_resource* surf, wl_resource* output) { PROTO::sessionLock->onGetLockSurface(r, id, surf, output); });
 
     m_resource->setUnlockAndDestroy([this](CExtSessionLockV1* r) {
         if (m_inert) {
@@ -220,7 +213,6 @@ void CSessionLockProtocol::onGetLockSurface(CExtSessionLockV1* lock, uint32_t id
         LOG(Log::ERR, "onGetLockSurface: invalid output resource");
         return;
     }
-    auto             PMONITOR = OUTPUTRES->m_monitor.lock();
 
     SP<CSessionLock> sessionLock;
     for (auto const& l : m_locks) {
@@ -229,6 +221,11 @@ void CSessionLockProtocol::onGetLockSurface(CExtSessionLockV1* lock, uint32_t id
             break;
         }
     }
+
+    // refused locks still need a destroyable resource, the client will destroy it after finished
+    PHLMONITOR PMONITOR;
+    if (sessionLock && !sessionLock->m_inert)
+        PMONITOR = OUTPUTRES->m_monitor.lock();
 
     const auto RESOURCE =
         m_lockSurfaces.emplace_back(makeShared<CSessionLockSurface>(makeShared<CExtSessionLockSurfaceV1>(lock->client(), lock->version(), id), PSURFACE, PMONITOR, sessionLock));

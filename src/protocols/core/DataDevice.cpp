@@ -527,10 +527,6 @@ void CWLDataDeviceProtocol::sendSelectionToDevice(SP<IDataDevice> dev, SP<IDataS
         OFFER->m_self   = OFFER;
         offer           = OFFER;
     }
-#ifndef NO_XWAYLAND
-    else if (const auto X11 = dev->getX11(); X11)
-        offer = XWayland::xwayland()->m_wm->createX11DataOffer(Seat::mgr()->state().keyboardFocus.lock(), sel);
-#endif
 
     if UNLIKELY (!offer) {
         LOG(Log::ERR, "No offer could be created in sendSelectionToDevice");
@@ -600,6 +596,10 @@ void CWLDataDeviceProtocol::updateSelection() {
         LOG(Log::DEBUG, "CWLDataDeviceProtocol::onKeyboardFocus: cannot send selection to a client without a data_device");
         return;
     }
+
+    // X11 selections are handled by the XWM, and an X11 offer here would clobber an ongoing drag
+    if (DESTDEVICE->type() != DATA_SOURCE_TYPE_WAYLAND)
+        return;
 
     sendSelectionToDevice(DESTDEVICE, Seat::mgr()->m_selection.currentSelection.lock());
 }

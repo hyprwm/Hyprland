@@ -62,6 +62,15 @@ CEis::~CEis() {
     if (m_eventSource)
         wl_event_source_remove(m_eventSource);
 
+    clearPointer();
+    clearKeyboard();
+
+    if (m_client.m_seat)
+        eis_seat_unref(m_client.m_seat);
+
+    if (m_client.m_handle)
+        eis_client_disconnect(m_client.m_handle);
+
     if (m_eisCtx) {
         LOG(Log::INFO, "[EIS] Server fd {} destroyed", eis_get_fd(m_eisCtx));
         eis_unref(m_eisCtx);
@@ -135,6 +144,7 @@ int CEis::onEvent(eis_event* e) {
             eis_seat_unref(m_client.m_seat);
             clearPointer();
             clearKeyboard();
+            m_client.m_seat   = nullptr;
             m_client.m_handle = nullptr;
             break;
         case EIS_EVENT_SEAT_BIND:

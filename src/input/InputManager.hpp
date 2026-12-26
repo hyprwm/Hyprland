@@ -81,6 +81,40 @@ struct STouchData {
 class CWorkspaceSwipeGesture;
 
 namespace Input {
+
+    enum class eMouseMoveFlags : uint16_t {
+        MOUSE_MOVE_NONE = 0,
+        // force allowing of pointer/kb refocus when it otherwise would not be allowed
+        MOUSE_MOVE_POINTER_REFOCUS_FORCE  = 1 << 0,
+        MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE = 1 << 1,
+        // soft only bypasses some checks while hard bypasses all
+        MOUSE_MOVE_POINTER_REFOCUS_FORCE_SOFT  = 1 << 2,
+        MOUSE_MOVE_KEYBOARD_REFOCUS_FORCE_SOFT = 1 << 3,
+
+        MOUSE_MOVE_POINTER_REFOCUS_BAN  = 1 << 4,
+        MOUSE_MOVE_KEYBOARD_REFOCUS_BAN = 1 << 5,
+        // mouse moved as a result of physical mouse input
+        MOUSE_MOVE_MOUSE_INPUT = 1 << 6,
+        // only move the pointer (not a full mouse move)
+        MOUSE_MOVE_POINTER_ONLY = 1 << 7,
+        MOUSE_MOVE_SIMULATED    = 1 << 8,
+    };
+    EXPOSE_ENUM_AS_MASK_PLAIN(eMouseMoveFlags)
+
+    enum class eReFocusFlags : uint8_t {
+        REFOCUS_FORCE_NONE = 0,
+
+        REFOCUS_POINTER_FORCE  = 1 << 0,
+        REFOCUS_KEYBOARD_FORCE = 1 << 1,
+
+        REFOCUS_POINTER_FORCE_SOFT  = 1 << 2,
+        REFOCUS_KEYBOARD_FORCE_SOFT = 1 << 3,
+
+        REFOCUS_POINTER_BAN  = 1 << 4,
+        REFOCUS_KEYBOARD_BAN = 1 << 5,
+    };
+    EXPOSE_ENUM_AS_MASK_PLAIN(eReFocusFlags)
+
     class CInputManager : public Core::Manager<NProtocols::CProtocolManager, Seat::CSeatManager, Pointer::Cursor::CShapeOverrideController, Event::CEventBus> {
       public:
         CInputManager();
@@ -121,11 +155,11 @@ namespace Input {
         bool                         anyHidHasCap(eHIDCapabilityType type);
 
         Vector2D                     getMouseCoordsInternal();
-        void                         refocus(std::optional<Vector2D> overridePos = std::nullopt);
+        void                         refocus(std::optional<PHLWINDOW> pwindow = std::nullopt, std::optional<Vector2D> overridePos = std::nullopt,
+                                             const eReFocusFlags flag = eReFocusFlags::REFOCUS_FORCE_NONE);
         void                         refocusPointer();
         bool                         refocusLastWindow(PHLMONITOR pMonitor);
         void                         simulateMouseMovement();
-        void                         refocusForced(PHLWINDOW pWindow);
         void                         sendMotionEventsToFocused();
 
         void                         setKeyboardLayout();
@@ -203,8 +237,7 @@ namespace Input {
 
         void        releaseAllMouseButtons();
 
-        // for some bugs in follow mouse 0
-        bool m_lastFocusOnLS = false;
+        bool        m_lastPointerHitOnLS = false;
 
         // for hard input e.g. clicks
         bool m_hardInput = false;
@@ -216,6 +249,7 @@ namespace Input {
         bool m_lastInputTablet = false;
 
         // for tracking mouse refocus
+        PHLWINDOWREF m_mouseFocusCandidate;
         PHLWINDOWREF m_lastMouseFocus;
 
         // makes the next refocus onto nothing set the default cursor again
@@ -262,14 +296,14 @@ namespace Input {
 
         uint32_t           m_capabilities = 0;
 
-        void               mouseMoveUnified(uint32_t, bool refocus = false, bool mouse = false, std::optional<Vector2D> overridePos = std::nullopt, bool pointerOnly = false);
-        void               recheckMouseWarpOnMouseInput();
+        void mouseMoveUnified(const uint32_t time, const eMouseMoveFlags flag = eMouseMoveFlags::MOUSE_MOVE_NONE, const std::optional<Vector2D> overridePos = std::nullopt);
+        void recheckMouseWarpOnMouseInput();
 
         SP<CTabletTool>    ensureTabletToolPresent(SP<Aquamarine::ITabletTool>);
 
         // this will be set after a refocus()
         WP<CWLSurfaceResource> m_foundSurfaceToFocus;
-        PHLLSREF               m_foundLSToFocus;
+        PHLLSREF               m_foundLsToFocus;
         PHLWINDOWREF           m_foundWindowToFocus;
 
         // used for warping back after non-mouse input

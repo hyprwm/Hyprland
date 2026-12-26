@@ -154,11 +154,16 @@ void CDefaultFloatingAlgorithm::movedTarget(SP<ITarget> target, std::optional<Ve
         if (std::abs(LAST_SIZE.x - CURRENT_SIZE.x) < 5 && std::abs(LAST_SIZE.y - CURRENT_SIZE.y) < 5)
             LAST_SIZE += Vector2D{10, 10};
 
+        // never make a previously tiled window bigger than the work area
+        const auto WORK_AREA = m_parent->space()->workArea(true);
+        const auto EXTENTS   = target->window() ? target->window()->getWindowExtentsUnified(Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS) : SBoxExtents{};
+        LAST_SIZE            = LAST_SIZE.clamp({}, WORK_AREA.size() - EXTENTS.topLeft - EXTENTS.bottomRight);
+
         // calculate new position
         const auto OLD_CENTER = target->position().middle();
 
-        // put around the current center
-        wantPos = CBox{OLD_CENTER - LAST_SIZE / 2.F, LAST_SIZE};
+        // put around the current center, but keep it in the work area
+        wantPos = fitBoxInWorkArea(CBox{OLD_CENTER - LAST_SIZE / 2.F, LAST_SIZE}, target, true);
 
     } else {
         // calculate new position

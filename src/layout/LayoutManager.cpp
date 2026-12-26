@@ -24,8 +24,10 @@ UP<CLayoutManager>& Layout::mgr() {
 CLayoutManager::CLayoutManager() = default;
 
 void CLayoutManager::newTarget(SP<ITarget> target, SP<CSpace> space) {
-    // on a new target: remember desired pos for float, if available
-    if (const auto DESIRED_GEOM = target->desiredGeometry(); DESIRED_GEOM)
+    // on a new target: remember desired size for float, if available.
+    // Don't overwrite an already remembered one, e.g. with the tiled size on a workspace move.
+    const auto LAST_SIZE = target->lastFloatingSize();
+    if (const auto DESIRED_GEOM = target->desiredGeometry(); DESIRED_GEOM && (LAST_SIZE.x < 5 || LAST_SIZE.y < 5))
         target->rememberFloatingSize(DESIRED_GEOM->size);
 
     target->assignToSpace(space);

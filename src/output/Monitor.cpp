@@ -475,16 +475,10 @@ static NColorManagement::eTransferFunction chooseTF(NTransferFunction::eTF tf) {
     const auto sdrEOTF = NTransferFunction::fromConfig();
 
     switch (tf) {
-        case NTransferFunction::TF_GAMMA22:
-        case NTransferFunction::TF_FORCED_GAMMA22: return NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22;
-        case NTransferFunction::TF_DEFAULT:
+        case NTransferFunction::TF_GAMMA22: return NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22;
         case NTransferFunction::TF_SRGB: return NColorManagement::CM_TRANSFER_FUNCTION_SRGB;
 
-        case NTransferFunction::TF_AUTO: // use global setting
-            switch (sdrEOTF) {
-                case NTransferFunction::TF_AUTO: return NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22;
-                default: return chooseTF(sdrEOTF);
-            }
+        case NTransferFunction::TF_AUTO: return chooseTF(sdrEOTF); // use global setting
 
         default: UNREACHABLE();
     }
@@ -2463,10 +2457,7 @@ bool CMonitor::needsCM() {
 
 static bool isCompatibleTF(eTransferFunction sourceTF, eTransferFunction targetTF) {
     static auto PNONSHADER = CConfigValue<Config::INTEGER>("render:non_shader_cm");
-    const auto  sdrEOTF    = NTransferFunction::fromConfig();
     return sourceTF == targetTF                                                                                                         // same
-        || (sdrEOTF == NTransferFunction::TF_FORCED_GAMMA22 && sourceTF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB                  // forced source gamma22 to output gamma22
-            && targetTF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22)                                                              //
         || (*PNONSHADER == CM_NS_ONDEMAND                                                                                               // FIXME incorrect but good enough for DS
             && (sourceTF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22 || sourceTF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB)  //
             && (targetTF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22 || targetTF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB)) //

@@ -6,32 +6,24 @@
 
 using namespace NTransferFunction;
 
-static std::unordered_map<std::string, eTF> const table = {{"default", TF_DEFAULT}, {"0", TF_DEFAULT},       {"auto", TF_AUTO}, {"srgb", TF_SRGB},
-                                                           {"3", TF_SRGB},          {"gamma22", TF_GAMMA22}, {"1", TF_GAMMA22}, {"gamma22force", TF_FORCED_GAMMA22},
-                                                           {"2", TF_FORCED_GAMMA22}};
+static std::unordered_map<std::string, eTF> const table = {{"auto", TF_AUTO}, {"srgb", TF_SRGB}, {"gamma22", TF_GAMMA22}};
 
 eTF                                               NTransferFunction::fromString(const std::string tfName) {
     auto it = table.find(tfName);
     if (it == table.end())
-        return TF_DEFAULT;
+        return TF_GAMMA22;
     return it->second;
 }
 
-std::string NTransferFunction::toString(eTF tf) {
-    for (const auto& [key, value] : table) {
-        if (value == tf)
-            return key;
-    }
-    return "";
+// auto is only for monitor rules, to follow this option
+static eTF fromGlobalString(const std::string& tfName) {
+    return fromString(tfName) == TF_SRGB ? TF_SRGB : TF_GAMMA22;
 }
 
-eTF NTransferFunction::fromConfig(bool useICC) {
-    if (useICC)
-        return TF_SRGB;
-
+eTF NTransferFunction::fromConfig() {
     static auto PSDREOTF = CConfigValue<Config::STRING>("render:cm_sdr_eotf");
-    static auto sdrEOTF  = NTransferFunction::fromString(*PSDREOTF);
-    static auto P        = Event::bus()->m_events.config.reloaded.listen([]() { sdrEOTF = NTransferFunction::fromString(*PSDREOTF); });
+    static auto sdrEOTF  = fromGlobalString(*PSDREOTF);
+    static auto P        = Event::bus()->m_events.config.reloaded.listen([]() { sdrEOTF = fromGlobalString(*PSDREOTF); });
 
     return sdrEOTF;
 }

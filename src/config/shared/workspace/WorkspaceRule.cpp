@@ -38,6 +38,10 @@ void CWorkspaceRule::mergeLeft(const CWorkspaceRule& other) {
             m_layoutopts[layoutopt.first] = layoutopt.second;
         }
     }
+    if (other.m_singleWindowAspectRatio.has_value())
+        m_singleWindowAspectRatio = other.m_singleWindowAspectRatio;
+    if (other.m_singleWindowAspectRatioTolerance.has_value())
+        m_singleWindowAspectRatioTolerance = other.m_singleWindowAspectRatioTolerance;
     if (other.m_animationStyle.has_value())
         m_animationStyle = other.m_animationStyle;
 }

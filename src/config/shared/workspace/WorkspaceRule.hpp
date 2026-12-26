@@ -5,6 +5,7 @@
 #include <map>
 
 #include "../complex/ComplexDataTypes.hpp"
+#include "../Types.hpp"
 #include "../../../defines.hpp"
 
 namespace Config {
@@ -40,6 +41,8 @@ namespace Config {
         std::optional<std::string>         m_defaultName;
         std::optional<std::string>         m_layout;
         std::map<std::string, std::string> m_layoutopts;
+        std::optional<Config::VEC2>        m_singleWindowAspectRatio;
+        std::optional<Config::FLOAT>       m_singleWindowAspectRatioTolerance;
         std::optional<std::string>         m_animationStyle;
 
       private:

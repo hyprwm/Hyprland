@@ -264,6 +264,7 @@ namespace Desktop::View {
         SP<Layout::ITarget> layoutTarget();
         SP<Layout::ITarget> layoutTarget() const;
         bool                isFloating() const;
+        bool                isBeingInteractiveResized() const;
         void                sendClose();
         void                requestClientFullscreen(const SClientFullscreenRequest& request);
 

@@ -209,10 +209,8 @@ void CSessionLockProtocol::onGetLockSurface(CExtSessionLockV1* lock, uint32_t id
 
     auto PSURFACE  = CWLSurfaceResource::fromResource(surface);
     auto OUTPUTRES = CWLOutputResource::fromResource(output);
-    if (!OUTPUTRES) {
+    if (!OUTPUTRES)
         LOG(Log::ERR, "onGetLockSurface: invalid output resource");
-        return;
-    }
 
     SP<CSessionLock> sessionLock;
     for (auto const& l : m_locks) {
@@ -222,9 +220,9 @@ void CSessionLockProtocol::onGetLockSurface(CExtSessionLockV1* lock, uint32_t id
         }
     }
 
-    // refused locks still need a destroyable resource, the client will destroy it after finished
+    // refused locks and invalid outputs still need a destroyable resource, the client will destroy it later
     PHLMONITOR PMONITOR;
-    if (sessionLock && !sessionLock->m_inert)
+    if (OUTPUTRES && sessionLock && !sessionLock->m_inert)
         PMONITOR = OUTPUTRES->m_monitor.lock();
 
     const auto RESOURCE =

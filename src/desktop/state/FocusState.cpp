@@ -295,6 +295,19 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
     Event::bus()->m_events.input.keyboard.focus.emit(pSurface);
 }
 
+// Clears surface focus without touching window activation or sending activewindow IPC.
+// Used when a seat grab has no mapped surface to focus.
+void CFocusState::clearSurfaceFocus() {
+    if (Seat::mgr()->state().keyboardFocus.expired() && m_focusSurface.expired())
+        return;
+
+    Seat::mgr()->setKeyboardFocus(nullptr);
+
+    m_focusSurface.reset();
+
+    Event::bus()->m_events.input.keyboard.focus.emit(nullptr);
+}
+
 void CFocusState::rawMonitorFocus(PHLMONITOR pMonitor) {
     if (m_focusMonitor == pMonitor)
         return;

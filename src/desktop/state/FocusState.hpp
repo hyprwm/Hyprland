@@ -43,6 +43,7 @@ namespace Desktop {
         void                   fullWindowFocus(PHLWINDOW w, eFocusReason reason, SP<CWLSurfaceResource> surface = nullptr, bool forceFSCycle = false);
         void                   rawWindowFocus(PHLWINDOW w, eFocusReason reason, SP<CWLSurfaceResource> surface = nullptr);
         void                   rawSurfaceFocus(SP<CWLSurfaceResource> s, PHLWINDOW pWindowOwner = nullptr);
+        void                   clearSurfaceFocus();
         void                   rawMonitorFocus(PHLMONITOR m);
 
         void                   resetWindowFocus();

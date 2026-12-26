@@ -285,6 +285,7 @@ bool CDragStateController::dragEnd() {
 
     Hyprutils::Utils::CScopeGuard notifyEnded([this] { m_events.ended.emit(); });
 
+    m_mouseBindDrag       = false;
     m_mouseMoveEventCount = 1;
 
     if (!validMapped(draggingTarget->window())) {

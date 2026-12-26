@@ -41,9 +41,6 @@ CXWaylandSurface::CXWaylandSurface(uint32_t xID_, CBox geometry_, bool OR) : m_x
         free(reply); // NOLINT(cppcoreguidelines-no-malloc)
     }
 
-    // FIXME: this is a race, we need to listen to props changed
-    recheckSupportedProps();
-
     m_events.resourceChange.listenStatic([this] { ensureListeners(); });
 }
 

@@ -1,6 +1,7 @@
 #include "Output.hpp"
 #include "Compositor.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 
 CWLOutputResource::CWLOutputResource(SP<CWlOutput> resource_, PHLMONITOR pMonitor, WP<CWLOutputProtocol> owner) : m_monitor(pMonitor), m_owner(owner), m_resource(resource_) {
     if UNLIKELY (!good())
@@ -151,6 +152,22 @@ void CWLOutputProtocol::remove() {
 
     m_defunct = true;
     removeGlobal();
+}
+
+void CWLOutputProtocol::retireLater() {
+    // a client might still be binding us after the removal. Destroying the global right away
+    // makes that bind a fatal protocol error, so give clients some time to see the removal.
+    m_retireTimer = makeShared<EventLoop::CEventLoopTimer>(
+        std::chrono::seconds(5),
+        [this](SP<EventLoop::CEventLoopTimer>, void*) {
+            if (hasBoundResources())
+                return;
+
+            // NOTE: drops the last ref to `this` — nothing may run after it.
+            std::erase_if(PROTO::defunctOutputs, [this](const auto& other) { return other.get() == this; });
+        },
+        nullptr);
+    EventLoop::mgr()->addTimer(m_retireTimer);
 }
 
 bool CWLOutputProtocol::isDefunct() {

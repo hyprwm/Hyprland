@@ -19,6 +19,11 @@
 #include <unistd.h>
 #include <wayland-server-core.h>
 
+static std::string currentKeymap() {
+    const auto KEYBOARD = Seat::mgr()->m_keyboard.lock();
+    return KEYBOARD ? KEYBOARD->m_xkbKeymapString : "";
+}
+
 // libei does not guarantee a client name
 static const char* getClientName(eis_client* client) {
     const char* name = client ? eis_client_get_name(client) : nullptr;
@@ -56,6 +61,15 @@ CEis::CEis(std::string socketName) {
 CEis::~CEis() {
     if (m_eventSource)
         wl_event_source_remove(m_eventSource);
+
+    clearPointer();
+    clearKeyboard();
+
+    if (m_client.m_seat)
+        eis_seat_unref(m_client.m_seat);
+
+    if (m_client.m_handle)
+        eis_client_disconnect(m_client.m_handle);
 
     if (m_eisCtx) {
         LOG(Log::INFO, "[EIS] Server fd {} destroyed", eis_get_fd(m_eisCtx));
@@ -130,6 +144,7 @@ int CEis::onEvent(eis_event* e) {
             eis_seat_unref(m_client.m_seat);
             clearPointer();
             clearKeyboard();
+            m_client.m_seat   = nullptr;
             m_client.m_handle = nullptr;
             break;
         case EIS_EVENT_SEAT_BIND:
@@ -199,6 +214,8 @@ void CEis::ensureKeyboard() {
     eis_device* keyboard = eis_seat_new_device(m_client.m_seat);
     eis_device_configure_name(keyboard, "captured keyboard");
     eis_device_configure_capability(keyboard, EIS_DEVICE_CAP_KEYBOARD);
+
+    m_lastKeymap = currentKeymap();
 
     SKeymap _keymap = getKeymap();
     if (_keymap.m_fd != -1) {
@@ -282,6 +299,11 @@ void CEis::stopEmulating() {
 void CEis::resetKeyboard() {
     if (!m_client.m_keyboard) //We don't re-create the keyboard if it doesn't exist
         return;
+
+    // switching between keyboards with the same keymap doesn't need a new device
+    if (currentKeymap() == m_lastKeymap)
+        return;
+
     clearKeyboard();
     ensureKeyboard();
 }

@@ -409,6 +409,63 @@ TEST_F(COutputTest, LockSurfaceRequestedAfterMonitorRemovalIsInertAndDestroyable
     EXPECT_EQ(events.front().opcode, WL_CALLBACK_DONE);
 }
 
+TEST_F(COutputTest, LockSurfaceRequestedOnRefusedLockIsInertAndDestroyable) {
+    auto                                previousLock         = std::move(PROTO::sessionLock);
+    auto                                previousPresentation = std::move(PROTO::presentation);
+    const Hyprutils::Utils::CScopeGuard restoreProtocols{[&] {
+        wl_display_destroy_clients(m_display.get());
+        m_client            = nullptr;
+        PROTO::sessionLock  = std::move(previousLock);
+        PROTO::presentation = std::move(previousPresentation);
+    }};
+    PROTO::sessionLock  = makeUnique<CSessionLockProtocol>(&ext_session_lock_manager_v1_interface, 1, "ext_session_lock_manager_v1");
+    PROTO::presentation = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "wp_presentation");
+
+    CHyprSignalListener newSurface;
+    auto                newLock     = PROTO::sessionLock->m_events.newLock.listen([&](const auto& lock) {
+        // refuse like SessionLockManager does, while the lock request is still being handled
+        lock->sendDenied();
+        newSurface = lock->m_events.newLockSurface.listen([](const auto&) { ADD_FAILURE() << "Refused lock must not get an active lock surface"; });
+    });
+    const auto          sendRequest = [&](std::initializer_list<uint32_t> request) {
+        const auto size = request.size() * sizeof(uint32_t);
+        ASSERT_EQ(send(m_socket.get(), request.begin(), size, MSG_NOSIGNAL), sc<ssize_t>(size));
+        ASSERT_EQ(wl_event_loop_dispatch(wl_display_get_event_loop(m_display.get()), 0), 0);
+    };
+
+    ASSERT_NO_FATAL_FAILURE(bindOutput());
+    std::vector<SOutputTestEvent> events;
+    ASSERT_NO_FATAL_FAILURE(readOutputEvents(events));
+    PROTO::compositor->bindManager(m_client, nullptr, 6, 3);
+    ASSERT_NO_FATAL_FAILURE(sendRequest({3U, 12U << 16, 4U})); // wl_compositor.create_surface(4)
+    PROTO::sessionLock->bindManager(m_client, nullptr, 1, 5);
+    ASSERT_NE(wl_client_get_object(m_client, 5), nullptr);
+    ASSERT_NO_FATAL_FAILURE(sendRequest({5U, (12U << 16) | 1U, 6U})); // ext_session_lock_manager_v1.lock(6)
+    ASSERT_NO_FATAL_FAILURE(readOutputEvents(events));
+    ASSERT_EQ(events.size(), 1U);
+    EXPECT_EQ(events.front().objectID, 6U);
+    EXPECT_EQ(events.front().opcode, 1U); // ext_session_lock_v1.finished
+
+    // get_lock_surface(7, surface 4, output 2) was already in flight when finished was sent.
+    ASSERT_NO_FATAL_FAILURE(sendRequest({6U, (20U << 16) | 1U, 7U, 4U, 2U}));
+    const auto resource = wl_client_get_object(m_client, 7);
+    ASSERT_NE(resource, nullptr);
+    EXPECT_STREQ(wl_resource_get_class(resource), "ext_session_lock_surface_v1");
+    ASSERT_NO_FATAL_FAILURE(readOutputEvents(events));
+    EXPECT_TRUE(events.empty()); // No configure for a refused lock.
+
+    ASSERT_NO_FATAL_FAILURE(sendRequest({7U, 8U << 16})); // ext_session_lock_surface_v1.destroy
+    ASSERT_NO_FATAL_FAILURE(sendRequest({6U, 8U << 16})); // ext_session_lock_v1.destroy
+    ASSERT_EQ(wl_client_get_object(m_client, 7), nullptr);
+    ASSERT_EQ(wl_client_get_object(m_client, 6), nullptr);
+    ASSERT_NO_FATAL_FAILURE(sendRequest({1U, 12U << 16, 8U})); // wl_display.sync(8)
+    ASSERT_NO_FATAL_FAILURE(readOutputEvents(events));
+    std::erase_if(events, [](const auto& event) { return event.objectID == 1 && event.opcode == WL_DISPLAY_DELETE_ID; });
+    ASSERT_EQ(events.size(), 1U);
+    EXPECT_EQ(events.front().objectID, 8U);
+    EXPECT_EQ(events.front().opcode, WL_CALLBACK_DONE);
+}
+
 TEST_F(COutputTest, HiDpiRoundedSurfaceKeepsCornerBackdropAtFractionalPositions) {
     auto                                previousPresentation = std::move(PROTO::presentation);
     const Hyprutils::Utils::CScopeGuard restorePresentation{[&] { PROTO::presentation = std::move(previousPresentation); }};

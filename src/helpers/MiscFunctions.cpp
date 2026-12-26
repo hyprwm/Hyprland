@@ -271,6 +271,27 @@ std::pair<CFileDescriptor, std::string> openExclusiveShm() {
     return {{}, ""};
 }
 
+// reserves the memory upfront, so a full tmpfs fails here instead of with a SIGBUS on first write
+static bool resizeSHMFile(int fd, size_t len) {
+    int ret = 0;
+    do {
+        ret = posix_fallocate(fd, 0, len);
+    } while (ret == EINTR);
+
+    if (ret == 0)
+        return true;
+
+    // not supported by the fs, fall back to a sparse file
+    if (ret != EINVAL && ret != EOPNOTSUPP)
+        return false;
+
+    do {
+        ret = ftruncate(fd, len);
+    } while (ret < 0 && errno == EINTR);
+
+    return ret == 0;
+}
+
 CFileDescriptor allocateSHMFile(size_t len) {
     auto [fd, name] = openExclusiveShm();
     if (!fd.isValid())
@@ -278,14 +299,8 @@ CFileDescriptor allocateSHMFile(size_t len) {
 
     shm_unlink(name.c_str());
 
-    int ret;
-    do {
-        ret = ftruncate(fd.get(), len);
-    } while (ret < 0 && errno == EINTR);
-
-    if (ret < 0) {
+    if (!resizeSHMFile(fd.get(), len))
         return {};
-    }
 
     return std::move(fd);
 }
@@ -311,13 +326,8 @@ bool allocateSHMFilePair(size_t size, CFileDescriptor& rw_fd_ptr, CFileDescripto
         return false;
     }
 
-    int ret;
-    do {
-        ret = ftruncate(fd.get(), size);
-    } while (ret < 0 && errno == EINTR);
-    if (ret < 0) {
+    if (!resizeSHMFile(fd.get(), size))
         return false;
-    }
 
     rw_fd_ptr = std::move(fd);
     ro_fd_ptr = std::move(ro_fd);

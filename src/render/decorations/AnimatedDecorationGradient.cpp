@@ -1,5 +1,6 @@
 #include "AnimatedDecorationGradient.hpp"
 
+#include <cmath>
 #include <utility>
 
 #include "../../animation/AnimationManager.hpp"
@@ -41,7 +42,7 @@ void CAnimatedDecorationGradient::setTarget(const Config::CGradientValueData& gr
     *m_fadeProgress = 1.F;
 }
 
-CAnimatedDecorationGradient::SRenderState CAnimatedDecorationGradient::renderState() const {
+CAnimatedDecorationGradient::SRenderState CAnimatedDecorationGradient::renderState(float width, float height) const {
     SRenderState state = {
         .current       = m_current,
         .previous      = m_previous,
@@ -52,7 +53,11 @@ CAnimatedDecorationGradient::SRenderState CAnimatedDecorationGradient::renderSta
     if (m_current.m_wholeMonitor || !m_angleProgress->enabled())
         return state;
 
-    state.current.m_angle += m_angleProgress->value() * M_PI * 2;
+    float p = m_angleProgress->value() * M_PI * 2;
+    if (width > 1.F && height > 1.F)
+        state.current.m_angle += std::atan2(height * std::sin(p), width * std::cos(p));
+    else
+        state.current.m_angle += p;
     state.current.m_angle = normalizeAngleRad(state.current.m_angle);
 
     // Rotating gradients should fade colors without also interpolating their angles.

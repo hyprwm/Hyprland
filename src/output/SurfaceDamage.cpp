@@ -29,3 +29,14 @@ CRegion Monitor::surfaceDamageToPixels(const CRegion& damage, const Vector2D& po
 
     return pixels.translate(OFFSET.floor());
 }
+
+CBox Monitor::pixelBoxForLogical(const CBox& box, double scale) {
+    if (!std::isfinite(box.x) || !std::isfinite(box.y) || !std::isfinite(box.w) || !std::isfinite(box.h) || !std::isfinite(scale) || box.w <= 0.0 || box.h <= 0.0 || scale <= 0.0)
+        return {};
+
+    const double x1 = std::floor(box.x * scale);
+    const double y1 = std::floor(box.y * scale);
+    const double x2 = std::ceil((box.x + box.w) * scale);
+    const double y2 = std::ceil((box.y + box.h) * scale);
+    return {x1, y1, x2 - x1, y2 - y1};
+}

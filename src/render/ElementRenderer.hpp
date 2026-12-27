@@ -35,7 +35,7 @@ namespace Render {
 
       private:
         void calculateUVForSurface(CRenderContext& ctx, PHLWINDOW, SP<CWLSurfaceResource>, PHLMONITOR pMonitor, bool main = false, const Vector2D& projSize = {},
-                                   const Vector2D& projSizeUnscaled = {}, bool fixMisalignedFSV1 = false);
+                                   bool fixMisalignedFSV1 = false);
 
         void drawRect(CRenderContext& ctx, WP<CRectPassElement> element, const CRegion& damage);
         void drawHints(CRenderContext& ctx, WP<CRendererHintsPassElement> element, const CRegion& damage);

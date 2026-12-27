@@ -348,6 +348,18 @@ Vector2D CSubsurface::renderScale() const {
     return Render::windowSubsurfaceScale(m_windowParent.lock());
 }
 
+PHLWINDOW CSubsurface::windowParent() const {
+    return m_windowParent.lock();
+}
+
+PHLLS CSubsurface::layerSurfaceParent() const {
+    return m_layerSurfaceParent.lock();
+}
+
+SP<CPopup> CSubsurface::popupParent() const {
+    return m_popupParent.lock();
+}
+
 void CSubsurface::initExistingSubsurfaces(SP<CWLSurfaceResource> pSurface) {
     for (auto const& s : pSurface->m_subsurfaces) {
         if (!s || s->m_surface->m_hlSurface /* already assigned */)

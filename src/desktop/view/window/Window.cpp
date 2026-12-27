@@ -1919,6 +1919,10 @@ void CWindow::onResizeRequest(eBackendResizeEdge edge) {
     Layout::mgr()->beginDragTarget(layoutTarget(), MBIND_RESIZE, backendResizeEdgeToCorner(edge), true);
 }
 
+bool CWindow::isBeingInteractiveResized() const {
+    return Layout::mgr() && Layout::mgr()->dragController() && Layout::mgr()->dragController()->target() && Layout::mgr()->dragController()->mode() == MBIND_RESIZE;
+}
+
 void CWindow::onGeometryChanged(const CBox& box) {
     if (m_backend->isX11() && m_backend->traits().overrideRedirect)
         unmanagedSetGeometry(box);

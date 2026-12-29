@@ -90,7 +90,7 @@ vec4
     pixColor.rgb *= pixColor[3];
 
 #if USE_CM
-    return doColorManagement(pixColor, additionalAlpha, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange, 0.0
+    return doColorManagement(pixColor, additionalAlpha, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange
 #if USE_ICC
                              ,
                              iccLut3D, iccLutSize

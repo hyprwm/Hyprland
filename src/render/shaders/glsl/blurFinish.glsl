@@ -27,10 +27,8 @@ vec4 blurFinish(vec4 pixColor, vec2 v_texcoord, float noise, float brightness
     float noiseHash   = hash(v_texcoord);
     float noiseAmount = noiseHash - 0.5;
 #if USE_CM
-    // Preserve the configured SDR strength while adding noise in source-linear light.
-    float sdrNoise    = noiseAmount * noise * brightnessMultiplier;
-    float linearNoise = sign(sdrNoise) * toLinearRGB(vec3(abs(sdrNoise)), sourceTF).r * (SDR_MAX_LUMINANCE - SDR_MIN_LUMINANCE) /
-        max(srcTFRange.y - srcTFRange.x, 0.001);
+    float sdrRange = (SDR_MAX_LUMINANCE - SDR_MIN_LUMINANCE) / max(srcTFRange.y - srcTFRange.x, 0.001);
+    pixColor.rgb += noiseAmount * noise * pixColor.a * fromLinearRGB(vec3(sdrRange), sourceTF);
 #else
     pixColor.rgb += noiseAmount * noise * pixColor.a;
 #endif
@@ -39,7 +37,7 @@ vec4 blurFinish(vec4 pixColor, vec2 v_texcoord, float noise, float brightness
     pixColor.rgb *= brightnessMultiplier;
 
 #if USE_CM
-    pixColor = doColorManagement(pixColor, 1.0, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange, linearNoise);
+    pixColor = doColorManagement(pixColor, 1.0, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange);
 #endif
 
     return pixColor;

@@ -202,6 +202,11 @@ void Input::DeviceConfig::applyPointer(SP<IPointer> pointer) {
         else
             libinput_device_config_tap_set_drag_enabled(LIBINPUTDEV, LIBINPUT_CONFIG_DRAG_ENABLED);
 
+        // libinput's enum is contiguous, starting at SINGLE_FINGER_ONLY
+        const auto TAP_DRAG_FINGERS = std::clamp(Config::mgr()->getDeviceInt(devname, "tap_and_drag_max_fingers", "input:touchpad:tap_and_drag_max_fingers"), 1, 3);
+        libinput_device_config_tap_set_multi_finger_drag_enabled(
+            LIBINPUTDEV, sc<libinput_config_multi_finger_drag_state>(LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY + TAP_DRAG_FINGERS - 1));
+
         const auto TAP_DRAG_LOCK = Config::mgr()->getDeviceInt(devname, "drag_lock", "input:touchpad:drag_lock");
         if (TAP_DRAG_LOCK >= 0 && TAP_DRAG_LOCK <= 2) {
             libinput_device_config_tap_set_drag_lock_enabled(LIBINPUTDEV, sc<libinput_config_drag_lock_state>(TAP_DRAG_LOCK));

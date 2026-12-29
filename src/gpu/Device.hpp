@@ -21,10 +21,11 @@ namespace GPU {
         NONE = 0, // no idea
 
         NVIDIA   = (1 << 0),
-        INTEL    = (1 << 1),
+        INTEL    = (1 << 1), // i915
         AMD      = (1 << 2),
         SOFTWARE = (1 << 3),
         VIRTUAL  = (1 << 4), // paravirtualized or emulated, e.g. in QEMU
+        INTEL_XE = (1 << 5), // the newer xe driver, without INTEL set
     };
     EXPOSE_ENUM_AS_MASK(eGPUVendor, GPUVendors)
 

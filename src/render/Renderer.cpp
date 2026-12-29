@@ -108,6 +108,8 @@ static GPU::eGPUVendor vendorFromDRMDriver(std::string_view name) {
         return GPU::eGPUVendor::NVIDIA;
     if (name.contains("i915"))
         return GPU::eGPUVendor::INTEL;
+    if (name == "xe")
+        return GPU::eGPUVendor::INTEL_XE;
     if (name.contains("amdgpu"))
         return GPU::eGPUVendor::AMD;
     if (std::ranges::any_of(VIRTUAL_DRIVERS, [&name](const auto& driver) { return name.contains(driver); }))

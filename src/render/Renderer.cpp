@@ -5,6 +5,7 @@
 #include "../helpers/math/Math.hpp"
 #include <algorithm>
 #include <aquamarine/output/Output.hpp>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <drm_mode.h>
@@ -75,6 +76,7 @@
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <optional>
 #include <pango/pangocairo.h>
+#include <string_view>
 #include <type_traits>
 #include <unordered_map>
 
@@ -99,6 +101,21 @@ extern "C" {
 #include <xf86drm.h>
 }
 
+static GPU::eGPUVendor vendorFromDRMDriver(std::string_view name) {
+    static constexpr std::array VIRTUAL_DRIVERS = {"virtio_gpu", "vmwgfx", "qxl", "bochs", "cirrus", "vboxvideo", "hyperv_drm"};
+
+    if (name.contains("nvidia"))
+        return GPU::eGPUVendor::NVIDIA;
+    if (name.contains("i915"))
+        return GPU::eGPUVendor::INTEL;
+    if (name.contains("amdgpu"))
+        return GPU::eGPUVendor::AMD;
+    if (std::ranges::any_of(VIRTUAL_DRIVERS, [&name](const auto& driver) { return name.contains(driver); }))
+        return GPU::eGPUVendor::VIRTUAL;
+
+    return GPU::eGPUVendor::NONE;
+}
+
 IHyprRenderer::IHyprRenderer() {
     m_globalTimer.reset();
 
@@ -112,12 +129,7 @@ IHyprRenderer::IHyprRenderer() {
             std::string name = std::string{DRMV->name, DRMV->name_len};
             std::ranges::transform(name, name.begin(), tolower);
 
-            if (name.contains("nvidia"))
-                m_vendors |= GPU::eGPUVendor::NVIDIA;
-            else if (name.contains("i915"))
-                m_vendors |= GPU::eGPUVendor::INTEL;
-            else if (name.contains("amdgpu"))
-                m_vendors |= GPU::eGPUVendor::AMD;
+            m_vendors |= vendorFromDRMDriver(name);
 
             LOG(Log::DEBUG, "DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});
@@ -134,12 +146,7 @@ IHyprRenderer::IHyprRenderer() {
             std::string name = std::string{DRMV->name, DRMV->name_len};
             std::ranges::transform(name, name.begin(), tolower);
 
-            if (name.contains("nvidia"))
-                m_vendors |= GPU::eGPUVendor::NVIDIA;
-            else if (name.contains("i915"))
-                m_vendors |= GPU::eGPUVendor::INTEL;
-            else if (name.contains("amdgpu"))
-                m_vendors |= GPU::eGPUVendor::AMD;
+            m_vendors |= vendorFromDRMDriver(name);
 
             LOG(Log::DEBUG, "Primary DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});

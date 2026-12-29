@@ -426,7 +426,8 @@ static std::string lineRenderer() {
         result += std::format(" SO{}/{}", yn(D->drmData().primary.syncobjTimeline), yn(D->drmData().renderNode.syncobjTimeline));
 
     if (const auto DEV = GPU::device(); DEV)
-        result += std::format(" SW{} MG{}", yn(sc<bool>(DEV->vendors() & GPU::eGPUVendor::SOFTWARE)), yn(sc<bool>(DEV->features() & GPU::eGPUFeature::MULTI_GPU)));
+        result += std::format(" SW{} VM{} MG{}", yn(sc<bool>(DEV->vendors() & GPU::eGPUVendor::SOFTWARE)), yn(sc<bool>(DEV->vendors() & GPU::eGPUVendor::VIRTUAL)),
+                              yn(sc<bool>(DEV->features() & GPU::eGPUFeature::MULTI_GPU)));
 
     return result;
 }

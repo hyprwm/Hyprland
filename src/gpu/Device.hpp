@@ -24,6 +24,7 @@ namespace GPU {
         INTEL    = (1 << 1),
         AMD      = (1 << 2),
         SOFTWARE = (1 << 3),
+        VIRTUAL  = (1 << 4), // paravirtualized or emulated, e.g. in QEMU
     };
     EXPOSE_ENUM_AS_MASK(eGPUVendor, GPUVendors)
 

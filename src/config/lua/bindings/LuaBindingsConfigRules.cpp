@@ -228,6 +228,7 @@ namespace {
         {"middle_button_emulation", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }},
         {"tap_to_click", []() -> ILuaConfigValue* { return new CLuaConfigBool(true); }},
         {"tap_and_drag", []() -> ILuaConfigValue* { return new CLuaConfigBool(true); }},
+        {"tap_and_drag_max_fingers", []() -> ILuaConfigValue* { return new CLuaConfigInt(3, 1, 3); }},
         {"drag_lock", []() -> ILuaConfigValue* { return new CLuaConfigInt(0, 0, 2); }},
         {"left_handed", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }},
         {"scroll_method", []() -> ILuaConfigValue* { return new CLuaConfigString(STRVAL_EMPTY); }},

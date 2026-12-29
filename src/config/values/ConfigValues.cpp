@@ -429,6 +429,8 @@ std::vector<SP<IValue>> Values::getConfigValues() {
         MS<Int>("input:touchpad:drag_lock", "When enabled, lifting the finger off while dragging will not drop the dragged item.", 0,
                 {.min = 0, .max = 2, .refresh = Supplementary::REFRESH_INPUT_DEVICES}),
         MS<Bool>("input:touchpad:tap-and-drag", "Sets the tap and drag mode for the touchpad", true, {.refresh = Supplementary::REFRESH_INPUT_DEVICES}),
+        MS<Int>("input:touchpad:tap_and_drag_max_fingers", "The maximum number of fingers in a tap that can start a tap-and-drag.", 3,
+                {.min = 1, .max = 3, .refresh = Supplementary::REFRESH_INPUT_DEVICES}),
         MS<Bool>("input:touchpad:flip_x", "Inverts the horizontal movement of the touchpad", false, {.refresh = Supplementary::REFRESH_INPUT_DEVICES}),
         MS<Bool>("input:touchpad:flip_y", "Inverts the vertical movement of the touchpad", false, {.refresh = Supplementary::REFRESH_INPUT_DEVICES}),
         MS<Int>("input:touchpad:drag_3fg", "Whether to use 3 or 4 finger drag.", 0,

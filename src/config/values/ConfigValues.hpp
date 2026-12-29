@@ -164,6 +164,7 @@ namespace Config::Values {
         "input:touchpad:middle_button_emulation",
         "input:touchpad:tap-to-click",
         "input:touchpad:tap-and-drag",
+        "input:touchpad:tap_and_drag_max_fingers",
         "input:touchpad:drag_lock",
         "input:left_handed",
         "input:tablet:left_handed",

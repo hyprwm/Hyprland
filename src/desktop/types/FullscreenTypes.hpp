@@ -31,7 +31,5 @@ namespace Fullscreen {
     struct SFullscreenMode {
         eFullscreenMode internal = FSMODE_NONE;
         eFullscreenMode client   = FSMODE_NONE;
-
-        bool            operator==(const SFullscreenMode&) const = default;
     };
 }

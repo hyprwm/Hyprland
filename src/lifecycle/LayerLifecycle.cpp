@@ -235,8 +235,7 @@ void CLayerLifecycle::unmapAnimateOut(PHLLS layer) {
 void CLayerLifecycle::unmapRefocus(PHLLS layer, PHLMONITOR PMONITOR) {
     const bool WASLASTFOCUS = Seat::mgr()->state().keyboardFocus == layer->m_wlSurface->resource() || Seat::mgr()->state().pointerFocus == layer->m_wlSurface->resource();
 
-    // refocus if needed
-    //                                vvvvvvvvvvvvv if there is a last focus and the last focus is not keyboard focusable, fallback to window
+    // Refocus if this layer had the focus, or if the focused surface can't take keyboard input. Prefer the last window.
     if (WASLASTFOCUS ||
         (Desktop::focusState()->surface() && Desktop::focusState()->surface()->m_hlSurface && !Desktop::focusState()->surface()->m_hlSurface->keyboardFocusable())) {
         if (!Input::mgr()->refocusLastWindow(PMONITOR))

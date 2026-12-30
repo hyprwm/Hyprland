@@ -44,7 +44,74 @@ void CLuaTiledAlgorithm::removeTarget(SP<Layout::ITarget> target) {
     recalculate();
 }
 
+static const char* cornerToString(Layout::eRectCorner corner) {
+    switch (corner) {
+        case Layout::CORNER_TOP: return "top";
+        case Layout::CORNER_BOTTOM: return "bottom";
+        case Layout::CORNER_LEFT: return "left";
+        case Layout::CORNER_RIGHT: return "right";
+        case Layout::CORNER_TOPLEFT: return "top-left";
+        case Layout::CORNER_TOPRIGHT: return "top-right";
+        case Layout::CORNER_BOTTOMRIGHT: return "bottom-right";
+        case Layout::CORNER_BOTTOMLEFT: return "bottom-left";
+        case Layout::CORNER_NONE:
+        default: return "none";
+    }
+}
+
 void CLuaTiledAlgorithm::resizeTarget(const Vector2D& Δ, SP<Layout::ITarget> target, Layout::eRectCorner corner) {
+    if (!m_provider || !m_provider->table.state() || !m_provider->manager) {
+        recalculate();
+        return;
+    }
+
+    auto targets = liveTargets();
+    auto parent  = m_parent.lock();
+    auto space   = parent ? parent->space() : nullptr;
+    if (!space || targets.empty()) {
+        recalculate();
+        return;
+    }
+
+    lua_State* L   = m_provider->table.state();
+    const int  top = lua_gettop(L);
+
+    m_provider->table.push();
+    lua_getfield(L, -1, "resize");
+    lua_remove(L, -2);
+
+    if (!lua_isfunction(L, -1)) {
+        lua_settop(L, top);
+        recalculate();
+        return;
+    }
+
+    pushLayoutContext(L, targets, space->workArea());
+
+    lua_newtable(L);
+    lua_pushnumber(L, Δ.x);
+    lua_setfield(L, -2, "x");
+    lua_pushnumber(L, Δ.y);
+    lua_setfield(L, -2, "y");
+
+    size_t targetIdx = 0;
+    if (target) {
+        for (size_t i = 0; i < targets.size(); ++i) {
+            if (targets[i] == target) {
+                targetIdx = i + 1;
+                break;
+            }
+        }
+    }
+
+    if (target && targetIdx > 0)
+        pushLayoutTarget(L, target, targetIdx);
+    else
+        lua_pushnil(L);
+
+    lua_pushstring(L, cornerToString(corner));
+
+    m_provider->manager->caller().callPushed(4, CLuaCaller::LUA_TIMEOUT_LAYOUT_CALLBACK_MS, m_provider->resizeContext);
     recalculate();
 }
 
@@ -240,6 +307,7 @@ std::expected<void, std::string> CConfigManager::registerLuaLayoutProvider(std::
     provider->name               = name;
     provider->recalculateContext = std::format("hl.layout \"{}\" recalculate", name);
     provider->layoutMsgContext   = std::format("hl.layout \"{}\" layout_msg", name);
+    provider->resizeContext      = std::format("hl.layout \"{}\" resize", name);
     provider->table              = CLuaRef{m_luaStateLifetime, L, providerTableIdx};
 
     if (!Layout::Supplementary::algoMatcher()->registerTiledAlgo(name, &typeid(CLuaTiledAlgorithm), [provider] { return makeUnique<CLuaTiledAlgorithm>(provider); })) {

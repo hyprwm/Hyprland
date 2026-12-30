@@ -21,6 +21,7 @@ namespace Config::Lua::Layouts {
         std::string     name;
         std::string     recalculateContext;
         std::string     layoutMsgContext;
+        std::string     resizeContext;
         CLuaRef         table; // empty once the provider is unregistered
     };
 

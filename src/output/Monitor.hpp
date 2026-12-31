@@ -344,12 +344,11 @@ namespace Monitor {
 
         std::optional<NColorManagement::PImageDescription>          getFSImageDescription();
         std::optional<NColorManagement::PImageDescription>          getAutoHDRImageDescription(const SP<CWLSurfaceResource>& surface);
-        NCMType::eCMType                                            getAutoHDRType();
         bool                                                        prefersHDRFor(PHLWINDOW window);
 
         NColorManagement::SPCPRimaries                              getMasteringPrimaries();
         NColorManagement::SImageDescription::SPCMasteringLuminances getMasteringLuminances();
-        NColorManagement::PImageDescription                         getHDRImageDescription(NCMType::eCMType cmType);
+        NColorManagement::PImageDescription                         getHDRImageDescription();
 
         uint32_t                                                    getPreferredReadFormat();
 

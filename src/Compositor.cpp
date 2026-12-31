@@ -854,7 +854,7 @@ PImageDescription CCompositor::getHDRImageDescription() {
     if (MONITORS.size() != 1 || !MONITORS[0]->m_output || !MONITORS[0]->m_output->parsedEDID.hdrMetadata.has_value())
         return DEFAULT_HDR_IMAGE_DESCRIPTION;
 
-    return MONITORS[0]->getHDRImageDescription(NCMType::CM_HDR);
+    return MONITORS[0]->getHDRImageDescription();
 }
 
 bool CCompositor::shouldChangePreferredImageDescription() {

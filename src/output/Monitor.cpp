@@ -2388,14 +2388,17 @@ std::optional<NColorManagement::PImageDescription> CMonitor::getAutoHDRImageDesc
     return getHDRImageDescription(getAutoHDRType());
 }
 
-// true when cm_auto_hdr is prefer_hdr or prefer_hdredid and the auto HDR description may be the window's preferred one. window is this monitor's fullscreen window
+// whether the auto HDR description may be the window's preferred one, from cm_auto_hdr prefer_* or the prefer_hdr rule. window is this monitor's fullscreen window
 bool CMonitor::prefersHDRFor(PHLWINDOW window) {
     static const auto PAUTOHDR = CConfigValue<Config::INTEGER>("render:cm_auto_hdr");
 
-    if (!window || *PAUTOHDR < 3 || !supportsHDR() || !m_activeMonitorRule.m_iccFile.empty() || m_cmType == NCMType::CM_HDR || m_cmType == NCMType::CM_HDR_EDID)
+    if (!window || !*PAUTOHDR || !supportsHDR() || !m_activeMonitorRule.m_iccFile.empty() || m_cmType == NCMType::CM_HDR || m_cmType == NCMType::CM_HDR_EDID)
         return false;
 
-    return !window->m_ruleApplicator->noAutoHDR().valueOrDefault();
+    if (window->m_ruleApplicator->noAutoHDR().valueOrDefault())
+        return false;
+
+    return *PAUTOHDR >= 3 || window->m_ruleApplicator->preferHDR().valueOrDefault();
 }
 
 // CM type auto HDR switches to, EDID primaries for hdredid and prefer_hdredid

@@ -6,7 +6,7 @@
 #include <src/config/shared/animation/AnimationTree.hpp>
 #include <src/desktop/state/FocusState.hpp>
 #include <src/event/EventBus.hpp>
-#include <src/managers/input/trackpad/gestures/ITrackpadGesture.hpp>
+#include <src/input/trackpad/gestures/ITrackpadGesture.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/state/MonitorState.hpp>
 #include <src/state/workspace/State.hpp>
@@ -15,7 +15,7 @@
 
 // Inspect lifetime bookkeeping without adding a production test API. Drive only real gesture methods.
 #define private public
-#include <src/managers/input/trackpad/gestures/SpecialWorkspaceGesture.hpp>
+#include <src/input/trackpad/gestures/SpecialWorkspaceGesture.hpp>
 #undef private
 
 #include <array>
@@ -40,7 +40,7 @@ namespace SpecialWorkspaceGestures {
             return;
         const auto MONITOR = workspace->m_monitor.lock();
         if (MONITOR && MONITOR->m_enabled && MONITOR->m_activeSpecialWorkspace == workspace) {
-            MONITOR->setSpecialWorkspace(nullptr, true);
+            MONITOR->setSpecialWorkspace(nullptr, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
             MONITOR->m_specialFade->warp();
             MONITOR->m_specialDim->warp();
             MONITOR->m_specialBlur->warp();
@@ -163,7 +163,7 @@ namespace SpecialWorkspaceGestures {
         g_replacement = State::Workspace::state()->createSpecial("hyprtester-special-replacement", PEER);
         if (!g_replacement)
             return "Could not create the destination special workspace";
-        PEER->setSpecialWorkspace(g_replacement, true);
+        PEER->setSpecialWorkspace(g_replacement, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
         bool       observed = false;
         SSnapshot  before, sourceBefore, destinationBefore;
         const auto LISTENER = g_replacement->m_events.activeChanged.listen([&] {
@@ -347,7 +347,7 @@ namespace SpecialWorkspaceGestures {
     }
 
     static int luaSettle(lua_State* L) {
-        if (*CConfigValue<Config::INTEGER>("animations:enabled"))
+        if (*CConfigValue<Config::BOOL>("animations:enabled"))
             return luaL_error(L, "Synchronous settling requires disabled animations");
         Animation::mgr()->tick();
         return 0;

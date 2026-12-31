@@ -9,8 +9,8 @@ static constexpr const char* MT = "HL.Timer";
 
 namespace {
     struct STimerRef {
-        WP<CEventLoopTimer> timer;
-        int                 timeoutMs = 0;
+        WP<EventLoop::CEventLoopTimer> timer;
+        int                            timeoutMs = 0;
     };
 }
 
@@ -102,13 +102,13 @@ void Objects::CLuaTimer::setup(lua_State* L) {
     registerMetatable(L, MT, timerIndex, gcRef<STimerRef>, timerEq, timerToString);
 }
 
-void Objects::CLuaTimer::push(lua_State* L, const SP<CEventLoopTimer>& timer, int timeoutMs) {
+void Objects::CLuaTimer::push(lua_State* L, const SP<EventLoop::CEventLoopTimer>& timer, int timeoutMs) {
     if (!timer) {
         lua_pushnil(L);
         return;
     }
 
-    new (lua_newuserdata(L, sizeof(STimerRef))) STimerRef{WP<CEventLoopTimer>(timer), timeoutMs};
+    new (lua_newuserdata(L, sizeof(STimerRef))) STimerRef{WP<EventLoop::CEventLoopTimer>(timer), timeoutMs};
     luaL_getmetatable(L, MT);
     lua_setmetatable(L, -2);
 }

@@ -6,13 +6,15 @@
 #include <config/lua/ConfigManager.hpp>
 #include <config/shared/animation/AnimationTree.hpp>
 #include <config/shared/inotify/ConfigWatcher.hpp>
+#include <config/supplementary/propRefresher/PropRefresher.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <output/MonitorResources.hpp>
 #include <render/Renderer.hpp>
 #include <render/SceneResources.hpp>
 #include <render/SyncFDManager.hpp>
 #include <render/Renderbuffer.hpp>
+#include <state/MonitorState.hpp>
 
 #include <gtest/gtest.h>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -293,7 +295,7 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     bool                                  m_validTexture  = true;
     std::vector<Aquamarine::SDMABUFAttrs> m_imports;
 
-    SP<Render::ITexture>                  createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool) override {
+    SP<Render::ITexture>                  createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool, const NColorManagement::SColorRepresentation&) override {
         m_imports.push_back(attrs);
         for (int i = 0; i < attrs.planes; ++i)
             EXPECT_NE(fcntl(attrs.fds[i], F_GETFD), -1);
@@ -311,6 +313,9 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     }
     Render::SRenderResult endRender(const std::function<void()>&) override {
         return {};
+    }
+    void submitImplicitSync() override {
+        ;
     }
     UP<Render::ISyncFDManager> createSyncFDManager() override {
         return nullptr;
@@ -354,17 +359,19 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     void blend(bool) override {
         ;
     }
-    void drawShadow(Render::CRenderContext&, const CBox&, int, float, int, const Config::CGradientValueData&, float, const Render::SWindowRenderPresentation&) override {
-        ;
-    }
-    void drawShadow(Render::CRenderContext&, const CBox&, int, float, int, const Config::CGradientValueData&, const Config::CGradientValueData&, float, float,
+    void drawShadow(Render::CRenderContext&, const CBox&, Math::SCornerRadii, float, int, const Config::CGradientValueData&, float,
                     const Render::SWindowRenderPresentation&) override {
         ;
     }
-    void drawGlow(Render::CRenderContext&, const CBox&, int, float, int, const Config::CGradientValueData&, float) override {
+    void drawShadow(Render::CRenderContext&, const CBox&, Math::SCornerRadii, float, int, const Config::CGradientValueData&, const Config::CGradientValueData&, float, float,
+                    const Render::SWindowRenderPresentation&) override {
         ;
     }
-    void drawGlow(Render::CRenderContext&, const CBox&, int, float, int, const Config::CGradientValueData&, const Config::CGradientValueData&, float, float) override {
+    void drawGlow(Render::CRenderContext&, const CBox&, Math::SCornerRadii, float, int, const Config::CGradientValueData&, float) override {
+        ;
+    }
+    void drawGlow(Render::CRenderContext&, const CBox&, Math::SCornerRadii, float, int, const Config::CGradientValueData&, const Config::CGradientValueData&, float,
+                  float) override {
         ;
     }
     void setViewport(int, int, int, int) override {
@@ -407,13 +414,13 @@ class CDMABUFBufferTest : public CDMABUFParamsTest {
     }
 
   private:
-    bool                       m_installedGlobals = false;
-    UP<CCompositor>            m_previousCompositor;
-    UP<CEventLoopManager>      m_previousEventLoop;
-    UP<Render::IHyprRenderer>  m_previousRenderer;
-    UP<Event::CEventBus>       m_previousEventBus;
-    UP<CLinuxDMABufV1Protocol> m_previousLinuxDma;
-    UP<CMesaDRMProtocol>       m_previousMesa;
+    bool                             m_installedGlobals = false;
+    UP<Core::CCompositor>            m_previousCompositor;
+    UP<EventLoop::CEventLoopManager> m_previousEventLoop;
+    UP<Render::IHyprRenderer>        m_previousRenderer;
+    UP<Event::CEventBus>             m_previousEventBus;
+    UP<CLinuxDMABufV1Protocol>       m_previousLinuxDma;
+    UP<CMesaDRMProtocol>             m_previousMesa;
 };
 
 void CDMABUFBufferTest::SetUp() {
@@ -421,9 +428,9 @@ void CDMABUFBufferTest::SetUp() {
     if (HasFatalFailure())
         return;
 
-    m_previousCompositor = std::move(g_pCompositor);
-    m_previousEventLoop  = std::move(g_pEventLoopManager);
-    m_previousRenderer   = std::move(g_pHyprRenderer);
+    m_previousCompositor = std::move(Core::compositor());
+    m_previousEventLoop  = std::move(EventLoop::mgr());
+    m_previousRenderer   = std::move(Render::renderer());
     m_previousEventBus   = std::move(Event::bus());
     m_previousLinuxDma   = std::move(PROTO::linuxDma);
     m_previousMesa       = std::move(PROTO::mesaDRM);
@@ -431,18 +438,17 @@ void CDMABUFBufferTest::SetUp() {
 
     Event::bus() = makeUnique<Event::CEventBus>();
     // Config-only construction avoids compositor startup and all session setup.
-    g_pCompositor                     = makeUnique<CCompositor>(true);
-    g_pCompositor->m_wlDisplay        = m_display.get();
-    g_pCompositor->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
-    g_pCompositor->m_drm.fd           = -1;
-    g_pCompositor->m_drmRenderNode.fd = -1;
+    Core::compositor()                     = makeUnique<Core::CCompositor>(true);
+    Core::compositor()->m_wlDisplay        = m_display.get();
+    Core::compositor()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
+    Core::compositor()->m_drm.fd           = -1;
+    Core::compositor()->m_drmRenderNode.fd = -1;
     Aquamarine::SBackendImplementationOptions backend;
-    backend.backendType        = Aquamarine::AQ_BACKEND_NULL;
-    g_pCompositor->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-    ASSERT_TRUE(g_pCompositor->m_aqBackend);
-    g_pEventLoopManager = makeUnique<CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-    g_pHyprRenderer     = makeRenderer();
-    wl_event_source_timer_update(g_pHyprRenderer->m_cursorTicker, 0);
+    backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
+    Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
+    ASSERT_TRUE(Core::compositor()->m_aqBackend);
+    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+    Render::renderer() = makeRenderer();
 
     // Do not emit ready: it would initialize real DRM format tables/devices.
     PROTO::linuxDma = makeUnique<CLinuxDMABufV1Protocol>(&zwp_linux_dmabuf_v1_interface, 5, "dmabuf-test");
@@ -454,16 +460,16 @@ void CDMABUFBufferTest::TearDown() {
     if (!m_installedGlobals)
         return;
 
-    PROTO::linuxDma     = std::move(m_previousLinuxDma);
-    PROTO::mesaDRM      = std::move(m_previousMesa);
-    g_pHyprRenderer     = std::move(m_previousRenderer);
-    g_pEventLoopManager = std::move(m_previousEventLoop);
-    g_pCompositor       = std::move(m_previousCompositor);
-    Event::bus()        = std::move(m_previousEventBus);
+    PROTO::linuxDma    = std::move(m_previousLinuxDma);
+    PROTO::mesaDRM     = std::move(m_previousMesa);
+    Render::renderer() = std::move(m_previousRenderer);
+    EventLoop::mgr()   = std::move(m_previousEventLoop);
+    Core::compositor() = std::move(m_previousCompositor);
+    Event::bus()       = std::move(m_previousEventBus);
 }
 
 CDMABUFTestRenderer& CDMABUFBufferTest::renderer() {
-    return sc<CDMABUFTestRenderer&>(*g_pHyprRenderer);
+    return sc<CDMABUFTestRenderer&>(*Render::renderer());
 }
 
 SP<IHLBuffer> CDMABUFBufferTest::createdBuffer() {
@@ -596,7 +602,7 @@ class CLifecycleAllocator : public Aquamarine::IAllocator {
         return m_buffers.emplace_back(makeShared<CLifecycleBuffer>());
     }
     SP<Aquamarine::CBackend> getBackend() override {
-        return g_pCompositor->m_aqBackend;
+        return Core::compositor()->m_aqBackend;
     }
     int drmFD() override {
         return -1;
@@ -637,11 +643,13 @@ class CLifecycleRenderer : public CDMABUFTestRenderer {
     };
     eFailure                                m_failure = NONE;
     int                                     m_inits = 0, m_begins = 0, m_fakeBegins = 0, m_unbinds = 0;
+    int                                     m_framebuffers = 0;
     WP<Render::IRenderbuffer>               m_renderbuffer;
     std::array<WP<Render::IFramebuffer>, 3> m_targets;
     WP<Render::ITexture>                    m_passTexture;
 
     SP<Render::IFramebuffer>                createFB(const std::string&) override {
+        ++m_framebuffers;
         return makeShared<CLifecycleFramebuffer>();
     }
     SP<Render::ITexture> createStencilTexture(int w, int h) override {
@@ -744,7 +752,7 @@ class CRenderLifecycleTest : public CDMABUFBufferTest {
         return makeUnique<CLifecycleRenderer>();
     }
     CLifecycleRenderer& renderer() {
-        return sc<CLifecycleRenderer&>(*g_pHyprRenderer);
+        return sc<CLifecycleRenderer&>(*Render::renderer());
     }
     void expectClean() {
         auto& ctx = renderer().context();
@@ -774,6 +782,58 @@ class CRenderLifecycleTest : public CDMABUFBufferTest {
     UP<Config::IConfigManager>           m_previousConfig;
     UP<Config::CConfigWatcher>           m_previousWatcher;
 };
+
+TEST_F(CRenderLifecycleTest, BlurRefreshSkipsModelessMonitorsUntilTheyHaveDimensions) {
+    auto                                previousMonitors  = std::move(State::monitorState());
+    auto                                previousRefresher = std::move(Config::Supplementary::refresher());
+    const Hyprutils::Utils::CScopeGuard restoreGlobals{[&] {
+        State::monitorState()              = std::move(previousMonitors);
+        Config::Supplementary::refresher() = std::move(previousRefresher);
+    }};
+    State::monitorState()              = makeUnique<State::CMonitorStateTracker>();
+    Config::Supplementary::refresher() = makeUnique<Config::Supplementary::CPropRefresher>();
+
+    auto output = makeShared<CLifecycleOutput>();
+    output->state->setFormat(DRM_FORMAT_XRGB8888);
+    auto modeless       = makeShared<Monitor::CMonitor>(output);
+    modeless->m_self    = modeless;
+    modeless->m_enabled = m_monitor->m_enabled = true;
+    Event::bus()->m_events.monitor.added.emit(modeless);
+    Event::bus()->m_events.monitor.added.emit(m_monitor);
+
+    const auto                 validResources = m_monitor->resources();
+    const auto                 framebuffers   = renderer().m_framebuffers;
+    CConfigValue<Config::BOOL> enabled{"decoration:blur:enabled"};
+    for (const bool blurEnabled : {true, false}) {
+        SCOPED_TRACE(blurEnabled);
+        *enabled.ptr() = blurEnabled;
+        for (const auto& size : std::array<Vector2D, 5>{{{0, 0}, {0, 48}, {64, 0}, {-1, 48}, {64, -1}}}) {
+            SCOPED_TRACE(std::format("{:X0}", size));
+            modeless->m_transformedSize = size;
+            modeless->m_blurFBDirty = m_monitor->m_blurFBDirty = false;
+            modeless->m_forceFullFrames = m_monitor->m_forceFullFrames = 0;
+
+            Config::Supplementary::refresher()->scheduleRefresh(Config::Supplementary::REFRESH_BLUR_FB);
+            ASSERT_EQ(Config::Supplementary::refresher()->executeScheduledRefreshImmediately(), 0);
+
+            EXPECT_EQ(renderer().m_framebuffers, framebuffers);
+            EXPECT_FALSE(modeless->m_blurFBDirty);
+            EXPECT_EQ(modeless->m_forceFullFrames, 0);
+            EXPECT_EQ(m_monitor->m_blurFBDirty, blurEnabled);
+            EXPECT_EQ(m_monitor->m_forceFullFrames, blurEnabled ? 2 : 0);
+            EXPECT_EQ(validResources->m_blurFB->m_size, blurEnabled ? m_monitor->m_transformedSize : Vector2D(1, 1));
+        }
+    }
+
+    *enabled.ptr()              = true;
+    modeless->m_transformedSize = {640, 480};
+    Config::Supplementary::refresher()->scheduleRefresh(Config::Supplementary::REFRESH_BLUR_FB);
+    ASSERT_EQ(Config::Supplementary::refresher()->executeScheduledRefreshImmediately(), 0);
+    EXPECT_EQ(renderer().m_framebuffers, framebuffers + 1);
+    EXPECT_EQ(modeless->resources()->m_blurFB->m_size, Vector2D(640, 480));
+    EXPECT_TRUE(modeless->m_blurFBDirty);
+    EXPECT_EQ(modeless->m_forceFullFrames, 2);
+}
 
 TEST_F(CRenderLifecycleTest, IsolatedBlurSelectionNeverReadsOrCompletesMonitorBlur) {
     const auto monitorResources = m_monitor->resources();
@@ -1333,10 +1393,10 @@ TEST_F(CRenderLifecycleTest, IsolatedAnimatedBlurNeverDamagesMonitorEvenInNormal
 
 TEST_F(CRenderLifecycleTest, MonitorHookRejectsReentryAndUnwindsWhileAllowingOffscreenCapture) {
     struct SStopRender {};
-    auto& r                        = renderer();
-    g_pCompositor->m_sessionActive = true;
-    m_monitor->m_scheduledRecalc   = true;
-    m_monitor->m_pendingFrame      = true;
+    auto& r                             = renderer();
+    Core::compositor()->m_sessionActive = true;
+    m_monitor->m_scheduledRecalc        = true;
+    m_monitor->m_pendingFrame           = true;
     m_monitor->m_damage.setSize(m_monitor->m_pixelSize);
     m_monitor->m_damage.damage(CBox{1, 2, 3, 4});
     const auto damage = m_monitor->m_damage.getBufferDamage(1);

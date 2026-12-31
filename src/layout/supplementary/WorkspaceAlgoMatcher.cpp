@@ -13,16 +13,16 @@
 #include "../algorithm/tiled/scrolling/ScrollingAlgorithm.hpp"
 #include "../algorithm/tiled/monocle/MonocleAlgorithm.hpp"
 
-#include "../../state/WorkspaceState.hpp"
+#include "../../state/workspace/State.hpp"
 
 using namespace Layout;
 using namespace Layout::Supplementary;
 
-constexpr const char*            DEFAULT_FLOATING_ALGO = "default";
-constexpr const char*            DEFAULT_TILED_ALGO    = "dwindle";
+constexpr const char*      DEFAULT_FLOATING_ALGO = "default";
+constexpr const char*      DEFAULT_TILED_ALGO    = "dwindle";
 
-const UP<CWorkspaceAlgoMatcher>& Supplementary::algoMatcher() {
-    static UP<CWorkspaceAlgoMatcher> m = makeUnique<CWorkspaceAlgoMatcher>();
+UP<CWorkspaceAlgoMatcher>& Supplementary::algoMatcher() {
+    static UP<CWorkspaceAlgoMatcher> m;
     return m;
 }
 

@@ -16,6 +16,11 @@ namespace Render {
 #include <cairo/cairo.h>
 #include <tuple>
 #include <vector>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 class IHID;
 namespace Render {
@@ -36,17 +41,9 @@ namespace Pointer {
 
     class CPointerTransformer;
 
-    class CPointerManager {
+    class CPointerManager : public Core::Manager<Event::CEventBus> {
       public:
         CPointerManager();
-
-        void attachPointer(SP<IPointer> pointer);
-        void attachTouch(SP<ITouch> touch);
-        void attachTablet(SP<CTablet> tablet);
-
-        void detachPointer(SP<IPointer> pointer);
-        void detachTouch(SP<ITouch> touch);
-        void detachTablet(SP<CTablet> tablet);
 
         // only clamps to the layout.
         void warpTo(const Vector2D& logical);
@@ -140,52 +137,6 @@ namespace Pointer {
         SCursorImageData&    cursorImageForMonitor(PHLMONITOR pMonitor);
         SP<Render::ITexture> cursorTextureForImage(SCursorImageData& image);
 
-        struct SPointerListener {
-            CHyprSignalListener destroy;
-            CHyprSignalListener motion;
-            CHyprSignalListener motionAbsolute;
-            CHyprSignalListener button;
-            CHyprSignalListener axis;
-            CHyprSignalListener frame;
-
-            CHyprSignalListener swipeBegin;
-            CHyprSignalListener swipeEnd;
-            CHyprSignalListener swipeUpdate;
-
-            CHyprSignalListener pinchBegin;
-            CHyprSignalListener pinchEnd;
-            CHyprSignalListener pinchUpdate;
-
-            CHyprSignalListener holdBegin;
-            CHyprSignalListener holdEnd;
-
-            WP<IPointer>        pointer;
-        };
-        std::vector<SP<SPointerListener>> m_pointerListeners;
-
-        struct STouchListener {
-            CHyprSignalListener destroy;
-            CHyprSignalListener down;
-            CHyprSignalListener up;
-            CHyprSignalListener motion;
-            CHyprSignalListener cancel;
-            CHyprSignalListener frame;
-
-            WP<ITouch>          touch;
-        };
-        std::vector<SP<STouchListener>> m_touchListeners;
-
-        struct STabletListener {
-            CHyprSignalListener destroy;
-            CHyprSignalListener axis;
-            CHyprSignalListener proximity;
-            CHyprSignalListener tip;
-            CHyprSignalListener button;
-
-            WP<CTablet>         tablet;
-        };
-        std::vector<SP<STabletListener>> m_tabletListeners;
-
         struct {
             std::vector<CBox> monitorBoxes;
         } m_currentMonitorLayout;
@@ -217,6 +168,7 @@ namespace Pointer {
 
         std::vector<SP<SMonitorPointerState>> m_monitorStates;
         SP<SMonitorPointerState>              stateFor(PHLMONITOR mon);
+        bool                                  isCursorOn(const SP<SMonitorPointerState>& state);
         bool                                  attemptHardwareCursor(SP<SMonitorPointerState> state);
         SP<Aquamarine::IBuffer>               renderHWCursorBuffer(SP<SMonitorPointerState> state, SP<Render::ITexture> texture);
         bool                                  setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquamarine::IBuffer> buf);
@@ -232,6 +184,7 @@ namespace Pointer {
 
         struct {
             CHyprSignalListener monitorAdded;
+            CHyprSignalListener monitorNew;
             CHyprSignalListener monitorLayoutChanged;
             CHyprSignalListener monitorPreRender;
         } m_hooks;

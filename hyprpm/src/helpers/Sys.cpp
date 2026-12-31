@@ -3,6 +3,7 @@
 #include "StringUtils.hpp"
 
 #include <pwd.h>
+#include <system_error>
 #include <unistd.h>
 #include <sstream>
 #include <print>
@@ -159,6 +160,32 @@ bool NSys::root::install(const std::string& what, const std::string& where, cons
         return false;
 
     CProcess proc(subin(), {"install", std::format("-m{}", mode), "-o", "0", "-g", "0", what, where});
+
+    return proc.runSync() && proc.exitCode() == 0;
+}
+
+bool NSys::root::moveFile(const std::string& from, const std::string& to) {
+    if (!verifyStringValid(from) || !verifyStringValid(to))
+        return false;
+
+    // mv -f puts the source inside a directory destination, including through a symlink.
+    // -T would refuse that, but it is not available on the BSD mv this tree also builds with.
+    std::error_code ec;
+    const auto      status = std::filesystem::symlink_status(to, ec);
+    if (ec && ec != std::errc::no_such_file_or_directory)
+        return false;
+    if (!ec && std::filesystem::is_directory(status))
+        return false;
+    if (!ec && std::filesystem::is_symlink(status)) {
+        std::error_code followEc;
+        const auto      followed = std::filesystem::status(to, followEc);
+        if (followEc && followEc != std::errc::no_such_file_or_directory)
+            return false;
+        if (!followEc && std::filesystem::is_directory(followed))
+            return false;
+    }
+
+    CProcess proc(subin(), {"mv", "-f", "--", from, to});
 
     return proc.runSync() && proc.exitCode() == 0;
 }

@@ -24,7 +24,7 @@ static int onServerEvent(int fd, uint32_t mask, void* data) {
 }
 
 CUnixPeer::CUnixPeer(Hyprutils::OS::CFileDescriptor&& fd, void* parent) :
-    m_fd(std::move(fd)), m_eventSource(wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_fd.get(), 0, onClientEvent, parent)) {
+    m_fd(std::move(fd)), m_eventSource(wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_fd.get(), 0, onClientEvent, parent)) {
     ;
 }
 
@@ -90,7 +90,7 @@ CUnixImpl::CUnixImpl() : m_socket(socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | S
     }
 
     sockaddr_un SERVERADDRESS = {.sun_family = AF_UNIX};
-    const auto  PATH          = std::format("{}/.socket2.sock", g_pCompositor->m_instancePath);
+    const auto  PATH          = std::format("{}/.socket2.sock", Core::compositor()->m_instancePath);
     if (PATH.length() > sizeof(SERVERADDRESS.sun_path) - 1) {
         LOG(Log::ERR, "[Socket2::UnixImpl] path is too long. (2) IPC will not work.");
         return;
@@ -109,7 +109,7 @@ CUnixImpl::CUnixImpl() : m_socket(socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | S
         return;
     }
 
-    m_eventSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
+    m_eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
 }
 
 CUnixImpl::~CUnixImpl() {

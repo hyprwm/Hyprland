@@ -573,4 +573,42 @@ namespace WorkspaceSwipeTests {
             )"));
         }
     }
+
+    TEST_CASE(workspaceSwipeTouchGapsOutRule) {
+        OK(run(R"(
+            hl.config({ general = { gaps_out = 20, border_size = 2 }, gestures = { workspace_swipe_touch = true, workspace_swipe_touch_invert = false } })
+            local mon = hl.get_active_monitor()
+            eq(mon.width, 1920, 'monitor width')
+            eq(mon.scale, 1, 'monitor scale')
+            p.workspace_swipe_touch_setup()
+
+            -- Tap px pixels from the left and check whether that started a swipe.
+            local function tap(px, expected, label)
+                p.workspace_swipe_touch('down', 0, 0, px / mon.width)
+                eq(p.workspace_swipe_touch_snapshot(0, 0).owner, expected, label)
+                p.workspace_swipe_touch(expected and 'cancel' or 'up', 0, 0)
+                cleaned()
+            end
+
+            -- Edge zone width is gaps_out + border_size.
+            local function check_global(name)
+                tap(10, true, name .. ', left inside')
+                tap(100, false, name .. ', left outside')
+                tap(mon.width - 10, true, name .. ', right inside')
+                tap(mon.width - 100, false, name .. ', right outside')
+            end
+
+            check_global('no rule') -- Used to dereference an empty optional.
+
+            hl.workspace_rule({ workspace = origin, gaps_in = 5 })
+            check_global('rule without gaps_out')
+
+            hl.workspace_rule({ workspace = origin, gaps_out = { top = 0, right = 400, bottom = 0, left = 200 } })
+            tap(100, true, 'rule gaps_out, left inside')
+            tap(300, false, 'rule gaps_out, left outside')
+            tap(mon.width - 300, true, 'rule gaps_out, right inside')
+            tap(mon.width - 500, false, 'rule gaps_out, right outside')
+        )"));
+    }
+
 }

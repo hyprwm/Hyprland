@@ -11,7 +11,7 @@
 #include "../../../desktop/state/ViewState.hpp"
 #include "../../../desktop/view/window/Window.hpp"
 #include "../../../event/EventBus.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../pointer/PointerManager.hpp"
 #include "../../../state/MonitorState.hpp"
 
@@ -77,7 +77,7 @@ eBlurType CWaterBlurMaterial::type() const noexcept {
 }
 
 bool CWaterBlurMaterial::isAnimated(CRenderContext& ctx) const noexcept {
-    static auto PBLURENABLED   = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
+    static auto PBLURENABLED   = CConfigValue<Config::BOOL>("decoration:blur:enabled");
     static auto PWATERSTRENGTH = CConfigValue<Config::FLOAT>("decoration:blur:water:strength");
 
     if (!*PBLURENABLED || *PWATERSTRENGTH <= 0.F)
@@ -194,7 +194,7 @@ CWaterBlurMaterial::SState* CWaterBlurMaterial::monitorState(PHLMONITORREF monit
 }
 
 void CWaterBlurMaterial::addImpulse() {
-    static auto PBLURENABLED   = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
+    static auto PBLURENABLED   = CConfigValue<Config::BOOL>("decoration:blur:enabled");
     static auto PWATERSTRENGTH = CConfigValue<Config::FLOAT>("decoration:blur:water:strength");
     static auto PWATERRADIUS   = CConfigValue<Config::FLOAT>("decoration:blur:water:radius");
 
@@ -224,7 +224,7 @@ void CWaterBlurMaterial::addImpulse() {
         std::ceil(reach * 2.F),
     });
 
-    const auto position = g_pInputManager->getMouseCoordsInternal();
+    const auto position = Input::mgr()->getMouseCoordsInternal();
     const auto window   = Desktop::viewState()->hitTest().windowAt(position, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
     if (!window)
         return;
@@ -275,11 +275,11 @@ void CWaterBlurMaterial::updateState(CRenderContext& ctx, SState& state, const C
 void CWaterBlurMaterial::resetState(SState& state, const Vector2D& simulationSize) {
     for (auto& buffer : state.buffers) {
         if (!buffer)
-            buffer = dynamicPointerCast<CGLFramebuffer>(g_pHyprRenderer->createFB("Water simulation"));
+            buffer = dynamicPointerCast<CGLFramebuffer>(Render::renderer()->createFB("Water simulation"));
 
         buffer->alloc(sc<int>(simulationSize.x), sc<int>(simulationSize.y), DRM_FORMAT_ARGB8888);
         buffer->bind();
-        g_pHyprRenderer->disableScissor();
+        Render::renderer()->disableScissor();
         glClearColor(0.5F, 0.5F, 0.F, 1.F);
         glClear(GL_COLOR_BUFFER_BIT);
     }
@@ -297,8 +297,8 @@ void CWaterBlurMaterial::drawStateStep(CRenderContext& ctx, SState& state, float
     const auto  source = state.buffers[state.currentBuffer];
     const auto  target = state.buffers[1 - state.currentBuffer];
     target->bind();
-    g_pHyprRenderer->setViewport(0, 0, sc<int>(state.simulationSize.x), sc<int>(state.simulationSize.y));
-    g_pHyprRenderer->disableScissor();
+    Render::renderer()->setViewport(0, 0, sc<int>(state.simulationSize.x), sc<int>(state.simulationSize.y));
+    Render::renderer()->disableScissor();
 
     glActiveTexture(GL_TEXTURE0);
     const auto texture = source->getTexture();
@@ -307,7 +307,7 @@ void CWaterBlurMaterial::drawStateStep(CRenderContext& ctx, SState& state, float
     texture->setTexParameter(GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
     const auto monitor = ctx.m_data.pMonitor;
-    const auto matrix  = g_pHyprRenderer->projectBoxToTarget(ctx, {0, 0, monitor->m_transformedSize.x, monitor->m_transformedSize.y});
+    const auto matrix  = Render::renderer()->projectBoxToTarget(ctx, {0, 0, monitor->m_transformedSize.x, monitor->m_transformedSize.y});
     const auto shader  = m_impl.useShader(m_impl.getShaderVariant(SH_FRAG_WATERSTEP));
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_TRUE, matrix.getMatrix());
     shader->setUniformInt(SHADER_WATER_STATE_TEX, 0);

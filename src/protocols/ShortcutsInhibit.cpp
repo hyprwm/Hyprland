@@ -1,8 +1,9 @@
 #include "ShortcutsInhibit.hpp"
 #include <algorithm>
-#include "../Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "core/Compositor.hpp"
+#include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/ViewState.hpp"
 
 CKeyboardShortcutsInhibitor::CKeyboardShortcutsInhibitor(SP<CZwpKeyboardShortcutsInhibitorV1> resource_, SP<CWLSurfaceResource> surf) : m_resource(resource_), m_surface(surf) {
     if UNLIKELY (!m_resource->resource())
@@ -74,6 +75,9 @@ bool CKeyboardShortcutsInhibitProtocol::isInhibited() {
     if (const auto PWINDOW = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_WINDOW).surface(Desktop::focusState()->surface()).runWindow();
         PWINDOW && PWINDOW->m_ruleApplicator->noShortcutsInhibit().valueOrDefault())
         return false;
+    else if (const auto PWINDOW = Desktop::viewState()->query().type(Desktop::View::VIEW_TYPE_WINDOW).surface(Desktop::focusState()->surface()).runWindow();
+             PWINDOW && PWINDOW->m_ruleApplicator->shortcutsInhibit().valueOrDefault())
+        return true;
 
     for (auto const& in : m_inhibitors) {
         if (in->surface() != Desktop::focusState()->surface())

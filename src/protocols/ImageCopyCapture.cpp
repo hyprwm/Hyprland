@@ -1,6 +1,6 @@
 #include "ImageCopyCapture.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
-#include "../managers/permissions/DynamicPermissionManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
+#include "../permissions/DynamicPermissionManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "./core/Seat.hpp"
 #include "LinuxDMABUF.hpp"
@@ -81,7 +81,7 @@ void CImageCopyCaptureSession::sendConstraints() {
     for (DRMFormat format : formats) {
         m_resource->sendShmFormat(NFormatUtils::drmToShm(format));
 
-        auto     modifiers = g_pHyprRenderer->getDRMFormatModifiers(format);
+        auto     modifiers = Render::renderer()->getDRMFormatModifiers(format);
 
         wl_array modsArr;
         wl_array_init(&modsArr);
@@ -158,7 +158,7 @@ CImageCopyCaptureCursorSession::CImageCopyCaptureCursorSession(SP<CExtImageCopyC
     if (!m_source || m_source->m_workspace || (!m_source->m_monitor && !m_source->m_window))
         return;
 
-    const auto PMONITOR = m_source->m_monitor.expired() ? m_source->m_window->m_monitor.lock() : m_source->m_monitor.lock();
+    const auto PMONITOR = m_source->monitor();
     if (!PMONITOR)
         return;
 
@@ -254,18 +254,28 @@ void CImageCopyCaptureCursorSession::createFrame(SP<CExtImageCopyCaptureFrameV1>
             return;
         }
 
-        const auto PMONITOR = m_source->m_monitor.expired() ? m_source->m_window->m_monitor.lock() : m_source->m_monitor.lock();
+        const auto PMONITOR = m_source->monitor();
+        if (!PMONITOR) {
+            m_captured = true;
+            m_frameResource->sendFailed(EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_STOPPED);
+            return;
+        }
 
-        auto       sourceBoxCallback = [this]() { return m_source ? m_source->logicalBox() : CBox(); };
-        auto       error             = m_session->share(PMONITOR, m_buffer, sourceBoxCallback, [this](eScreenshareResult result) {
+        auto sourceBoxCallback = [this]() { return m_source ? m_source->logicalBox() : CBox(); };
+
+        // the callback may run after this session or its frame is gone, don't capture this
+        auto error = m_session->share(PMONITOR, m_buffer, sourceBoxCallback, [frame = WP<CExtImageCopyCaptureFrameV1>{m_frameResource}](eScreenshareResult result) {
+            if (frame.expired())
+                return;
+
             switch (result) {
-                case RESULT_COPIED: m_frameResource->sendReady(); break;
-                case RESULT_NOT_COPIED: m_frameResource->sendFailed(EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_UNKNOWN); break;
+                case RESULT_COPIED: frame->sendReady(); break;
+                case RESULT_NOT_COPIED: frame->sendFailed(EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_UNKNOWN); break;
                 case RESULT_TIMESTAMP:
                     auto [sec, nsec] = Time::secNsec(Time::steadyNow());
                     uint32_t tvSecHi = (sizeof(sec) > 4) ? sec >> 32 : 0;
                     uint32_t tvSecLo = sec & 0xFFFFFFFF;
-                    m_frameResource->sendPresentationTime(tvSecHi, tvSecLo, nsec);
+                    frame->sendPresentationTime(tvSecHi, tvSecLo, nsec);
                     break;
             }
         });
@@ -308,7 +318,7 @@ void CImageCopyCaptureCursorSession::sendConstraints() {
 
     m_sessionResource->sendShmFormat(NFormatUtils::drmToShm(format));
 
-    auto     modifiers = g_pHyprRenderer->getDRMFormatModifiers(format);
+    auto     modifiers = Render::renderer()->getDRMFormatModifiers(format);
 
     wl_array modsArr;
     wl_array_init(&modsArr);
@@ -331,13 +341,12 @@ void CImageCopyCaptureCursorSession::sendConstraints() {
 }
 
 void CImageCopyCaptureCursorSession::sendCursorEvents() {
-    const auto PERM = g_pDynamicPermissionManager->clientPermissionMode(m_resource->client(), PERMISSION_TYPE_CURSOR_POS);
+    const auto PERM = Permissions::mgr()->clientPermissionMode(m_resource->client(), PERMISSION_TYPE_CURSOR_POS);
     if (PERM != PERMISSION_RULE_ALLOW_MODE_ALLOW)
         return;
 
-    const auto PMONITOR  = m_source->m_monitor.expired() ? m_source->m_window->m_monitor.lock() : m_source->m_monitor.lock();
-    CBox       sourceBox = m_source->logicalBox();
-    bool       overlaps  = Pointer::mgr()->getCursorBoxGlobal().overlaps(sourceBox);
+    CBox sourceBox = m_source->logicalBox();
+    bool overlaps  = Pointer::mgr()->getCursorBoxGlobal().overlaps(sourceBox);
 
     if (m_entered && !overlaps) {
         m_entered = false;
@@ -525,7 +534,7 @@ void CImageCopyCaptureProtocol::bindManager(wl_client* client, void* data, uint3
             return;
         }
 
-        const auto PERM = g_pDynamicPermissionManager->clientPermissionMode(pMgr->client(), PERMISSION_TYPE_CURSOR_POS);
+        const auto PERM = Permissions::mgr()->clientPermissionMode(pMgr->client(), PERMISSION_TYPE_CURSOR_POS);
         if (PERM == PERMISSION_RULE_ALLOW_MODE_DENY)
             return;
 

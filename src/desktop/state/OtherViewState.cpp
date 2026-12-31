@@ -31,6 +31,6 @@ void COtherViewState::clear() {
 }
 
 UP<COtherViewState>& Desktop::otherViewState() {
-    static UP<COtherViewState> state = makeUnique<COtherViewState>();
+    static UP<COtherViewState> state;
     return state;
 }

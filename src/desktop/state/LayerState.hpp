@@ -5,9 +5,14 @@
 #include "../DesktopTypes.hpp"
 
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop {
-    class CLayerState {
+    class CLayerState : public Core::Manager<Event::CEventBus> {
       public:
         CLayerState();
         ~CLayerState() = default;
@@ -16,6 +21,9 @@ namespace Desktop {
 
         void                      removeSafe(PHLLS ls);
         void                      clear();
+
+        // drops the above-fullscreen flag from all layers on a monitor
+        void clearAboveFullscreen(PHLMONITORREF monitor);
 
       private:
         std::vector<PHLLS> m_layers;

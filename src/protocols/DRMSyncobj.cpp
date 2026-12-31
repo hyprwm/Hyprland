@@ -27,7 +27,7 @@ UP<CSyncReleaser> CDRMSyncPointState::createSyncRelease() {
     return makeUnique<CSyncReleaser>(m_timeline, m_point);
 }
 
-WP<SReadableWaiter> CDRMSyncPointState::addWaiter(std::function<void()>&& waiter) {
+WP<EventLoop::SReadableWaiter> CDRMSyncPointState::addWaiter(std::function<void()>&& waiter) {
     m_acquireCommitted = true;
     return m_timeline->addWaiter(std::move(waiter), m_point, 0u);
 }
@@ -200,10 +200,10 @@ bool CDRMSyncobjManagerResource::good() {
 }
 
 CDRMSyncobjProtocol::CDRMSyncobjProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    if (g_pCompositor->m_drmRenderNode.syncObjSupport)
-        m_drmFD = g_pCompositor->m_drmRenderNode.fd;
-    else if (g_pCompositor->m_drm.syncobjSupport)
-        m_drmFD = g_pCompositor->m_drm.fd;
+    if (Core::compositor()->m_drmRenderNode.syncObjSupport)
+        m_drmFD = Core::compositor()->m_drmRenderNode.fd;
+    else if (Core::compositor()->m_drm.syncobjSupport)
+        m_drmFD = Core::compositor()->m_drm.fd;
     else {
         LOG(Log::ERR, "CDRMSyncobjProtocol: no nodes support explicit sync?");
         return;

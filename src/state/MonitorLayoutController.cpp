@@ -8,19 +8,19 @@
 #include "../event/EventBus.hpp"
 #include "../i18n/Engine.hpp"
 #include "../macros.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../notification/NotificationOverlay.hpp"
 #include "../output/Monitor.hpp"
 #include "../protocols/XDGOutput.hpp"
-#include "../render/Renderer.hpp"
 #include "../xwayland/XWayland.hpp"
+#include "../desktop/view/LayerArrangement.hpp"
 
 #include <vector>
 
 using namespace State;
 
 UP<CMonitorLayoutController>& State::monitorLayoutController() {
-    static UP<CMonitorLayoutController> p = makeUnique<CMonitorLayoutController>();
+    static UP<CMonitorLayoutController> p;
     return p;
 }
 
@@ -29,7 +29,7 @@ void CMonitorLayoutController::scheduleRecheck() {
         return;
 
     m_scheduled = true;
-    g_pEventLoopManager->doLater([this] {
+    EventLoop::mgr()->doLater([this] {
         arrange();
         checkOverlapsAndNotify();
 
@@ -54,7 +54,7 @@ void CMonitorLayoutController::checkOverlapsAndNotify() const {
 }
 
 void CMonitorLayoutController::arrange() const {
-    static auto PXWLFORCESCALEZERO = CConfigValue<Config::INTEGER>("xwayland:force_zero_scaling");
+    static auto PXWLFORCESCALEZERO = CConfigValue<Config::BOOL>("xwayland:force_zero_scaling");
 
     // make sure monitors that were just enabled (e.g. a monitor in the middle of onConnect) get a position now,
     // instead of only being picked up by the layoutChanged event after everything else was arranged.
@@ -72,7 +72,7 @@ void CMonitorLayoutController::arrange() const {
     State::monitorPositionController()->arrange(arrangeableMonitors, *PXWLFORCESCALEZERO);
 
     for (const auto& m : State::monitorState()->monitors()) {
-        g_pHyprRenderer->arrangeLayersForMonitor(m->m_id);
+        Desktop::View::arrangeLayersForMonitor(m->m_id);
     }
 
     PROTO::xdgOutput->updateAllOutputs();
@@ -80,11 +80,11 @@ void CMonitorLayoutController::arrange() const {
 
 #ifndef NO_XWAYLAND
     const auto box = calculateUnifiedX11WorkArea();
-    if (g_pXWayland && g_pXWayland->m_wm) {
+    if (XWayland::xwayland() && XWayland::xwayland()->m_wm) {
         if (box)
-            g_pXWayland->m_wm->updateWorkArea(box->x, box->y, box->w, box->h);
+            XWayland::xwayland()->m_wm->updateWorkArea(box->x, box->y, box->w, box->h);
         else
-            g_pXWayland->m_wm->updateWorkArea(0, 0, 0, 0);
+            XWayland::xwayland()->m_wm->updateWorkArea(0, 0, 0, 0);
     }
 
 #endif
@@ -109,7 +109,7 @@ bool CMonitorLayoutController::isPointOnReservedArea(const Vector2D& point, cons
 }
 
 std::optional<CBox> CMonitorLayoutController::calculateUnifiedX11WorkArea() const {
-    static auto PXWLFORCESCALEZERO = CConfigValue<Config::INTEGER>("xwayland:force_zero_scaling");
+    static auto PXWLFORCESCALEZERO = CConfigValue<Config::BOOL>("xwayland:force_zero_scaling");
     // We more than likely won't be able to calculate one
     // and even if we could this is minor
     if (State::monitorState()->monitors().size() > 1 || State::monitorState()->monitors().empty())

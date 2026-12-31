@@ -19,8 +19,8 @@ CSceneResources::CSceneResources(SP<IFramebuffer> blurFramebuffer, std::optional
 }
 
 CSceneResources::~CSceneResources() {
-    if (m_blurFramebuffer && GL::g_pHyprOpenGL)
-        GL::g_pHyprOpenGL->makeEGLCurrent();
+    if (m_blurFramebuffer && Render::GL::gl())
+        Render::GL::gl()->makeEGLCurrent();
 }
 
 bool CSceneResources::isolated() const {

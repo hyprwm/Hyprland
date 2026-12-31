@@ -46,6 +46,7 @@ namespace Desktop {
         void                   rawMonitorFocus(PHLMONITOR m);
 
         void                   resetWindowFocus();
+        void                   resetSurfaceFocus();
 
         bool                   isWindowActive(PHLWINDOW w) const;
 
@@ -61,5 +62,5 @@ namespace Desktop {
         CHyprSignalListener    m_windowOpen, m_windowClose;
     };
 
-    SP<CFocusState> focusState();
+    UP<CFocusState>& focusState();
 };

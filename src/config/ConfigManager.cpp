@@ -6,45 +6,45 @@
 
 #include <hyprutils/path/Path.hpp>
 #include <filesystem>
+#include <cstdlib>
 
 using namespace Config;
 
 static UP<IConfigManager> g_mgr;
 
 //
-bool Config::initConfigManager() {
-    if (mgr())
-        return true;
-
+UP<IConfigManager> Config::createConfigManager() {
     // run this bitch
     const auto CFG_PATH = Supplementary::Jeremy::getMainConfigPath();
 
     if (!CFG_PATH) {
         LOG(Log::CRIT, "[cfg] Couldn't load config: {}", CFG_PATH.error());
-        return false;
+        return nullptr;
     }
 
+    if (CFG_PATH->type == Supplementary::Jeremy::CONFIG_TYPE_REGULAR)
+        LOG(Log::DEBUG, "[cfg] Regular config at {}", CFG_PATH->path);
+    else
+        LOG(Log::DEBUG, "[cfg] Config is either explicit or special");
+
+    return makeUnique<Lua::CConfigManager>();
+}
+
+// generates the default config if there is none, and binds the config values to the manager
+static bool prepareConfig() {
+    const auto            CFG_PATH = Supplementary::Jeremy::getMainConfigPath();
     std::filesystem::path filePath = CFG_PATH->path;
 
-    if (CFG_PATH->type == Supplementary::Jeremy::CONFIG_TYPE_REGULAR) {
-        LOG(Log::DEBUG, "[cfg] Regular config at {}", filePath.string());
-        g_mgr = makeUnique<Lua::CConfigManager>();
-    } else {
-        LOG(Log::DEBUG, "[cfg] Config is either explicit or special");
-        g_mgr = makeUnique<Lua::CConfigManager>();
-    }
-
-    RASSERT(g_mgr, "failed to create a suitable config manager");
-
-    std::error_code ec;
+    std::error_code       ec;
     if (!std::filesystem::exists(filePath, ec) || ec) {
         if (ec) {
             LOG(Log::CRIT, "[cfg] Couldn't load config: {}", ec.message());
             return false;
         }
 
-        // generate default
-        if (const auto v = g_mgr->generateDefaultConfig(filePath); !v) {
+        // generate default. A special config is the safe mode recovery one.
+        const bool SAFE_MODE = CFG_PATH->type == Supplementary::Jeremy::CONFIG_TYPE_SPECIAL;
+        if (const auto v = mgr()->generateDefaultConfig(filePath, SAFE_MODE); !v) {
             LOG(Log::CRIT, "[cfg] Couldn't generate default config: {}", v.error());
             return false;
         }
@@ -55,6 +55,24 @@ bool Config::initConfigManager() {
     }
 
     return true;
+}
+
+bool Config::initConfigManager() {
+    if (mgr())
+        return true;
+
+    mgr() = createConfigManager();
+
+    return mgr() && prepareConfig();
+}
+
+void IConfigManager::postInit() {
+    if (!prepareConfig()) {
+        LOG(Log::CRIT, "[cfg] Couldn't prepare the config, exiting");
+        exit(1);
+    }
+
+    init();
 }
 
 UP<IConfigManager>& Config::mgr() {

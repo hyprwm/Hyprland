@@ -2,7 +2,7 @@
 #include "core/Compositor.hpp"
 #include "core/Seat.hpp"
 #include "../desktop/view/WLSurface.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "desktop/view/LayerSurface.hpp"
@@ -27,7 +27,7 @@ void CPointerWarpProtocol::bindManager(wl_client* client, void* data, uint32_t v
 
     RESOURCE->setWarpPointer([](CWpPointerWarpV1* pMgr, wl_resource* surface, wl_resource* pointer, wl_fixed_t x, wl_fixed_t y, uint32_t serial) {
         const auto PSURFACE = CWLSurfaceResource::fromResource(surface);
-        if (g_pSeatManager->m_state.pointerFocus != PSURFACE)
+        if (Seat::mgr()->state().pointerFocus != PSURFACE)
             return;
 
         CBox surfbox;
@@ -68,14 +68,14 @@ void CPointerWarpProtocol::bindManager(wl_client* client, void* data, uint32_t v
         }
 
         const auto PSEAT = POINTER->m_owner.lock();
-        if (!g_pSeatManager->serialValid(PSEAT, serial, false))
+        if (!Seat::mgr()->serialValid(PSEAT, serial, false))
             return;
 
         LOG(Log::DEBUG, "warped pointer to {}", GLOBALPOS);
 
         Pointer::mgr()->warpTo(GLOBALPOS);
-        g_pSeatManager->sendPointerMotion(Time::millis(Time::steadyNow()), LOCALPOS);
-        g_pSeatManager->sendPointerFrame();
+        Seat::mgr()->sendPointerMotion(Time::millis(Time::steadyNow()), LOCALPOS);
+        Seat::mgr()->sendPointerFrame();
     });
 }
 

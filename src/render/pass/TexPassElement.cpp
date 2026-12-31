@@ -30,7 +30,8 @@ bool CTexPassElement::usesLiveBlur(Render::CRenderContext& ctx) {
     if (m_data.liveBlurOverride.has_value())
         return m_data.blur && *m_data.liveBlurOverride;
 
-    return m_data.blur && (m_data.blockBlurOptimization.value_or(false) || !g_pHyprRenderer->shouldUseNewBlurOptimizations(ctx, m_data.currentLS.lock(), m_data.blurOwner.lock()));
+    return m_data.blur &&
+        (m_data.blockBlurOptimization.value_or(false) || !Render::renderer()->shouldUseNewBlurOptimizations(ctx, m_data.currentLS.lock(), m_data.blurOwner.lock()));
 }
 
 std::optional<CBox> CTexPassElement::boundingBox(Render::CRenderContext& ctx) {

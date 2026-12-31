@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IHID.hpp"
+#include "DeviceEvents.hpp"
 #include "../macros.hpp"
 #include "../helpers/math/Math.hpp"
 #include "../input/Keys.hpp"
@@ -22,23 +23,9 @@ class IKeyboard : public IHID {
     };
     virtual SP<Aquamarine::IKeyboard> aq() = 0;
 
-    struct SKeyEvent {
-        uint32_t              timeMs     = 0;
-        uint32_t              keycode    = 0;
-        bool                  updateMods = false;
-        wl_keyboard_key_state state      = WL_KEYBOARD_KEY_STATE_PRESSED;
-    };
-
-    struct SKeymapEvent {
-        xkb_keymap* keymap = nullptr;
-    };
-
-    struct SModifiersEvent {
-        uint32_t depressed = 0;
-        uint32_t latched   = 0;
-        uint32_t locked    = 0;
-        uint32_t group     = 0;
-    };
+    using SKeyEvent       = Input::SKeyEvent;
+    using SKeymapEvent    = Input::SKeymapEvent;
+    using SModifiersEvent = Input::SModifiersEvent;
 
     struct {
         CSignalT<SKeyEvent>       key;
@@ -114,6 +101,9 @@ class IKeyboard : public IHID {
     bool                           m_resolveBindsBySym = false;
 
     WP<IKeyboard>                  m_self;
+
+  protected:
+    using IHID::IHID;
 
   private:
     void                  clearManuallyAllocd();

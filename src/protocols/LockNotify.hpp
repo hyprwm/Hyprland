@@ -6,7 +6,9 @@
 #include "WaylandProtocol.hpp"
 #include "hyprland-lock-notify-v1.hpp"
 
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 
 class CHyprlandLockNotification {
   public:

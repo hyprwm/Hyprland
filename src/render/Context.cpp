@@ -84,6 +84,7 @@ void CRenderContext::reset() {
     m_blockSurfaceFeedback = false;
     m_renderingSnapshot    = false;
     m_renderingCapture     = false;
+    m_captureTonemap       = false;
     m_swapchainAcquired    = false;
     m_gl                   = {};
     m_active               = false;

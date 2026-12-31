@@ -7,7 +7,7 @@
 #include "../../animation/AnimationManager.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../render/Framebuffer.hpp"
-#include "../../render/Renderer.hpp"
+#include "../../output/Damage.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,15 +16,15 @@ using namespace Desktop;
 using namespace Desktop::View;
 
 static bool shouldBlurPopup() {
-    static CConfigValue PBLURPOPUPS = CConfigValue<Config::INTEGER>("decoration:blur:popups");
-    static CConfigValue PBLUR       = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
+    static CConfigValue PBLURPOPUPS = CConfigValue<Config::BOOL>("decoration:blur:popups");
+    static CConfigValue PBLUR       = CConfigValue<Config::BOOL>("decoration:blur:enabled");
 
     return *PBLURPOPUPS && *PBLUR;
 }
 
 static void damageFadeoutMonitor(PHLMONITORREF monitor) {
     if (const auto MONITOR = monitor.lock(); MONITOR)
-        g_pHyprRenderer->damageMonitor(MONITOR);
+        Monitor::Damage::monitor(MONITOR);
 }
 
 template <typename T>

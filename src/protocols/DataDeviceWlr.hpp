@@ -7,6 +7,10 @@
 #include "types/DataDevice.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
+namespace Seat {
+    class CSeatManager;
+}
+
 class CWLRDataControlManagerResource;
 class CWLRDataSource;
 class CWLRDataDevice;
@@ -111,7 +115,7 @@ class CDataDeviceWLRProtocol : public IWaylandProtocol {
     //
     SP<CWLRDataDevice> dataDeviceForClient(wl_client*);
 
-    friend class CSeatManager;
+    friend class Seat::CSeatManager;
     friend class CWLRDataControlManagerResource;
     friend class CWLRDataSource;
     friend class CWLRDataDevice;

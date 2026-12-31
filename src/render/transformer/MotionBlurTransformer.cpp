@@ -4,12 +4,13 @@
 #include "../../desktop/view/window/Window.hpp"
 #include "../../desktop/view/window/WindowEffectsController.hpp"
 #include "../../desktop/view/window/WindowPresentation.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../managers/eventLoop/EventLoopTimer.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopTimer.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../workspace/presentation/WorkspacePresentable.hpp"
-#include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"
+#include "../Context.hpp"
+#include "../../output/Monitor.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -25,13 +26,13 @@ CMotionBlurTransformer::~CMotionBlurTransformer() {
 }
 
 bool CMotionBlurTransformer::shouldEnable(PHLWINDOW window) {
-    static auto PMBENABLED = CConfigValue<Config::INTEGER>("decoration:motion_blur:enabled");
+    static auto PMBENABLED = CConfigValue<Config::BOOL>("decoration:motion_blur:enabled");
     static auto PMBSAMPLES = CConfigValue<Config::INTEGER>("decoration:motion_blur:samples");
 
     if (!window)
         return false;
 
-    return *PMBENABLED && *PMBSAMPLES > 1 && !Fullscreen::controller()->isFullscreen(window);
+    return *PMBENABLED && *PMBSAMPLES > 1 && !Fullscreen::controller()->isPresentedFullscreen(window);
 }
 
 SWindowTransformBuffer CMotionBlurTransformer::transform(CRenderContext& ctx, const SWindowTransformBuffer& in, const SWindowTransformContext&) {
@@ -116,8 +117,9 @@ std::optional<MotionBlur::SState> CMotionBlurTransformer::state(bool allowStale)
     if (!shouldEnable(PWINDOW))
         return std::nullopt;
 
-    const Vector2D RENDEROFFSET = ((PWINDOW->m_state & Desktop::View::WINDOW_STATE_PINNED) || !PWINDOW->m_workspace ? Vector2D{} : PWINDOW->m_workspace->m_renderOffset->value()) +
-        PWINDOW->presentation().floatingOffset();
+    const auto     PWORKSPACE = PWINDOW->presentation().workspace();
+    const Vector2D RENDEROFFSET =
+        ((PWINDOW->m_state & Desktop::View::WINDOW_STATE_PINNED) || !PWORKSPACE ? Vector2D{} : PWORKSPACE->m_renderOffset->value()) + PWINDOW->presentation().floatingOffset();
     return stateForOffset(RENDEROFFSET, allowStale);
 }
 
@@ -128,14 +130,14 @@ std::optional<MotionBlur::SState> CMotionBlurTransformer::stateForOffset(const V
 
 void CMotionBlurTransformer::armExpiryTimer() {
     if (!m_expiryTimer) {
-        m_expiryTimer = makeShared<CEventLoopTimer>(
+        m_expiryTimer = makeShared<EventLoop::CEventLoopTimer>(
             std::nullopt,
-            [window = m_window](SP<CEventLoopTimer>, void*) {
+            [window = m_window](SP<EventLoop::CEventLoopTimer>, void*) {
                 if (const auto PWINDOW = window.lock())
                     PWINDOW->effects().resetMotionBlur();
             },
             nullptr);
-        g_pEventLoopManager->addTimer(m_expiryTimer);
+        EventLoop::mgr()->addTimer(m_expiryTimer);
     }
 
     m_expiryTimer->updateTimeout(std::chrono::milliseconds(110));

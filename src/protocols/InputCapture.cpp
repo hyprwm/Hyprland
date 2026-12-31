@@ -7,19 +7,18 @@
 #include "event/EventBus.hpp"
 #include "hyprland-input-capture-v1.hpp"
 #include "pointer/PointerManager.hpp"
-#include "managers/SeatManager.hpp"
-#include "managers/eventLoop/EventLoopManager.hpp"
-#include "managers/permissions/DynamicPermissionManager.hpp"
+#include "seat/SeatManager.hpp"
+#include "eventLoop/EventLoopManager.hpp"
+#include "permissions/DynamicPermissionManager.hpp"
 #include "protocols/WaylandProtocol.hpp"
-#include "render/Renderer.hpp"
 #include "state/MonitorState.hpp"
+#include "../pointer/cursor/CursorVisibilityController.hpp"
 #include <algorithm>
 #include <cairo.h>
 #include <cstdint>
 #include <fcntl.h>
 #include <glaze/core/context.hpp>
 #include <glaze/util/parse.hpp>
-#include <hyprlang.hpp>
 #include <hyprutils/memory/SharedPtr.hpp>
 #include <hyprutils/os/FileDescriptor.hpp>
 #include <libeis.h>
@@ -50,9 +49,9 @@ CInputCaptureResource::CInputCaptureResource(SP<CHyprlandInputCaptureV1> resourc
     else
         LOG(Log::ERR, "[input-capture]({}) failed to create EIS client fd", m_sessionId.c_str());
 
-    m_keyRepeatTimer = makeShared<CEventLoopTimer>(
+    m_keyRepeatTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::nullopt,
-        [this](SP<CEventLoopTimer> self, void* data) {
+        [this](SP<EventLoop::CEventLoopTimer> self, void* data) {
             if (!m_keyRepeat.active || m_status != CLIENT_STATUS_ACTIVATED || !m_eis)
                 return;
 
@@ -64,8 +63,8 @@ CInputCaptureResource::CInputCaptureResource(SP<CHyprlandInputCaptureV1> resourc
         },
         nullptr);
 
-    if (g_pEventLoopManager)
-        g_pEventLoopManager->addTimer(m_keyRepeatTimer);
+    if (EventLoop::mgr())
+        EventLoop::mgr()->addTimer(m_keyRepeatTimer);
 
     m_monitorCallback = Event::bus()->m_events.monitor.layoutChanged.listen([this] {
         onClearBarriers();
@@ -77,8 +76,8 @@ CInputCaptureResource::CInputCaptureResource(SP<CHyprlandInputCaptureV1> resourc
 CInputCaptureResource::~CInputCaptureResource() {
     stopKeyRepeat();
 
-    if (m_keyRepeatTimer && g_pEventLoopManager) {
-        g_pEventLoopManager->removeTimer(m_keyRepeatTimer);
+    if (m_keyRepeatTimer && EventLoop::mgr()) {
+        EventLoop::mgr()->removeTimer(m_keyRepeatTimer);
         m_keyRepeatTimer.reset();
     }
 
@@ -165,7 +164,7 @@ static bool isBarrierValid(int x1, int y1, int x2, int y2) {
 }
 
 void CInputCaptureResource::onAddBarrier(uint32_t zoneSet, uint32_t id, uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2) {
-    static auto PENFORCEBARRIERS = CConfigValue<Hyprlang::INT>("input-capture:enforce_barriers");
+    static auto PENFORCEBARRIERS = CConfigValue<Config::INTEGER>("input-capture:enforce_barriers");
     // Protocol coordinates are transported as uint32_t. Negative global-space
     // coordinates are encoded via two's complement and must be reinterpreted.
     const int32_t sx1 = static_cast<int32_t>(x1);
@@ -202,7 +201,7 @@ void CInputCaptureResource::onRelease(uint32_t activationId_, double x, double y
 
     if (x != -1 && y != -1)
         Pointer::mgr()->warpTo({x, y});
-    g_pHyprRenderer->ensureCursorRenderingMode();
+    Pointer::Cursor::visibility()->ensureRenderingMode();
 }
 
 void CInputCaptureResource::onClearBarriers() {
@@ -213,7 +212,7 @@ bool CInputCaptureResource::activate(double x, double y, uint32_t borderId) {
     if (m_status != CLIENT_STATUS_ENABLED)
         return false;
 
-    const auto PERM = g_pDynamicPermissionManager->clientPermissionMode(m_resource->client(), PERMISSION_TYPE_INPUT_CAPTURE);
+    const auto PERM = Permissions::mgr()->clientPermissionMode(m_resource->client(), PERMISSION_TYPE_INPUT_CAPTURE);
     if (PERM != PERMISSION_RULE_ALLOW_MODE_ALLOW)
         return false;
 
@@ -221,7 +220,7 @@ bool CInputCaptureResource::activate(double x, double y, uint32_t borderId) {
     m_status = CLIENT_STATUS_ACTIVATED;
     LOG(Log::INFO, "[input-capture]({}) Input captured, activationId: {}, borderId: {}, x: {}, y: {}", m_sessionId.c_str(), m_activationId, borderId, x, y);
     m_eis->startEmulating(m_activationId);
-    g_pHyprRenderer->ensureCursorRenderingMode();
+    Pointer::Cursor::visibility()->ensureRenderingMode();
     m_resource->sendActivated(m_activationId, x, y, borderId);
 
     return true;
@@ -274,8 +273,8 @@ void CInputCaptureResource::button(uint32_t button, bool pressed) {
 }
 
 void CInputCaptureResource::axis(bool axis, double value) {
-    int32_t x = 0;
-    int32_t y = 0;
+    double x = 0;
+    double y = 0;
 
     if (axis)
         x = value;
@@ -465,7 +464,7 @@ void CInputCaptureResource::updateKeymap() {
 }
 
 bool CInputCaptureResource::keyRepeats(uint32_t key) {
-    const auto KEYBOARD = g_pSeatManager->m_keyboard.lock();
+    const auto KEYBOARD = Seat::mgr()->m_keyboard.lock();
     if (!KEYBOARD || !KEYBOARD->m_xkbKeymap || KEYBOARD->m_repeatRate <= 0)
         return false;
 
@@ -473,7 +472,7 @@ bool CInputCaptureResource::keyRepeats(uint32_t key) {
 }
 
 void CInputCaptureResource::startKeyRepeat(uint32_t key) {
-    const auto KEYBOARD = g_pSeatManager->m_keyboard.lock();
+    const auto KEYBOARD = Seat::mgr()->m_keyboard.lock();
     if (!KEYBOARD || KEYBOARD->m_repeatRate <= 0) {
         stopKeyRepeat();
         return;

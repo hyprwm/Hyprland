@@ -5,7 +5,9 @@
 #include "../helpers/Color.hpp"
 #include "../helpers/time/Timer.hpp"
 #include "../helpers/math/Math.hpp"
+#include "../helpers/math/CornerRadii.hpp"
 #include "../helpers/Format.hpp"
+#include "../helpers/cm/ColorRepresentation.hpp"
 #include "../helpers/DeformableMesh.hpp"
 #include "../helpers/sync/SyncTimeline.hpp"
 #include <GLES3/gl32.h>
@@ -17,7 +19,7 @@
 
 #include <cairo/cairo.h>
 
-#include "render/SyncFDManager.hpp"
+#include "SyncFDManager.hpp"
 #include "types.hpp"
 #include "Shader.hpp"
 #include "Texture.hpp"
@@ -40,10 +42,24 @@
 #include "gl/GLRenderbuffer.hpp"
 #include "pass/TexPassElement.hpp"
 #include "WindowRenderPresentation.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class IConfigManager;
+}
+namespace Event {
+    class CEventBus;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
 
 #define GLFB(ifb) dc<CGLFramebuffer*>(ifb.get())
 
 struct gbm_device;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 namespace Render {
     class IHyprRenderer;
 }
@@ -73,6 +89,7 @@ namespace Render::GL {
     };
 
     CBox resolveBlurUV(const CBox& destinationBox, const Vector2D& textureSize);
+    CBox resolveBorderGradientUV(const CBox& borderBox, const Vector2D& monitorSize, bool wholeMonitor, const Vector2D& monitorOffset = {});
 
     struct SVertex {
         float x, y; // position
@@ -129,14 +146,14 @@ namespace Render::GL {
         friend class CHyprOpenGLImpl;
     };
 
-    class CHyprOpenGLImpl {
+    class CHyprOpenGLImpl : public Core::Manager<Config::IConfigManager, Event::CEventBus, EventLoop::CEventLoopManager> {
       public:
         CHyprOpenGLImpl();
         ~CHyprOpenGLImpl();
 
         struct SRectRenderData {
-            const CRegion*                    damage        = nullptr;
-            int                               round         = 0;
+            const CRegion*                    damage = nullptr;
+            Math::SCornerRadii                round;
             float                             roundingPower = 2.F;
             bool                              blur          = false;
             float                             blurA         = 1.F;
@@ -153,10 +170,10 @@ namespace Render::GL {
             bool                   blockBlurOptimization = false;
             SP<ITexture>           blurredBG;
             SP<ITexture>           blurAlphaMatte;
-            const CRegion*         damage           = nullptr;
-            SP<CWLSurfaceResource> surface          = nullptr;
-            float                  a                = 1.F;
-            int                    round            = 0;
+            const CRegion*         damage  = nullptr;
+            SP<CWLSurfaceResource> surface = nullptr;
+            float                  a       = 1.F;
+            Math::SCornerRadii     round;
             float                  roundingPower    = 2.F;
             bool                   blurProportional = false;
             bool                   discardActive    = false;
@@ -180,27 +197,29 @@ namespace Render::GL {
         };
 
         struct SBorderRenderData {
-            int   round         = 0;
-            float roundingPower = 2.F;
-            int   borderSize    = 1;
-            float a             = 1.0;
-            int   outerRound    = -1; /* use round */
+            Math::SCornerRadii round         = 0;
+            float              roundingPower = 2.F;
+            int                borderSize    = 1;
+            float              a             = 1.0;
+            Math::SCornerRadii outerRound    = -1; /* use round */
         };
 
         void makeEGLCurrent();
         bool begin(CRenderContext& ctx, PHLMONITOR, const CRegion& damage, SP<IFramebuffer> fb = nullptr, std::optional<CRegion> finalDamage = {});
         void beginSimple(CRenderContext& ctx, PHLMONITOR, const CRegion& damage, SP<IRenderbuffer> rb = nullptr, SP<IFramebuffer> fb = nullptr);
         void end(CRenderContext& ctx);
+        void checkResetStatus();
 
         void renderRect(CRenderContext& ctx, const CBox&, const CHyprColor&, SRectRenderData data);
         void renderTexture(CRenderContext& ctx, SP<ITexture>, const CBox&, STextureRenderData data);
         void renderTextureMesh(CRenderContext& ctx, SP<ITexture>, const CBox&, const std::vector<SMeshRenderVertex>& vertices, STextureRenderData data);
-        void renderRoundedShadow(CRenderContext& ctx, const CBox&, int round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
+        void renderRoundedShadow(CRenderContext& ctx, const CBox&, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
                                  const Render::SWindowRenderPresentation& presentation);
-        void renderRoundedShadow(CRenderContext& ctx, const CBox&, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
+        void renderRoundedShadow(CRenderContext& ctx, const CBox&, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,
                                  const Config::CGradientValueData& grad2, float lerp, float a, const Render::SWindowRenderPresentation& presentation);
-        void renderInnerGlow(CRenderContext& ctx, const CBox&, int round, float roundingPower, int range, const Config::CGradientValueData& color, int glowPower, float a = 1.0);
-        void renderInnerGlow(CRenderContext& ctx, const CBox&, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
+        void renderInnerGlow(CRenderContext& ctx, const CBox&, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, int glowPower,
+                             float a = 1.0);
+        void renderInnerGlow(CRenderContext& ctx, const CBox&, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,
                              const Config::CGradientValueData& grad2, float lerp, int glowPower, float a = 1.0);
         void renderBorder(CRenderContext& ctx, const CBox&, const Config::CGradientValueData&, SBorderRenderData data);
         void renderBorder(CRenderContext& ctx, const CBox&, const Config::CGradientValueData&, const Config::CGradientValueData&, float lerp, SBorderRenderData data);
@@ -214,49 +233,38 @@ namespace Render::GL {
         void bindArrayBuffer(GLuint buffer);
         void bindFramebuffer(GLenum target, GLuint fb);
         // GL implicitly rebinds 0 on every target the deleted fb was bound to, keep the shadow in sync
-        void                                      onFramebufferDeleted(GLuint fb);
+        void                    onFramebufferDeleted(GLuint fb);
 
-        void                                      blend(bool enabled);
-        bool                                      blendEnabled() const;
+        void                    blend(bool enabled);
+        bool                    blendEnabled() const;
 
-        void                                      disableScissor();
-        void                                      scissor(CRenderContext& ctx, const CBox&, bool transform = true);
-        void                                      scissor(CRenderContext& ctx, const pixman_box32*, bool transform = true);
-        void                                      scissor(CRenderContext& ctx, const int x, const int y, const int w, const int h, bool transform = true);
+        void                    disableScissor();
+        void                    scissor(CRenderContext& ctx, const CBox&, bool transform = true);
+        void                    scissor(CRenderContext& ctx, const pixman_box32*, bool transform = true);
+        void                    scissor(CRenderContext& ctx, const int x, const int y, const int w, const int h, bool transform = true);
 
-        void                                      destroyMonitorResources(PHLMONITORREF);
+        bool                    saveBufferForMirror(CRenderContext& ctx, const CBox&);
 
-        bool                                      saveBufferForMirror(CRenderContext& ctx, const CBox&);
+        void                    applyScreenShader(const std::string& path);
 
-        void                                      applyScreenShader(const std::string& path);
+        void                    renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off);
 
-        void                                      renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off);
+        std::vector<SDRMFormat> getDRMFormats();
+        std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format);
+        EGLImageKHR             createEGLImage(const Aquamarine::SDMABUFAttrs& attrs, const NColorManagement::SColorRepresentation& representation = {});
 
-        std::vector<SDRMFormat>                   getDRMFormats();
-        std::vector<uint64_t>                     getDRMFormatModifiers(DRMFormat format);
-        EGLImageKHR                               createEGLImage(const Aquamarine::SDMABUFAttrs& attrs);
+        bool                    initShaders(const std::string& path = "");
 
-        bool                                      initShaders(const std::string& path = "");
+        WP<CShader>             useShader(WP<CShader> prog);
 
-        WP<CShader>                               useShader(WP<CShader> prog);
+        bool                    explicitSyncSupported();
+        bool                    fp16Supported();
+        WP<CShader>             getShaderVariant(Render::ePreparedFragmentShader frag, Render::ShaderFeatureFlags features = 0,
+                                                 NColorManagement::eTransferFunction sourceTF = Render::SHADER_DEFAULT_TF,
+                                                 NColorManagement::eTransferFunction targetTF = Render::SHADER_DEFAULT_TF);
+        WP<CShader>             getShaderVariant(Render::ePreparedFragmentShader frag, const Render::SShaderVariant& variant);
 
-        bool                                      explicitSyncSupported();
-        bool                                      fp16Supported();
-        WP<CShader>                               getShaderVariant(Render::ePreparedFragmentShader frag, Render::ShaderFeatureFlags features = 0,
-                                                                   NColorManagement::eTransferFunction sourceTF = Render::SHADER_DEFAULT_TF,
-                                                                   NColorManagement::eTransferFunction targetTF = Render::SHADER_DEFAULT_TF);
-        WP<CShader>                               getShaderVariant(Render::ePreparedFragmentShader frag, const Render::SShaderVariant& variant);
-
-        bool                                      m_shadersInitialized = false;
-        SP<SPreparedShaders>                      m_shaders;
-
-        Hyprutils::OS::CFileDescriptor            m_gbmFD;
-        gbm_device*                               m_gbmDevice  = nullptr;
-        EGLContext                                m_eglContext = nullptr;
-        EGLDisplay                                m_eglDisplay = nullptr;
-        EGLDeviceEXT                              m_eglDevice  = nullptr;
-
-        std::map<PHLMONITORREF, SP<IFramebuffer>> m_monitorBGFBs;
+        EGLDisplay              m_eglDisplay = nullptr;
 
         struct {
             PFNGLEGLIMAGETARGETRENDERBUFFERSTORAGEOESPROC glEGLImageTargetRenderbufferStorageOES = nullptr;
@@ -279,6 +287,7 @@ namespace Render::GL {
         struct {
             bool EXT_read_format_bgra               = false;
             bool EXT_color_buffer_half_float        = false;
+            bool OES_EGL_image_external_essl3       = false;
             bool EXT_image_dma_buf_import           = false;
             bool EXT_image_dma_buf_import_modifiers = false;
             bool KHR_context_flush_control          = false;
@@ -304,7 +313,15 @@ namespace Render::GL {
         };
 
       private:
-        CFramebufferBindingGuard* m_bindingGuard = nullptr;
+        bool                           m_shadersInitialized = false;
+        SP<SPreparedShaders>           m_shaders;
+
+        Hyprutils::OS::CFileDescriptor m_gbmFD;
+        gbm_device*                    m_gbmDevice  = nullptr;
+        EGLContext                     m_eglContext = nullptr;
+        EGLDeviceEXT                   m_eglDevice  = nullptr;
+
+        CFramebufferBindingGuard*      m_bindingGuard = nullptr;
 
         struct {
             GLint   x      = 0;
@@ -316,35 +333,32 @@ namespace Render::GL {
         std::array<bool, CAP_STATUS_END> m_capStatus = {};
 
         // shadowed GL state, all initialized to the GL defaults
-        GLenum                  m_activeTexture    = GL_TEXTURE0;
-        GLuint                  m_boundArrayBuffer = 0;
-        GLuint                  m_boundDrawFB      = 0;
-        GLuint                  m_boundReadFB      = 0;
-        GLenum                  m_blendSFactor     = GL_ONE;
-        GLenum                  m_blendDFactor     = GL_ZERO;
+        GLenum                         m_activeTexture    = GL_TEXTURE0;
+        GLuint                         m_boundArrayBuffer = 0;
+        GLuint                         m_boundDrawFB      = 0;
+        GLuint                         m_boundReadFB      = 0;
+        GLenum                         m_blendSFactor     = GL_ONE;
+        GLenum                         m_blendDFactor     = GL_ZERO;
 
-        std::vector<SDRMFormat> m_drmFormats;
-        bool                    m_hasModifiers  = false;
-        bool                    m_fp16Supported = false;
+        std::vector<SDRMFormat>        m_drmFormats;
+        bool                           m_hasModifiers  = false;
+        bool                           m_fp16Supported = false;
 
-        int                     m_drmFD = -1;
-        std::string             m_extensions;
+        int                            m_drmFD = -1;
+        std::string                    m_extensions;
 
-        bool                    m_blend       = false;
-        bool                    m_cmSupported = true;
+        bool                           m_blend       = false;
+        bool                           m_cmSupported = true;
 
-        SP<CShader>             m_finalScreenShader;
-        GLuint                  m_currentProgram;
+        SP<CShader>                    m_finalScreenShader;
+        GLuint                         m_currentProgram = 0;
 
-        void                    initDRMFormats();
-        void                    initEGL(bool gbm);
-        EGLDeviceEXT            eglDeviceFromDRMFD(int drmFD);
+        SP<EventLoop::CEventLoopTimer> m_shaderCompilerReleaseTimer;
 
-        // for the final shader
-        std::array<CTimer, POINTER_PRESSED_HISTORY_LENGTH>   m_pressedHistoryTimers    = {};
-        std::array<Vector2D, POINTER_PRESSED_HISTORY_LENGTH> m_pressedHistoryPositions = {};
-        GLint                                                m_pressedHistoryKilled    = 0;
-        GLint                                                m_pressedHistoryTouched   = 0;
+        void                           scheduleShaderCompilerRelease();
+        void                           initDRMFormats();
+        void                           initEGL(bool gbm);
+        EGLDeviceEXT                   eglDeviceFromDRMFD(int drmFD);
 
         //
         std::optional<std::vector<uint64_t>> getModsForFormat(EGLint format);
@@ -372,5 +386,5 @@ namespace Render::GL {
         friend class CDualKawaseBlurProvider;
     };
 
-    inline UP<CHyprOpenGLImpl> g_pHyprOpenGL;
+    UP<CHyprOpenGLImpl>& gl();
 }

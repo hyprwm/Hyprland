@@ -6,11 +6,13 @@
 #include "WindowRuleEffectContainer.hpp"
 #include "../../DesktopTypes.hpp"
 #include "../Rule.hpp"
+#include "../RuleWithEffects.hpp"
 #include "../../types/OverridableVar.hpp"
 #include "../../../helpers/math/Math.hpp"
 #include "../../../helpers/math/Expression.hpp"
 #include "../../../helpers/TagKeeper.hpp"
 #include "../../../config/shared/complex/ComplexDataTypes.hpp"
+#include "../../../config/shared/complex/CornersData.hpp"
 
 namespace Desktop::Rule {
     class CWindowRule;
@@ -36,6 +38,8 @@ namespace Desktop::Rule {
                                                                                Types::eOverridePriority              prio = Types::PRIORITY_WINDOW_RULE);
         bool                                                        readStaticRules(bool preRead = false);
         void                                                        recheckStaticRules();
+        Config::CCornersData                                        roundingValue() const;
+        void                                                        removeCustomProp(CWindowRuleEffectContainer::storageType effect);
 
         // static props
         struct {
@@ -63,7 +67,7 @@ namespace Desktop::Rule {
         struct SCustomPropContainer {
             CWindowRuleEffectContainer::storageType idx      = WINDOW_RULE_EFFECT_NONE;
             std::underlying_type_t<eRuleProperty>   propMask = RULE_PROP_NONE;
-            std::string                             effect;
+            STypedRuleValue                         value;
         };
 
         // This struct holds props that were dynamically registered. Plugins may read this.
@@ -106,6 +110,7 @@ namespace Desktop::Rule {
         DEFINE_PROP(bool, noGlow, false, WINDOW_RULE_EFFECT_NO_GLOW)
         DEFINE_PROP(bool, noWobble, false, WINDOW_RULE_EFFECT_NO_WOBBLE)
         DEFINE_PROP(bool, noShortcutsInhibit, false, WINDOW_RULE_EFFECT_NO_SHORTCUTS_INHIBIT)
+        DEFINE_PROP(bool, shortcutsInhibit, false, WINDOW_RULE_EFFECT_SHORTCUTS_INHIBIT)
         DEFINE_PROP(bool, opaque, false, WINDOW_RULE_EFFECT_OPAQUE)
         DEFINE_PROP(bool, dimAround, false, WINDOW_RULE_EFFECT_DIM_AROUND)
         DEFINE_PROP(bool, RGBX, false, WINDOW_RULE_EFFECT_FORCE_RGBX)
@@ -125,7 +130,7 @@ namespace Desktop::Rule {
         DEFINE_PROP(int, idleInhibitMode, false, WINDOW_RULE_EFFECT_IDLE_INHIBIT)
 
         DEFINE_PROP(Config::INTEGER, borderSize, {std::string("general:border_size") COMMA sc<Config::INTEGER>(0) COMMA std::nullopt}, WINDOW_RULE_EFFECT_BORDER_SIZE)
-        DEFINE_PROP(Config::INTEGER, rounding, {std::string("decoration:rounding") COMMA sc<Config::INTEGER>(0) COMMA std::nullopt}, WINDOW_RULE_EFFECT_ROUNDING)
+        DEFINE_PROP(Config::CCornersData, rounding, {}, WINDOW_RULE_EFFECT_ROUNDING)
         DEFINE_PROP(Config::INTEGER, tonemap, 1, WINDOW_RULE_EFFECT_TONEMAP)
 
         DEFINE_PROP(Config::FLOAT, roundingPower, {std::string("decoration:rounding_power")}, WINDOW_RULE_EFFECT_ROUNDING_POWER)
@@ -133,6 +138,8 @@ namespace Desktop::Rule {
         DEFINE_PROP(Config::FLOAT, scrollTouchpad, {std::string("input:touchpad:scroll_factor")}, WINDOW_RULE_EFFECT_SCROLL_TOUCHPAD)
 
         DEFINE_PROP(std::string, animationStyle, std::string(""), WINDOW_RULE_EFFECT_ANIMATION)
+        // space-separated toolkit decoration names
+        DEFINE_PROP(std::string, decorations, std::string(""), WINDOW_RULE_EFFECT_DECORATIONS)
 
         DEFINE_PROP(Vector2D, maxSize, Vector2D{}, WINDOW_RULE_EFFECT_MAX_SIZE)
         DEFINE_PROP(Vector2D, minSize, Vector2D{}, WINDOW_RULE_EFFECT_MIN_SIZE)

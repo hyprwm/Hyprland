@@ -1,8 +1,8 @@
 #pragma once
 
-#include "managers/input/Eis.hpp"
-#include "helpers/memory/Memory.hpp"
-#include "helpers/signal/Signal.hpp"
+#include "../input/Eis.hpp"
+#include "../helpers/memory/Memory.hpp"
+#include "../helpers/signal/Signal.hpp"
 #include "hyprland-input-capture-v1.hpp"
 #include "../protocols/WaylandProtocol.hpp"
 #include <cstdint>
@@ -11,7 +11,9 @@
 #include <optional>
 #include <wayland-server.h>
 
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 
 class CInputCaptureResource {
   public:
@@ -56,13 +58,13 @@ class CInputCaptureResource {
     bool keyRepeats(uint32_t key);
 
     //
-    SP<CHyprlandInputCaptureV1> m_resource;
-    UP<CEis>                    m_eis;
-    SP<CEventLoopTimer>         m_keyRepeatTimer;
+    SP<CHyprlandInputCaptureV1>    m_resource;
+    UP<CEis>                       m_eis;
+    SP<EventLoop::CEventLoopTimer> m_keyRepeatTimer;
 
-    uint32_t                    m_activationId = 0;
-    eClientStatus               m_status       = eClientStatus::CLIENT_STATUS_CREATED;
-    CHyprSignalListener         m_monitorCallback;
+    uint32_t                       m_activationId = 0;
+    eClientStatus                  m_status       = eClientStatus::CLIENT_STATUS_CREATED;
+    CHyprSignalListener            m_monitorCallback;
 
     struct {
         bool     active = false;

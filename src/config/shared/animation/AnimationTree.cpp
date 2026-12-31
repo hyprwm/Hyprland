@@ -3,7 +3,7 @@
 using namespace Config;
 
 UP<CAnimationTreeController>& Config::animationTree() {
-    static UP<CAnimationTreeController> p = makeUnique<CAnimationTreeController>();
+    static UP<CAnimationTreeController> p;
     return p;
 }
 

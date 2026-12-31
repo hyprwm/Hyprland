@@ -1,7 +1,7 @@
 #include "HookSystem.hpp"
 #include "../debug/log/Logger.hpp"
 #include "../helpers/varlist/VarList.hpp"
-#include "../managers/TokenManager.hpp"
+#include "../token/TokenManager.hpp"
 #include "../helpers/MiscFunctions.hpp"
 
 #define register
@@ -17,6 +17,13 @@
 #include <hyprutils/string/Numeric.hpp>
 
 using namespace Hyprutils::String;
+
+using namespace Plugins;
+
+UP<CHookSystem>& Plugins::hookSystem() {
+    static UP<CHookSystem> p;
+    return p;
+}
 
 CFunctionHook::CFunctionHook(HANDLE owner, void* source, void* destination) : m_source(source), m_destination(destination), m_owner(owner) {
     ;
@@ -148,7 +155,7 @@ bool CFunctionHook::hook() {
     return false;
 #endif
 
-    if (g_pFunctionHookSystem->m_activeHooks.contains(rc<uint64_t>(m_source))) {
+    if (Plugins::hookSystem()->m_activeHooks.contains(rc<uint64_t>(m_source))) {
         // TODO: return actual error codes...
         LOG(Log::ERR, "[functionhook] failed, function is already hooked");
         return false;
@@ -166,8 +173,8 @@ bool CFunctionHook::hook() {
 
     // alloc trampolines
     const auto MAX_TRAMPOLINE_SIZE = HOOK_TRAMPOLINE_MAX_SIZE; // we will never need more.
-    m_launchTrampolineAddr         = rc<void*>(g_pFunctionHookSystem->getAddressForTrampo());
-    m_landTrampolineAddr           = rc<void*>(g_pFunctionHookSystem->getAddressForTrampo());
+    m_launchTrampolineAddr         = rc<void*>(Plugins::hookSystem()->getAddressForTrampo());
+    m_landTrampolineAddr           = rc<void*>(Plugins::hookSystem()->getAddressForTrampo());
 
     // probe instructions to be trampolin'd
     SInstructionProbe probe;
@@ -241,7 +248,7 @@ bool CFunctionHook::hook() {
     m_active  = true;
     m_hookLen = ORIGSIZE;
 
-    g_pFunctionHookSystem->m_activeHooks.emplace(rc<uint64_t>(m_source));
+    Plugins::hookSystem()->m_activeHooks.emplace(rc<uint64_t>(m_source));
 
     return true;
 }
@@ -255,7 +262,7 @@ bool CFunctionHook::unhook() {
     if (!m_active)
         return false;
 
-    g_pFunctionHookSystem->m_activeHooks.erase(rc<uint64_t>(m_source));
+    Plugins::hookSystem()->m_activeHooks.erase(rc<uint64_t>(m_source));
 
     // allow write to src
     mprotect(sc<uint8_t*>(m_source) - rc<uint64_t>(m_source) % sysconf(_SC_PAGE_SIZE), sysconf(_SC_PAGE_SIZE), PROT_READ | PROT_WRITE | PROT_EXEC);

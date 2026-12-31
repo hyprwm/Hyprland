@@ -80,6 +80,7 @@ namespace Layout::Tiled {
         bool                         visible(SP<SColumnData> c, bool full = false);
         void                         centerCol(SP<SColumnData> c);
         void                         fitCol(SP<SColumnData> c);
+        void                         clampedCenterCol(SP<SColumnData> c);
         void                         centerOrFitCol(SP<SColumnData> c);
 
         void                         recalculate(bool forceInstant = false);
@@ -149,9 +150,16 @@ namespace Layout::Tiled {
             std::vector<float> configuredWidths;
         } m_config;
 
+        // where focus should go after the last removed target
+        struct {
+            WP<ITarget>              removed;
+            WP<SScrollingTargetData> neighbor;
+        } m_lastRemoved;
+
         eScrollDirection         getDynamicDirection();
 
         SP<SScrollingTargetData> findBestNeighbor(SP<SScrollingTargetData> pCurrent, SP<SColumnData> pTargetCol);
+        SP<SScrollingTargetData> neighborOf(SP<SScrollingTargetData> data);
         SP<SScrollingTargetData> closestNode(const Vector2D& posGlobglobgabgalab);
 
         void                     focusTargetUpdate(SP<ITarget> target);

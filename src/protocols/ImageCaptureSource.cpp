@@ -2,7 +2,7 @@
 #include "core/Output.hpp"
 #include "../output/Monitor.hpp"
 #include "../desktop/view/window/Window.hpp"
-#include "../managers/screenshare/WorkspaceCaptureSource.hpp"
+#include "../screenshare/WorkspaceCaptureSource.hpp"
 #include "../workspace/HLWorkspace.hpp"
 #include "ForeignToplevel.hpp"
 #include "ExtWorkspace.hpp"
@@ -73,6 +73,16 @@ CBox CImageCaptureSource::logicalBox() {
             return MONITOR->logicalBox();
     }
     return CBox();
+}
+
+PHLMONITOR CImageCaptureSource::monitor() {
+    if (!m_monitor.expired())
+        return m_monitor.lock();
+
+    if (!m_window.expired())
+        return m_window->m_monitor.lock();
+
+    return nullptr;
 }
 
 COutputImageCaptureSourceProtocol::COutputImageCaptureSourceProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {

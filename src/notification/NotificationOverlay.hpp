@@ -4,6 +4,12 @@
 #include "Notification.hpp"
 
 #include "../desktop/DesktopTypes.hpp"
+#include "../helpers/signal/Signal.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Render {
     class CRenderContext;
@@ -11,7 +17,7 @@ namespace Render {
 
 namespace Notification {
 
-    class CNotificationOverlay {
+    class CNotificationOverlay : public Core::Manager<Event::CEventBus> {
       public:
         CNotificationOverlay();
         ~CNotificationOverlay();
@@ -38,6 +44,10 @@ namespace Notification {
         std::string                    m_cachedIconBackendFontFamily;
         eIconBackend                   m_cachedIconBackend = ICONS_BACKEND_NONE;
         bool                           m_iconBackendValid  = false;
+
+        struct {
+            CHyprSignalListener monitorFocused;
+        } m_listeners;
     };
 
     UP<CNotificationOverlay>& overlay();

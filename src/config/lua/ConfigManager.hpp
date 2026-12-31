@@ -10,7 +10,7 @@
 
 #include "../../helpers/memory/Memory.hpp"
 #include "../ConfigManager.hpp"
-#include "../../managers/eventLoop/EventLoopTimer.hpp"
+#include "../../eventLoop/EventLoopTimer.hpp"
 
 #include "./types/LuaConfigValue.hpp"
 #include "./LuaEventHandler.hpp"
@@ -37,6 +37,7 @@ namespace Config::Lua {
     class CConfigManager;
     class CConfigManagerPluginLuaTestAccessor;
     class CLuaCaller;
+    class CLuaToolkit;
 }
 
 namespace Config::Lua::Layouts {
@@ -97,6 +98,7 @@ namespace Config::Lua {
         void                                     addEvalIssue(const Config::SConfigError& err);
 
         std::expected<void, std::string>         registerLuaLayoutProvider(std::string name, lua_State* L, int providerTableIdx);
+        std::expected<void, std::string>         registerLuaDecorationProvider(std::string name, lua_State* L, int specIdx);
         SP<SLuaStateLifetime>                    luaStateLifetime() const;
         CLuaCaller&                              caller();
 
@@ -114,20 +116,20 @@ namespace Config::Lua {
 
         UP<CLuaEventHandler>                                 m_eventHandler;
 
-        std::vector<SP<CEventLoopTimer>>                     m_luaTimers;
+        std::vector<SP<EventLoop::CEventLoopTimer>>          m_luaTimers;
 
         std::vector<std::string>                             m_registeredPlugins;
 
-        std::unordered_map<std::string, UP<ILuaConfigValue>> m_configValues;
+        std::unordered_map<std::string, SP<ILuaConfigValue>> m_configValues;
 
         struct SDeviceConfig {
             SDeviceConfig();
 
-            std::unordered_map<std::string, UP<ILuaConfigValue>> values;
+            std::unordered_map<std::string, SP<ILuaConfigValue>> values;
         };
 
         std::unordered_map<std::string, SDeviceConfig> m_deviceConfigs;
-        std::vector<std::string>                       m_errors, m_configPaths, m_prints;
+        std::vector<std::string>                       m_errors, m_evalErrors, m_configPaths, m_prints;
         std::vector<Config::SConfigError>              m_evalIssues;
 
         // named window/layer rules for merge-on-redeclaration
@@ -137,9 +139,10 @@ namespace Config::Lua {
       private:
         void                                         reinitLuaState();
         void                                         postConfigReload();
-        void                                         registerValue(const char* name, UP<ILuaConfigValue>&& val);
+        void                                         registerValue(const char* name, SP<ILuaConfigValue>&& val);
         void                                         cleanTimers();
         void                                         clearLuaLayoutProviders();
+        void                                         clearLuaDecorationProviders();
         std::string                                  luaConfigValueName(const std::string& s);
         std::expected<void, std::string>             registerPluginLuaFunctionInState(uint64_t id, const std::string& namespace_, const std::string& name);
         std::expected<void, std::string>             unregisterPluginLuaFunctionInState(const std::string& namespace_, const std::string& name);
@@ -150,6 +153,7 @@ namespace Config::Lua {
         bool                                         m_ownsLuaState = false;
         SP<SLuaStateLifetime>                        m_luaStateLifetime;
         UP<CLuaCaller>                               m_caller;
+        UP<CLuaToolkit>                              m_toolkit;
 
         bool                                         m_lastConfigVerificationWasSuccessful = true;
         bool                                         m_isFirstLaunch                       = true;
@@ -161,6 +165,7 @@ namespace Config::Lua {
         std::string                                  m_mainConfigPath;
 
         std::vector<SP<Layouts::SLuaLayoutProvider>> m_luaLayoutProviders;
+        std::vector<std::string>                     m_luaDecorations; // registered by this config
 
         // additional deprecation notices, added at runtime
         std::vector<std::pair<std::string, std::string>> m_extraDeprecations;

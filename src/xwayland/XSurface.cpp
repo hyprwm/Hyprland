@@ -4,21 +4,23 @@
 #include "../protocols/core/Compositor.hpp"
 #include "../helpers/time/Time.hpp"
 
+using namespace XWayland;
+
 #ifndef NO_XWAYLAND
 
 CXWaylandSurface::CXWaylandSurface(uint32_t xID_, CBox geometry_, bool OR) : m_xID(xID_), m_geometry(geometry_), m_overrideRedirect(OR) {
     xcb_res_query_client_ids_cookie_t client_id_cookie = {0};
-    if (g_pXWayland->m_wm->m_xres) {
+    if (XWayland::xwayland()->m_wm->m_xres) {
         xcb_res_client_id_spec_t spec = {.client = m_xID, .mask = XCB_RES_CLIENT_ID_MASK_LOCAL_CLIENT_PID};
-        client_id_cookie              = xcb_res_query_client_ids(g_pXWayland->m_wm->getConnection(), 1, &spec);
+        client_id_cookie              = xcb_res_query_client_ids(XWayland::xwayland()->m_wm->getConnection(), 1, &spec);
     }
 
     uint32_t values[1];
     values[0] = XCB_EVENT_MASK_FOCUS_CHANGE | XCB_EVENT_MASK_PROPERTY_CHANGE;
-    xcb_change_window_attributes(g_pXWayland->m_wm->getConnection(), m_xID, XCB_CW_EVENT_MASK, values);
+    xcb_change_window_attributes(XWayland::xwayland()->m_wm->getConnection(), m_xID, XCB_CW_EVENT_MASK, values);
 
-    if (g_pXWayland->m_wm->m_xres) {
-        xcb_res_query_client_ids_reply_t* reply = xcb_res_query_client_ids_reply(g_pXWayland->m_wm->getConnection(), client_id_cookie, nullptr);
+    if (XWayland::xwayland()->m_wm->m_xres) {
+        xcb_res_query_client_ids_reply_t* reply = xcb_res_query_client_ids_reply(XWayland::xwayland()->m_wm->getConnection(), client_id_cookie, nullptr);
         if (!reply)
             return;
 
@@ -48,10 +50,10 @@ CXWaylandSurface::CXWaylandSurface(uint32_t xID_, CBox geometry_, bool OR) : m_x
 void CXWaylandSurface::recheckSupportedProps() {
     m_supportedProps.clear();
 
-    auto  listCookie = xcb_list_properties(g_pXWayland->m_wm->getConnection(), m_xID);
-    auto* listReply  = xcb_list_properties_reply(g_pXWayland->m_wm->getConnection(), listCookie, nullptr);
-    auto  getCookie  = xcb_get_property(g_pXWayland->m_wm->getConnection(), 0, m_xID, HYPRATOMS["WM_PROTOCOLS"], XCB_ATOM_ATOM, 0, 32);
-    auto* getReply   = xcb_get_property_reply(g_pXWayland->m_wm->getConnection(), getCookie, nullptr);
+    auto  listCookie = xcb_list_properties(XWayland::xwayland()->m_wm->getConnection(), m_xID);
+    auto* listReply  = xcb_list_properties_reply(XWayland::xwayland()->m_wm->getConnection(), listCookie, nullptr);
+    auto  getCookie  = xcb_get_property(XWayland::xwayland()->m_wm->getConnection(), 0, m_xID, HYPRATOMS["WM_PROTOCOLS"], XCB_ATOM_ATOM, 0, 32);
+    auto* getReply   = xcb_get_property_reply(XWayland::xwayland()->m_wm->getConnection(), getCookie, nullptr);
 
     if (listReply) {
         const auto* atoms = xcb_list_properties_atoms(listReply);
@@ -123,8 +125,8 @@ void CXWaylandSurface::map() {
 
     ASSERT(m_surface);
 
-    g_pXWayland->m_wm->m_mappedSurfaces.emplace_back(m_self);
-    g_pXWayland->m_wm->m_mappedSurfacesStacking.emplace_back(m_self);
+    XWayland::xwayland()->m_wm->m_mappedSurfaces.emplace_back(m_self);
+    XWayland::xwayland()->m_wm->m_mappedSurfacesStacking.emplace_back(m_self);
 
     m_mapped = true;
     m_surface->map();
@@ -133,7 +135,7 @@ void CXWaylandSurface::map() {
 
     m_events.map.emit();
 
-    g_pXWayland->m_wm->updateClientList();
+    XWayland::xwayland()->m_wm->updateClientList();
 }
 
 void CXWaylandSurface::unmap() {
@@ -142,8 +144,8 @@ void CXWaylandSurface::unmap() {
 
     ASSERT(m_surface);
 
-    std::erase(g_pXWayland->m_wm->m_mappedSurfaces, m_self);
-    std::erase(g_pXWayland->m_wm->m_mappedSurfacesStacking, m_self);
+    std::erase(XWayland::xwayland()->m_wm->m_mappedSurfaces, m_self);
+    std::erase(XWayland::xwayland()->m_wm->m_mappedSurfacesStacking, m_self);
 
     m_mapped = false;
     m_events.unmap.emit();
@@ -151,7 +153,7 @@ void CXWaylandSurface::unmap() {
 
     LOG(Log::DEBUG, "XWayland surface {:x} unmapping", rc<uintptr_t>(this));
 
-    g_pXWayland->m_wm->updateClientList();
+    XWayland::xwayland()->m_wm->updateClientList();
 }
 
 void CXWaylandSurface::considerMap() {
@@ -203,7 +205,7 @@ void CXWaylandSurface::configure(const CBox& box) {
 
     uint32_t mask     = XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y | XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT | XCB_CONFIG_WINDOW_BORDER_WIDTH;
     uint32_t values[] = {box.x, box.y, box.width, box.height, 0};
-    xcb_configure_window(g_pXWayland->m_wm->getConnection(), m_xID, mask, values);
+    xcb_configure_window(XWayland::xwayland()->m_wm->getConnection(), m_xID, mask, values);
 
     if (box.width == oldSize.x && box.height == oldSize.y) {
         // ICCCM requires a synthetic event when window size is not changed
@@ -218,45 +220,45 @@ void CXWaylandSurface::configure(const CBox& box) {
         e.border_width      = 0;
         e.above_sibling     = XCB_NONE;
         e.override_redirect = m_overrideRedirect;
-        xcb_send_event(g_pXWayland->m_wm->getConnection(), false, m_xID, XCB_EVENT_MASK_STRUCTURE_NOTIFY, rc<const char*>(&e));
+        xcb_send_event(XWayland::xwayland()->m_wm->getConnection(), false, m_xID, XCB_EVENT_MASK_STRUCTURE_NOTIFY, rc<const char*>(&e));
     }
 
-    g_pXWayland->m_wm->updateClientList();
+    XWayland::xwayland()->m_wm->updateClientList();
 
-    xcb_flush(g_pXWayland->m_wm->getConnection());
+    xcb_flush(XWayland::xwayland()->m_wm->getConnection());
 }
 
 void CXWaylandSurface::activate(bool activate) {
     if (m_overrideRedirect && !activate)
         return;
     setWithdrawn(false);
-    g_pXWayland->m_wm->activateSurface(m_self.lock(), activate);
+    XWayland::xwayland()->m_wm->activateSurface(m_self.lock(), activate);
 }
 
 void CXWaylandSurface::setFullscreen(bool fs) {
     m_fullscreen = fs;
-    g_pXWayland->m_wm->sendState(m_self.lock());
+    XWayland::xwayland()->m_wm->sendState(m_self.lock());
 }
 
 void CXWaylandSurface::setMinimized(bool mz) {
     m_minimized = mz;
-    g_pXWayland->m_wm->sendState(m_self.lock());
+    XWayland::xwayland()->m_wm->sendState(m_self.lock());
 }
 
 void CXWaylandSurface::restackToTop() {
     uint32_t values[1] = {XCB_STACK_MODE_ABOVE};
 
-    xcb_configure_window(g_pXWayland->m_wm->getConnection(), m_xID, XCB_CONFIG_WINDOW_STACK_MODE, values);
+    xcb_configure_window(XWayland::xwayland()->m_wm->getConnection(), m_xID, XCB_CONFIG_WINDOW_STACK_MODE, values);
 
-    auto& stack = g_pXWayland->m_wm->m_mappedSurfacesStacking;
+    auto& stack = XWayland::xwayland()->m_wm->m_mappedSurfacesStacking;
     auto  it    = std::ranges::find(stack, m_self);
 
     if (it != stack.end())
         std::rotate(it, it + 1, stack.end());
 
-    g_pXWayland->m_wm->updateClientList();
+    XWayland::xwayland()->m_wm->updateClientList();
 
-    xcb_flush(g_pXWayland->m_wm->getConnection());
+    xcb_flush(XWayland::xwayland()->m_wm->getConnection());
 }
 
 void CXWaylandSurface::close() {
@@ -268,10 +270,10 @@ void CXWaylandSurface::close() {
         xcb_client_message_data_t msg = {};
         msg.data32[0]                 = HYPRATOMS["WM_DELETE_WINDOW"];
         msg.data32[1]                 = XCB_CURRENT_TIME;
-        g_pXWayland->m_wm->sendWMMessage(m_self.lock(), &msg, XCB_EVENT_MASK_NO_EVENT);
+        XWayland::xwayland()->m_wm->sendWMMessage(m_self.lock(), &msg, XCB_EVENT_MASK_NO_EVENT);
     } else {
-        xcb_kill_client(g_pXWayland->m_wm->getConnection(), m_self->m_xID);
-        xcb_flush(g_pXWayland->m_wm->getConnection());
+        xcb_kill_client(XWayland::xwayland()->m_wm->getConnection(), m_self->m_xID);
+        xcb_flush(XWayland::xwayland()->m_wm->getConnection());
     }
 }
 
@@ -286,7 +288,7 @@ void CXWaylandSurface::setWithdrawn(bool withdrawn_) {
     else
         props[0] = XCB_ICCCM_WM_STATE_NORMAL;
 
-    xcb_change_property(g_pXWayland->m_wm->getConnection(), XCB_PROP_MODE_REPLACE, m_xID, HYPRATOMS["WM_STATE"], HYPRATOMS["WM_STATE"], 32, props.size(), props.data());
+    xcb_change_property(XWayland::xwayland()->m_wm->getConnection(), XCB_PROP_MODE_REPLACE, m_xID, HYPRATOMS["WM_STATE"], HYPRATOMS["WM_STATE"], 32, props.size(), props.data());
 }
 
 void CXWaylandSurface::ping() {
@@ -305,7 +307,7 @@ void CXWaylandSurface::ping() {
 
     m_lastPingSeq = msg.data32[1];
 
-    g_pXWayland->m_wm->sendWMMessage(m_self.lock(), &msg, XCB_EVENT_MASK_PROPERTY_CHANGE);
+    XWayland::xwayland()->m_wm->sendWMMessage(m_self.lock(), &msg, XCB_EVENT_MASK_PROPERTY_CHANGE);
 }
 
 #else

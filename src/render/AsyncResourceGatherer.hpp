@@ -5,4 +5,6 @@
 
 #include "../helpers/memory/Memory.hpp"
 
-inline UP<Hyprgraphics::CAsyncResourceGatherer> g_pAsyncResourceGatherer;
+namespace Render {
+    UP<Hyprgraphics::CAsyncResourceGatherer>& asyncResourceGatherer();
+}

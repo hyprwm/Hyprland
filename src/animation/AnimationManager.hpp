@@ -7,11 +7,16 @@
 #include "../helpers/AnimatedVariable.hpp"
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/time/Timer.hpp"
-#include "../managers/eventLoop/EventLoopTimer.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace EventLoop {
+    class CEventLoopManager;
+}
 
 namespace Animation {
 
-    class CHyprAnimationManager : public Hyprutils::Animation::CAnimationManager {
+    class CHyprAnimationManager : public Hyprutils::Animation::CAnimationManager, public Core::Manager<EventLoop::CEventLoopManager> {
       public:
         CHyprAnimationManager();
 
@@ -57,11 +62,11 @@ namespace Animation {
             pav->m_Context.pLayer = pLayer;
         }
 
-        std::string         styleValidInConfigVar(const std::string&, const std::string&);
+        std::string                    styleValidInConfigVar(const std::string&, const std::string&);
 
-        SP<CEventLoopTimer> m_animationTimer;
+        SP<EventLoop::CEventLoopTimer> m_animationTimer;
 
-        float               m_lastTickTimeMs;
+        float                          m_lastTickTimeMs;
 
       private:
         bool   m_tickScheduled       = false;

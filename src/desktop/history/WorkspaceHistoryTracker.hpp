@@ -1,15 +1,21 @@
 #pragma once
 
 #include "../DesktopTypes.hpp"
+#include "../../helpers/signal/Signal.hpp"
 #include "../../SharedDefs.hpp"
 #include "../../macros.hpp"
 #include "../../helpers/MiscFunctions.hpp"
 #include "../../state/workspace/Target.hpp"
 
 #include <deque>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop::History {
-    class CWorkspaceHistoryTracker {
+    class CWorkspaceHistoryTracker : public Core::Manager<Event::CEventBus> {
       public:
         CWorkspaceHistoryTracker();
         ~CWorkspaceHistoryTracker() = default;
@@ -34,7 +40,12 @@ namespace Desktop::History {
 
         void                      track(PHLWORKSPACE w);
         void                      gc();
+
+        struct {
+            CHyprSignalListener workspaceActive;
+            CHyprSignalListener monitorFocused;
+        } m_listeners;
     };
 
-    SP<CWorkspaceHistoryTracker> workspaceTracker();
+    UP<CWorkspaceHistoryTracker>& workspaceTracker();
 };

@@ -135,9 +135,13 @@ Vector2D CWLSubsurfaceResource::posRelativeToParent() {
     // surfaces we've visited and if we hit a surface we've visited we bail out.
     std::vector<SP<CWLSurfaceResource>> surfacesVisited;
 
-    while (surf->m_role->role() == SURFACE_ROLE_SUBSURFACE && std::ranges::find_if(surfacesVisited, [surf](const auto& other) { return surf == other; }) == surfacesVisited.end()) {
+    while (surf && surf->m_role->role() == SURFACE_ROLE_SUBSURFACE &&
+           std::ranges::find_if(surfacesVisited, [surf](const auto& other) { return surf == other; }) == surfacesVisited.end()) {
         surfacesVisited.emplace_back(surf);
-        auto subsurface = sc<CSubsurfaceRole*>(m_parent->m_role.get())->m_subsurface.lock();
+        const auto subsurface = sc<CSubsurfaceRole*>(surf->m_role.get())->m_subsurface.lock();
+        if (!subsurface)
+            break;
+
         pos += subsurface->m_position;
         surf = subsurface->m_parent.lock();
     }
@@ -152,12 +156,40 @@ SP<CWLSurfaceResource> CWLSubsurfaceResource::t1Parent() {
     SP<CWLSurfaceResource>              surf = m_parent.lock();
     std::vector<SP<CWLSurfaceResource>> surfacesVisited;
 
-    while (surf->m_role->role() == SURFACE_ROLE_SUBSURFACE && std::ranges::find_if(surfacesVisited, [surf](const auto& other) { return surf == other; }) == surfacesVisited.end()) {
+    while (surf && surf->m_role->role() == SURFACE_ROLE_SUBSURFACE &&
+           std::ranges::find_if(surfacesVisited, [surf](const auto& other) { return surf == other; }) == surfacesVisited.end()) {
         surfacesVisited.emplace_back(surf);
-        auto subsurface = sc<CSubsurfaceRole*>(m_parent->m_role.get())->m_subsurface.lock();
-        surf            = subsurface->m_parent.lock();
+        const auto subsurface = sc<CSubsurfaceRole*>(surf->m_role.get())->m_subsurface.lock();
+        if (!subsurface)
+            return nullptr;
+
+        surf = subsurface->m_parent.lock();
     }
     return surf;
+}
+
+bool CWLSubsurfaceResource::synchronized() {
+    if (m_sync)
+        return true;
+
+    // a desynced subsurface is still effectively synchronized if any of its parents is
+    SP<CWLSurfaceResource>              surf = m_parent.lock();
+    std::vector<SP<CWLSurfaceResource>> surfacesVisited;
+
+    while (surf && surf->m_role->role() == SURFACE_ROLE_SUBSURFACE &&
+           std::ranges::find_if(surfacesVisited, [surf](const auto& other) { return surf == other; }) == surfacesVisited.end()) {
+        surfacesVisited.emplace_back(surf);
+        const auto subsurface = sc<CSubsurfaceRole*>(surf->m_role.get())->m_subsurface.lock();
+        if (!subsurface)
+            return false;
+
+        if (subsurface->m_sync)
+            return true;
+
+        surf = subsurface->m_parent.lock();
+    }
+
+    return false;
 }
 
 CWLSubcompositorResource::CWLSubcompositorResource(SP<CWlSubcompositor> resource_) : m_resource(resource_) {
@@ -190,8 +222,13 @@ CWLSubcompositorResource::CWLSubcompositorResource(SP<CWlSubcompositor> resource
         SP<CWLSurfaceResource> t1Parent = nullptr;
 
         if (PARENT->m_role->role() == SURFACE_ROLE_SUBSURFACE) {
-            auto subsurface = sc<CSubsurfaceRole*>(PARENT->m_role.get())->m_subsurface.lock();
-            t1Parent        = subsurface->t1Parent();
+            const auto subsurface = sc<CSubsurfaceRole*>(PARENT->m_role.get())->m_subsurface.lock();
+            if UNLIKELY (!subsurface) {
+                r->error(WL_SUBCOMPOSITOR_ERROR_BAD_PARENT, "Parent has no valid subsurface role");
+                return;
+            }
+
+            t1Parent = subsurface->t1Parent();
         } else
             t1Parent = PARENT;
 

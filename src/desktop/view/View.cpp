@@ -28,7 +28,6 @@ void IView::initView(WP<IView> self, eViewType type) {
 
     m_self        = self;
     m_type        = type;
-    m_address     = rc<uintptr_t>(VIEW.get());
     m_initialized = true;
 
     Event::bus()->m_events.view.create.emit(VIEW);

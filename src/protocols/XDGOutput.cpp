@@ -36,8 +36,8 @@ void CXDGOutputProtocol::bindManager(wl_client* client, void* data, uint32_t ver
 }
 
 CXDGOutputProtocol::CXDGOutputProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P  = Event::bus()->m_events.monitor.layoutChanged.listen([this] { updateAllOutputs(); });
-    static auto P2 = Event::bus()->m_events.config.reloaded.listen([this] { updateAllOutputs(); });
+    m_listeners.monitorLayoutChanged = Event::bus()->m_events.monitor.layoutChanged.listen([this] { updateAllOutputs(); });
+    m_listeners.configReloaded       = Event::bus()->m_events.config.reloaded.listen([this] { updateAllOutputs(); });
 }
 
 void CXDGOutputProtocol::onManagerGetXDGOutput(CZxdgOutputManagerV1* mgr, uint32_t id, wl_resource* outputResource) {
@@ -53,7 +53,7 @@ void CXDGOutputProtocol::onManagerGetXDGOutput(CZxdgOutputManagerV1* mgr, uint32
 
     CXDGOutput* pXDGOutput = m_xdgOutputs.emplace_back(makeUnique<CXDGOutput>(makeShared<CZxdgOutputV1>(CLIENT, mgr->version(), id), PMONITOR)).get();
 #ifndef NO_XWAYLAND
-    if (g_pXWayland && g_pXWayland->m_server && g_pXWayland->m_server->m_xwaylandClient == CLIENT)
+    if (XWayland::xwayland() && XWayland::xwayland()->m_server && XWayland::xwayland()->m_server->m_xwaylandClient == CLIENT)
         pXDGOutput->m_isXWayland = true;
 #endif
     pXDGOutput->m_client = CLIENT;
@@ -116,7 +116,7 @@ void CXDGOutput::sendDetails() {
     if (isInert())
         return;
 
-    static auto PXWLFORCESCALEZERO = CConfigValue<Config::INTEGER>("xwayland:force_zero_scaling");
+    static auto PXWLFORCESCALEZERO = CConfigValue<Config::BOOL>("xwayland:force_zero_scaling");
 
     const auto  POS = m_isXWayland ? m_monitor->m_xwaylandPosition : m_monitor->m_position;
     m_resource->sendLogicalPosition(POS.x, POS.y);

@@ -1,10 +1,10 @@
 #include "Drops.hpp"
 
-#include "../../Renderer.hpp"
 #include "../../Shader.hpp"
 #include "../../ShaderLoader.hpp"
 #include "../../../config/ConfigValue.hpp"
 #include "../../../event/EventBus.hpp"
+#include "../../Context.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +33,7 @@ CDropsBlurProvider::CDropsBlurProvider(CHyprOpenGLImpl& impl) : CGlassBlurProvid
 }
 
 bool CDropsBlurMaterial::isAnimated(CRenderContext& ctx) const noexcept {
-    static auto PBLURENABLED     = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
+    static auto PBLURENABLED     = CConfigValue<Config::BOOL>("decoration:blur:enabled");
     static auto PGLASSREFRACTION = CConfigValue<Config::FLOAT>("decoration:blur:glass:refraction");
     static auto PGLASSROUGHNESS  = CConfigValue<Config::FLOAT>("decoration:blur:glass:roughness");
 

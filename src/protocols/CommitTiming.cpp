@@ -2,8 +2,8 @@
 #include "core/Compositor.hpp"
 #include "../output/Monitor.hpp"
 #include "../event/EventBus.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
-#include "../managers/eventLoop/EventLoopTimer.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopTimer.hpp"
 #include <algorithm>
 
 CCommitTimerResource::CCommitTimerResource(UP<CWpCommitTimerV1>&& resource_, SP<CWLSurfaceResource> surface) : m_resource(std::move(resource_)), m_surface(surface) {
@@ -51,16 +51,16 @@ CCommitTimerResource::CCommitTimerResource(UP<CWpCommitTimerV1>&& resource_, SP<
         m_pendingTimedStates.emplace_back(state);
 
         if (!state->timer) {
-            state->timer = makeShared<CEventLoopTimer>(
+            state->timer = makeShared<EventLoop::CEventLoopTimer>(
                 state->pendingTimeout,
-                [surface = m_surface, state](SP<CEventLoopTimer> self, void* data) {
+                [surface = m_surface, state](SP<EventLoop::CEventLoopTimer> self, void* data) {
                     if (!surface || !state)
                         return;
 
                     surface->m_stateQueue.unlock(state, LOCK_REASON_TIMER);
                 },
                 nullptr);
-            g_pEventLoopManager->addTimer(state->timer);
+            EventLoop::mgr()->addTimer(state->timer);
         } else
             state->timer->updateTimeout(state->pendingTimeout);
 
@@ -135,12 +135,13 @@ bool CCommitTimingManagerResource::good() {
 }
 
 CCommitTimingProtocol::CCommitTimingProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR M) {
-        M->m_events.presented.listenStatic([this, m = PHLMONITORREF{M}](const Time::steady_tp& presentTime) {
+    m_listeners.newMonitor = Event::bus()->m_events.monitor.newMon.listen([](PHLMONITOR M) {
+        M->m_events.presented.listenStatic([m = PHLMONITORREF{M}](const Time::steady_tp& presentTime) {
             if (!m || !PROTO::commitTiming)
                 return;
 
-            onMonitorPresent(m.lock(), presentTime);
+            // the listener outlives us, go through PROTO
+            PROTO::commitTiming->onMonitorPresent(m.lock(), presentTime);
         });
     });
 }

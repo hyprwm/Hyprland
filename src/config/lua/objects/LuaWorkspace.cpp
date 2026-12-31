@@ -4,7 +4,7 @@
 #include "LuaGroup.hpp"
 #include "LuaObjectHelpers.hpp"
 
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../workspace/HLWorkspace.hpp"
 #include "../../../desktop/view/Group.hpp"
 #include "../../../desktop/view/window/WindowGroupMembership.hpp"
@@ -14,8 +14,9 @@
 #include "../../../layout/algorithm/TiledAlgorithm.hpp"
 #include "../../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../../workspace/RegularWorkspace.hpp"
-#include "../../../Compositor.hpp"
 #include "workspace/AbstractWorkspace.hpp"
+#include "../../../desktop/view/window/Window.hpp"
+#include "../../../desktop/state/WindowState.hpp"
 
 #include <algorithm>
 #include <lua.h>

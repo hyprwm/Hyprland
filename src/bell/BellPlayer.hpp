@@ -2,12 +2,13 @@
 
 #include "../macros/Class.hpp"
 #include "../helpers/memory/Memory.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Bell {
 
     class IBellImpl;
 
-    class CBellPlayer {
+    class CBellPlayer : public Core::Manager<> {
       public:
         CBellPlayer();
         ~CBellPlayer() = default;

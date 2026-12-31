@@ -18,8 +18,8 @@
 
 using namespace State::Workspace;
 
-static UP<CMonitorLifecyclePolicy>& lifecyclePolicy() {
-    static UP<CMonitorLifecyclePolicy> policy = makeUnique<CMonitorLifecyclePolicy>();
+UP<CMonitorLifecyclePolicy>& State::Workspace::lifecyclePolicy() {
+    static UP<CMonitorLifecyclePolicy> policy;
     return policy;
 }
 
@@ -155,7 +155,7 @@ class CHyprlandPolicyContext final : public IPolicyContext {
         if (!MONITOR || !WORKSPACE)
             return;
 
-        MONITOR->changeWorkspace(WORKSPACE, true, false, false);
+        MONITOR->changeWorkspace(WORKSPACE, Monitor::WORKSPACE_CHANGE_INTERNAL);
         WORKSPACE->setVisible(true);
         finishLifecycleTransition(WORKSPACE);
     }
@@ -195,6 +195,10 @@ void State::Workspace::monitorDisconnected(PHLMONITOR monitor) {
 }
 
 void State::Workspace::workspaceDestroyed(const SWorkspaceIdentity& identity) {
+    // workspaces can outlive the policy at shutdown
+    if (!lifecyclePolicy())
+        return;
+
     lifecyclePolicy()->workspaceDestroyed(identity);
 }
 

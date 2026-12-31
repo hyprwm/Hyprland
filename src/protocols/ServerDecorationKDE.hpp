@@ -17,6 +17,7 @@ class CServerDecorationKDE {
     uint32_t               m_mostRecentlyRequested = 0;
 
     bool                   good();
+    bool                   wantsCSD() const;
 
   private:
     uint32_t                        kdeDefaultModeCSD();

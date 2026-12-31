@@ -8,18 +8,29 @@
 #include "defines.h"
 #include "constants.h"
 
+#if USE_MIRROR
+uniform int mirrorTF;
+#endif
+
+#if USE_MIRROR && USE_TONEMAP
+uniform float mirrorSdrWhite;
+uniform float mirrorSdrBlack;
+#endif
+
+uniform float bt1886Black;
+
 #if USE_SDR_MOD
 vec4 saturate(vec4 color, mat3 primaries, float saturation) {
     if (saturation == 1.0)
         return color;
-    vec3  brightness = vec3(primaries[1][0], primaries[1][1], primaries[1][2]);
+    vec3  brightness = vec3(primaries[0][1], primaries[1][1], primaries[2][1]);
     float Y          = dot(color.rgb, brightness);
     return vec4(mix(vec3(Y), color.rgb, saturation), color[3]);
 }
 #endif
 
 vec3 applyIcc3DLut(vec3 linearRgb01, highp sampler3D iccLut3D, float iccLutSize) {
-    vec3 x = clamp(linearRgb01, 0.0, 1.0);
+    vec3 x = pow(clamp(linearRgb01, 0.0, 1.0), vec3(1.0 / ICC_LUT_GAMMA));
 
     // Map [0..1] to texel centers to avoid edge issues
     float N     = iccLutSize;
@@ -50,7 +61,7 @@ vec3 tfInvHLG(vec3 color) {
 
 // Many transfer functions (including sRGB) follow the same pattern: a linear
 // segment for small values and a power function for larger values. The
-// following function implements this pattern from which sRGB, BT.1886, and
+// following function implements this pattern from which sRGB, BT.709, and
 // others can be derived by plugging in the right constants.
 vec3 tfInvLinPow(vec3 color, float gamma, float thres, float scale, float alpha) {
     bvec3 isLow = lessThanEqual(color.rgb, vec3(thres * scale));
@@ -63,19 +74,20 @@ vec3 tfInvSRGB(vec3 color) {
     return tfInvLinPow(color, SRGB_POW, SRGB_CUT, SRGB_SCALE, SRGB_ALPHA);
 }
 
-vec3 tfInvExtSRGB(vec3 color) {
-    // EXT sRGB is the sRGB transfer function mirrored around 0.
-    return sign(color) * tfInvSRGB(abs(color));
+vec3 tfInvBT709(vec3 color) {
+    return tfInvLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
 }
 
+// BT.1886 EOTF: L = a * max(V + b, 0)^2.4, normalized so that [LB, LW] maps to [0, 1].
 vec3 tfInvBT1886(vec3 color) {
-    return tfInvLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+    float LB = pow(bt1886Black, BT1886_GAMMA);
+    vec3  L  = pow(max(color * (1.0 - bt1886Black) + bt1886Black, vec3(0.0)), vec3(BT1886_GAMMA));
+    return (L - LB) / (1.0 - LB);
 }
 
 vec3 tfInvXVYCC(vec3 color) {
-    // The inverse transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
-    // same as what EXT sRGB is to sRGB.
-    return sign(color) * tfInvBT1886(abs(color));
+    // The inverse transfer function for XVYCC is the BT.709 transfer function mirrored around 0.
+    return sign(color) * tfInvBT709(abs(color));
 }
 
 vec3 tfInvST240(vec3 color) {
@@ -106,19 +118,19 @@ vec3 tfSRGB(vec3 color) {
     return tfLinPow(color, SRGB_POW, SRGB_CUT, SRGB_SCALE, SRGB_ALPHA);
 }
 
-vec3 tfExtSRGB(vec3 color) {
-    // EXT sRGB is the sRGB transfer function mirrored around 0.
-    return sign(color) * tfSRGB(abs(color));
+vec3 tfBT709(vec3 color) {
+    return tfLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
 }
 
 vec3 tfBT1886(vec3 color) {
-    return tfLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+    float LB = pow(bt1886Black, BT1886_GAMMA);
+    vec3  L  = max(color * (1.0 - LB) + LB, vec3(0.0));
+    return (pow(L, vec3(1.0 / BT1886_GAMMA)) - bt1886Black) / (1.0 - bt1886Black);
 }
 
 vec3 tfXVYCC(vec3 color) {
-    // The transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
-    // same as what EXT sRGB is to sRGB.
-    return sign(color) * tfBT1886(abs(color));
+    // The transfer function for XVYCC is the BT.709 transfer function mirrored around 0.
+    return sign(color) * tfBT709(abs(color));
 }
 
 vec3 tfST240(vec3 color) {
@@ -133,7 +145,6 @@ vec3 toLinearRGB(vec3 color, int tf) {
         case CM_TRANSFER_FUNCTION_GAMMA22: return pow(max(color, vec3(0.0)), vec3(2.2));
         case CM_TRANSFER_FUNCTION_GAMMA28: return pow(max(color, vec3(0.0)), vec3(2.8));
         case CM_TRANSFER_FUNCTION_HLG: return tfInvHLG(color);
-        case CM_TRANSFER_FUNCTION_EXT_SRGB: return tfInvExtSRGB(color);
         case CM_TRANSFER_FUNCTION_BT1886: return tfInvBT1886(color);
         case CM_TRANSFER_FUNCTION_ST240: return tfInvST240(color);
         case CM_TRANSFER_FUNCTION_LOG_100: return mix(exp((color - 1.0) * 2.0 * log(10.0)), vec3(0.0), lessThanEqual(color, vec3(0.0)));
@@ -167,7 +178,6 @@ vec3 fromLinearRGB(vec3 color, int tf) {
         case CM_TRANSFER_FUNCTION_GAMMA22: return pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
         case CM_TRANSFER_FUNCTION_GAMMA28: return pow(max(color, vec3(0.0)), vec3(1.0 / 2.8));
         case CM_TRANSFER_FUNCTION_HLG: return tfHLG(color);
-        case CM_TRANSFER_FUNCTION_EXT_SRGB: return tfExtSRGB(color);
         case CM_TRANSFER_FUNCTION_BT1886: return tfBT1886(color);
         case CM_TRANSFER_FUNCTION_ST240: return tfST240(color);
         case CM_TRANSFER_FUNCTION_LOG_100: return mix(1.0 + log(color) / log(10.0) / 2.0, vec3(0.0), lessThanEqual(color, vec3(0.01)));
@@ -220,7 +230,7 @@ vec4
 #endif
 #if USE_TONEMAP
                        ,
-                       float maxLuminance, float dstMaxLuminance, float dstRefLuminance, float srcRefLuminance, int tonemapMode
+                       float maxLuminance, float dstMaxLuminance, float dstRefLuminance, int tonemapMode
 #endif
 #if USE_SDR_MOD
                        ,
@@ -239,20 +249,37 @@ vec4
     pixColor.rgb = applyIcc3DLut(pixColor.rgb, iccLut3D, iccLutSize);
     pixColor.a   = finalAlpha;
     pixColor.rgb *= pixColor.a;
+#if USE_MIRROR
+    vec4 mirrorColor = pixColor;
+#endif
 #else
     pixColor.rgb = convertMatrix * pixColor.rgb;
     if (srcTF != CM_TRANSFER_FUNCTION_LINEAR)
         pixColor = toNit(pixColor, srcTFRange);
     pixColor.a   = finalAlpha;
     pixColor.rgb *= pixColor.a;
+#if USE_MIRROR
+    vec4 mirrorColor = pixColor;
+#endif
 #if USE_TONEMAP
-    pixColor = tonemap(pixColor, dstxyz, maxLuminance, dstMaxLuminance, dstRefLuminance, srcRefLuminance, tonemapMode);
+    // negative tonemapMode means that only the mirror needs to be tonemapped
+    if (tonemapMode > 0)
+        pixColor = tonemap(pixColor, dstxyz, maxLuminance, dstMaxLuminance, dstRefLuminance, tonemapMode);
 #endif
 
 #if USE_MIRROR
-    // TODO HDR -> SDR tonemap
-    vec4 mirrorColor = fromLinearNit(pixColor, CM_TRANSFER_FUNCTION_SRGB,
-                                     srcTF == CM_TRANSFER_FUNCTION_GAMMA22 || srcTF == CM_TRANSFER_FUNCTION_SRGB ? srcTFRange : vec2(SDR_MIN_LUMINANCE, SDR_MAX_LUMINANCE));
+    if (srcTF != CM_TRANSFER_FUNCTION_ST2084_PQ && srcTF != CM_TRANSFER_FUNCTION_HLG && srcTF != CM_TRANSFER_FUNCTION_EXT_LINEAR)
+        mirrorColor = fromLinearNit(mirrorColor, mirrorTF, srcTFRange);
+    else {
+#if USE_TONEMAP
+        // HDR -> SDR: map the output's SDR black and white to ours and tonemap the rest, like getCMSettings does for other captures
+        mirrorColor.rgb *= SDR_MAX_LUMINANCE / mirrorSdrWhite;
+        mirrorColor = tonemap(mirrorColor, dstxyz, maxLuminance * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE, SDR_MAX_LUMINANCE, 1);
+        mirrorColor = fromLinearNit(mirrorColor, mirrorTF, vec2(mirrorSdrBlack * SDR_MAX_LUMINANCE / mirrorSdrWhite, SDR_MAX_LUMINANCE));
+#else
+        mirrorColor = fromLinearNit(pixColor, mirrorTF, vec2(SDR_MIN_LUMINANCE, SDR_MAX_LUMINANCE));
+#endif
+    }
 #endif
     pixColor = fromLinearNit(pixColor, dstTF, dstTFRange);
 #if USE_SDR_MOD

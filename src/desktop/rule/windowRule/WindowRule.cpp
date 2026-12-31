@@ -3,12 +3,12 @@
 #include "../../view/window/WindowGroupMembership.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../helpers/MiscFunctions.hpp"
-#include "../../../Compositor.hpp"
-#include "../../../managers/TokenManager.hpp"
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../token/TokenManager.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../desktop/state/FocusState.hpp"
 #include "../../../protocols/types/ContentType.hpp"
 #include "../../../config/shared/parserUtils/ParserUtils.hpp"
+#include "../../../config/shared/rounding/Rounding.hpp"
 #include "../../../desktop/view/Group.hpp"
 
 #include <hyprutils/string/Numeric.hpp>
@@ -144,7 +144,7 @@ static std::expected<SBorderColorRule, std::string> parseBorderColorRule(const s
         bool                       active                 = true;
         CVarList                   colorsAndAngles        = CVarList(trim(raw), 0, 's', true);
 
-        if (colorsAndAngles.size() == 2 && !colorsAndAngles[1].contains("deg")) {
+        if (colorsAndAngles.size() == 2 && !colorsAndAngles[1].contains("deg") && colorsAndAngles[0] != "whole_monitor" && colorsAndAngles[1] != "whole_monitor") {
             auto activeColor = parseBorderColorToken(raw, colorsAndAngles[0]);
             if (!activeColor)
                 return std::unexpected(activeColor.error());
@@ -160,6 +160,11 @@ static std::expected<SBorderColorRule, std::string> parseBorderColorRule(const s
         }
 
         for (auto const& token : colorsAndAngles) {
+            if (token == "whole_monitor") {
+                (active ? activeBorderGradient : inactiveBorderGradient).m_wholeMonitor = true;
+                continue;
+            }
+
             if (active && token.contains("deg")) {
                 auto angle = strToNumber<int>(token.substr(0, token.size() - 3));
                 if (!angle)
@@ -215,10 +220,10 @@ static std::vector<std::string> parseStringList(const std::string& raw) {
 }
 
 static std::expected<WindowRuleEffectValue, std::string> parseWindowRuleEffect(CWindowRuleEffectContainer::storageType e, const std::string& raw) {
-    if (windowEffects()->isEffectDynamic(e))
-        return std::string{raw};
-
     const auto EFFECT_NAME = windowEffects()->get(e);
+
+    if (windowEffects()->isEffectDynamic(e))
+        return std::unexpected(std::format("{} is a dynamic rule effect and requires a typed value", EFFECT_NAME));
 
     switch (e) {
         default: return std::unexpected(std::format("unknown window rule effect {}", e));
@@ -250,6 +255,7 @@ static std::expected<WindowRuleEffectValue, std::string> parseWindowRuleEffect(C
         case WINDOW_RULE_EFFECT_NO_GLOW:
         case WINDOW_RULE_EFFECT_NO_WOBBLE:
         case WINDOW_RULE_EFFECT_NO_SHORTCUTS_INHIBIT:
+        case WINDOW_RULE_EFFECT_SHORTCUTS_INHIBIT:
         case WINDOW_RULE_EFFECT_OPAQUE:
         case WINDOW_RULE_EFFECT_FORCE_RGBX:
         case WINDOW_RULE_EFFECT_SYNC_FULLSCREEN:
@@ -284,6 +290,7 @@ static std::expected<WindowRuleEffectValue, std::string> parseWindowRuleEffect(C
         case WINDOW_RULE_EFFECT_WORKSPACE:
         case WINDOW_RULE_EFFECT_GROUP:
         case WINDOW_RULE_EFFECT_ANIMATION:
+        case WINDOW_RULE_EFFECT_DECORATIONS:
         case WINDOW_RULE_EFFECT_TAG: return std::string{raw};
 
         case WINDOW_RULE_EFFECT_SUPPRESSEVENT: return parseStringList(raw);
@@ -310,11 +317,9 @@ static std::expected<WindowRuleEffectValue, std::string> parseWindowRuleEffect(C
         }
 
         case WINDOW_RULE_EFFECT_ROUNDING: {
-            auto parsed = parseInt(EFFECT_NAME, raw);
+            auto parsed = Config::Rounding::parse(raw);
             if (!parsed)
-                return std::unexpected(parsed.error());
-            if (*parsed < 0)
-                return std::unexpected(std::format("{} rule \"{}\" must be non-negative", EFFECT_NAME, raw));
+                return std::unexpected(std::format("{} rule \"{}\" failed with: {}", EFFECT_NAME, raw, parsed.error()));
             return *parsed;
         }
 
@@ -460,6 +465,10 @@ bool CWindowRule::matches(PHLWINDOW w, bool allowEnvLookup) {
                 break;
             case RULE_PROP_XDG_TAG:
                 if (const auto TAG = w->backend().metadata().tag; !TAG.has_value() || !engine->match(*TAG))
+                    return false;
+                break;
+            case RULE_PROP_CSD:
+                if (!engine->match(w->backend().traits().csd))
                     return false;
                 break;
 

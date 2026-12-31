@@ -8,7 +8,9 @@
 #include <optional>
 #include <vector>
 
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 namespace Render {
     class IFramebuffer;
 }
@@ -44,7 +46,7 @@ namespace Monitor {
         std::function<void()>                     m_prepareRelease;
         uint64_t                                  m_byteLimit = BYTE_LIMIT;
         std::vector<SResource>                    m_resources;
-        SP<CEventLoopTimer>                       m_expiryTimer;
+        SP<EventLoop::CEventLoopTimer>            m_expiryTimer;
 
         friend class CWorkBufferPoolTest;
     };

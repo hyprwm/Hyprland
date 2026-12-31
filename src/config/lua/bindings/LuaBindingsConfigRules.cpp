@@ -29,19 +29,19 @@
 #include "../../../keybinds/Resolver.hpp"
 #include "../../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../../animation/AnimationManager.hpp"
-#include "../../../managers/input/InputManager.hpp"
-#include "../../../managers/input/trackpad/TrackpadGestures.hpp"
-#include "../../../managers/input/trackpad/gestures/CloseGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/CursorZoomGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/FloatGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/FullscreenGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/LuaFunctionGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/MoveGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/ResizeGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/SpecialWorkspaceGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/WorkspaceSwipeGesture.hpp"
-#include "../../../managers/input/trackpad/gestures/ScrollMoveGesture.hpp"
-#include "../../../managers/permissions/DynamicPermissionManager.hpp"
+#include "../../../input/InputManager.hpp"
+#include "../../../input/trackpad/TrackpadGestures.hpp"
+#include "../../../input/trackpad/gestures/CloseGesture.hpp"
+#include "../../../input/trackpad/gestures/CursorZoomGesture.hpp"
+#include "../../../input/trackpad/gestures/FloatGesture.hpp"
+#include "../../../input/trackpad/gestures/FullscreenGesture.hpp"
+#include "../../../input/trackpad/gestures/LuaFunctionGesture.hpp"
+#include "../../../input/trackpad/gestures/MoveGesture.hpp"
+#include "../../../input/trackpad/gestures/ResizeGesture.hpp"
+#include "../../../input/trackpad/gestures/SpecialWorkspaceGesture.hpp"
+#include "../../../input/trackpad/gestures/WorkspaceSwipeGesture.hpp"
+#include "../../../input/trackpad/gestures/ScrollMoveGesture.hpp"
+#include "../../../permissions/DynamicPermissionManager.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 
@@ -64,19 +64,11 @@ namespace {
         bool (*apply)(ILuaConfigValue*, CMonitorRuleParser&);
     };
 
-    struct SLayerRuleEffectDesc {
-        const char* name;
-        ILuaConfigValue* (*factory)();
-        uint16_t effect;
-    };
-
     struct SWorkspaceRuleFieldDesc {
         const char* name;
         ILuaConfigValue* (*factory)();
         void (*apply)(ILuaConfigValue*, Config::CWorkspaceRule&);
     };
-
-    using LE = Desktop::Rule::eLayerRuleEffect;
 
     inline constexpr SMonitorFieldDesc MONITOR_FIELDS[] = {
         {"mode", []() -> ILuaConfigValue* { return new CLuaConfigString("preferred"); },
@@ -177,23 +169,6 @@ namespace {
          }},
     };
 
-    static_assert(sizeof(Internal::WINDOW_RULE_EFFECT_DESCS) / sizeof(Internal::SWindowRuleEffectDesc) == Internal::WE::WINDOW_RULE_EFFECT_LAST_STATIC - 1);
-
-    inline constexpr SLayerRuleEffectDesc LAYER_RULE_EFFECT_DESCS[] = {
-        {"no_anim", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }, LE::LAYER_RULE_EFFECT_NO_ANIM},
-        {"blur", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }, LE::LAYER_RULE_EFFECT_BLUR},
-        {"blur_popups", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }, LE::LAYER_RULE_EFFECT_BLUR_POPUPS},
-        {"ignore_alpha", []() -> ILuaConfigValue* { return new CLuaConfigFloat(0.F, 0.F, 1.F); }, LE::LAYER_RULE_EFFECT_IGNORE_ALPHA},
-        {"dim_around", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }, LE::LAYER_RULE_EFFECT_DIM_AROUND},
-        {"xray", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }, LE::LAYER_RULE_EFFECT_XRAY},
-        {"animation", []() -> ILuaConfigValue* { return new CLuaConfigString(STRVAL_EMPTY); }, LE::LAYER_RULE_EFFECT_ANIMATION},
-        {"order", []() -> ILuaConfigValue* { return new CLuaConfigInt(0); }, LE::LAYER_RULE_EFFECT_ORDER},
-        {"above_lock", []() -> ILuaConfigValue* { return new CLuaConfigInt(0, 0, 2); }, LE::LAYER_RULE_EFFECT_ABOVE_LOCK},
-        {"no_screen_share", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }, LE::LAYER_RULE_EFFECT_NO_SCREEN_SHARE},
-    };
-
-    static_assert(sizeof(LAYER_RULE_EFFECT_DESCS) / sizeof(SLayerRuleEffectDesc) == LE::LAYER_RULE_EFFECT_LAST_STATIC - 1);
-
     inline constexpr SWorkspaceRuleFieldDesc WORKSPACE_RULE_FIELDS[] = {
         {"monitor", []() -> ILuaConfigValue* { return new CLuaConfigString(STRVAL_EMPTY); },
          [](ILuaConfigValue* v, Config::CWorkspaceRule& r) { r.m_monitor = *sc<const Config::STRING*>(v->data()); }},
@@ -253,6 +228,7 @@ namespace {
         {"middle_button_emulation", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }},
         {"tap_to_click", []() -> ILuaConfigValue* { return new CLuaConfigBool(true); }},
         {"tap_and_drag", []() -> ILuaConfigValue* { return new CLuaConfigBool(true); }},
+        {"tap_and_drag_max_fingers", []() -> ILuaConfigValue* { return new CLuaConfigInt(3, 1, 3); }},
         {"drag_lock", []() -> ILuaConfigValue* { return new CLuaConfigInt(0, 0, 2); }},
         {"left_handed", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }},
         {"scroll_method", []() -> ILuaConfigValue* { return new CLuaConfigString(STRVAL_EMPTY); }},
@@ -269,6 +245,10 @@ namespace {
         {"relative_input", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }},
         {"active_area_position", []() -> ILuaConfigValue* { return new CLuaConfigVec2({0, 0}); }},
         {"active_area_size", []() -> ILuaConfigValue* { return new CLuaConfigVec2({0, 0}); }},
+        {"eraser_button_mode", []() -> ILuaConfigValue* { return new CLuaConfigInt(0, 0, 6); }},
+        {"eraser_button_override", []() -> ILuaConfigValue* { return new CLuaConfigInt(0, 0); }},
+        {"pressure_range_min", []() -> ILuaConfigValue* { return new CLuaConfigFloat(-1.F, -1.F, 1.F); }},
+        {"pressure_range_max", []() -> ILuaConfigValue* { return new CLuaConfigFloat(-1.F, -1.F, 1.F); }},
         {"flip_x", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }},
         {"flip_y", []() -> ILuaConfigValue* { return new CLuaConfigBool(false); }},
         {"drag_3fg", []() -> ILuaConfigValue* { return new CLuaConfigInt(0, 0, 2); }},
@@ -353,7 +333,7 @@ static int hlCurve(lua_State* L) {
 
             curve.stiffness = lua_tonumber(L, -1);
 
-            if (curve.stiffness <= 0.5F)
+            if (curve.stiffness < 0.5F)
                 return Internal::configError(L, std::format("hl.curve(\"{}\"): stiffness expects a number >= 0.5", name));
         }
 
@@ -372,7 +352,7 @@ static int hlCurve(lua_State* L) {
 
             curve.damping = lua_tonumber(L, -1);
 
-            if (curve.damping <= 0.5F)
+            if (curve.damping < 0.5F)
                 return Internal::configError(L, std::format("hl.curve(\"{}\"): damping expects a number >= 0.5", name));
         }
 
@@ -386,7 +366,7 @@ static int hlCurve(lua_State* L) {
 
             curve.mass = lua_tonumber(L, -1);
 
-            if (curve.mass <= 0.5F)
+            if (curve.mass < 0.5F)
                 return Internal::configError(L, std::format("hl.curve(\"{}\"): mass expects a number >= 0.5", name));
         }
 
@@ -625,8 +605,8 @@ static int hlPermission(lua_State* L) {
     if (mode == PERMISSION_RULE_ALLOW_MODE_UNKNOWN)
         return Internal::configError(L, "hl.permission: unknown permission allow mode");
 
-    if (mgr->isFirstLaunch() && g_pDynamicPermissionManager)
-        g_pDynamicPermissionManager->addConfigPermissionRule(binary, type, mode);
+    if (mgr->isFirstLaunch() && Permissions::mgr())
+        Permissions::mgr()->addConfigPermissionRule(binary, type, mode);
 
     return 0;
 }
@@ -756,7 +736,7 @@ static int hlGesture(lua_State* L) {
     if (dirErr.errorCode != PARSE_ERROR_OK)
         return Internal::configError(L, std::format("hl.gesture: {}", dirErr.message));
 
-    const auto direction = g_pTrackpadGestures->dirForString(dirParser.parsed());
+    const auto direction = Input::Trackpad::gestures()->dirForString(dirParser.parsed());
     if (direction == TRACKPAD_GESTURE_DIR_NONE)
         return Internal::configError(L, std::format("hl.gesture: invalid direction \"{}\"", dirParser.parsed()));
 
@@ -898,10 +878,10 @@ static int hlGesture(lua_State* L) {
 
     if (functionRef.state()) {
         // this is a lua fn gesture
-        result = g_pTrackpadGestures->addGesture(makeUnique<CLuaFunctionGesture>(std::move(functionRef)), fingerCount, direction, modMask, deltaScale, disableInhibit);
+        result = Input::Trackpad::gestures()->addGesture(makeUnique<CLuaFunctionGesture>(std::move(functionRef)), fingerCount, direction, modMask, deltaScale, disableInhibit);
     } else if (startRef.state() || updateRef.state() || endRef.state()) {
-        result = g_pTrackpadGestures->addGesture(makeUnique<CLuaFunctionGesture>(std::move(startRef), std::move(updateRef), std::move(endRef)), fingerCount, direction, modMask,
-                                                 deltaScale, disableInhibit);
+        result = Input::Trackpad::gestures()->addGesture(makeUnique<CLuaFunctionGesture>(std::move(startRef), std::move(updateRef), std::move(endRef)), fingerCount, direction,
+                                                         modMask, deltaScale, disableInhibit);
     } else {
         CLuaConfigString actionParser("");
         auto             actionErr = Internal::parseTableField(L, 1, "action", actionParser);
@@ -911,25 +891,25 @@ static int hlGesture(lua_State* L) {
         const auto& action = actionParser.parsed();
 
         if (action == "workspace")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CWorkspaceSwipeGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CWorkspaceSwipeGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "resize")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CResizeTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CResizeTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "move")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CMoveTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CMoveTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "special")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CSpecialWorkspaceGesture>(workspaceName), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CSpecialWorkspaceGesture>(workspaceName), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "close")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CCloseTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CCloseTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "float")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CFloatTrackpadGesture>(mode), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CFloatTrackpadGesture>(mode), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "fullscreen")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CFullscreenTrackpadGesture>(mode), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CFullscreenTrackpadGesture>(mode), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "cursor_zoom" || action == "cursorZoom")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CCursorZoomTrackpadGesture>(zoomLevel, mode), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CCursorZoomTrackpadGesture>(zoomLevel, mode), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "scroll_move")
-            result = g_pTrackpadGestures->addGesture(makeUnique<CScrollMoveTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->addGesture(makeUnique<CScrollMoveTrackpadGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
         else if (action == "unset")
-            result = g_pTrackpadGestures->removeGesture(fingerCount, direction, modMask, deltaScale, disableInhibit);
+            result = Input::Trackpad::gestures()->removeGesture(fingerCount, direction, modMask, deltaScale, disableInhibit);
         else
             return Internal::configError(L, std::format("hl.gesture: unknown action \"{}\"", action));
     }
@@ -1059,7 +1039,7 @@ static int hlDevice(lua_State* L) {
             continue;
         }
 
-        auto val = UP<ILuaConfigValue>(desc->factory());
+        auto val = SP<ILuaConfigValue>(desc->factory());
         auto err = val->parse(L);
         if (err.errorCode != PARSE_ERROR_OK)
             self->addError(std::format("{}: hl.device: field '{}': {}", sourceInfo, key, err.message));
@@ -1213,29 +1193,14 @@ static int hlWindowRule(lua_State* L) {
             continue;
         }
 
-        const auto* desc = Internal::findDescByName(Internal::WINDOW_RULE_EFFECT_DESCS, key);
-        if (!desc) {
-            const auto dynamicEffect = Desktop::Rule::windowEffects()->get(key);
-            if (!dynamicEffect.has_value()) {
-                self->addError(std::format("{}: hl.window_rule: unknown field '{}'", sourceInfo, key));
-                lua_pop(L, 1);
-                continue;
-            }
-
-            auto val = Internal::ruleValueToString(L);
-            if (!val)
-                self->addError(std::format("{}: hl.window_rule: field '{}': {}", sourceInfo, key, val.error()));
-            else {
-                auto res = rule->addEffect(*dynamicEffect, *val);
-                if (!res)
-                    self->addError(std::format("{}: hl.window_rule: field '{}': {}", sourceInfo, key, res.error()));
-            }
-
+        const auto effect = Desktop::Rule::windowEffects()->get(key);
+        if (!effect.has_value()) {
+            self->addError(std::format("{}: hl.window_rule: unknown field '{}'", sourceInfo, key));
             lua_pop(L, 1);
             continue;
         }
 
-        auto res = Internal::addWindowRuleEffectFromLua(L, *desc, rule);
+        auto res = Internal::addWindowRuleEffectFromLua(L, *effect, rule);
         if (!res)
             self->addError(std::format("{}: hl.window_rule: field '{}': {}", sourceInfo, key, res.error()));
 
@@ -1321,35 +1286,23 @@ static int hlLayerRule(lua_State* L) {
             continue;
         }
 
-        const auto* desc = Internal::findDescByName(LAYER_RULE_EFFECT_DESCS, key);
-        if (!desc) {
-            const auto dynamicEffect = Desktop::Rule::layerEffects()->get(key);
-            if (!dynamicEffect.has_value()) {
-                self->addError(std::format("{}: hl.layer_rule: unknown field '{}'", sourceInfo, key));
-                lua_pop(L, 1);
-                continue;
-            }
-
-            auto val = Internal::ruleValueToString(L);
-            if (!val)
-                self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, val.error()));
-            else {
-                auto res = rule->addEffect(*dynamicEffect, *val);
-                if (!res)
-                    self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, res.error()));
-            }
-
+        const auto effect = Desktop::Rule::layerEffects()->get(key);
+        if (!effect.has_value()) {
+            self->addError(std::format("{}: hl.layer_rule: unknown field '{}'", sourceInfo, key));
             lua_pop(L, 1);
             continue;
         }
 
-        auto val = UP<ILuaConfigValue>(desc->factory());
-        auto err = val->parse(L);
-        if (err.errorCode != PARSE_ERROR_OK)
-            self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, err.message));
-        else {
-            auto str = val->toString();
-            auto res = rule->addEffect(desc->effect, str);
+        const auto TYPE = Desktop::Rule::layerEffects()->getLuaValue(*effect);
+        auto       val  = Internal::parseRuleValue(L, TYPE);
+        if (!val)
+            self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, val.error()));
+        else if (Desktop::Rule::layerEffects()->isEffectDynamic(*effect)) {
+            auto res = rule->addEffect(*effect, Desktop::Rule::STypedRuleValue{.type = TYPE, .parsed = *val});
+            if (!res)
+                self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, res.error()));
+        } else {
+            auto res = rule->addEffect(*effect, (*val)->toString());
             if (!res)
                 self->addError(std::format("{}: hl.layer_rule: field '{}': {}", sourceInfo, key, res.error()));
         }

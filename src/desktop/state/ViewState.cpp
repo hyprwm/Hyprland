@@ -18,6 +18,6 @@ const std::vector<PHLVIEWREF>& CViewState::otherViews() const {
 }
 
 UP<CViewState>& Desktop::viewState() {
-    static UP<CViewState> state = makeUnique<CViewState>();
+    static UP<CViewState> state;
     return state;
 }

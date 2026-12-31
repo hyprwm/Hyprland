@@ -1,6 +1,6 @@
 #include "SyncTimeline.hpp"
 #include "../../defines.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../Compositor.hpp"
 
 #include <xf86drm.h>
@@ -8,7 +8,7 @@
 using namespace Hyprutils::OS;
 
 SP<CSyncTimeline> CSyncTimeline::create(int drmFD_) {
-    if (!g_pCompositor->supportsDrmSyncobjTimeline())
+    if (!Core::compositor()->supportsDrmSyncobjTimeline())
         return nullptr;
 
     auto timeline     = SP<CSyncTimeline>(new CSyncTimeline);
@@ -24,7 +24,7 @@ SP<CSyncTimeline> CSyncTimeline::create(int drmFD_) {
 }
 
 SP<CSyncTimeline> CSyncTimeline::create(int drmFD_, CFileDescriptor&& drmSyncobjFD) {
-    if (!g_pCompositor->supportsDrmSyncobjTimeline())
+    if (!Core::compositor()->supportsDrmSyncobjTimeline())
         return nullptr;
 
     auto timeline         = SP<CSyncTimeline>(new CSyncTimeline);
@@ -64,7 +64,7 @@ std::optional<bool> CSyncTimeline::check(uint64_t point, uint32_t flags) {
     return ret == 0;
 }
 
-WP<SReadableWaiter> CSyncTimeline::addWaiter(std::function<void()>&& waiter, uint64_t point, uint32_t flags) {
+WP<EventLoop::SReadableWaiter> CSyncTimeline::addWaiter(std::function<void()>&& waiter, uint64_t point, uint32_t flags) {
     // any failure (incl. -EINVAL on an unmaterialized point) means "not signaled"
     auto tryCheck = [this, &point, &flags]() {
         uint32_t signaled = 0;
@@ -89,7 +89,7 @@ WP<SReadableWaiter> CSyncTimeline::addWaiter(std::function<void()>&& waiter, uin
         return {};
     }
 
-    return g_pEventLoopManager->doOnReadable(std::move(eventFd), std::move(waiter));
+    return EventLoop::mgr()->doOnReadable(std::move(eventFd), std::move(waiter));
 }
 
 CFileDescriptor CSyncTimeline::exportAsSyncFileFD(uint64_t src) {

@@ -4,11 +4,14 @@
 #include "../../desktop/view/window/WindowPresentation.hpp"
 #include "../../desktop/view/window/WindowSwallowController.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../output/MonitorScale.hpp"
 #include "../../pointer/PointerManager.hpp"
+#include "../../render/decorations/CHyprBorderDecoration.hpp"
 #include "workspace/AbstractWorkspace.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <format>
 #include <fstream>
 #include <iterator>
@@ -30,6 +33,7 @@ using namespace Hyprutils::String;
 #include <aquamarine/input/Input.hpp>
 
 #include "../../config/shared/complex/ComplexDataTypes.hpp"
+#include "../../config/shared/complex/CornersData.hpp"
 #include "../../config/lua/ConfigManager.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../config/shared/parserUtils/ParserUtils.hpp"
@@ -49,9 +53,10 @@ using namespace Hyprutils::String;
 #include "../../hotkeys/Manager.hpp"
 #include "../../debug/log/RollingLogFollow.hpp"
 #include "../../config/ConfigManager.hpp"
+#include "../../helpers/Format.hpp"
 #include "../../helpers/MiscFunctions.hpp"
 #include "../../keybinds/Manager.hpp"
-#include "../../helpers/SystemInfo.hpp"
+#include "SystemInfo.hpp"
 #include "../../helpers/string/StringUtils.hpp"
 #include "../../desktop/view/LayerSurface.hpp"
 #include "../../desktop/view/Group.hpp"
@@ -59,15 +64,14 @@ using namespace Hyprutils::String;
 #include "../../desktop/history/WindowHistoryTracker.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../state/MonitorState.hpp"
-#include "../../state/WorkspacePlacementController.hpp"
-#include "../../state/WorkspaceState.hpp"
+#include "../../state/workspace/PlacementController.hpp"
+#include "../../state/workspace/State.hpp"
 #include "../../workspace/RegularWorkspace.hpp"
 #include "../../version.h"
 
 #include "../../Compositor.hpp"
-#include "../../managers/input/InputManager.hpp"
-#include "../../managers/XWaylandManager.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../input/InputManager.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../plugins/PluginSystem.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "../../notification/NotificationOverlay.hpp"
@@ -77,6 +81,8 @@ using namespace Hyprutils::String;
 #include "../../layout/algorithm/Algorithm.hpp"
 #include "../../layout/algorithm/TiledAlgorithm.hpp"
 #include "../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
+#include "../../desktop/view/window/Window.hpp"
+#include "../../output/Damage.hpp"
 
 using namespace Render::GL;
 using namespace IPC::Socket1;
@@ -97,18 +103,6 @@ static void trimTrailingComma(std::string& str) {
         str.pop_back();
 }
 
-static std::string formatToString(uint32_t drmFormat) {
-    switch (drmFormat) {
-        case DRM_FORMAT_XRGB2101010: return "XRGB2101010";
-        case DRM_FORMAT_XBGR2101010: return "XBGR2101010";
-        case DRM_FORMAT_XRGB8888: return "XRGB8888";
-        case DRM_FORMAT_XBGR8888: return "XBGR8888";
-        default: break;
-    }
-
-    return "Invalid";
-}
-
 static std::string availableModesForOutput(PHLMONITOR pMonitor, eHyprCtlOutputFormat format) {
     std::string result;
 
@@ -120,6 +114,24 @@ static std::string availableModesForOutput(PHLMONITOR pMonitor, eHyprCtlOutputFo
     }
 
     trimTrailingComma(result);
+
+    return result;
+}
+
+static std::string availableScalesForOutput(const Vector2D& pixelSize, eHyprCtlOutputFormat format) {
+    std::string result;
+    for (float scale : Monitor::availableScales(pixelSize)) {
+        if (!result.empty())
+            result += ", ";
+
+        if (format == FORMAT_NORMAL) {
+            const float rounded = std::round(scale * 100.0) / 100.0;
+            if (Monitor::cleanScale(pixelSize, rounded) == scale)
+                scale = rounded;
+        }
+
+        result += std::format("{}", scale);
+    }
 
     return result;
 }
@@ -156,12 +168,12 @@ std::string CCommandFormatter::getSolitaryBlockedReason(PHLMONITOR m, eHyprCtlOu
 
 const std::array<const char*, Monitor::CMonitor::DS_CHECKS_COUNT> DS_REASONS_JSON = {
     "\"UNKNOWN\"",   "\"USER\"",    "\"WINDOWED\"",  "\"CONTENT\"", "\"MIRROR\"", "\"RECORD\"", "\"SW\"",
-    "\"CANDIDATE\"", "\"SURFACE\"", "\"TRANSFORM\"", "\"DMA\"",     "\"FAILED\"", "\"CM\"",
+    "\"CANDIDATE\"", "\"SURFACE\"", "\"TRANSFORM\"", "\"DMA\"",     "\"FAILED\"", "\"CM\"",     "\"NO_SCREEN_SHARE\"",
 };
 
 const std::array<const char*, Monitor::CMonitor::DS_CHECKS_COUNT> DS_REASONS_TEXT = {
     "unknown reason",    "user settings",   "windowed mode",           "content type",   "monitor mirrors",   "screen record/screenshot", "software renders/cursors",
-    "missing candidate", "invalid surface", "surface transformations", "invalid buffer", "activation failed", "color management",
+    "missing candidate", "invalid surface", "surface transformations", "invalid buffer", "activation failed", "color management",         "no_screen_share active",
 };
 
 std::string CCommandFormatter::getDSBlockedReason(PHLMONITOR m, eHyprCtlOutputFormat format) {
@@ -217,6 +229,8 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
     static auto tf = [](bool t) -> const char* { return t ? "true" : "false"; };
     static auto yn = [](bool t) -> const char* { return t ? "yes" : "no"; };
 
+    const auto  scales = m->m_enabled ? availableScalesForOutput(m->m_pixelSize, format) : "";
+
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
 
         result += std::format(
@@ -246,6 +260,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
     }},
     "reserved": [{}, {}, {}, {}],
     "scale": {},
+    "availableScales": [{}],
     "transform": {},
     "focused": {},
     "dpmsStatus": {},
@@ -301,6 +316,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             sc<int>(m->m_reservedArea.right()),
             sc<int>(m->m_reservedArea.bottom()),
             m->m_scale,
+            scales,
             sc<int>(m->m_transform),
             tf(m == Desktop::focusState()->monitor()),
             tf(m->m_dpmsStatus),
@@ -312,9 +328,9 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             rc<uint64_t>(m->m_lastScanout.get()),
             getDSBlockedReason(m, format),
             tf(!m->m_enabled),
-            formatToString(m->m_output->state->state().drmFormat),
+            NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),
             m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none",
-            availableModesForOutput(m, format), (NCMType::toString(m->m_cmType)), (m->m_sdrBrightness), (m->m_sdrSaturation), (m->m_sdrMinLuminance), (m->m_sdrMaxLuminance),
+            availableModesForOutput(m, format), (NCMType::toString(m->m_activeCMType)), (m->m_sdrBrightness), (m->m_sdrSaturation), (m->m_sdrMinLuminance), (m->m_sdrMaxLuminance),
             tf(!m->shouldUseSoftwareCursors()),
             StringUtils::backendStr(m->m_output->getBackend()->type()),
             tf(m->m_output->parsedEDID.hdrMetadata.has_value()),
@@ -325,7 +341,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
     } else {
         result += std::format(
             "Monitor {} (ID {}):\n\t{}x{}@{:.5f} at {}x{}\n\tdescription: {}\n\tmake: {}\n\tmodel: {}\n\tphysical size (mm): {}x{}\n\tserial: {}\n\tactive workspace: {} ({})\n\t"
-            "special workspace: {} ({})\n\treserved: {} {} {} {}\n\tscale: {}\n\ttransform: {}\n\tfocused: {}\n\t"
+            "special workspace: {} ({})\n\treserved: {} {} {} {}\n\tscale: {}\n\tavailableScales: {}\n\ttransform: {}\n\tfocused: {}\n\t"
             "dpmsStatus: {}\n\tvrr: {}\n\tsolitary: {:x}\n\tsolitaryBlockedBy: {}\n\tactivelyTearing: {}\n\ttearingBlockedBy: {}\n\tdirectScanoutTo: "
             "{:x}\n\tdirectScanoutBlockedBy: {}\n\tdisabled: "
             "{}\n\tcurrentFormat: {}\n\tmirrorOf: "
@@ -350,6 +366,7 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             sc<int>(m->m_reservedArea.right()),
             sc<int>(m->m_reservedArea.bottom()),
             m->m_scale,
+            scales,
             sc<int>(m->m_transform),
             yn(m == Desktop::focusState()->monitor()),
             sc<int>(m->m_dpmsStatus),
@@ -361,9 +378,9 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             rc<uint64_t>(m->m_lastScanout.get()),
             getDSBlockedReason(m, format),
             !m->m_enabled,
-            formatToString(m->m_output->state->state().drmFormat),
+            NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),
             m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none",
-            availableModesForOutput(m, format), (NCMType::toString(m->m_cmType)), (m->m_sdrBrightness), (m->m_sdrSaturation), (m->m_sdrMinLuminance), (m->m_sdrMaxLuminance),
+            availableModesForOutput(m, format), (NCMType::toString(m->m_activeCMType)), (m->m_sdrBrightness), (m->m_sdrSaturation), (m->m_sdrMinLuminance), (m->m_sdrMaxLuminance),
             (!m->shouldUseSoftwareCursors()),
             StringUtils::backendStr(m->m_output->getBackend()->type()),
             yn(m->m_output->parsedEDID.hdrMetadata.has_value()),
@@ -452,12 +469,14 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
     const bool VISIBLE           = w->mapped() && w->acceptsInput() && w->alphaNonZero();
     const auto WORKSPACE_ADDRESS = w->workspaceAddress();
 
+    // clang-format off
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
         return std::format(
             R"#({{
     "address": "0x{:x}",
     "mapped": {},
     "hidden": {},
+    "suspended": {},
     "visible": {},
     "acceptsInput": {},
     "at": [{}, {}],
@@ -490,48 +509,89 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
     "xdgDescription": "{}",
     "contentType": "{}",
     "tearingHint": {},
+    "csd": {},
     "stableId": "{:x}"
 }},)#",
-            rc<uintptr_t>(w.get()), (w->mapped() ? "true" : "false"), (w->isHidden() ? "true" : "false"), (VISIBLE ? "true" : "false"), (w->acceptsInput() ? "true" : "false"),
+            rc<uintptr_t>(w.get()),
+            (w->mapped() ? "true" : "false"),
+            (w->isHidden() ? "true" : "false"),
+            (w->isSuspended() ? "true" : "false"),
+            (VISIBLE ? "true" : "false"),
+            (w->acceptsInput() ? "true" : "false"),
             sc<int>(w->position(Desktop::View::IGeometric::GEOMETRIC_GOAL).x),
             sc<int>(w->position(Desktop::View::IGeometric::GEOMETRIC_GOAL).y),
             sc<int>(w->size(Desktop::View::IGeometric::GEOMETRIC_GOAL).x),
             sc<int>(w->size(Desktop::View::IGeometric::GEOMETRIC_GOAL).y),
-            escapeJSONStrings(WORKSPACE_ADDRESS), (w->m_workspace && w->m_workspace->numberedID() ? std::format("\n        \"id\": {},", *w->m_workspace->numberedID()) : ""),
+            escapeJSONStrings(WORKSPACE_ADDRESS),
+            (w->m_workspace && w->m_workspace->numberedID() ? std::format("\n        \"id\": {},", *w->m_workspace->numberedID()) : ""),
             (w->m_workspace ? Workspace::workspaceTypeToString(w->m_workspace->type()) : ""),
-            escapeJSONStrings(!w->m_workspace ? "" : w->m_workspace->displayName()), (sc<int>(w->isFloating()) == 1 ? "true" : "false"),
+            escapeJSONStrings(!w->m_workspace ? "" : w->m_workspace->displayName()),
+            (sc<int>(w->isFloating()) == 1 ? "true" : "false"),
             w->monitorID(),
             escapeJSONStrings(w->metadata().appID()),
             escapeJSONStrings(w->metadata().title()),
             escapeJSONStrings(w->metadata().initialAppID()),
             escapeJSONStrings(w->metadata().initialTitle()),
-            w->backend().pid(), (w->backend().isX11() ? "true" : "false"), ((w->m_state & Desktop::View::WINDOW_STATE_PINNED) ? "true" : "false"),
+            w->backend().pid(),
+            (w->backend().isX11() ? "true" : "false"),
+            ((w->m_state & Desktop::View::WINDOW_STATE_PINNED) ? "true" : "false"),
             (w->fullscreenPolicy().pinFullscreened() ? "true" : "false"),
             sc<uint8_t>(Fullscreen::controller()->getFullscreenModes(w).internal),
             sc<uint8_t>(Fullscreen::controller()->getFullscreenModes(w).client),
-            escapeJSONStrings(Fullscreen::controller()->getFullscreenHandlerNameAsString(w)), (w->fullscreenPolicy().allowedOverFullscreen() ? "true" : "false"),
+            escapeJSONStrings(Fullscreen::controller()->getFullscreenHandlerNameAsString(w)),
+            (w->fullscreenPolicy().allowedOverFullscreen() ? "true" : "false"),
             getGroupedData(w, format),
             getTagsData(w, format),
             rc<uintptr_t>(w->swallowing().swallowee().get()),
-            getFocusHistoryID(w), (g_pInputManager->isWindowInhibiting(w, false) ? "true" : "false"),
+            getFocusHistoryID(w),
+            (Input::mgr()->isWindowInhibiting(w, false) ? "true" : "false"),
             escapeJSONStrings(METADATA.tag.value_or("")),
             escapeJSONStrings(METADATA.description.value_or("")),
-            escapeJSONStrings(NContentType::toString(w->getContentType())), ((w->m_hints & Desktop::View::WINDOW_HINT_TEAR) ? "true" : "false"),
+            escapeJSONStrings(NContentType::toString(w->getContentType())),
+            ((w->m_hints & Desktop::View::WINDOW_HINT_TEAR) ? "true" : "false"),
+            (w->backend().traits().csd ? "true" : "false"),
             w->metadata().stableID());
     } else {
         return std::format(
-            "Window {:x} -> {}:\n\tmapped: {}\n\thidden: {}\n\tvisible: {}\n\tacceptsInput: {}\n\tat: {},{}\n\tsize: {},{}\n\tworkspace: {} ({})\n\tfloating: {}\n\tmonitor: "
-            "{}\n\tclass: {}\n\ttitle: "
-            "{}\n\tinitialClass: {}\n\tinitialTitle: {}\n\tpid: "
-            "{}\n\txwayland: {}\n\tpinned: {}\n\tpinFullscreened: "
-            "{}\n\tfullscreen: {}\n\tfullscreenClient: {}\n\tfullscreenHandler: {}\n\tallowedOverFullscreen: {}\n\tgrouped: {}\n\ttags: {}\n\tswallowing: {:x}\n\tfocusHistoryID: "
-            "{}\n\tinhibitingIdle: "
-            "{}\n\txdgTag: "
-            "{}\n\txdgDescription: {}\n\tcontentType: {}\n\ttearingHint: {}\n\tstableID: {:x}\n\n",
+            "Window {:x} -> {}:\n\t"
+            "mapped: {}\n\t"
+            "hidden: {}\n\t"
+            "suspended: {}\n\t"
+            "visible: {}\n\t"
+            "acceptsInput: {}\n\t"
+            "at: {},{}\n\t"
+            "size: {},{}\n\t"
+            "workspace: {} ({})\n\t"
+            "floating: {}\n\t"
+            "monitor: {}\n\t"
+            "class: {}\n\t"
+            "title: {}\n\t"
+            "initialClass: {}\n\t"
+            "initialTitle: {}\n\t"
+            "pid: {}\n\t"
+            "xwayland: {}\n\t"
+            "pinned: {}\n\t"
+            "pinFullscreened: {}\n\t"
+            "fullscreen: {}\n\t"
+            "fullscreenClient: {}\n\t"
+            "fullscreenHandler: {}\n\t"
+            "allowedOverFullscreen: {}\n\t"
+            "grouped: {}\n\t"
+            "tags: {}\n\t"
+            "swallowing: {:x}\n\t"
+            "focusHistoryID: {}\n\t"
+            "inhibitingIdle: {}\n\t"
+            "xdgTag: {}\n\t"
+            "xdgDescription: {}\n\t"
+            "contentType: {}\n\t"
+            "tearingHint: {}\n\t"
+            "csd: {}\n\t"
+            "stableID: {:x}\n\n",
             rc<uintptr_t>(w.get()),
             w->metadata().title(),
             sc<int>(w->mapped()),
             sc<int>(w->isHidden()),
+            sc<int>(w->isSuspended()),
             sc<int>(VISIBLE),
             sc<int>(w->acceptsInput()),
             sc<int>(w->position(Desktop::View::IGeometric::GEOMETRIC_GOAL).x),
@@ -557,13 +617,15 @@ std::string CCommandFormatter::getWindowData(PHLWINDOW w, eHyprCtlOutputFormat f
             getTagsData(w, format),
             rc<uintptr_t>(w->swallowing().swallowee().get()),
             getFocusHistoryID(w),
-            sc<int>(g_pInputManager->isWindowInhibiting(w, false)),
+            sc<int>(Input::mgr()->isWindowInhibiting(w, false)),
             METADATA.tag.value_or(""),
             METADATA.description.value_or(""),
             NContentType::toString(w->getContentType()),
             sc<int>(sc<bool>(w->m_hints & Desktop::View::WINDOW_HINT_TEAR)),
+            sc<int>(w->backend().traits().csd),
             w->metadata().stableID());
     }
+    // clang-format on
 }
 
 static std::string clientsRequest(const SRequest& request) {
@@ -696,13 +758,13 @@ static std::string getWorkspaceRuleData(const Config::CWorkspaceRule& r, eHyprCt
 
 static std::string activeWorkspaceRequest(eHyprCtlOutputFormat format, std::string request) {
     if (!Desktop::focusState()->monitor())
-        return "unsafe state";
+        return format == eHyprCtlOutputFormat::FORMAT_JSON ? "{}" : "unsafe state";
 
     std::string result = "";
     auto        w      = Desktop::focusState()->monitor()->m_activeWorkspace;
 
     if (!valid(w))
-        return "internal error";
+        return format == eHyprCtlOutputFormat::FORMAT_JSON ? "{}" : "internal error";
 
     return CCommandFormatter::getWorkspaceData(w, format);
 }
@@ -886,15 +948,16 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
         result += "{\n";
         result += "\"mice\": [\n";
 
-        for (auto const& m : g_pInputManager->m_pointers) {
+        for (auto const& m : Input::mgr()->m_pointers) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
         "name": "{}",
+        "sysname": "{}",
         "defaultSpeed": {:.5f},
         "scrollFactor": {:.2f}
     }},)#",
-                rc<uintptr_t>(m.get()), escapeJSONStrings(m->m_hlName),
+                rc<uintptr_t>(m.get()), escapeJSONStrings(m->m_hlName), escapeJSONStrings(m->m_sysname),
                 m->aq() && m->aq()->getLibinputHandle() ? libinput_device_config_accel_get_default_speed(m->aq()->getLibinputHandle()) : 0.f, m->m_scrollFactor.value_or(-1));
         }
 
@@ -902,7 +965,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
         result += "\n],\n";
 
         result += "\"keyboards\": [\n";
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             const auto INDEX_OPT = k->getActiveLayoutIndex();
             const auto KI        = INDEX_OPT.has_value() ? std::to_string(INDEX_OPT.value()) : "none";
             const auto KM        = k->getActiveLayout();
@@ -910,6 +973,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
                 R"#(    {{
         "address": "0x{:x}",
         "name": "{}",
+        "sysname": "{}",
         "rules": "{}",
         "model": "{}",
         "layout": "{}",
@@ -921,9 +985,10 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
         "numLock": {},
         "main": {}
     }},)#",
-                rc<uintptr_t>(k.get()), escapeJSONStrings(k->m_hlName), escapeJSONStrings(k->m_currentRules.rules), escapeJSONStrings(k->m_currentRules.model),
-                escapeJSONStrings(k->m_currentRules.layout), escapeJSONStrings(k->m_currentRules.variant), escapeJSONStrings(k->m_currentRules.options), KI, escapeJSONStrings(KM),
-                (getModState(k, XKB_MOD_NAME_CAPS) ? "true" : "false"), (getModState(k, XKB_MOD_NAME_NUM) ? "true" : "false"), (k->m_active ? "true" : "false"));
+                rc<uintptr_t>(k.get()), escapeJSONStrings(k->m_hlName), escapeJSONStrings(k->m_sysname), escapeJSONStrings(k->m_currentRules.rules),
+                escapeJSONStrings(k->m_currentRules.model), escapeJSONStrings(k->m_currentRules.layout), escapeJSONStrings(k->m_currentRules.variant),
+                escapeJSONStrings(k->m_currentRules.options), KI, escapeJSONStrings(KM), (getModState(k, XKB_MOD_NAME_CAPS) ? "true" : "false"),
+                (getModState(k, XKB_MOD_NAME_NUM) ? "true" : "false"), (k->m_active ? "true" : "false"));
         }
 
         trimTrailingComma(result);
@@ -931,29 +996,31 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\"tablets\": [\n";
 
-        for (auto const& d : g_pInputManager->m_tabletPads) {
+        for (auto const& d : Input::mgr()->m_tabletPads) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
         "type": "tabletPad",
+        "sysname": "{}",
         "belongsTo": {{
             "address": "0x{:x}",
             "name": "{}"
         }}
     }},)#",
-                rc<uintptr_t>(d.get()), rc<uintptr_t>(d->m_parent.get()), escapeJSONStrings(d->m_parent ? d->m_parent->m_hlName : ""));
+                rc<uintptr_t>(d.get()), escapeJSONStrings(d->m_sysname), rc<uintptr_t>(d->m_parent.get()), escapeJSONStrings(d->m_parent ? d->m_parent->m_hlName : ""));
         }
 
-        for (auto const& d : g_pInputManager->m_tablets) {
+        for (auto const& d : Input::mgr()->m_tablets) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
-        "name": "{}"
+        "name": "{}",
+        "sysname": "{}"
     }},)#",
-                rc<uintptr_t>(d.get()), escapeJSONStrings(d->m_hlName));
+                rc<uintptr_t>(d.get()), escapeJSONStrings(d->m_hlName), escapeJSONStrings(d->m_sysname));
         }
 
-        for (auto const& d : g_pInputManager->m_tabletTools) {
+        for (auto const& d : Input::mgr()->m_tabletTools) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -967,13 +1034,14 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\"touch\": [\n";
 
-        for (auto const& d : g_pInputManager->m_touches) {
+        for (auto const& d : Input::mgr()->m_touches) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
-        "name": "{}"
+        "name": "{}",
+        "sysname": "{}"
     }},)#",
-                rc<uintptr_t>(d.get()), escapeJSONStrings(d->m_hlName));
+                rc<uintptr_t>(d.get()), escapeJSONStrings(d->m_hlName), escapeJSONStrings(d->m_sysname));
         }
 
         trimTrailingComma(result);
@@ -981,7 +1049,7 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
 
         result += "\"switches\": [\n";
 
-        for (auto const& d : g_pInputManager->m_switches) {
+        for (auto const& d : Input::mgr()->m_switches) {
             result += std::format(
                 R"#(    {{
         "address": "0x{:x}",
@@ -998,50 +1066,52 @@ static std::string devicesRequest(eHyprCtlOutputFormat format, std::string reque
     } else {
         result += "mice:\n";
 
-        for (auto const& m : g_pInputManager->m_pointers) {
-            result += std::format("\tMouse at {:x}:\n\t\t{}\n\t\t\tdefault speed: {:.5f}\n\t\t\tscroll factor: {:.2f}\n", rc<uintptr_t>(m.get()), m->m_hlName,
-                                  (m->aq() && m->aq()->getLibinputHandle() ? libinput_device_config_accel_get_default_speed(m->aq()->getLibinputHandle()) : 0.f),
+        for (auto const& m : Input::mgr()->m_pointers) {
+            result += std::format("\tMouse at {:x}:\n\t\t{}\n\t\t\tsysname: {}\n\t\t\tdefault speed: {:.5f}\n\t\t\tscroll factor: {:.2f}\n", rc<uintptr_t>(m.get()), m->m_hlName,
+                                  m->m_sysname, (m->aq() && m->aq()->getLibinputHandle() ? libinput_device_config_accel_get_default_speed(m->aq()->getLibinputHandle()) : 0.f),
                                   m->m_scrollFactor.value_or(-1));
         }
 
         result += "\n\nKeyboards:\n";
 
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             const auto INDEX_OPT = k->getActiveLayoutIndex();
             const auto KI        = INDEX_OPT.has_value() ? std::to_string(INDEX_OPT.value()) : "none";
             const auto KM        = k->getActiveLayout();
-            result += std::format("\tKeyboard at {:x}:\n\t\t{}\n\t\t\trules: r \"{}\", m \"{}\", l \"{}\", v \"{}\", o \"{}\"\n\t\t\tactive layout index: {}\n\t\t\tactive keymap: "
+            result += std::format("\tKeyboard at {:x}:\n\t\t{}\n\t\t\tsysname: {}\n\t\t\trules: r \"{}\", m \"{}\", l \"{}\", v \"{}\", o \"{}\"\n\t\t\tactive layout index: "
+                                  "{}\n\t\t\tactive keymap: "
                                   "{}\n\t\t\tcapsLock: "
                                   "{}\n\t\t\tnumLock: {}\n\t\t\tmain: {}\n",
-                                  rc<uintptr_t>(k.get()), k->m_hlName, k->m_currentRules.rules, k->m_currentRules.model, k->m_currentRules.layout, k->m_currentRules.variant,
-                                  k->m_currentRules.options, KI, KM, (getModState(k, XKB_MOD_NAME_CAPS) ? "yes" : "no"), (getModState(k, XKB_MOD_NAME_NUM) ? "yes" : "no"),
-                                  (k->m_active ? "yes" : "no"));
+                                  rc<uintptr_t>(k.get()), k->m_hlName, k->m_sysname, k->m_currentRules.rules, k->m_currentRules.model, k->m_currentRules.layout,
+                                  k->m_currentRules.variant, k->m_currentRules.options, KI, KM, (getModState(k, XKB_MOD_NAME_CAPS) ? "yes" : "no"),
+                                  (getModState(k, XKB_MOD_NAME_NUM) ? "yes" : "no"), (k->m_active ? "yes" : "no"));
         }
 
         result += "\n\nTablets:\n";
 
-        for (auto const& d : g_pInputManager->m_tabletPads) {
-            result +=
-                std::format("\tTablet Pad at {:x} (belongs to {:x} -> {})\n", rc<uintptr_t>(d.get()), rc<uintptr_t>(d->m_parent.get()), d->m_parent ? d->m_parent->m_hlName : "");
+        for (auto const& d : Input::mgr()->m_tabletPads) {
+            result += std::format("\tTablet Pad at {:x} (belongs to {:x} -> {})\n\t\t\tsysname: {}\n", rc<uintptr_t>(d.get()), rc<uintptr_t>(d->m_parent.get()),
+                                  d->m_parent ? d->m_parent->m_hlName : "", d->m_sysname);
         }
 
-        for (auto const& d : g_pInputManager->m_tablets) {
-            result += std::format("\tTablet at {:x}:\n\t\t{}\n\t\t\tsize: {}x{}mm\n", rc<uintptr_t>(d.get()), d->m_hlName, d->aq()->physicalSize.x, d->aq()->physicalSize.y);
+        for (auto const& d : Input::mgr()->m_tablets) {
+            result += std::format("\tTablet at {:x}:\n\t\t{}\n\t\t\tsysname: {}\n\t\t\tsize: {}x{}mm\n", rc<uintptr_t>(d.get()), d->m_hlName, d->m_sysname, d->aq()->physicalSize.x,
+                                  d->aq()->physicalSize.y);
         }
 
-        for (auto const& d : g_pInputManager->m_tabletTools) {
+        for (auto const& d : Input::mgr()->m_tabletTools) {
             result += std::format("\tTablet Tool at {:x}\n", rc<uintptr_t>(d.get()));
         }
 
         result += "\n\nTouch:\n";
 
-        for (auto const& d : g_pInputManager->m_touches) {
-            result += std::format("\tTouch Device at {:x}:\n\t\t{}\n", rc<uintptr_t>(d.get()), d->m_hlName);
+        for (auto const& d : Input::mgr()->m_touches) {
+            result += std::format("\tTouch Device at {:x}:\n\t\t{}\n\t\t\tsysname: {}\n", rc<uintptr_t>(d.get()), d->m_hlName, d->m_sysname);
         }
 
         result += "\n\nSwitches:\n";
 
-        for (auto const& d : g_pInputManager->m_switches) {
+        for (auto const& d : Input::mgr()->m_switches) {
             result += std::format("\tSwitch Device at {:x}:\n\t\t{}\n", rc<uintptr_t>(&d), d.pDevice ? d.pDevice->getName() : "");
         }
     }
@@ -1113,11 +1183,11 @@ static std::string rollinglogRequest(eHyprCtlOutputFormat format, std::string re
     std::string result = "";
 
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
-        result += "[\n\"log\":\"";
-        result += escapeJSONStrings(Log::logger->rolling());
-        result += "\"]";
+        result += "{\n\"log\":\"";
+        result += escapeJSONStrings(Log::logger()->rolling());
+        result += "\"}";
     } else
-        result = Log::logger->rolling();
+        result = Log::logger()->rolling();
 
     return result;
 }
@@ -1258,7 +1328,7 @@ static std::string bindsRequest(eHyprCtlOutputFormat format, std::string request
 }
 
 std::string IPC::Socket1::version(eOutputFormat format) {
-    return Helpers::SystemInfo::getVersion(format);
+    return SystemInfo::getVersion(format);
 }
 
 static std::string versionRequest(eHyprCtlOutputFormat format, std::string request) {
@@ -1266,7 +1336,7 @@ static std::string versionRequest(eHyprCtlOutputFormat format, std::string reque
 }
 
 static std::string statusRequest(eHyprCtlOutputFormat format, std::string request) {
-    return Helpers::SystemInfo::getStatus(format);
+    return SystemInfo::getStatus(format);
 }
 
 static std::string deprecatedConfigRequest(eHyprCtlOutputFormat format, std::string request) {
@@ -1298,7 +1368,7 @@ static std::string deprecatedConfigRequest(eHyprCtlOutputFormat format, std::str
 }
 
 std::string IPC::Socket1::systemInfo(eOutputFormat format, bool includeConfig) {
-    auto result = Helpers::SystemInfo::getSystemInfo();
+    auto result = SystemInfo::getSystemInfo();
 
     if (includeConfig) {
         result += "\n\n======Config-Start======\n";
@@ -1371,13 +1441,13 @@ static std::string reloadRequest(eHyprCtlOutputFormat format, std::string reques
 }
 
 static std::string killRequest(eHyprCtlOutputFormat format, std::string request) {
-    g_pInputManager->setClickMode(CLICKMODE_KILL);
+    Input::mgr()->setClickMode(CLICKMODE_KILL);
 
     return "ok";
 }
 
 static std::string splashRequest(eHyprCtlOutputFormat format, std::string request) {
-    return g_pCompositor->m_currentSplash;
+    return Core::compositor()->m_currentSplash;
 }
 
 static std::string cursorPosRequest(eHyprCtlOutputFormat format, std::string request) {
@@ -1462,7 +1532,7 @@ static std::string switchXKBLayoutRequest(eHyprCtlOutputFormat format, std::stri
     };
 
     if (KB == "main" || KB == "active" || KB == "current") {
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             if (!k->m_active)
                 continue;
 
@@ -1471,16 +1541,16 @@ static std::string switchXKBLayoutRequest(eHyprCtlOutputFormat format, std::stri
         }
     } else if (KB == "all") {
         std::string result = "";
-        for (auto const& k : g_pInputManager->m_keyboards) {
+        for (auto const& k : Input::mgr()->m_keyboards) {
             auto res = updateKeyboard(k, CMD);
             if (res.has_value())
                 result += std::format("{}\n", *res);
         }
         return result.empty() ? "ok" : result;
     } else {
-        auto k = std::ranges::find_if(g_pInputManager->m_keyboards, [&](const auto& other) { return other->m_hlName == deviceNameToInternalString(KB); });
+        auto k = std::ranges::find_if(Input::mgr()->m_keyboards, [&](const auto& other) { return other->m_hlName == deviceNameToInternalString(KB); });
 
-        if (k == g_pInputManager->m_keyboards.end())
+        if (k == Input::mgr()->m_keyboards.end())
             return "device not found";
 
         pKeyboard = *k;
@@ -1571,44 +1641,11 @@ static std::string dispatchGetProp(eHyprCtlOutputFormat format, std::string requ
     };
 
     auto borderColorToString = [&](bool active) -> std::string {
-        static auto PACTIVECOL              = CConfigValue<Config::IComplexConfigValue>("general:col.active_border");
-        static auto PINACTIVECOL            = CConfigValue<Config::IComplexConfigValue>("general:col.inactive_border");
-        static auto PNOGROUPACTIVECOL       = CConfigValue<Config::IComplexConfigValue>("general:col.nogroup_border_active");
-        static auto PNOGROUPINACTIVECOL     = CConfigValue<Config::IComplexConfigValue>("general:col.nogroup_border");
-        static auto PGROUPACTIVECOL         = CConfigValue<Config::IComplexConfigValue>("group:col.border_active");
-        static auto PGROUPINACTIVECOL       = CConfigValue<Config::IComplexConfigValue>("group:col.border_inactive");
-        static auto PGROUPACTIVELOCKEDCOL   = CConfigValue<Config::IComplexConfigValue>("group:col.border_locked_active");
-        static auto PGROUPINACTIVELOCKEDCOL = CConfigValue<Config::IComplexConfigValue>("group:col.border_locked_inactive");
-
-        const bool  GROUPLOCKED = PWINDOW->grouping().group() ? PWINDOW->grouping().group()->locked() : false;
-
-        if (active) {
-            auto* const       ACTIVECOL            = (Config::CGradientValueData*)(PACTIVECOL.ptr());
-            auto* const       NOGROUPACTIVECOL     = (Config::CGradientValueData*)(PNOGROUPACTIVECOL.ptr());
-            auto* const       GROUPACTIVECOL       = (Config::CGradientValueData*)(PGROUPACTIVECOL.ptr());
-            auto* const       GROUPACTIVELOCKEDCOL = (Config::CGradientValueData*)(PGROUPACTIVELOCKEDCOL.ptr());
-            const auto* const ACTIVECOLOR          = !PWINDOW->grouping().group() ? (!(PWINDOW->grouping().rules() & Desktop::View::GROUP_DENY) ? ACTIVECOL : NOGROUPACTIVECOL) :
-                                                                                    (GROUPLOCKED ? GROUPACTIVELOCKEDCOL : GROUPACTIVECOL);
-
-            std::string       borderColorString = PWINDOW->m_ruleApplicator->activeBorderColor().valueOr(*ACTIVECOLOR).toString();
-            if (FORMNORM)
-                return borderColorString;
-            else
-                return std::format(R"({{"{}": "{}"}})", PROP, borderColorString);
-        } else {
-            auto* const       INACTIVECOL            = (Config::CGradientValueData*)(PINACTIVECOL.ptr());
-            auto* const       NOGROUPINACTIVECOL     = (Config::CGradientValueData*)(PNOGROUPINACTIVECOL.ptr());
-            auto* const       GROUPINACTIVECOL       = (Config::CGradientValueData*)(PGROUPINACTIVECOL.ptr());
-            auto* const       GROUPINACTIVELOCKEDCOL = (Config::CGradientValueData*)(PGROUPINACTIVELOCKEDCOL.ptr());
-            const auto* const INACTIVECOLOR = !PWINDOW->grouping().group() ? (!(PWINDOW->grouping().rules() & Desktop::View::GROUP_DENY) ? INACTIVECOL : NOGROUPINACTIVECOL) :
-                                                                             (GROUPLOCKED ? GROUPINACTIVELOCKEDCOL : GROUPINACTIVECOL);
-
-            std::string       borderColorString = PWINDOW->m_ruleApplicator->inactiveBorderColor().valueOr(*INACTIVECOLOR).toString();
-            if (FORMNORM)
-                return borderColorString;
-            else
-                return std::format(R"({{"{}": "{}"}})", PROP, borderColorString);
-        }
+        const auto borderColorString = CHyprBorderDecoration::colorFor(PWINDOW, active).toString();
+        if (FORMNORM)
+            return borderColorString;
+        else
+            return std::format(R"({{"{}": "{}"}})", PROP, borderColorString);
     };
 
     auto windowPropToString = [&](auto& prop) -> std::string {
@@ -1672,6 +1709,8 @@ static std::string dispatchGetProp(eHyprCtlOutputFormat format, std::string requ
         return windowPropToString(PWINDOW->m_ruleApplicator->noWobble());
     else if (PROP == "no_shortcuts_inhibit")
         return windowPropToString(PWINDOW->m_ruleApplicator->noShortcutsInhibit());
+    else if (PROP == "shortcuts_inhibit")
+        return windowPropToString(PWINDOW->m_ruleApplicator->shortcutsInhibit());
     else if (PROP == "opaque")
         return windowPropToString(PWINDOW->m_ruleApplicator->opaque());
     else if (PROP == "dim_around")
@@ -1702,9 +1741,10 @@ static std::string dispatchGetProp(eHyprCtlOutputFormat format, std::string requ
         return windowPropToString(PWINDOW->m_ruleApplicator->idleInhibitMode());
     else if (PROP == "border_size")
         return windowPropToString(PWINDOW->m_ruleApplicator->borderSize());
-    else if (PROP == "rounding")
-        return windowPropToString(PWINDOW->m_ruleApplicator->rounding());
-    else if (PROP == "rounding_power")
+    else if (PROP == "rounding") {
+        const auto value = PWINDOW->m_ruleApplicator->roundingValue();
+        return FORMNORM ? value.toString() : std::format(R"({{"rounding": {}}})", value.toJson());
+    } else if (PROP == "rounding_power")
         return windowPropToString(PWINDOW->m_ruleApplicator->roundingPower());
     else if (PROP == "scroll_mouse")
         return windowPropToString(PWINDOW->m_ruleApplicator->scrollMouse());
@@ -1742,6 +1782,19 @@ static std::string dispatchGetOption(eHyprCtlOutputFormat format, std::string re
     const auto VAL  = VAR.dataptr;
     const auto TYPE = std::type_index(*VAR.type);
 
+    if (TYPE == typeid(Config::CCornersData)) {
+        const auto& value = **rc<Config::CCornersData* const*>(VAL);
+        if (value.isUniform()) {
+            if (format == FORMAT_NORMAL)
+                return std::format("int: {}\nset: {}", value.m_topLeft, *VAR.setByUser);
+            return std::format(R"({{"option": "{}", "int": {}, "set": {} }})", curitem, value.m_topLeft, *VAR.setByUser);
+        }
+
+        if (format == FORMAT_NORMAL)
+            return std::format("corners: {}\nset: {}", value.toString(), *VAR.setByUser);
+        return std::format(R"({{"option": "{}", "corners": "{}", "set": {} }})", curitem, escapeJSONStrings(value.toString()), *VAR.setByUser);
+    }
+
     if (format == FORMAT_NORMAL) {
         if (TYPE == typeid(Config::INTEGER))
             return std::format("int: {}\nset: {}", **rc<Config::INTEGER* const*>(VAL), *VAR.setByUser);
@@ -1751,14 +1804,8 @@ static std::string dispatchGetOption(eHyprCtlOutputFormat format, std::string re
             return std::format("float: {:2f}\nset: {}", **rc<Config::FLOAT* const*>(VAL), *VAR.setByUser);
         else if (TYPE == typeid(Config::VEC2))
             return std::format("vec2: [{}, {}]\nset: {}", (*rc<Config::VEC2* const*>(VAL))->x, (*rc<Config::VEC2* const*>(VAL))->y, *VAR.setByUser);
-        else if (TYPE == typeid(Hyprlang::VEC2))
-            return std::format("vec2: [{}, {}]\nset: {}", (*rc<Config::VEC2* const*>(VAL))->x, (*rc<Config::VEC2* const*>(VAL))->y, *VAR.setByUser);
-        else if (TYPE == typeid(Hyprlang::STRING))
-            return std::format("str: {}\nset: {}", *rc<Hyprlang::STRING const*>(VAL), *VAR.setByUser);
         else if (TYPE == typeid(Config::STRING))
             return std::format("str: {}\nset: {}", **rc<Config::STRING* const*>(VAL), *VAR.setByUser);
-        else if (TYPE == typeid(void*))
-            return std::format("custom type: {}\nset: {}", rc<Config::IComplexConfigValue*>((*rc<Hyprlang::CUSTOMTYPE* const*>(VAL))->getData())->toString(), *VAR.setByUser);
         else if (TYPE == typeid(Config::IComplexConfigValue))
             return std::format("custom type: {}\nset: {}", (*rc<Config::IComplexConfigValue* const*>(VAL))->toString(), *VAR.setByUser);
         else if (TYPE == typeid(Config::CCssGapData))
@@ -1777,25 +1824,19 @@ static std::string dispatchGetOption(eHyprCtlOutputFormat format, std::string re
         else if (TYPE == typeid(Config::VEC2))
             return std::format(R"({{"option": "{}", "vec2": [{},{}], "set": {} }})", curitem, (*rc<Config::VEC2* const*>(VAL))->x, (*rc<Config::VEC2* const*>(VAL))->y,
                                *VAR.setByUser);
-        else if (TYPE == typeid(Hyprlang::VEC2))
-            return std::format(R"({{"option": "{}", "vec2": [{},{}], "set": {} }})", curitem, (*rc<Config::VEC2* const*>(VAL))->x, (*rc<Config::VEC2* const*>(VAL))->y,
-                               *VAR.setByUser);
-        else if (TYPE == typeid(Hyprlang::STRING))
-            return std::format(R"({{"option": "{}", "str": "{}", "set": {} }})", curitem, escapeJSONStrings(*rc<Hyprlang::STRING const*>(VAL)), *VAR.setByUser);
         else if (TYPE == typeid(Config::STRING))
-            return std::format(R"({{"option": "{}", "str": "{}", "set": {} }})", curitem, **rc<Config::STRING* const*>(VAL), *VAR.setByUser);
-        else if (TYPE == typeid(void*))
-            return std::format(R"({{"option": "{}", "custom": "{}", "set": {} }})", curitem,
-                               rc<Config::IComplexConfigValue*>((*rc<Hyprlang::CUSTOMTYPE* const*>(VAL))->getData())->toString(), *VAR.setByUser);
+            return std::format(R"({{"option": "{}", "str": "{}", "set": {} }})", curitem, escapeJSONStrings(**rc<Config::STRING* const*>(VAL)), *VAR.setByUser);
         else if (TYPE == typeid(Config::IComplexConfigValue))
-            return std::format(R"({{"option": "{}", "custom": "{}", "set": {} }})", curitem, (*rc<Config::IComplexConfigValue* const*>(VAL))->toString(), *VAR.setByUser);
-        else if (TYPE == typeid(Config::CCssGapData))
-            return std::format(R"({{"option": "{}", "css": "{}", "set": {} }})", curitem, (*rc<Config::CCssGapData* const*>(VAL))->toString(), *VAR.setByUser);
-        else if (TYPE == typeid(Config::CGradientValueData))
-            return std::format(R"({{"option": "{}", "gradient": "{}", "set": {} }})", curitem, (*rc<Config::CGradientValueData* const*>(VAL))->toString(), *VAR.setByUser);
-        else if (TYPE == typeid(Config::CFontWeightConfigValueData))
-            return std::format(R"({{"option": "{}", "font_weight": "{}", "set": {} }})", curitem, (*rc<Config::CFontWeightConfigValueData* const*>(VAL))->toString(),
+            return std::format(R"({{"option": "{}", "custom": "{}", "set": {} }})", curitem, escapeJSONStrings((*rc<Config::IComplexConfigValue* const*>(VAL))->toString()),
                                *VAR.setByUser);
+        else if (TYPE == typeid(Config::CCssGapData))
+            return std::format(R"({{"option": "{}", "css": "{}", "set": {} }})", curitem, escapeJSONStrings((*rc<Config::CCssGapData* const*>(VAL))->toString()), *VAR.setByUser);
+        else if (TYPE == typeid(Config::CGradientValueData))
+            return std::format(R"({{"option": "{}", "gradient": "{}", "set": {} }})", curitem, escapeJSONStrings((*rc<Config::CGradientValueData* const*>(VAL))->toString()),
+                               *VAR.setByUser);
+        else if (TYPE == typeid(Config::CFontWeightConfigValueData))
+            return std::format(R"({{"option": "{}", "font_weight": "{}", "set": {} }})", curitem,
+                               escapeJSONStrings((*rc<Config::CFontWeightConfigValueData* const*>(VAL))->toString()), *VAR.setByUser);
     }
 
     return "invalid type (internal error)";
@@ -1812,13 +1853,13 @@ static std::string decorationRequest(eHyprCtlOutputFormat format, std::string re
     if (format == eHyprCtlOutputFormat::FORMAT_JSON) {
         result += "[";
         for (auto const& wd : PWINDOW->presentation().decorations()) {
-            result += std::format("{{\n\"decorationName\": \"{}\",\n\"priority\": {}\n}},", wd->getDisplayName(), wd->getPositioningInfo().priority);
+            result += std::format("{{\n\"decorationName\": \"{}\",\n\"priority\": {}\n}},", escapeJSONStrings(wd->getDisplayName()), wd->getPositioningInfo().priority);
         }
 
         trimTrailingComma(result);
         result += "]";
     } else {
-        result = +"Decoration\tPriority\n";
+        result += "Decoration\tPriority\n";
         for (auto const& wd : PWINDOW->presentation().decorations()) {
             result += std::format("{}\t{}\n", wd->getDisplayName(), wd->getPositioningInfo().priority);
         }
@@ -1848,7 +1889,7 @@ static std::string dispatchOutput(eHyprCtlOutputFormat format, std::string reque
         if (State::monitorState()->query().name(vars[3]).run())
             return "A real monitor already uses that name.";
 
-        for (auto const& impl : g_pCompositor->m_aqBackend->getImplementations() | std::views::reverse) {
+        for (auto const& impl : Core::compositor()->m_aqBackend->getImplementations() | std::views::reverse) {
             auto type = impl->type();
 
             if (type == Aquamarine::AQ_BACKEND_HEADLESS && (vars[2] == "headless" || vars[2] == "auto")) {
@@ -1874,7 +1915,7 @@ static std::string dispatchOutput(eHyprCtlOutputFormat format, std::string reque
             return "output not found";
 
         if (!PMONITOR->m_createdByUser)
-            return "cannot remove a real display. Use the monitor keyword.";
+            return "cannot remove a real display. Use hl.monitor to disable it instead.";
 
         PMONITOR->m_output->destroy();
     }
@@ -1896,7 +1937,7 @@ static SResponse dispatchPlugin(const SRequest& request) {
 
         const std::string PATH    = vars[2];
         auto              promise = CPromise<std::string>::make([PATH, pid = request.pid](SP<CPromiseResolver<std::string>> resolver) {
-            g_pPluginSystem->loadPlugin(PATH, SPECIAL_PID_TYPE_NONE, pid)->then([resolver](SP<CPromiseResult<CPlugin*>> result) {
+            Plugins::system()->loadPlugin(PATH, SPECIAL_PID_TYPE_NONE, pid)->then([resolver](SP<CPromiseResult<CPlugin*>> result) {
                 if (result->hasError()) {
                     resolver->reject(result->error());
                     return;
@@ -1912,14 +1953,14 @@ static SResponse dispatchPlugin(const SRequest& request) {
             return "not enough args";
 
         const std::string PATH   = vars[2];
-        const auto        PLUGIN = g_pPluginSystem->getPluginByPath(PATH);
+        const auto        PLUGIN = Plugins::system()->getPluginByPath(PATH);
 
         if (!PLUGIN)
             return "plugin not loaded";
 
-        g_pPluginSystem->unloadPlugin(PLUGIN);
+        Plugins::system()->unloadPlugin(PLUGIN);
     } else if (OPERATION == "list") {
-        const auto  PLUGINS = g_pPluginSystem->getAllPlugins();
+        const auto  PLUGINS = Plugins::system()->getAllPlugins();
         std::string result  = "";
 
         if (request.format == eHyprCtlOutputFormat::FORMAT_JSON) {
@@ -2036,7 +2077,7 @@ static std::string dispatchDismissNotify(eHyprCtlOutputFormat format, std::strin
 }
 
 static std::string getIsLocked(eHyprCtlOutputFormat format, std::string request) {
-    std::string lockedStr = g_pSessionLockManager->isSessionLocked() ? "true" : "false";
+    std::string lockedStr = SessionLock::mgr()->isSessionLocked() ? "true" : "false";
     if (format == eHyprCtlOutputFormat::FORMAT_JSON)
         lockedStr = std::format(R"#(
 {{
@@ -2065,7 +2106,7 @@ static std::string reloadShaders(eHyprCtlOutputFormat format, std::string reques
     if (vars.size() > 2)
         return "too many args";
 
-    if (g_pHyprOpenGL && g_pHyprRenderer->reloadShaders(vars.size() == 2 ? vars[1] : ""))
+    if (Render::GL::gl() && Render::renderer()->reloadShaders(vars.size() == 2 ? vars[1] : ""))
         return format == FORMAT_JSON ? "{\"ok\": true}" : "ok";
     else
         return format == FORMAT_JSON ? "{\"ok\": false}" : "error";
@@ -2130,24 +2171,19 @@ void IPC::Socket1::refreshState() {
     Config::monitorRuleMgr()->scheduleReload();
     Layout::Supplementary::algoMatcher()->updateWorkspaceLayouts();
 
-    g_pInputManager->setKeyboardLayout();
-    g_pInputManager->setPointerConfigs();
-    g_pInputManager->setTouchDeviceConfigs();
-    g_pInputManager->setTabletConfigs();
+    Input::mgr()->setKeyboardLayout();
+    Input::mgr()->setPointerConfigs();
+    Input::mgr()->setTouchDeviceConfigs();
+    Input::mgr()->setTabletConfigs();
 
-    g_pHyprRenderer->m_reloadScreenShader = true;
+    Render::renderer()->requestScreenShaderReload();
 
     for (const auto& monitor : State::monitorState()->monitors()) {
         if (monitor)
             monitor->m_blurFBDirty = true;
     }
 
-    for (const auto& window : Desktop::windowState()->windows()) {
-        if (!window->mapped() || !window->m_workspace || !window->m_workspace->visible())
-            continue;
-
-        Desktop::Rule::ruleEngine()->updateAllRules();
-    }
+    Desktop::Rule::ruleEngine()->updateAllRules();
 
     for (const auto& workspace : State::Workspace::state()->workspaces()) {
         if (!workspace)
@@ -2159,5 +2195,5 @@ void IPC::Socket1::refreshState() {
     }
 
     for (const auto& monitor : State::monitorState()->monitors())
-        g_pHyprRenderer->damageMonitor(monitor);
+        Monitor::Damage::monitor(monitor);
 }

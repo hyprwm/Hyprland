@@ -1,12 +1,12 @@
 #include "SessionLock.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "FractionalScale.hpp"
 #include "LockNotify.hpp"
 #include "core/Compositor.hpp"
 #include "core/Output.hpp"
 #include "../output/Monitor.hpp"
-#include "../render/Renderer.hpp"
 #include "../desktop/state/FocusState.hpp"
+#include "../pointer/cursor/CursorVisibilityController.hpp"
 
 CSessionLockSurface::CSessionLockSurface(SP<CExtSessionLockSurfaceV1> resource_, SP<CWLSurfaceResource> surface_, PHLMONITOR pMonitor_, WP<CSessionLock> owner_) :
     m_resource(resource_), m_sessionLock(owner_), m_surface(surface_), m_monitor(pMonitor_) {
@@ -21,6 +21,10 @@ CSessionLockSurface::CSessionLockSurface(SP<CExtSessionLockSurfaceV1> resource_,
         m_events.destroy.emit();
         PROTO::sessionLock->destroyResource(this);
     });
+
+    // Keep the resource destroyable if the output disappeared while the request was in flight.
+    if (!m_monitor)
+        return;
 
     m_resource->setAckConfigure([this](CExtSessionLockSurfaceV1* r, uint32_t serial) {
         m_ackdConfigure = true;
@@ -56,7 +60,7 @@ CSessionLockSurface::CSessionLockSurface(SP<CExtSessionLockSurfaceV1> resource_,
         m_listeners.surfaceCommit.reset();
         m_listeners.surfaceDestroy.reset();
         if (Desktop::focusState()->surface() == m_surface)
-            Desktop::focusState()->surface().reset();
+            Desktop::focusState()->resetSurfaceFocus();
 
         m_surface.reset();
     });
@@ -87,7 +91,7 @@ void CSessionLockSurface::sendConfigure() {
         return;
     }
 
-    const auto SERIAL = g_pSeatManager->nextSerial(g_pSeatManager->seatResourceForClient(m_resource->client()));
+    const auto SERIAL = Seat::mgr()->nextSerial(Seat::mgr()->seatResourceForClient(m_resource->client()));
     m_resource->sendConfigure(SERIAL, m_monitor->m_size.x, m_monitor->m_size.y);
 }
 
@@ -137,7 +141,7 @@ CSessionLock::CSessionLock(SP<CExtSessionLockV1> resource_) : m_resource(resourc
 
         // if lock tools have hidden it and doesn't restore it, we won't receive a new cursor until the cursorshape protocol gives us one.
         // so set it to left_ptr so the "desktop/wallpaper" doesn't end up missing a cursor until hover over a window sending us a shape.
-        g_pHyprRenderer->setCursorFromName("left_ptr");
+        Pointer::Cursor::visibility()->requestFromName("left_ptr");
 
         m_inert = true;
         PROTO::sessionLock->destroyResource(this);
@@ -158,6 +162,9 @@ bool CSessionLock::good() {
 }
 
 void CSessionLock::sendDenied() {
+    if (m_inert)
+        return;
+
     m_inert = true;
     m_resource->sendFinished();
 }
@@ -213,11 +220,7 @@ void CSessionLockProtocol::onGetLockSurface(CExtSessionLockV1* lock, uint32_t id
         LOG(Log::ERR, "onGetLockSurface: invalid output resource");
         return;
     }
-    auto PMONITOR = OUTPUTRES->m_monitor.lock();
-    if (!PMONITOR) {
-        LOG(Log::ERR, "onGetLockSurface: monitor is gone for output resource");
-        return;
-    }
+    auto             PMONITOR = OUTPUTRES->m_monitor.lock();
 
     SP<CSessionLock> sessionLock;
     for (auto const& l : m_locks) {
@@ -235,6 +238,9 @@ void CSessionLockProtocol::onGetLockSurface(CExtSessionLockV1* lock, uint32_t id
         m_lockSurfaces.pop_back();
         return;
     }
+
+    if (!PMONITOR)
+        return;
 
     sessionLock->m_events.newLockSurface.emit(RESOURCE);
 }

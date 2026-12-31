@@ -1,12 +1,12 @@
 #include "Overlay.hpp"
 #include "config/ConfigValue.hpp"
-#include "../Compositor.hpp"
 #include "../render/pass/RectPassElement.hpp"
 #include "../render/pass/TexPassElement.hpp"
 #include "../render/Renderer.hpp"
 #include "../animation/AnimationManager.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../state/MonitorState.hpp"
+#include "../output/Damage.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -101,7 +101,7 @@ static SFPSGraphDrawResult drawFPSGraph(Render::CRenderContext& ctx, float x, fl
 using namespace Debug;
 
 UP<COverlay>& Debug::overlay() {
-    static UP<COverlay> p = makeUnique<COverlay>();
+    static UP<COverlay> p;
     return p;
 }
 
@@ -110,7 +110,7 @@ COverlay::COverlay() {
 }
 
 void CMonitorOverlay::renderData(PHLMONITOR pMonitor, float durationUs) {
-    static auto PDEBUGOVERLAY = CConfigValue<Config::INTEGER>("debug:overlay");
+    static auto PDEBUGOVERLAY = CConfigValue<Config::BOOL>("debug:overlay");
 
     if (!*PDEBUGOVERLAY)
         return;
@@ -126,7 +126,7 @@ void CMonitorOverlay::renderData(PHLMONITOR pMonitor, float durationUs) {
 }
 
 void CMonitorOverlay::renderDataNoOverlay(PHLMONITOR pMonitor, float durationUs) {
-    static auto PDEBUGOVERLAY = CConfigValue<Config::INTEGER>("debug:overlay");
+    static auto PDEBUGOVERLAY = CConfigValue<Config::BOOL>("debug:overlay");
 
     if (!*PDEBUGOVERLAY)
         return;
@@ -142,14 +142,14 @@ void CMonitorOverlay::renderDataNoOverlay(PHLMONITOR pMonitor, float durationUs)
 }
 
 void CMonitorOverlay::frameData(PHLMONITOR pMonitor) {
-    static auto PDEBUGOVERLAY = CConfigValue<Config::INTEGER>("debug:overlay");
+    static auto PDEBUGOVERLAY = CConfigValue<Config::BOOL>("debug:overlay");
 
     if (!*PDEBUGOVERLAY)
         return;
 
     m_monitor = pMonitor;
 
-    const auto NOW = std::chrono::high_resolution_clock::now();
+    const auto NOW = std::chrono::steady_clock::now();
     if (m_lastFrame.time_since_epoch().count() != 0)
         m_lastFrametimes.emplace_back(std::chrono::duration_cast<std::chrono::microseconds>(NOW - m_lastFrame).count() / 1000.F);
 
@@ -181,7 +181,10 @@ void CMonitorOverlay::frameData(PHLMONITOR pMonitor) {
     }
 
     // anim data too
-    const auto PMONITORFORTICKS = g_pHyprRenderer->m_mostHzMonitor ? g_pHyprRenderer->m_mostHzMonitor.lock() : Desktop::focusState()->monitor();
+    auto PMONITORFORTICKS = State::monitorState()->mostHzMonitor();
+    if (!PMONITORFORTICKS)
+        PMONITORFORTICKS = Desktop::focusState()->monitor();
+
     if (PMONITORFORTICKS && PMONITORFORTICKS == pMonitor) {
         const auto TICKLIMIT = std::max<size_t>(1, sc<size_t>(std::ceil(std::max(1.F, PMONITORFORTICKS->m_refreshRate))));
 
@@ -207,7 +210,7 @@ void CMonitorOverlay::updateLine(size_t idx, const std::string& text, const CHyp
     line.text     = text;
     line.color    = color;
     line.fontSize = fontSize;
-    line.texture  = g_pHyprRenderer->renderText(text, color, fontSize, false, fontFamily);
+    line.texture  = Render::renderer()->renderText(text, color, fontSize, false, fontFamily);
 }
 
 void CMonitorOverlay::rebuildCache() {
@@ -327,7 +330,7 @@ Vector2D CMonitorOverlay::size() const {
 }
 
 void COverlay::renderData(PHLMONITOR pMonitor, float durationUs) {
-    static auto PDEBUGOVERLAY = CConfigValue<Config::INTEGER>("debug:overlay");
+    static auto PDEBUGOVERLAY = CConfigValue<Config::BOOL>("debug:overlay");
 
     if (!*PDEBUGOVERLAY)
         return;
@@ -336,7 +339,7 @@ void COverlay::renderData(PHLMONITOR pMonitor, float durationUs) {
 }
 
 void COverlay::renderDataNoOverlay(PHLMONITOR pMonitor, float durationUs) {
-    static auto PDEBUGOVERLAY = CConfigValue<Config::INTEGER>("debug:overlay");
+    static auto PDEBUGOVERLAY = CConfigValue<Config::BOOL>("debug:overlay");
 
     if (!*PDEBUGOVERLAY)
         return;
@@ -345,7 +348,7 @@ void COverlay::renderDataNoOverlay(PHLMONITOR pMonitor, float durationUs) {
 }
 
 void COverlay::frameData(PHLMONITOR pMonitor) {
-    static auto PDEBUGOVERLAY = CConfigValue<Config::INTEGER>("debug:overlay");
+    static auto PDEBUGOVERLAY = CConfigValue<Config::BOOL>("debug:overlay");
 
     if (!*PDEBUGOVERLAY)
         return;
@@ -365,7 +368,7 @@ void COverlay::createWarningTexture(float maxW) {
 
     static auto FONT = CConfigValue<Config::STRING>("misc:font_family");
 
-    m_warningTexture = g_pHyprRenderer->renderText(Hyprgraphics::CTextResource::STextResourceData{
+    m_warningTexture = Render::renderer()->renderText(Hyprgraphics::CTextResource::STextResourceData{
         .text     = "[!] FPS might be below your monitor's refresh rate if there are no content updates",
         .font     = *FONT,
         .fontSize = 8,
@@ -489,10 +492,10 @@ void COverlay::draw(Render::CRenderContext& ctx) {
 
     if (cacheUpdated || newDrawnBox != m_lastDrawnBox) {
         if (m_lastDrawnBox.width > 0 && m_lastDrawnBox.height > 0)
-            g_pHyprRenderer->damageBox(m_lastDrawnBox);
+            Monitor::Damage::box(m_lastDrawnBox);
 
         if (newDrawnBox.width > 0 && newDrawnBox.height > 0)
-            g_pHyprRenderer->damageBox(newDrawnBox);
+            Monitor::Damage::box(newDrawnBox);
 
         m_lastDrawnBox = newDrawnBox;
     }

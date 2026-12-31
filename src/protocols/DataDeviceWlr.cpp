@@ -1,6 +1,6 @@
 #include "DataDeviceWlr.hpp"
 #include <algorithm>
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "core/Seat.hpp"
 using namespace Hyprutils::OS;
 
@@ -114,7 +114,7 @@ CWLRDataDevice::CWLRDataDevice(SP<CZwlrDataControlDeviceV1> resource_) : m_resou
         auto source = sourceR ? CWLRDataSource::fromResource(sourceR) : CSharedPointer<CWLRDataSource>{};
         if (!source) {
             LOG(Log::DEBUG, "wlr reset selection received");
-            g_pSeatManager->setCurrentSelection(nullptr);
+            Seat::mgr()->setCurrentSelection(nullptr);
             return;
         }
 
@@ -124,14 +124,14 @@ CWLRDataDevice::CWLRDataDevice(SP<CZwlrDataControlDeviceV1> resource_) : m_resou
         source->markUsed();
 
         LOG(Log::DEBUG, "wlr manager requests selection to {:x}", (uintptr_t)source.get());
-        g_pSeatManager->setCurrentSelection(source);
+        Seat::mgr()->setCurrentSelection(source);
     });
 
     m_resource->setSetPrimarySelection([](CZwlrDataControlDeviceV1* r, wl_resource* sourceR) {
         auto source = sourceR ? CWLRDataSource::fromResource(sourceR) : CSharedPointer<CWLRDataSource>{};
         if (!source) {
             LOG(Log::DEBUG, "wlr reset primary selection received");
-            g_pSeatManager->setCurrentPrimarySelection(nullptr);
+            Seat::mgr()->setCurrentPrimarySelection(nullptr);
             return;
         }
 
@@ -141,7 +141,7 @@ CWLRDataDevice::CWLRDataDevice(SP<CZwlrDataControlDeviceV1> resource_) : m_resou
         source->markUsed();
 
         LOG(Log::DEBUG, "wlr manager requests primary selection to {:x}", (uintptr_t)source.get());
-        g_pSeatManager->setCurrentPrimarySelection(source);
+        Seat::mgr()->setCurrentPrimarySelection(source);
     });
 }
 
@@ -154,8 +154,8 @@ wl_client* CWLRDataDevice::client() {
 }
 
 void CWLRDataDevice::sendInitialSelections() {
-    PROTO::dataWlr->sendSelectionToDevice(self.lock(), g_pSeatManager->m_selection.currentSelection.lock(), false);
-    PROTO::dataWlr->sendSelectionToDevice(self.lock(), g_pSeatManager->m_selection.currentPrimarySelection.lock(), true);
+    PROTO::dataWlr->sendSelectionToDevice(self.lock(), Seat::mgr()->m_selection.currentSelection.lock(), false);
+    PROTO::dataWlr->sendSelectionToDevice(self.lock(), Seat::mgr()->m_selection.currentPrimarySelection.lock(), true);
 }
 
 void CWLRDataDevice::sendDataOffer(SP<CWLRDataOffer> offer) {

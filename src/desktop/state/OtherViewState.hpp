@@ -4,13 +4,18 @@
 #include "../../helpers/signal/Signal.hpp"
 
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop::View {
     class IView;
 }
 
 namespace Desktop {
-    class COtherViewState {
+    class COtherViewState : public Core::Manager<Event::CEventBus> {
       public:
         COtherViewState();
         ~COtherViewState() = default;

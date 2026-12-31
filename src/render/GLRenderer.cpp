@@ -23,11 +23,13 @@
 #include "../helpers/string/StringUtils.hpp"
 #include "OpenGL.hpp"
 #include "Renderer.hpp"
+#include "WindowRenderPresentation.hpp"
 #include "./gl/GLElementRenderer.hpp"
 #include "./gl/GLFramebuffer.hpp"
 #include "./gl/GLTexture.hpp"
 #include "./gl/blur/Factory.hpp"
 #include "./gl/blur/Provider.hpp"
+#include "../output/Damage.hpp"
 
 #include <cstdint>
 #include <ranges>
@@ -47,7 +49,7 @@ extern "C" {
 
 CHyprGLRenderer::CHyprGLRenderer() : IHyprRenderer(), m_elementRenderer(makeUnique<CGLElementRenderer>()) {
     // KMS can be display-only; classify the active GL renderer instead of the DRM driver.
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     if (const auto* renderer = rc<const char*>(glGetString(GL_RENDERER))) {
         const std::string_view name{renderer};
         m_software = StringUtils::containsCaseInsensitive(name, "llvmpipe") || StringUtils::containsCaseInsensitive(name, "softpipe") ||
@@ -61,7 +63,7 @@ CHyprGLRenderer::CHyprGLRenderer() : IHyprRenderer(), m_elementRenderer(makeUniq
 CHyprGLRenderer::~CHyprGLRenderer() {
     // The renderer is destroyed before OpenGL. Complete even submissions whose
     // readable callbacks will only be discarded during event-loop teardown.
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     glFinish();
     m_context.m_usedAsyncBuffers.clear();
     m_pendingBufferUses.clear();
@@ -72,7 +74,7 @@ IHyprRenderer::eType CHyprGLRenderer::type() {
 }
 
 void CHyprGLRenderer::initRender() {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
 }
 
 bool CHyprGLRenderer::initRenderBuffer(CRenderContext& ctx, SP<Aquamarine::IBuffer> buffer, uint32_t fmt) {
@@ -92,9 +94,9 @@ bool CHyprGLRenderer::beginFullFakeRenderInternal(CRenderContext& ctx, PHLMONITO
     RASSERT(fb, "Cannot render FULL_FAKE without a provided fb!");
     bindFB(ctx, fb);
     if (simple)
-        g_pHyprOpenGL->beginSimple(ctx, pMonitor, damage, nullptr, fb);
+        Render::GL::gl()->beginSimple(ctx, pMonitor, damage, nullptr, fb);
     else
-        return g_pHyprOpenGL->begin(ctx, pMonitor, damage, fb);
+        return Render::GL::gl()->begin(ctx, pMonitor, damage, fb);
     return true;
 }
 
@@ -103,9 +105,9 @@ bool CHyprGLRenderer::beginRenderInternal(CRenderContext& ctx, PHLMONITOR pMonit
     ctx.m_currentRenderbuffer->bind();
     ctx.m_data.currentFB = ctx.m_currentRenderbuffer->getFB();
     if (simple)
-        g_pHyprOpenGL->beginSimple(ctx, pMonitor, damage, ctx.m_currentRenderbuffer);
+        Render::GL::gl()->beginSimple(ctx, pMonitor, damage, ctx.m_currentRenderbuffer);
     else
-        return g_pHyprOpenGL->begin(ctx, pMonitor, damage);
+        return Render::GL::gl()->begin(ctx, pMonitor, damage);
 
     return true;
 }
@@ -122,14 +124,13 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
             abortRender();
     });
 
-    const auto        PMONITOR           = m_context.m_data.pMonitor;
-    const auto        mode               = m_context.m_mode;
-    static auto       PNVIDIAANTIFLICKER = CConfigValue<Config::INTEGER>("opengl:nvidia_anti_flicker");
+    const auto        PMONITOR = m_context.m_data.pMonitor;
+    const auto        mode     = m_context.m_mode;
 
     m_context.m_data.damage = m_context.m_pass.render(m_context, m_context.m_data.damage);
 
     if (mode != RENDER_MODE_TO_BUFFER_READ_ONLY)
-        g_pHyprOpenGL->end(m_context);
+        Render::GL::gl()->end(m_context);
 
     SRenderResult result{
         .finalDamage = m_context.m_data.damage,
@@ -150,29 +151,42 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
     if (mode == RENDER_MODE_FULL_FAKE)
         return result;
 
+    submitBufferUses(std::move(completedBuffers), mode == RENDER_MODE_NORMAL ? PMONITOR.lock() : PHLMONITOR{}, renderingDoneCallback);
+
+    return result;
+}
+
+void CHyprGLRenderer::syncPendingBufferUses() {
+    if (m_context.active() || m_pendingBufferUses.empty())
+        return;
+
+    initRender();
+    submitBufferUses(std::exchange(m_pendingBufferUses, {}), nullptr, {});
+}
+
+void CHyprGLRenderer::submitBufferUses(std::vector<SSurfaceBufferUse> uses, PHLMONITOR inFenceMonitor, const std::function<void()>& renderingDoneCallback) {
     if (!explicitSyncSupported()) {
         LOG(Log::TRACE, "renderer: Explicit sync unsupported, falling back to implicit in endRender");
 
-        // nvidia doesn't have implicit sync, so we have to explicitly wait here, llvmpipe and other software renderer seems to bug out as well.
-        if ((isNvidia() && *PNVIDIAANTIFLICKER) || isSoftware())
-            glFinish();
-        else
-            glFlush(); // mark an implicit sync point
+        submitImplicitSync();
+        Render::GL::gl()->checkResetStatus();
 
-        completedBuffers.clear(); // release all buffer refs and hope implicit sync works
+        uses.clear(); // release all buffer refs and hope implicit sync works
         if (renderingDoneCallback)
             renderingDoneCallback();
 
-        return result;
+        return;
     }
 
     auto eglSync = createSyncFDManager();
+    Render::GL::gl()->checkResetStatus();
+
     if LIKELY (eglSync && eglSync->isValid()) {
         auto       completionFD      = eglSync->fd().duplicate();
-        const bool asyncReleaseReady = completionFD.isValid() && attachSurfaceBufferReleaseFences(completedBuffers, eglSync->fd());
-        if (mode == RENDER_MODE_NORMAL) {
-            PMONITOR->m_inFence = eglSync->takeFd();
-            PMONITOR->m_output->state->setExplicitInFence(PMONITOR->m_inFence.get());
+        const bool asyncReleaseReady = completionFD.isValid() && attachSurfaceBufferReleaseFences(uses, eglSync->fd());
+        if (inFenceMonitor) {
+            inFenceMonitor->m_inFence = eglSync->takeFd();
+            inFenceMonitor->m_output->state->setExplicitInFence(inFenceMonitor->m_inFence.get());
         }
 
         // This may run inline. Finish all monitor bookkeeping before handing off.
@@ -181,31 +195,39 @@ SRenderResult CHyprGLRenderer::endRender(const std::function<void()>& renderingD
             LOG(Log::ERR, "renderer: Failed to prepare release fences, waiting for GPU completion");
             // A missing completion FD or release fence cannot protect explicit-sync clients.
             glFinish();
-            completedBuffers.clear();
+            uses.clear();
             if (renderingDoneCallback)
                 renderingDoneCallback();
-            return result;
+            return;
         }
 
-        releaseSurfaceBuffersOnReadable(std::move(completionFD), std::move(completedBuffers), renderingDoneCallback);
+        releaseSurfaceBuffersOnReadable(std::move(completionFD), std::move(uses), renderingDoneCallback);
     } else {
         LOG(Log::ERR, "renderer: Explicit sync failed, waiting for GPU completion");
 
         // Without a fence, explicit-sync clients need GPU completion before release.
         glFinish();
 
-        if (mode == RENDER_MODE_NORMAL && PMONITOR) {
-            PMONITOR->m_inFence.reset();
-            PMONITOR->m_output->state->resetExplicitFences();
+        if (inFenceMonitor) {
+            inFenceMonitor->m_inFence.reset();
+            inFenceMonitor->m_output->state->resetExplicitFences();
         }
 
         eglSync.reset();
-        completedBuffers.clear();
+        uses.clear();
         if (renderingDoneCallback)
             renderingDoneCallback();
     }
+}
 
-    return result;
+void CHyprGLRenderer::submitImplicitSync() {
+    static auto PNVIDIAANTIFLICKER = CConfigValue<Config::BOOL>("opengl:nvidia_anti_flicker");
+
+    // nvidia doesn't have implicit sync, so we have to explicitly wait here, llvmpipe and other software renderer seems to bug out as well.
+    if ((isNvidia() && *PNVIDIAANTIFLICKER) || isSoftware())
+        glFinish();
+    else
+        glFlush(); // mark an implicit sync point
 }
 
 void CHyprGLRenderer::abortRender() {
@@ -216,11 +238,11 @@ void CHyprGLRenderer::abortRender() {
 }
 
 void CHyprGLRenderer::renderOffToMain(CRenderContext& ctx, SP<IFramebuffer> off) {
-    g_pHyprOpenGL->renderOffToMain(ctx, off);
+    Render::GL::gl()->renderOffToMain(ctx, off);
 }
 
 SP<IRenderbuffer> CHyprGLRenderer::getOrCreateRenderbufferInternal(SP<Aquamarine::IBuffer> buffer, uint32_t fmt) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLRenderbuffer>(buffer, fmt);
 }
 
@@ -229,7 +251,7 @@ UP<ISyncFDManager> CHyprGLRenderer::createSyncFDManager() {
 }
 
 SP<ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int height) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     auto tex = makeShared<CGLTexture>();
     tex->allocate({width, height});
 
@@ -237,25 +259,25 @@ SP<ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int he
 }
 
 SP<ITexture> CHyprGLRenderer::createTexture(bool opaque) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(opaque);
 }
 
 SP<ITexture> CHyprGLRenderer::createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy, bool opaque) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(drmFormat, pixels, stride, size, keepDataCopy, opaque);
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool opaque) {
-    g_pHyprOpenGL->makeEGLCurrent();
-    const auto image = g_pHyprOpenGL->createEGLImage(attrs);
+SP<ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool opaque, const NColorManagement::SColorRepresentation& representation) {
+    Render::GL::gl()->makeEGLCurrent();
+    const auto image = Render::GL::gl()->createEGLImage(attrs, representation);
     if (!image)
         return nullptr;
     return makeShared<CGLTexture>(attrs, image, opaque);
 }
 
 SP<ITexture> CHyprGLRenderer::createTexture(const int width, const int height, unsigned char* const data) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     SP<ITexture> tex = makeShared<CGLTexture>();
 
     tex->allocate({width, height}, DRM_FORMAT_ARGB8888); // FIXME assume DRM_FORMAT_ARGB8888
@@ -278,7 +300,7 @@ SP<ITexture> CHyprGLRenderer::createTexture(const int width, const int height, u
 }
 
 SP<ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     const auto CAIROFORMAT = cairo_image_surface_get_format(cairo);
     auto       tex         = makeShared<CGLTexture>();
 
@@ -305,56 +327,56 @@ SP<ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
 }
 
 SP<ITexture> CHyprGLRenderer::createTexture(std::span<const float> lut3D, size_t N) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(lut3D, N);
 }
 
 bool CHyprGLRenderer::explicitSyncSupported() {
-    return g_pHyprOpenGL->explicitSyncSupported();
+    return Render::GL::gl()->explicitSyncSupported();
 }
 
 bool CHyprGLRenderer::fp16Supported() {
-    return g_pHyprOpenGL->fp16Supported();
+    return Render::GL::gl()->fp16Supported();
 }
 
 std::vector<SDRMFormat> CHyprGLRenderer::getDRMFormats() {
-    return g_pHyprOpenGL->getDRMFormats();
+    return Render::GL::gl()->getDRMFormats();
 }
 
 std::vector<uint64_t> CHyprGLRenderer::getDRMFormatModifiers(DRMFormat format) {
-    return g_pHyprOpenGL->getDRMFormatModifiers(format);
+    return Render::GL::gl()->getDRMFormatModifiers(format);
 }
 
 SP<IFramebuffer> CHyprGLRenderer::createFB(const std::string& name) {
-    g_pHyprOpenGL->makeEGLCurrent();
+    Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLFramebuffer>(name);
 }
 
 void CHyprGLRenderer::disableScissor() {
-    g_pHyprOpenGL->disableScissor();
+    Render::GL::gl()->disableScissor();
 }
 
 void CHyprGLRenderer::blend(bool enabled) {
-    g_pHyprOpenGL->blend(enabled);
+    Render::GL::gl()->blend(enabled);
 }
 
-void CHyprGLRenderer::drawShadow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
+void CHyprGLRenderer::drawShadow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
                                  const Render::SWindowRenderPresentation& presentation) {
-    g_pHyprOpenGL->renderRoundedShadow(ctx, box, round, roundingPower, range, color, a, presentation);
+    Render::GL::gl()->renderRoundedShadow(ctx, box, round, roundingPower, range, color, a, presentation);
 }
 
-void CHyprGLRenderer::drawShadow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
+void CHyprGLRenderer::drawShadow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,
                                  const Config::CGradientValueData& grad2, float lerp, float a, const Render::SWindowRenderPresentation& presentation) {
-    g_pHyprOpenGL->renderRoundedShadow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a, presentation);
+    Render::GL::gl()->renderRoundedShadow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a, presentation);
 }
 
-void CHyprGLRenderer::drawGlow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& color, float a) {
-    g_pHyprOpenGL->renderInnerGlow(ctx, box, round, roundingPower, range, color, 0, a);
+void CHyprGLRenderer::drawGlow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, float a) {
+    Render::GL::gl()->renderInnerGlow(ctx, box, round, roundingPower, range, color, 0, a);
 }
 
-void CHyprGLRenderer::drawGlow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
+void CHyprGLRenderer::drawGlow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,
                                const Config::CGradientValueData& grad2, float lerp, float a) {
-    g_pHyprOpenGL->renderInnerGlow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, 0, a);
+    Render::GL::gl()->renderInnerGlow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, 0, a);
 }
 
 SP<IFramebuffer> CHyprGLRenderer::blurFramebuffer(CRenderContext& ctx, SP<IFramebuffer> source, float strength, const CRegion& originalDamage, const SBlurContext& context) {
@@ -369,7 +391,7 @@ void CHyprGLRenderer::refreshBlurProvider() {
     if (m_blur && m_blur->type() == type)
         return;
 
-    m_blur = createBlurProvider(type, *g_pHyprOpenGL);
+    m_blur = createBlurProvider(type, *Render::GL::gl());
 }
 
 void CHyprGLRenderer::expandBlurDamage(CRegion& damage, float multiplier) const {
@@ -386,9 +408,9 @@ bool CHyprGLRenderer::blurProviderRequiresLiveBlur() const {
 }
 
 void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
-    static auto PBLURNEWOPTIMIZE = CConfigValue<Config::INTEGER>("decoration:blur:new_optimizations");
-    static auto PBLURXRAY        = CConfigValue<Config::INTEGER>("decoration:blur:xray");
-    static auto PBLUR            = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
+    static auto PBLURNEWOPTIMIZE = CConfigValue<Config::BOOL>("decoration:blur:new_optimizations");
+    static auto PBLURXRAY        = CConfigValue<Config::BOOL>("decoration:blur:xray");
+    static auto PBLUR            = CConfigValue<Config::BOOL>("decoration:blur:enabled");
 
     // Resource changes can invalidate the blur framebuffer, so resolve them before checking its state.
     (void)pMonitor->resources();
@@ -400,14 +422,14 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
         return;
 
     auto windowShouldBeBlurred = [](PHLWINDOW pWindow) -> bool {
-        if (!pWindow || pWindow->m_ruleApplicator->noBlur().valueOrDefault())
+        if (!pWindow || !pWindow->wlSurface() || !pWindow->wlSurface()->resource() || pWindow->m_ruleApplicator->noBlur().valueOrDefault())
             return false;
 
         if (pWindow->wlSurface()->small() && !pWindow->wlSurface()->m_fillIgnoreSmall)
             return true;
 
         const auto  PSURFACE   = pWindow->wlSurface()->resource();
-        const auto  PWORKSPACE = pWindow->m_workspace;
+        const auto  PWORKSPACE = pWindow->presentation().workspace();
         const float A          = pWindow->presentation().alphaValue(Desktop::View::WINDOW_ALPHA_FADE) * pWindow->presentation().alphaValue(Desktop::View::WINDOW_ALPHA_FULLSCREEN) *
             pWindow->presentation().alphaValue(Desktop::View::WINDOW_ALPHA_LAYOUT) * pWindow->presentation().alphaValue(Desktop::View::WINDOW_ALPHA_ACTIVE) *
             PWORKSPACE->m_alpha->value();
@@ -426,9 +448,10 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
     for (const auto& w : Desktop::windowState()->windows()) {
         const auto& XRAY_RULE           = w->m_ruleApplicator->xray();
         const bool  XRAY                = XRAY_RULE.hasValue() ? XRAY_RULE.valueOrDefault() : *PBLURXRAY;
-        const bool  ON_ACTIVE_WORKSPACE = w->m_workspace && (w->m_workspace == pMonitor->m_activeWorkspace || w->m_workspace == pMonitor->m_activeSpecialWorkspace);
-        if (!ON_ACTIVE_WORKSPACE || !w->mapped() || !w->acceptsInput() || !w->alphaNonZero() || ((w->isFloating() || w->onSpecialWorkspace()) && !XRAY) ||
-            !windowShouldBeBlurred(w))
+        const auto  PWORKSPACE          = w->presentation().workspace();
+        const bool  ON_ACTIVE_WORKSPACE = PWORKSPACE && (PWORKSPACE == pMonitor->m_activeWorkspace || PWORKSPACE == pMonitor->m_activeSpecialWorkspace);
+        if (!ON_ACTIVE_WORKSPACE || !w->mapped() || w->isHidden() || !w->presentation().renderPresentation().alphaVisible || !w->presentation().visibleOn(pMonitor) ||
+            ((w->isFloating() || w->presentation().onSpecialWorkspace()) && !XRAY) || !windowShouldBeBlurred(w))
             continue;
 
         hasWindows = true;
@@ -452,16 +475,16 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
     if (!hasWindows)
         return;
 
-    g_pHyprRenderer->damageMonitor(pMonitor);
+    Monitor::Damage::monitor(pMonitor);
     pMonitor->m_blurFBShouldRender = true;
 }
 
 void CHyprGLRenderer::setViewport(int x, int y, int width, int height) {
-    g_pHyprOpenGL->setViewport(x, y, width, height);
+    Render::GL::gl()->setViewport(x, y, width, height);
 }
 
 bool CHyprGLRenderer::reloadShaders(const std::string& path) {
-    return g_pHyprOpenGL->initShaders(path);
+    return Render::GL::gl()->initShaders(path);
 }
 
 SP<ITexture> CHyprGLRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
@@ -469,10 +492,10 @@ SP<ITexture> CHyprGLRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
 }
 
 void CHyprGLRenderer::unsetEGL() {
-    if (!g_pHyprOpenGL)
+    if (!Render::GL::gl())
         return;
 
-    eglMakeCurrent(g_pHyprOpenGL->m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    eglMakeCurrent(Render::GL::gl()->m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
 WP<IElementRenderer> CHyprGLRenderer::elementRenderer() {

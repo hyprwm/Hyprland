@@ -21,6 +21,7 @@
 #include "tests/main/tests.hpp"
 #include "tests/clients/tests.hpp"
 #include "tests/misc/tests.hpp"
+#include "tests/shipping/tests.hpp"
 #include "tests/shared.hpp"
 
 #include <hyprutils/os/Process.hpp>
@@ -86,8 +87,9 @@ static bool hyprlandAlive() {
     --config FILE       -c FILE    - Specify config file to use (default: './test.lua')
     --binary FILE       -b FILE    - Specify Hyprland binary to use (default: '../build/Hyprland')
     --plugin FILE       -p FILE    - Specify the location of the test plugin (default: './')
-    [TEST_NAMES]                   - Specify list of tests to run (separated by spaces).
-                                     If omitted, all tests will run.)");
+    [TEST_NAMES]                   - Specify list of tests or test groups to run (separated by spaces).
+                                     If omitted, all tests will run, except the "shipping" group,
+                                     which expects test-shipping.lua.)");
 
     std::exit(exit_code);
 }
@@ -223,13 +225,23 @@ static void cleanupAndReport(const STestsRunResult& tInfo) {
 
 int main(int argc, char** argv, char** envp) {
 
-    std::span<const char*>                  args{const_cast<const char**>(argv + 1), sc<std::size_t>(argc - 1)};
-    const SSettings                         settings = parseSettings(args);
+    std::span<const char*>                                                     args{const_cast<const char**>(argv + 1), sc<std::size_t>(argc - 1)};
+    const SSettings                                                            settings = parseSettings(args);
+
+    const std::map<std::string_view, std::vector<std::shared_ptr<CTestCase>>*> GROUPS = {
+        {"misc", &miscTestCases},
+        {"clients", &clientTestCases},
+        {"main", &mainTestCases},
+        {"shipping", &shippingTestCases},
+    };
 
     std::vector<std::shared_ptr<CTestCase>> requestedTestCases;
     for (auto& test : settings.requestedTests) {
+        // test names win over group names, e.g. there's a test called "misc"
         if (testCases.contains(test)) {
             requestedTestCases.push_back(testCases.at(test));
+        } else if (const auto GROUP = GROUPS.find(test); GROUP != GROUPS.end()) {
+            std::ranges::copy(*GROUP->second, std::back_inserter(requestedTestCases));
         } else {
             NLog::red("ERROR: Unknown test name '{}'", test);
             return EXIT_FAILURE;

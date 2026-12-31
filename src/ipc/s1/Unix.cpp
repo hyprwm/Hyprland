@@ -2,7 +2,7 @@
 
 #include "../../Compositor.hpp"
 #include "../../debug/log/RollingLogFollow.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 
 #include <algorithm>
 #include <array>
@@ -64,7 +64,8 @@ static pid_t peerPid(int fd) {
 }
 
 CUnixPeer::CUnixPeer(CFileDescriptor&& fd, pid_t pid, CUnixImpl& parent) :
-    m_fd(std::move(fd)), m_pid(pid), m_parent(parent), m_eventSource(wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_fd.get(), WL_EVENT_READABLE, ::onClientEvent, &parent)) {
+    m_fd(std::move(fd)), m_pid(pid), m_parent(parent),
+    m_eventSource(wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_fd.get(), WL_EVENT_READABLE, ::onClientEvent, &parent)) {
     ;
 }
 
@@ -78,9 +79,9 @@ CUnixPeer::~CUnixPeer() {
 
 void CUnixPeer::init(const SP<CUnixPeer>& self) {
     m_self         = self;
-    m_requestTimer = makeShared<CEventLoopTimer>(
+    m_requestTimer = makeShared<EventLoop::CEventLoopTimer>(
         std::chrono::seconds(5),
-        [weak = m_self](SP<CEventLoopTimer>, void*) {
+        [weak = m_self](SP<EventLoop::CEventLoopTimer>, void*) {
             const auto peer = weak.lock();
             if (!peer)
                 return;
@@ -88,7 +89,7 @@ void CUnixPeer::init(const SP<CUnixPeer>& self) {
             peer->m_parent.removeById(peer->id());
         },
         nullptr);
-    g_pEventLoopManager->addTimer(m_requestTimer);
+    EventLoop::mgr()->addTimer(m_requestTimer);
 }
 
 size_t CUnixPeer::id() const {
@@ -239,7 +240,7 @@ void CUnixImpl::start(FRequestHandler&& handler) {
     }
 
     sockaddr_un address = {.sun_family = AF_UNIX};
-    m_socketPath        = std::format("{}/.socket.sock", g_pCompositor->m_instancePath);
+    m_socketPath        = std::format("{}/.socket.sock", Core::compositor()->m_instancePath);
 
     if (m_socketPath.size() > sizeof(address.sun_path) - 1) {
         LOG(Log::ERR, "[Socket1::Unix] socket path is too long");
@@ -261,7 +262,7 @@ void CUnixImpl::start(FRequestHandler&& handler) {
         return;
     }
 
-    m_eventSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
+    m_eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, m_socket.get(), WL_EVENT_READABLE, ::onServerEvent, this);
     if (!m_eventSource) {
         LOG(Log::ERR, "[Socket1::Unix] couldn't register socket with the event loop");
         m_socket.reset();
@@ -376,14 +377,14 @@ void CUnixImpl::beginFollowing(const SP<CUnixPeer>& peer) {
     Log::SRollingLogFollow::get().startFor(sc<int>(peer->id()));
 
     if (!m_followTimer) {
-        m_followTimer = makeShared<CEventLoopTimer>(
+        m_followTimer = makeShared<EventLoop::CEventLoopTimer>(
             std::chrono::milliseconds(100),
-            [this](SP<CEventLoopTimer> self, void*) {
+            [this](SP<EventLoop::CEventLoopTimer> self, void*) {
                 flushFollowers();
                 self->updateTimeout(hasFollowers() ? std::optional<Time::steady_dur>{std::chrono::milliseconds(100)} : std::nullopt);
             },
             nullptr);
-        g_pEventLoopManager->addTimer(m_followTimer);
+        EventLoop::mgr()->addTimer(m_followTimer);
     } else
         m_followTimer->updateTimeout(std::chrono::milliseconds(100));
 }

@@ -1,7 +1,7 @@
 #include "Resolver.hpp"
 
 #include "../devices/IKeyboard.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 
 #include <hyprutils/string/String.hpp>
 
@@ -57,7 +57,7 @@ std::expected<uint32_t, std::string> CResolver::resolveKeycode(const std::string
 
     const auto KEYSYM = xkb_keysym_from_name(key.c_str(), XKB_KEYSYM_CASE_INSENSITIVE);
 
-    const auto KB = g_pSeatManager->m_keyboard;
+    const auto KB = Seat::mgr()->m_keyboard;
     if (!KB)
         return std::unexpected("no keyboard");
 
@@ -91,6 +91,6 @@ void CResolver::clearKeycodeCache() {
 }
 
 UP<CResolver>& Keybinds::resolver() {
-    static auto resolver = makeUnique<CResolver>();
+    static UP<CResolver> resolver;
     return resolver;
 }

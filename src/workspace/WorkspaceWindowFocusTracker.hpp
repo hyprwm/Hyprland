@@ -21,7 +21,7 @@ namespace Workspace {
         void                          remember(PHLWINDOW window);
 
       private:
-        CHLWorkspace*       m_parent;
+        CHLWorkspace*       m_parent = nullptr;
 
         PHLWINDOWREF        m_last;
         CHyprSignalListener m_listener;

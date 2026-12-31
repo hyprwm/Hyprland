@@ -29,6 +29,9 @@ namespace {
         void  requestFullscreen();
         void  requestUnFullscreen();
         pid_t pid();
+
+      private:
+        void waitForState(bool fullscreen);
     };
 
 #undef SP
@@ -99,15 +102,21 @@ CFsMonClient::~CFsMonClient() {
 void CFsMonClient::requestFullscreen() {
     std::string cmd = "fullscreen\n";
     write(this->writeFd.get(), cmd.c_str(), cmd.length());
-    // give the round-trip time to complete:
-    // client -> compositor (set_fullscreen with output) -> compositor sends configure -> client acks
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    waitForState(true);
 }
 
 void CFsMonClient::requestUnFullscreen() {
     std::string cmd = "unfullscreen\n";
     write(this->writeFd.get(), cmd.c_str(), cmd.length());
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    waitForState(false);
+}
+
+void CFsMonClient::waitForState(bool fullscreen) {
+    // give the round-trip time to complete:
+    // client -> compositor (set_fullscreen with output) -> compositor sends configure -> client acks
+    for (int i = 0; i < 30 && isFullscreen() != fullscreen; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
 }
 
 bool CFsMonClient::isFullscreen() {

@@ -6,7 +6,6 @@
 #include "View.hpp"
 #include "../rule/layerRule/LayerRuleApplicator.hpp"
 #include "../../helpers/AnimatedVariable.hpp"
-#include "../../render/Framebuffer.hpp"
 #include "../../macros/Enums.hpp"
 #include "types/GeometricMovableAnimated.hpp"
 #include "types/AlphaModifiable.hpp"
@@ -62,6 +61,7 @@ namespace Desktop::View {
 
         WP<CLayerShellResource>                                   m_layerSurface;
         bool                                                      shouldBlur() const;
+        bool                                                      isHiddenByFullscreen(const PHLMONITOR& monitor) const;
 
         LayerFlags                                                m_flags = LAYER_FLAG_NONE;
 

@@ -10,7 +10,9 @@
 class CWLSurfaceResource;
 class CDRMSyncobjTimelineResource;
 class CSyncTimeline;
-struct SReadableWaiter;
+namespace EventLoop {
+    struct SReadableWaiter;
+}
 
 class CDRMSyncPointState {
   public:
@@ -21,7 +23,7 @@ class CDRMSyncPointState {
     const uint64_t&                                  point();
     WP<CSyncTimeline>                                timeline();
     Hyprutils::Memory::CUniquePointer<CSyncReleaser> createSyncRelease();
-    WP<SReadableWaiter>                              addWaiter(std::function<void()>&& waiter);
+    WP<EventLoop::SReadableWaiter>                   addWaiter(std::function<void()>&& waiter);
     bool                                             committed();
     Hyprutils::OS::CFileDescriptor                   exportAsFD();
     void                                             signal();

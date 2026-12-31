@@ -1,7 +1,7 @@
 #include "IdleNotify.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 
-static int onTimer(SP<CEventLoopTimer> self, void* data) {
+static int onTimer(SP<EventLoop::CEventLoopTimer> self, void* data) {
 
     const auto NOTIF = sc<CExtIdleNotification*>(data);
 
@@ -18,8 +18,8 @@ CExtIdleNotification::CExtIdleNotification(SP<CExtIdleNotificationV1> resource_,
     m_resource->setDestroy([this](CExtIdleNotificationV1* r) { PROTO::idle->destroyNotification(this); });
     m_resource->setOnDestroy([this](CExtIdleNotificationV1* r) { PROTO::idle->destroyNotification(this); });
 
-    m_timer = makeShared<CEventLoopTimer>(std::nullopt, onTimer, this);
-    g_pEventLoopManager->addTimer(m_timer);
+    m_timer = makeShared<EventLoop::CEventLoopTimer>(std::nullopt, onTimer, this);
+    EventLoop::mgr()->addTimer(m_timer);
 
     update();
 
@@ -27,7 +27,7 @@ CExtIdleNotification::CExtIdleNotification(SP<CExtIdleNotificationV1> resource_,
 }
 
 CExtIdleNotification::~CExtIdleNotification() {
-    g_pEventLoopManager->removeTimer(m_timer);
+    EventLoop::mgr()->removeTimer(m_timer);
     m_timer.reset();
 }
 

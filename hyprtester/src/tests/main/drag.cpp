@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cmath>
 #include <format>
 #include <string>
@@ -189,6 +190,71 @@ TEST_CASE(dragFullscreenProportional) {
     OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
     OK(getFromSocket("/reload"));
     Tests::killAllWindows();
+}
+
+static bool waitForMonitorListed(const char* name, bool listed) {
+    for (int i = 0; i < 50; ++i) {
+        if (getFromSocket("/monitors").contains(name) == listed)
+            return true;
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+
+    return false;
+}
+
+SUBTEST(dragActiveWindow, int fromX, int fromY, int toX, int toY) {
+    OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", fromX, fromY)));
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+    OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", toX, toY)));
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+}
+
+/// Tests that a dragged window moves to the monitor under the cursor, even if
+/// most of it is still on the previous monitor.
+TEST_CASE(dragAcrossMonitorsFollowsCursor) {
+    static constexpr const char*  SECOND_MONITOR = "HEADLESS-3";
+
+    Hyprutils::Utils::CScopeGuard guard = {[&]() {
+        Tests::killAllWindows();
+        if (getFromSocket("/monitors all").contains(SECOND_MONITOR))
+            getFromSocket(std::format("/output remove {}", SECOND_MONITOR));
+        getFromSocket("/reload");
+    }};
+
+    OK(getFromSocket("/eval hl.monitor({ output = 'HEADLESS-2', mode = '1920x1080@60', position = '0x0', scale = '1' })"));
+    OK(getFromSocket(std::format("/eval hl.monitor({{ output = '{}', mode = '1920x1080@60', position = '1920x0', scale = '1' }})", SECOND_MONITOR)));
+    ASSERT(getFromSocket(std::format("/output create headless {}", SECOND_MONITOR)), "ok");
+    ASSERT(waitForMonitorListed(SECOND_MONITOR, true), true);
+
+    OK(getFromSocket("/eval hl.config({ binds = { drag_center_window = false } })"));
+    OK(getFromSocket("r/eval hl.unbind('SUPER + mouse:272')"));
+    OK(getFromSocket("r/eval hl.bind('mouse:272', hl.dsp.window.drag(), { mouse = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+
+    SPAWN_KITTY("kitty");
+    ASSERT(Tests::windowCount(), 1);
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty' })"));
+
+    // tiled: grab near the right edge, so the window's middle stays behind on HEADLESS-2
+    {
+        const auto [AT_X, AT_Y]     = activeWindowAt();
+        const auto [SIZE_X, SIZE_Y] = activeWindowSize();
+
+        CALL_SUBTEST(dragActiveWindow, AT_X + (SIZE_X * 9) / 10, AT_Y + SIZE_Y / 2, 2000, 500);
+
+        EXPECT(getFromSocket(std::format("/repl hl.get_active_window().monitor == hl.get_monitor('{}')", SECOND_MONITOR)), "true");
+    }
+
+    // floating: same, back onto HEADLESS-2
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set', window = 'class:kitty' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 1000, y = 400, window = 'class:kitty' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 2500, y = 300, window = 'class:kitty' })"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    CALL_SUBTEST(dragActiveWindow, 2550, 500, 1800, 500);
+
+    EXPECT(getFromSocket("/repl hl.get_active_window().monitor == hl.get_monitor('HEADLESS-2')"), "true");
 }
 
 TEST_CASE(dragLifecycleSignals) {

@@ -4,9 +4,10 @@
 #include <string>
 #include <functional>
 #include <hyprutils/os/FileDescriptor.hpp>
+#include "../../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Config {
-    class CConfigWatcher {
+    class CConfigWatcher : public Core::Manager<> {
       public:
         CConfigWatcher();
         ~CConfigWatcher() = default;

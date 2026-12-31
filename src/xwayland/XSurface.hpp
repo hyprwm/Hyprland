@@ -39,92 +39,96 @@ struct xcb_size_hints_t {
 #include <xcb/xcb_icccm.h>
 #endif
 
-class CXWaylandSurface {
-  public:
-    WP<CWLSurfaceResource>       m_surface;
-    WP<CXWaylandSurfaceResource> m_resource;
+namespace XWayland {
+    class CXWaylandSurface {
+      public:
+        WP<CWLSurfaceResource>       m_surface;
+        WP<CXWaylandSurfaceResource> m_resource;
 
-    struct {
-        CSignalT<>     stateChanged;    // maximized, fs, minimized, etc.
-        CSignalT<>     metadataChanged; // title, appid
-        CSignalT<>     destroy;
+        struct {
+            CSignalT<>     stateChanged;    // maximized, fs, minimized, etc.
+            CSignalT<>     metadataChanged; // title, appid
+            CSignalT<>     decorationsChanged;
+            CSignalT<>     destroy;
 
-        CSignalT<>     resourceChange; // associated / dissociated
+            CSignalT<>     resourceChange; // associated / dissociated
 
-        CSignalT<>     setGeometry;
-        CSignalT<CBox> configureRequest;
+            CSignalT<>     setGeometry;
+            CSignalT<CBox> configureRequest;
 
-        CSignalT<>     map;
-        CSignalT<>     unmap;
-        CSignalT<>     commit;
-        CSignalT<>     pong;
+            CSignalT<>     map;
+            CSignalT<>     unmap;
+            CSignalT<>     commit;
+            CSignalT<>     pong;
 
-        CSignalT<>     activate;
-    } m_events;
+            CSignalT<>     activate;
+        } m_events;
 
-    struct {
-        std::string title;
-        std::string appid;
+        struct {
+            std::string title;
+            std::string appid;
 
-        // volatile state: is reset after the stateChanged signal fires
-        std::optional<bool> requestsMaximize;
-        std::optional<bool> requestsFullscreen;
-        std::optional<bool> requestsMinimize;
-    } m_state;
+            // volatile state: is reset after the stateChanged signal fires
+            std::optional<bool> requestsMaximize;
+            std::optional<bool> requestsFullscreen;
+            std::optional<bool> requestsMinimize;
+        } m_state;
 
-    uint32_t                          m_xID         = 0;
-    uint64_t                          m_wlID        = 0;
-    uint64_t                          m_wlSerial    = 0;
-    uint32_t                          m_lastPingSeq = 0;
-    pid_t                             m_pid         = 0;
-    CBox                              m_geometry;
-    bool                              m_overrideRedirect = false;
-    bool                              m_withdrawn        = false;
-    bool                              m_fullscreen       = false;
-    bool                              m_maximized        = false;
-    bool                              m_minimized        = false;
-    bool                              m_mapped           = false;
-    bool                              m_modal            = false;
+        uint32_t                          m_xID         = 0;
+        uint64_t                          m_wlID        = 0;
+        uint64_t                          m_wlSerial    = 0;
+        uint32_t                          m_lastPingSeq = 0;
+        pid_t                             m_pid         = 0;
+        CBox                              m_geometry;
+        bool                              m_overrideRedirect = false;
+        bool                              m_withdrawn        = false;
+        bool                              m_fullscreen       = false;
+        bool                              m_maximized        = false;
+        bool                              m_minimized        = false;
+        bool                              m_mapped           = false;
+        bool                              m_modal            = false;
+        bool                              m_noDecorations    = false;
 
-    WP<CXWaylandSurface>              m_parent;
-    WP<CXWaylandSurface>              m_self;
-    std::vector<WP<CXWaylandSurface>> m_children;
+        WP<CXWaylandSurface>              m_parent;
+        WP<CXWaylandSurface>              m_self;
+        std::vector<WP<CXWaylandSurface>> m_children;
 
-    UP<xcb_icccm_wm_hints_t>          m_hints;
-    UP<xcb_size_hints_t>              m_sizeHints;
-    std::vector<uint32_t>             m_atoms;
-    std::vector<uint32_t>             m_protocols;
-    std::string                       m_role      = "";
-    bool                              m_transient = false;
+        UP<xcb_icccm_wm_hints_t>          m_hints;
+        UP<xcb_size_hints_t>              m_sizeHints;
+        std::vector<uint32_t>             m_atoms;
+        std::vector<uint32_t>             m_protocols;
+        std::string                       m_role      = "";
+        bool                              m_transient = false;
 
-    bool                              wantsFocus();
-    void                              configure(const CBox& box);
-    void                              activate(bool activate);
-    void                              setFullscreen(bool fs);
-    void                              setMinimized(bool mz);
-    void                              restackToTop();
-    void                              close();
-    void                              ping();
+        bool                              wantsFocus();
+        void                              configure(const CBox& box);
+        void                              activate(bool activate);
+        void                              setFullscreen(bool fs);
+        void                              setMinimized(bool mz);
+        void                              restackToTop();
+        void                              close();
+        void                              ping();
 
-  private:
-    CXWaylandSurface(uint32_t xID, CBox geometry, bool OR);
+      private:
+        CXWaylandSurface(uint32_t xID, CBox geometry, bool OR);
 
-    void ensureListeners();
-    void map();
-    void unmap();
-    void considerMap();
-    void setWithdrawn(bool withdrawn);
-    void recheckSupportedProps();
+        void ensureListeners();
+        void map();
+        void unmap();
+        void considerMap();
+        void setWithdrawn(bool withdrawn);
+        void recheckSupportedProps();
 
-    struct {
-        CHyprSignalListener destroyResource;
-        CHyprSignalListener destroySurface;
-        CHyprSignalListener commitSurface;
-    } m_listeners;
+        struct {
+            CHyprSignalListener destroyResource;
+            CHyprSignalListener destroySurface;
+            CHyprSignalListener commitSurface;
+        } m_listeners;
 
-    std::unordered_map<xcb_atom_t, bool> m_supportedProps;
-    std::optional<std::string>           m_wmName;
-    std::optional<std::string>           m_netWmName;
+        std::unordered_map<xcb_atom_t, bool> m_supportedProps;
+        std::optional<std::string>           m_wmName;
+        std::optional<std::string>           m_netWmName;
 
-    friend class CXWM;
-};
+        friend class CXWM;
+    };
+}

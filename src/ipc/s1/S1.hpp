@@ -9,6 +9,7 @@
 #include <sys/types.h>
 #include <variant>
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace IPC::Socket1 {
     enum eOutputFormat : uint8_t {
@@ -56,7 +57,7 @@ namespace IPC::Socket1 {
 
     class IImplementation;
 
-    class CSocket1 {
+    class CSocket1 : public Core::Manager<> {
       public:
         CSocket1();
         ~CSocket1();

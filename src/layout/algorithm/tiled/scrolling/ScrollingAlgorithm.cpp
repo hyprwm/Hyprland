@@ -9,21 +9,21 @@
 #include "../../../LayoutManager.hpp"
 #include "../../../target/WindowTarget.hpp"
 
-#include "../../../../Compositor.hpp"
 #include "../../../../desktop/state/FocusState.hpp"
 #include "../../../../desktop/view/Group.hpp"
 #include "../../../../config/ConfigValue.hpp"
 #include "../../../../config/shared/workspace/WorkspaceRuleManager.hpp"
-#include "../../../../render/Renderer.hpp"
 #include "../../../../state/MonitorState.hpp"
-#include "../../../../managers/input/InputManager.hpp"
+#include "../../../../input/InputManager.hpp"
 #include "../../../../pointer/PointerManager.hpp"
 #include "../../../../pointer/PointerController.hpp"
 #include "../../../../animation/WorkspaceAnimationController.hpp"
 #include "../../../../event/EventBus.hpp"
 
-#include "../../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../../fullscreen/FullscreenController.hpp"
 #include "../../../../layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.hpp"
+#include "../../../../desktop/view/window/Window.hpp"
+#include "../../../../desktop/state/ViewState.hpp"
 
 #include <hyprutils/string/VarList2.hpp>
 #include <hyprutils/string/VarList.hpp>
@@ -390,7 +390,7 @@ void SScrollingData::centerCol(SP<SColumnData> c) {
     if (!c)
         return;
 
-    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
     const auto        USABLE   = algorithm->usableArea();
     int64_t           colIdx   = idx(c);
 
@@ -402,12 +402,24 @@ void SScrollingData::fitCol(SP<SColumnData> c) {
     if (!c)
         return;
 
-    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
     const auto        USABLE   = algorithm->usableArea();
     int64_t           colIdx   = idx(c);
 
     if (colIdx >= 0)
         controller->fitStrip(colIdx, USABLE, *PFSONONE);
+}
+
+void SScrollingData::clampedCenterCol(SP<SColumnData> c) {
+    if (!c)
+        return;
+
+    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    const auto        USABLE   = algorithm->usableArea();
+    int64_t           colIdx   = idx(c);
+
+    if (colIdx >= 0)
+        controller->clampedCenterStrip(colIdx, USABLE, *PFSONONE);
 }
 
 void SScrollingData::centerOrFitCol(SP<SColumnData> c) {
@@ -416,14 +428,16 @@ void SScrollingData::centerOrFitCol(SP<SColumnData> c) {
 
     static const auto PFITMETHOD = CConfigValue<Config::INTEGER>("scrolling:focus_fit_method");
 
-    if (*PFITMETHOD == 1)
+    if (*PFITMETHOD == 0)
+        centerCol(c);
+    else if (*PFITMETHOD == 1)
         fitCol(c);
     else
-        centerCol(c);
+        clampedCenterCol(c);
 }
 
 SP<SColumnData> SScrollingData::atCenter() {
-    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
     const auto        USABLE   = algorithm->usableArea();
 
     size_t            centerIdx = controller->getStripAtCenter(USABLE, *PFSONONE);
@@ -438,7 +452,7 @@ void SScrollingData::recalculate(bool forceInstant) {
     if (!algorithm->m_parent || !algorithm->m_parent->space() || !algorithm->m_parent->space()->workspace() || !algorithm->m_parent->space()->workspace()->m_monitor)
         return;
 
-    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
 
     const auto        WORKSPACE = algorithm->m_parent->space()->workspace();
     const auto        MONITOR   = WORKSPACE->m_monitor.lock();
@@ -469,7 +483,6 @@ void SScrollingData::recalculate(bool forceInstant) {
         if (fullscreenOrHidden)
             return {.logicalBox = logical, .visualBox = logical};
 
-        CBox       visual        = logical;
         const bool PRIMARY_HORIZ = controller->isPrimaryHorizontal();
 
         const bool TARGET_NOT_TOP    = controller->isReversed() ? targetIdx + 1 < columns[colIdx]->targetDatas.size() : targetIdx > 0;
@@ -480,15 +493,10 @@ void SScrollingData::recalculate(bool forceInstant) {
         const bool GAP_TOP    = !PRIMARY_HORIZ || TARGET_NOT_TOP;
         const bool GAP_BOTTOM = !PRIMARY_HORIZ || TARGET_NOT_BOTTOM;
 
-        const auto GAPOFFSETTOPLEFT     = Vector2D(sc<double>(GAP_LEFT ? GAPSIN.m_left : 0), sc<double>(GAP_TOP ? GAPSIN.m_top : 0));
-        const auto GAPOFFSETBOTTOMRIGHT = Vector2D(sc<double>(GAP_RIGHT ? GAPSIN.m_right : 0), sc<double>(GAP_BOTTOM ? GAPSIN.m_bottom : 0));
-
-        visual.x += GAPOFFSETTOPLEFT.x;
-        visual.y += GAPOFFSETTOPLEFT.y;
-        visual.w = std::max(1.0, visual.w - GAPOFFSETTOPLEFT.x - GAPOFFSETBOTTOMRIGHT.x);
-        visual.h = std::max(1.0, visual.h - GAPOFFSETTOPLEFT.y - GAPOFFSETBOTTOMRIGHT.y);
-
-        return {.logicalBox = logical, .visualBox = visual};
+        return {
+            .logicalBox = logical,
+            .visualGaps = SBoxExtents{{GAP_LEFT ? GAPSIN.m_left : 0, GAP_TOP ? GAPSIN.m_top : 0}, {GAP_RIGHT ? GAPSIN.m_right : 0, GAP_BOTTOM ? GAPSIN.m_bottom : 0}},
+        };
     };
 
     SP<SScrollingTargetData> currentCoveringFsTdata = nullptr;
@@ -551,11 +559,9 @@ void SScrollingData::recalculate(bool forceInstant) {
                 TDATA->layoutBox = controller->calculateTargetBox(i, j, USABLE, WORKAREA.pos(), *PFSONONE);
 
             if (TDATA->target) {
-                if (targetIsCoveringFullscreen)
-                    Fullscreen::controller()->m_windowPosSettingQueued = true;
+                const auto ALLOW = targetIsCoveringFullscreen ? Fullscreen::controller()->allowWindowPosSetting() : nullptr;
                 // must set pos of the highest level target (i.e. if target a part of a group, must set that group's pos which will set the pos of all member targets)
                 TDATA->target->setPositionGlobal(targetBoxWithGaps(TDATA->layoutBox, i, j, COL_HAS_FS_TARGET && TARGET_FS_MODE == Fullscreen::FSMODE_FULLSCREEN));
-                Fullscreen::controller()->m_windowPosSettingQueued = false;
             }
 
             if (forceInstant && TDATA->target)
@@ -568,14 +574,14 @@ void SScrollingData::recalculate(bool forceInstant) {
 }
 
 double SScrollingData::maxWidth() {
-    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
     const auto        USABLE   = algorithm->usableArea();
 
     return controller->calculateMaxExtent(USABLE, *PFSONONE);
 }
 
 bool SScrollingData::visible(SP<SColumnData> c, bool full) {
-    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
     const auto        USABLE   = algorithm->usableArea();
     int64_t           colIdx   = idx(c);
 
@@ -633,7 +639,8 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
         static const auto PFOLLOW_FOCUS = CConfigValue<Config::INTEGER>("scrolling:follow_focus");
 
         // click-down shouldn't cause viewport moves
-        if (*PFOLLOW_FOCUS && e.state == WL_POINTER_BUTTON_STATE_RELEASED && Desktop::focusState()->window())
+        // only move viewport of clicked on a window, not a layer above a window
+        if (*PFOLLOW_FOCUS && e.state == WL_POINTER_BUTTON_STATE_RELEASED && (Desktop::focusState()->window() && !Input::mgr()->m_lastFocusOnLS))
             focusOnInput(Desktop::focusState()->window()->layoutTarget(), (*PFOLLOW_FOCUS == 1) ? INPUT_MODE_CLICK : INPUT_MODE_SOFT);
     });
 
@@ -643,7 +650,7 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
 
         static const auto PFOLLOW_FOCUS = CConfigValue<Config::INTEGER>("scrolling:follow_focus");
 
-        if (!*PFOLLOW_FOCUS && !Desktop::isHardInputFocusReason(reason))
+        if (!Desktop::isHardInputFocusReason(reason))
             return;
 
         if (pWindow->m_workspace != m_parent->space()->workspace())
@@ -657,16 +664,7 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
         if (reason == Desktop::FOCUS_REASON_CLICK_DOWN)
             return;
 
-        // if follow_focus != 0, focuswindow always moves scrolling view
-        // if follow_focus != 0, change in a group's current window state always moves scrolling view
-        // if follow_focus != 0, moving a window into group via the corresponding dispatches `moveintogroup`, `movewindoworgroup` always moves scrolling view
-        // if follow_focus != 0, moving focus via dispatches that cause switching to a specific window via calling switchToWindow(), such as movefocus, cyclenext, focuscurrentor(last/urgent); always moves scrolling view
-        if (*PFOLLOW_FOCUS &&
-            (reason == Desktop::FOCUS_REASON_DISPATCH_FOCUSWINDOW || reason == Desktop::FOCUS_REASON_GROUP_CURRENT_WINDOW_CHANGE ||
-             reason == Desktop::FOCUS_REASON_DISPATCH_MOVEWINDOWINTOGROUP || reason == Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_SOFT))
-            focusOnInput(TARGET, INPUT_MODE_HARD);
-        else
-            focusOnInput(TARGET, reason == Desktop::FOCUS_REASON_CLICK_UP ? INPUT_MODE_CLICK : (Desktop::isHardInputFocusReason(reason) ? INPUT_MODE_HARD : INPUT_MODE_SOFT));
+        focusOnInput(TARGET, Desktop::isHardInputFocusReason(reason) ? INPUT_MODE_HARD : INPUT_MODE_SOFT);
     });
 
     // Initialize default widths and direction
@@ -714,11 +712,7 @@ void CScrollingAlgorithm::focusOnInput(SP<ITarget> target, eInputMode input) {
     if (m_scrollingData->visible(TARGETDATA->column.lock(), true) && input != INPUT_MODE_HARD)
         return;
 
-    static const auto PFITMETHOD = CConfigValue<Config::INTEGER>("scrolling:focus_fit_method");
-    if (*PFITMETHOD == 1)
-        m_scrollingData->fitCol(TARGETDATA->column.lock());
-    else
-        m_scrollingData->centerCol(TARGETDATA->column.lock());
+    m_scrollingData->centerOrFitCol(TARGETDATA->column.lock());
     m_scrollingData->recalculate();
 }
 
@@ -726,7 +720,7 @@ void CScrollingAlgorithm::newTarget(SP<ITarget> target) {
     auto droppingOn = Desktop::focusState()->window();
 
     if (droppingOn && droppingOn->layoutTarget() == target)
-        droppingOn = Desktop::viewState()->hitTest().windowAt(g_pInputManager->getMouseCoordsInternal(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
+        droppingOn = Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
 
     SP<SScrollingTargetData> droppingData   = droppingOn ? dataFor(droppingOn->layoutTarget()) : nullptr;
     SP<SColumnData>          droppingColumn = droppingData ? droppingData->column.lock() : nullptr;
@@ -737,12 +731,12 @@ void CScrollingAlgorithm::newTarget(SP<ITarget> target) {
         col->add(target);
         m_scrollingData->fitCol(col);
     } else {
-        if (g_layoutManager->dragController()->wasDraggingWindow() && g_layoutManager->dragController()->draggingTiled()) {
+        if (Layout::mgr()->dragController()->wasDraggingWindow() && Layout::mgr()->dragController()->draggingTiled()) {
             // we are dropping a DnD on a different target.
             // for scrolling, if we are close to the edge (30%, because I said so)
             // make a new column, otherwise add.
 
-            const auto     MOUSE_POS    = g_pInputManager->getMouseCoordsInternal();
+            const auto     MOUSE_POS    = Input::mgr()->getMouseCoordsInternal();
             const auto     DROPPING_BOX = *droppingOn->logicalBox();
 
             const auto     MOUSE_CMP_AXIS = m_scrollingData->controller->isPrimaryHorizontal() ? MOUSE_POS.x : MOUSE_POS.y;
@@ -758,7 +752,7 @@ void CScrollingAlgorithm::newTarget(SP<ITarget> target) {
 
                 if (droppingOn) {
                     const auto IDX = droppingColumn->idx(droppingOn->layoutTarget());
-                    const auto TOP = droppingOn->getWindowIdealBoundingBoxIgnoreReserved().middle().y > g_pInputManager->getMouseCoordsInternal().y;
+                    const auto TOP = droppingOn->getWindowIdealBoundingBoxIgnoreReserved().middle().y > Input::mgr()->getMouseCoordsInternal().y;
                     droppingColumn->add(target, TOP ? (IDX == 0 ? -1 : IDX - 1) : (IDX));
                 } else
                     droppingColumn->add(target);
@@ -799,13 +793,7 @@ void CScrollingAlgorithm::removeTarget(SP<ITarget> target) {
     if (m_scrollingFullscreenHandler->isFullscreen(target, std::nullopt, std::nullopt))
         Fullscreen::controller()->setFullscreenMode(target->window(), Fullscreen::FSMODE_NONE);
 
-    if (!m_scrollingData->next(DATA->column.lock()) && DATA->column->targetDatas.size() <= 1) {
-        // move the view if this is the last column
-        const auto   USABLE         = usableArea();
-        const bool   isPrimaryHoriz = m_scrollingData->controller->isPrimaryHorizontal();
-        const double usablePrimary  = isPrimaryHoriz ? USABLE.w : USABLE.h;
-        m_scrollingData->controller->adjustOffset(-(usablePrimary * DATA->column->getColumnWidth()));
-    }
+    m_lastRemoved = {.removed = target, .neighbor = neighborOf(DATA)};
 
     DATA->column->remove(target);
 
@@ -839,15 +827,18 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
     if (!DATA->column || !DATA->column->scrollingData)
         return;
 
-    static const auto PFSONONE = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE               = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
+    static auto       PANIMATE_MANUAL_RESIZE = CConfigValue<Config::BOOL>("misc:animate_manual_resizes");
+    // FIX: ugly hack to see if it's a mouse or trackpad resize. Dragcontroller needs to either stop doing things or do ALL the things before this can be redone.
+    const bool    FORCEINSTANT = (corner != CORNER_NONE) && !*PANIMATE_MANUAL_RESIZE;
 
-    const auto        ADJUSTED_DELTA = m_scrollingData->controller->isPrimaryHorizontal() ? delta : Vector2D{delta.y, delta.x};
-    const auto        USABLE         = usableArea();
-    const auto        DELTA_AS_PERC  = ADJUSTED_DELTA / USABLE.size();
-    Vector2D          modDelta       = ADJUSTED_DELTA;
+    const auto    ADJUSTED_DELTA = m_scrollingData->controller->isPrimaryHorizontal() ? delta : Vector2D{delta.y, delta.x};
+    const auto    USABLE         = usableArea();
+    const auto    DELTA_AS_PERC  = ADJUSTED_DELTA / USABLE.size();
+    Vector2D      modDelta       = ADJUSTED_DELTA;
 
-    const auto        CURR_COLUMN = DATA->column.lock();
-    const int64_t     COL_IDX     = m_scrollingData->idx(CURR_COLUMN);
+    const auto    CURR_COLUMN = DATA->column.lock();
+    const int64_t COL_IDX     = m_scrollingData->idx(CURR_COLUMN);
 
     if (COL_IDX < 0)
         return;
@@ -944,7 +935,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
         }
     }
 
-    m_scrollingData->recalculate(true);
+    m_scrollingData->recalculate(FORCEINSTANT);
 }
 
 void CScrollingAlgorithm::recalculate(eRecalculateReason reason) {
@@ -996,6 +987,13 @@ SP<SScrollingTargetData> CScrollingAlgorithm::closestNode(const Vector2D& posGlo
 }
 
 SP<ITarget> CScrollingAlgorithm::getNextCandidate(SP<ITarget> old) {
+    if (m_lastRemoved.removed == old) {
+        const auto NEIGHBOR = m_lastRemoved.neighbor.lock();
+
+        if (NEIGHBOR && NEIGHBOR->target && validMapped(NEIGHBOR->target->window()))
+            return NEIGHBOR->target.lock();
+    }
+
     const auto CENTER = old->position().middle();
 
     const auto NODE = closestNode(CENTER);
@@ -1023,7 +1021,7 @@ void CScrollingAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection 
 }
 
 void CScrollingAlgorithm::moveTargetTo(SP<ITarget> t, Math::eDirection dir, bool silent) {
-    static auto PMONITORFALLBACK = CConfigValue<Config::INTEGER>("binds:window_direction_monitor_fallback");
+    static auto PMONITORFALLBACK = CConfigValue<Config::BOOL>("binds:window_direction_monitor_fallback");
 
     const auto  DATA = dataFor(t);
 
@@ -1089,7 +1087,7 @@ void CScrollingAlgorithm::moveTargetTo(SP<ITarget> t, Math::eDirection dir, bool
                 m_scrollingData->centerOrFitCol(NEWCOL);
             } else {
                 if (COL->targetDatas.size() > 0)
-                    COL->add(DATA, COL->idxForHeight(g_pInputManager->getMouseCoordsInternal().y));
+                    COL->add(DATA, COL->idxForHeight(Input::mgr()->getMouseCoordsInternal().y));
                 else
                     COL->add(DATA);
                 m_scrollingData->centerOrFitCol(COL);
@@ -1112,7 +1110,7 @@ void CScrollingAlgorithm::moveTargetTo(SP<ITarget> t, Math::eDirection dir, bool
                 m_scrollingData->centerOrFitCol(NEWCOL);
             } else {
                 if (COL->targetDatas.size() > 0)
-                    COL->add(DATA, COL->idxForHeight(g_pInputManager->getMouseCoordsInternal().y));
+                    COL->add(DATA, COL->idxForHeight(Input::mgr()->getMouseCoordsInternal().y));
                 else
                     COL->add(DATA);
                 m_scrollingData->centerOrFitCol(COL);
@@ -1158,14 +1156,6 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
     const auto notFound   = [](std::string msg) { return Config::configError(std::move(msg), Config::eConfigErrorLevel::WARNING, Config::eConfigErrorCode::NOT_FOUND); };
     const auto stateErr   = [](std::string msg) { return Config::configError(std::move(msg), Config::eConfigErrorLevel::WARNING, Config::eConfigErrorCode::INVALID_STATE); };
 
-    auto       centerOrFit = [this](const SP<SColumnData> COL) -> void {
-        static const auto PFITMETHOD = CConfigValue<Config::INTEGER>("scrolling:focus_fit_method");
-        if (*PFITMETHOD == 1)
-            m_scrollingData->fitCol(COL);
-        else
-            m_scrollingData->centerCol(COL);
-    };
-
     const auto ARGS = CVarList(std::string{sv}, 0, ' ');
     if (ARGS[0] == "move") {
         if (ARGS[1] == "+col" || ARGS[1] == "col") {
@@ -1183,7 +1173,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
                 return {};
             }
 
-            centerOrFit(COL);
+            m_scrollingData->centerOrFitCol(COL);
             m_scrollingData->recalculate();
 
             focusTargetUpdate(COL->targetDatas.front()->target.lock());
@@ -1209,12 +1199,14 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             if (!COL)
                 return {};
 
-            centerOrFit(COL);
+            m_scrollingData->centerOrFitCol(COL);
             m_scrollingData->recalculate();
 
-            focusTargetUpdate(COL->targetDatas.back()->target.lock());
-            if (COL->targetDatas.front()->target->window())
-                Pointer::pointerController()->warpTo(COL->targetDatas.front()->target->window()->middle());
+            const auto TARGET = COL->targetDatas.back()->target.lock();
+
+            focusTargetUpdate(TARGET);
+            if (TARGET->window())
+                Pointer::pointerController()->warpTo(TARGET->window()->middle());
 
             return {};
         }
@@ -1355,7 +1347,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
                 WDATA->column->setColumnWidth(rem);
 
                 m_scrollingData->controller->setOffset(0);
-                centerOrFit(USED_COL);
+                m_scrollingData->centerOrFitCol(USED_COL);
                 m_scrollingData->recalculate();
             }
 
@@ -1460,8 +1452,8 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
         }
     } else if (ARGS[0] == "focus") {
         const auto        TDATA          = dataFor(Desktop::focusState()->window() ? Desktop::focusState()->window()->layoutTarget() : nullptr);
-        static const auto PNOFALLBACK    = CConfigValue<Config::INTEGER>("general:no_focus_fallback");
-        static const auto PCONFWRAPFOCUS = CConfigValue<Config::INTEGER>("scrolling:wrap_focus");
+        static const auto PNOFALLBACK    = CConfigValue<Config::BOOL>("general:no_focus_fallback");
+        static const auto PCONFWRAPFOCUS = CConfigValue<Config::BOOL>("scrolling:wrap_focus");
 
         if (!TDATA || ARGS[1].empty())
             return noTarget("no window to focus");
@@ -1511,7 +1503,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             auto PREV = m_scrollingData->prev(TDATA->column.lock());
             if (!PREV) {
                 if (*PNOFALLBACK) {
-                    centerOrFit(TDATA->column.lock());
+                    m_scrollingData->centerOrFitCol(TDATA->column.lock());
                     m_scrollingData->recalculate();
                     if (TDATA->target->window())
                         Pointer::pointerController()->warpTo(TDATA->target->window()->middle());
@@ -1523,7 +1515,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             auto pTargetData = findBestNeighbor(TDATA, PREV);
             if (pTargetData) {
                 focusTargetUpdate(pTargetData->target.lock());
-                centerOrFit(PREV);
+                m_scrollingData->centerOrFitCol(PREV);
                 m_scrollingData->recalculate();
                 if (pTargetData->target->window())
                     Pointer::pointerController()->warpTo(pTargetData->target->window()->middle());
@@ -1533,7 +1525,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             auto NEXT = m_scrollingData->next(TDATA->column.lock());
             if (!NEXT) {
                 if (*PNOFALLBACK) {
-                    centerOrFit(TDATA->column.lock());
+                    m_scrollingData->centerOrFitCol(TDATA->column.lock());
                     m_scrollingData->recalculate();
                     if (TDATA->target->window())
                         Pointer::pointerController()->warpTo(TDATA->target->window()->middle());
@@ -1545,7 +1537,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
             auto pTargetData = findBestNeighbor(TDATA, NEXT);
             if (pTargetData) {
                 focusTargetUpdate(pTargetData->target.lock());
-                centerOrFit(NEXT);
+                m_scrollingData->centerOrFitCol(NEXT);
                 m_scrollingData->recalculate();
                 if (pTargetData->target->window())
                     Pointer::pointerController()->warpTo(pTargetData->target->window()->middle());
@@ -1614,7 +1606,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
 
         m_scrollingData->recalculate();
     } else if (ARGS[0] == "swapcol") {
-        static const auto PCONFWRAPSWAPCOL = CConfigValue<Config::INTEGER>("scrolling:wrap_swapcol");
+        static const auto PCONFWRAPSWAPCOL = CConfigValue<Config::BOOL>("scrolling:wrap_swapcol");
 
         if (ARGS.size() < 2)
             return invalidArg("not enough args");
@@ -1730,7 +1722,7 @@ void CScrollingAlgorithm::snapToGrid() {
 }
 
 SP<SColumnData> CScrollingAlgorithm::snapToProjectedOffset(double projectedNormalizedOffset) {
-    static const auto PFSONONE   = CConfigValue<Config::INTEGER>("scrolling:fullscreen_on_one_column");
+    static const auto PFSONONE   = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
     static const auto PFITMETHOD = CConfigValue<Config::INTEGER>("scrolling:focus_fit_method");
 
     const auto        USABLE     = usableArea();
@@ -1915,6 +1907,24 @@ SP<SScrollingTargetData> CScrollingAlgorithm::findBestNeighbor(SP<SScrollingTarg
     if (!pTargetCol->targetDatas.empty())
         return pTargetCol->targetDatas.front();
     return nullptr;
+}
+
+SP<SScrollingTargetData> CScrollingAlgorithm::neighborOf(SP<SScrollingTargetData> data) {
+    const auto COL = data->column.lock();
+
+    if (!COL)
+        return nullptr;
+
+    if (const auto PREV = COL->prev(data))
+        return PREV;
+
+    if (const auto NEXT = COL->next(data))
+        return NEXT;
+
+    if (const auto PREV_COL = m_scrollingData->prev(COL))
+        return findBestNeighbor(data, PREV_COL);
+
+    return findBestNeighbor(data, m_scrollingData->next(COL));
 }
 
 SP<SScrollingTargetData> CScrollingAlgorithm::dataFor(SP<ITarget> t, bool stepIntoGroups) const {

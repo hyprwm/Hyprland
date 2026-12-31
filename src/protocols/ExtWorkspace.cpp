@@ -1,13 +1,13 @@
 #include "ExtWorkspace.hpp"
-#include "../Compositor.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../event/EventBus.hpp"
 #include <algorithm>
 #include <utility>
 #include "core/Output.hpp"
 #include "../state/MonitorState.hpp"
-#include "../state/WorkspacePlacementController.hpp"
-#include "../state/WorkspaceState.hpp"
+#include "../state/workspace/PlacementController.hpp"
+#include "../state/workspace/State.hpp"
+#include "../desktop/view/window/Window.hpp"
 
 CExtWorkspaceGroupResource::CExtWorkspaceGroupResource(WP<CExtWorkspaceManagerResource> manager, UP<CExtWorkspaceGroupHandleV1> resource, PHLMONITORREF monitor) :
     m_monitor(std::move(monitor)), m_manager(std::move(manager)), m_resource(std::move(resource)) {
@@ -294,7 +294,7 @@ void CExtWorkspaceManagerResource::scheduleDone() {
         return;
 
     m_doneScheduled = true;
-    g_pEventLoopManager->doLater([self = m_self] {
+    EventLoop::mgr()->doLater([self = m_self] {
         if (!self || !self->m_resource)
             return;
 
@@ -368,13 +368,13 @@ void CExtWorkspaceManagerResource::onWorkspaceCreated(const PHLWORKSPACE& worksp
 }
 
 CExtWorkspaceProtocol::CExtWorkspaceProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P1 = Event::bus()->m_events.workspace.createdEarly.listen([this](PHLWORKSPACEREF workspace) {
+    m_listeners.workspaceCreated = Event::bus()->m_events.workspace.createdEarly.listen([this](PHLWORKSPACEREF workspace) {
         for (auto const& m : m_managers) {
             m->onWorkspaceCreated(workspace.lock());
         }
     });
 
-    static auto P2 = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR monitor) {
+    m_listeners.monitorAdded = Event::bus()->m_events.monitor.added.listen([this](PHLMONITOR monitor) {
         for (auto const& m : m_managers) {
             m->onMonitorCreated(monitor);
         }

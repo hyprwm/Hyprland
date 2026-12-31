@@ -1,8 +1,10 @@
 #include "FloatingAlgorithm.hpp"
 #include "Algorithm.hpp"
 #include "../space/Space.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
-#include "../../managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/handler/FullscreenHandler.hpp"
+#include <hyprutils/math/Box.hpp>
+#include <optional>
 
 using namespace Layout;
 
@@ -17,6 +19,10 @@ void IFloatingAlgorithm::recalculate(eRecalculateReason reason) {
     }
 }
 
+void IFloatingAlgorithm::updateTarget(SP<ITarget> target) {
+    ;
+}
+
 void IFloatingAlgorithm::recenter(SP<ITarget> t) {
     const auto LAST = t->lastFloatingSize();
 
@@ -24,4 +30,8 @@ void IFloatingAlgorithm::recenter(SP<ITarget> t) {
         return;
 
     t->setPositionGlobal({m_parent->space()->workArea().middle() - LAST / 2.F, LAST});
+}
+
+std::optional<CBox> IFloatingAlgorithm::getFloatingRestoreBox(SP<ITarget> target) const {
+    return std::nullopt;
 }

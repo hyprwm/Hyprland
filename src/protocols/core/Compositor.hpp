@@ -34,6 +34,7 @@ class CFifoResource;
 class CCommitTimerResource;
 class CColorManagementSurface;
 class CContentType;
+class CServerDecorationKDE;
 
 class CWLCallbackResource {
   public:
@@ -95,6 +96,7 @@ class CWLSurfaceResource {
         CSignalT<WP<SSurfaceState>>         stateCommit;  // when placing state in queue
         CSignalT<WP<SSurfaceState>>         stateCommit2; // when placing state in queue used for commit timing so we apply fifo/fences first.
         CSignalT<>                          commit;       // after commit
+        CSignalT<>                          preUnmap;     // before applying a null buffer, while the last image is still available
         CSignalT<>                          map;
         CSignalT<>                          unmap;
         CSignalT<SP<CWLSubsurfaceResource>> newSubsurface;
@@ -118,6 +120,7 @@ class CWLSurfaceResource {
     WP<CCommitTimerResource>               m_commitTimer; // may not be present
     WP<CColorManagementSurface>            m_colorManagement;
     WP<CContentType>                       m_contentType;
+    WP<CServerDecorationKDE>               m_kdeDecoration;
 
     void                                   breadthfirst(std::function<void(SP<CWLSurfaceResource>, const Vector2D&, void*)> fn, void* data);
     SP<CWLSurfaceResource>                 findFirstPreorder(std::function<bool(SP<CWLSurfaceResource>)> fn);

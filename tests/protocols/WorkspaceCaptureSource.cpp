@@ -7,8 +7,8 @@
 #include <desktop/state/WindowState.hpp>
 #include <event/EventBus.hpp>
 #include <ipc/s2/S2.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
-#include <managers/screenshare/WorkspaceCaptureSource.hpp>
+#include <eventLoop/EventLoopManager.hpp>
+#include <screenshare/WorkspaceCaptureSource.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/ExtWorkspace.hpp>
 #include <protocols/ImageCaptureSource.hpp>
@@ -78,9 +78,9 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         m_display.reset(wl_display_create());
         ASSERT_NE(m_display, nullptr);
 
-        m_previousCompositor = std::move(g_pCompositor);
-        m_previousEventLoop  = std::move(g_pEventLoopManager);
-        m_previousRenderer   = std::move(g_pHyprRenderer);
+        m_previousCompositor = std::move(Core::compositor());
+        m_previousEventLoop  = std::move(EventLoop::mgr());
+        m_previousRenderer   = std::move(Render::renderer());
         m_previousWindows    = std::move(Desktop::windowState());
         m_previousEventBus   = std::move(Event::bus());
         m_previousWatcher    = std::move(Config::watcher());
@@ -93,16 +93,16 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         Desktop::windowState() = makeUnique<Desktop::CWindowState>();
         // As in DMABUF.cpp, config-only construction never starts a session.
         // Monitor metadata needs animations/config, but no renderer or backend.
-        g_pCompositor                = makeUnique<CCompositor>(true);
-        g_pCompositor->m_wlDisplay   = m_display.get();
-        g_pCompositor->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
+        Core::compositor()                = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_wlDisplay   = m_display.get();
+        Core::compositor()->m_wlEventLoop = wl_display_get_event_loop(m_display.get());
         // Keep workspace destruction from binding a real IPC socket.
-        g_pCompositor->m_instancePath = std::string(128, 'x');
-        m_previousSocket2             = std::move(IPC::Socket2::sock());
-        IPC::Socket2::sock()          = makeUnique<IPC::Socket2::CSocket2>();
-        g_pEventLoopManager           = makeUnique<CEventLoopManager>(m_display.get(), g_pCompositor->m_wlEventLoop);
-        Config::watcher()             = makeUnique<Config::CConfigWatcher>();
-        Config::mgr()                 = makeUnique<Config::Lua::CConfigManager>();
+        Core::compositor()->m_instancePath = std::string(128, 'x');
+        m_previousSocket2                  = std::move(IPC::Socket2::sock());
+        IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
+        EventLoop::mgr()                   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        Config::watcher()                  = makeUnique<Config::CConfigWatcher>();
+        Config::mgr()                      = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();
         Animation::mgr()        = makeUnique<Animation::CHyprAnimationManager>();
         Config::animationTree() = makeUnique<Config::CAnimationTreeController>();
@@ -130,9 +130,9 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
         Config::watcher()       = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pEventLoopManager    = std::move(m_previousEventLoop);
-        g_pCompositor          = std::move(m_previousCompositor);
-        g_pHyprRenderer        = std::move(m_previousRenderer);
+        EventLoop::mgr()       = std::move(m_previousEventLoop);
+        Core::compositor()     = std::move(m_previousCompositor);
+        Render::renderer()     = std::move(m_previousRenderer);
         Desktop::windowState() = std::move(m_previousWindows);
         Event::bus()           = std::move(m_previousEventBus);
     }
@@ -152,8 +152,8 @@ class CWorkspaceCaptureSourceTest : public ::testing::Test {
 
   private:
     bool                                 m_installedGlobals = false;
-    UP<CCompositor>                      m_previousCompositor;
-    UP<CEventLoopManager>                m_previousEventLoop;
+    UP<Core::CCompositor>                m_previousCompositor;
+    UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<Render::IHyprRenderer>            m_previousRenderer;
     UP<IPC::Socket2::CSocket2>           m_previousSocket2;
     UP<Desktop::CWindowState>            m_previousWindows;
@@ -255,6 +255,8 @@ TEST_F(CWorkspaceCaptureSourceTest, RenameAndRemovalFreezeStateAndDetachListener
 }
 
 TEST_F(CWorkspaceCaptureSourceTest, SurvivesWorkspaceDestructionWithoutOwningWorkspaceOrMonitor) {
+    CConfigValue<Config::BOOL> PPERSIST("misc:workspace_persist_shared");
+    *PPERSIST.ptr()           = false;
     auto            source    = makeShared<Screenshare::CWorkspaceCaptureSource>(m_workspace, 0);
     PHLWORKSPACEREF workspace = m_workspace;
     PHLMONITORREF   monitor   = m_monitor;
@@ -274,6 +276,22 @@ TEST_F(CWorkspaceCaptureSourceTest, SurvivesWorkspaceDestructionWithoutOwningWor
     EXPECT_EQ(source->bufferSize(), Vector2D(1080, 1920));
     EXPECT_EQ(source->name(), "73");
     EXPECT_EQ(changes, 1);
+}
+
+TEST_F(CWorkspaceCaptureSourceTest, PreventsWorkspaceDestruction) {
+    auto            source    = makeShared<Screenshare::CWorkspaceCaptureSource>(m_workspace, 0);
+    PHLWORKSPACEREF workspace = m_workspace;
+    PHLMONITORREF   monitor   = m_monitor;
+    int             changes   = 0;
+    auto            listener  = source->m_changed.listen([&] { ++changes; });
+
+    EXPECT_EQ(source->workspace(), m_workspace);
+    m_workspace.reset();
+    EXPECT_FALSE(workspace.expired());
+    EXPECT_TRUE(source->workspace());
+    EXPECT_FALSE(source->removed());
+    EXPECT_EQ(source->name(), "73");
+    EXPECT_EQ(changes, 0);
 }
 
 TEST_F(CWorkspaceCaptureSourceTest, NullWorkspaceAndInitiallyMissingMonitor) {
@@ -298,6 +316,8 @@ TEST_F(CWorkspaceCaptureSourceTest, NullWorkspaceAndInitiallyMissingMonitor) {
 }
 
 TEST_F(CWorkspaceCaptureSourceTest, WorkspaceAccessorLocksOnlyForTheReturnedReference) {
+    CConfigValue<Config::BOOL> PPERSIST("misc:workspace_persist_shared");
+    *PPERSIST.ptr() = false;
     Screenshare::CWorkspaceCaptureSource source{m_workspace, 0};
     PHLWORKSPACEREF                      weak      = m_workspace;
     auto                                 workspace = source.workspace();
@@ -431,6 +451,8 @@ class CWorkspaceCaptureProtocolTest : public CWorkspaceCaptureSourceTest {
 };
 
 TEST_F(CWorkspaceCaptureProtocolTest, ValidModesCreateIndependentSourcesAndManagerMayBeDestroyedFirst) {
+    CConfigValue<Config::BOOL> PPERSIST("misc:workspace_persist_shared");
+    *PPERSIST.ptr() = false;
     createSource(5, HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_WINDOWS_ONLY);
     createSource(6, HYPRLAND_WORKSPACE_IMAGE_CAPTURE_SOURCE_MANAGER_V1_CAPTURE_MODE_EVERYTHING);
     auto first  = source(5);

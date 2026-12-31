@@ -2,12 +2,13 @@
 
 #include "../../../event/EventBus.hpp"
 #include "../../../Compositor.hpp"
-#include "../../../managers/input/InputManager.hpp"
+#include "../../../input/InputManager.hpp"
 #include "../../../desktop/rule/windowRule/WindowRule.hpp"
 #include "../../../desktop/rule/Engine.hpp"
 #include "../../../desktop/state/FocusState.hpp"
-#include "../../../managers/TokenManager.hpp"
+#include "../../../token/TokenManager.hpp"
 #include "../../../output/Monitor.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <chrono>
@@ -16,7 +17,7 @@ using namespace Config::Supplementary;
 using namespace Hyprutils::String;
 
 UP<CExecutor>& Config::Supplementary::executor() {
-    static UP<CExecutor> p = makeUnique<CExecutor>();
+    static UP<CExecutor> p;
     return p;
 }
 
@@ -25,16 +26,18 @@ CExecutor::CExecutor() {
         if (m_firstExecDispatched)
             return;
 
-        m_isLaunchingExecOnce = true;
+        m_isStartup = true;
 
         // update dbus env
-        if (g_pCompositor->m_aqBackend->hasSession())
+        if (Core::compositor()->shouldManageSdEnv())
             spawnRaw(
 #ifdef USES_SYSTEMD
-                "systemctl --user import-environment DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME PATH XDG_DATA_DIRS && hash "
+                "systemctl --user import-environment DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP "
+                "XDG_SESSION_TYPE QT_QPA_PLATFORMTHEME PATH XDG_DATA_DIRS && hash "
                 "dbus-update-activation-environment 2>/dev/null && "
 #endif
-                "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORMTHEME PATH XDG_DATA_DIRS");
+                "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP "
+                "XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORMTHEME PATH XDG_DATA_DIRS");
 
         m_firstExecDispatched = true;
 
@@ -43,17 +46,17 @@ CExecutor::CExecutor() {
 
         m_execOnce.clear(); // free some kb of memory :P
 
-        m_isLaunchingExecOnce = false;
+        m_isStartup = false;
 
         // set input, fixes some certain issues
-        g_pInputManager->setKeyboardLayout();
-        g_pInputManager->setPointerConfigs();
-        g_pInputManager->setTouchDeviceConfigs();
-        g_pInputManager->setTabletConfigs();
+        Input::mgr()->setKeyboardLayout();
+        Input::mgr()->setPointerConfigs();
+        Input::mgr()->setTouchDeviceConfigs();
+        Input::mgr()->setTabletConfigs();
 
         // check for user's possible errors with their setup and notify them if needed
         // this is additionally guarded because exiting safe mode will re-run this.
-        g_pCompositor->performUserChecks();
+        Core::compositor()->performUserChecks();
 
         m_listeners.shutdown = Event::bus()->m_events.exit.listen([this] {
             for (auto const& c : m_execShutdown)
@@ -77,6 +80,10 @@ void CExecutor::addExecOnce(SExecRequest&& cmd) {
 
 void CExecutor::addExecShutdown(SExecRequest&& cmd) {
     m_execShutdown.emplace_back(std::move(cmd));
+}
+
+void CExecutor::setStartup(bool starting) {
+    m_isStartup = starting;
 }
 
 std::optional<uint64_t> CExecutor::spawn(const std::string& args) {
@@ -128,7 +135,7 @@ std::optional<uint64_t> CExecutor::spawnWithRules(std::string args, PHLWORKSPACE
     if (!legacyRule && !rule)
         return spawnRawProc(args, pInitialWorkspace);
 
-    const auto TOKEN = g_pTokenManager->registerNewToken(nullptr, std::chrono::seconds(1));
+    const auto TOKEN = Token::mgr()->registerNewToken(nullptr, std::chrono::seconds(1));
     const auto PROC  = spawnRawProc(args, pInitialWorkspace, TOKEN);
 
     if (!PROC || !*PROC)
@@ -146,7 +153,7 @@ std::vector<std::pair<std::string, std::string>> CExecutor::getHyprlandLaunchEnv
     static auto PINITIALWSTRACKING        = CConfigValue<Config::INTEGER>("misc:initial_workspace_tracking");
     static auto PINITIALWSTRACKINGTIMEOUT = CConfigValue<Config::INTEGER>("misc:initial_workspace_token_timeout");
 
-    if (!*PINITIALWSTRACKING || m_isLaunchingExecOnce)
+    if (!*PINITIALWSTRACKING || m_isStartup)
         return {};
 
     const auto PMONITOR = Desktop::focusState()->monitor();
@@ -164,7 +171,7 @@ std::vector<std::pair<std::string, std::string>> CExecutor::getHyprlandLaunchEnv
 
     const auto TIMEOUT = (*PINITIALWSTRACKING == 2) ? std::chrono::seconds(std::chrono::months(1337)) : std::chrono::seconds(*PINITIALWSTRACKINGTIMEOUT);
     result.emplace_back("HL_INITIAL_WORKSPACE_TOKEN",
-                        g_pTokenManager->registerNewToken(
+                        Token::mgr()->registerNewToken(
                             Desktop::View::SInitialWorkspaceToken{{}, pInitialWorkspace->id(), pInitialWorkspace->addressableName(), pInitialWorkspace->type()}, TIMEOUT));
 
     return result;
@@ -182,7 +189,7 @@ std::optional<uint64_t> CExecutor::spawnRawProc(const std::string& args, PHLWORK
     }
     if (child == 0) {
         // run in child
-        g_pCompositor->restoreNofile();
+        Core::compositor()->restoreNofile();
 
         sigset_t set;
         sigemptyset(&set);
@@ -191,7 +198,7 @@ std::optional<uint64_t> CExecutor::spawnRawProc(const std::string& args, PHLWORK
         for (auto const& e : HLENV) {
             setenv(e.first.c_str(), e.second.c_str(), 1);
         }
-        setenv("WAYLAND_DISPLAY", g_pCompositor->m_wlDisplaySocket.c_str(), 1);
+        setenv("WAYLAND_DISPLAY", Core::compositor()->m_wlDisplaySocket.c_str(), 1);
         if (!execRuleToken.empty())
             setenv(Desktop::Rule::EXEC_RULE_ENV_NAME, execRuleToken.c_str(), true);
 
@@ -212,4 +219,30 @@ std::optional<uint64_t> CExecutor::spawnRawProc(const std::string& args, PHLWORK
     LOG(Log::DEBUG, "[executor] Process created with pid {}", child);
 
     return child;
+}
+
+bool CExecutor::spawnRawSync(const std::string& args, std::chrono::milliseconds timeout) {
+    const auto PROC = spawnRawProc(args);
+    if (!PROC)
+        return false;
+
+    const auto CHILD    = sc<pid_t>(*PROC);
+    const auto DEADLINE = std::chrono::steady_clock::now() + timeout;
+
+    while (std::chrono::steady_clock::now() < DEADLINE) {
+        const pid_t RET = waitpid(CHILD, nullptr, WNOHANG);
+        if (RET == CHILD || (RET < 0 && errno == ECHILD))
+            return true;
+        if (RET < 0 && errno != EINTR)
+            break;
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    kill(CHILD, SIGKILL);
+    while (waitpid(CHILD, nullptr, 0) < 0 && errno == EINTR) {
+        ;
+    }
+
+    return false;
 }

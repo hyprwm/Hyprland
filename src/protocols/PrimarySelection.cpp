@@ -1,6 +1,6 @@
 #include "PrimarySelection.hpp"
 #include <algorithm>
-#include "../managers/SeatManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "core/Seat.hpp"
 #include "../config/ConfigValue.hpp"
 using namespace Hyprutils::OS;
@@ -112,18 +112,18 @@ CPrimarySelectionDevice::CPrimarySelectionDevice(SP<CZwpPrimarySelectionDeviceV1
     m_resource->setOnDestroy([this](CZwpPrimarySelectionDeviceV1* r) { PROTO::primarySelection->destroyResource(this); });
 
     m_resource->setSetSelection([](CZwpPrimarySelectionDeviceV1* r, wl_resource* sourceR, uint32_t serial) {
-        static auto PPRIMARYSEL = CConfigValue<Config::INTEGER>("misc:middle_click_paste");
+        static auto PPRIMARYSEL = CConfigValue<Config::BOOL>("misc:middle_click_paste");
 
         if (!*PPRIMARYSEL) {
             LOG(Log::DEBUG, "Ignoring primary selection: disabled in config");
-            g_pSeatManager->setCurrentPrimarySelection(nullptr);
+            Seat::mgr()->setCurrentPrimarySelection(nullptr);
             return;
         }
 
         auto source = sourceR ? CPrimarySelectionSource::fromResource(sourceR) : CSharedPointer<CPrimarySelectionSource>{};
         if (!source) {
             LOG(Log::DEBUG, "wlr reset selection received");
-            g_pSeatManager->setCurrentPrimarySelection(nullptr);
+            Seat::mgr()->setCurrentPrimarySelection(nullptr);
             return;
         }
 
@@ -133,7 +133,7 @@ CPrimarySelectionDevice::CPrimarySelectionDevice(SP<CZwpPrimarySelectionDeviceV1
         source->markUsed();
 
         LOG(Log::DEBUG, "wlr manager requests selection to {:x}", (uintptr_t)source.get());
-        g_pSeatManager->setCurrentPrimarySelection(source);
+        Seat::mgr()->setCurrentPrimarySelection(source);
     });
 }
 
@@ -228,7 +228,7 @@ void CPrimarySelectionProtocol::bindManager(wl_client* client, void* data, uint3
 
     // we need to do it here because protocols come before seatMgr
     if (!m_listeners.onPointerFocusChange)
-        m_listeners.onPointerFocusChange = g_pSeatManager->m_events.pointerFocusChange.listen([this] { this->onPointerFocus(); });
+        m_listeners.onPointerFocusChange = Seat::mgr()->m_events.pointerFocusChange.listen([this] { this->onPointerFocus(); });
 }
 
 void CPrimarySelectionProtocol::destroyResource(CPrimarySelectionManager* resource) {
@@ -279,10 +279,10 @@ void CPrimarySelectionProtocol::setSelection(SP<IDataSource> source) {
     if (!source) {
         LOG(Log::DEBUG, "resetting selection");
 
-        if (!g_pSeatManager->m_state.pointerFocusResource)
+        if (!Seat::mgr()->state().pointerFocusResource)
             return;
 
-        auto DESTDEVICE = dataDeviceForClient(g_pSeatManager->m_state.pointerFocusResource->client());
+        auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().pointerFocusResource->client());
         if (DESTDEVICE)
             sendSelectionToDevice(DESTDEVICE, nullptr);
 
@@ -291,14 +291,13 @@ void CPrimarySelectionProtocol::setSelection(SP<IDataSource> source) {
 
     LOG(Log::DEBUG, "New selection for data source {:x}", (uintptr_t)source.get());
 
-    if (!g_pSeatManager->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    auto DESTDEVICE = dataDeviceForClient(g_pSeatManager->m_state.pointerFocusResource->client());
+    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().pointerFocusResource->client());
 
     if (!DESTDEVICE) {
         LOG(Log::DEBUG, "CWLDataDeviceProtocol::setSelection: cannot send selection to a client without a data_device");
-        g_pSeatManager->m_selection.currentPrimarySelection.reset();
         return;
     }
 
@@ -306,18 +305,18 @@ void CPrimarySelectionProtocol::setSelection(SP<IDataSource> source) {
 }
 
 void CPrimarySelectionProtocol::updateSelection() {
-    if (!g_pSeatManager->m_state.pointerFocusResource)
+    if (!Seat::mgr()->state().pointerFocusResource)
         return;
 
-    auto selection  = g_pSeatManager->m_selection.currentPrimarySelection.lock();
-    auto DESTDEVICE = dataDeviceForClient(g_pSeatManager->m_state.pointerFocusResource->client());
+    auto selection  = Seat::mgr()->m_selection.currentPrimarySelection.lock();
+    auto DESTDEVICE = dataDeviceForClient(Seat::mgr()->state().pointerFocusResource->client());
 
     if (!selection || !DESTDEVICE) {
         LOG(Log::DEBUG, "CPrimarySelectionProtocol::updateSelection: cannot send selection to a client without a data_device");
         return;
     }
 
-    sendSelectionToDevice(DESTDEVICE, g_pSeatManager->m_selection.currentPrimarySelection.lock());
+    sendSelectionToDevice(DESTDEVICE, Seat::mgr()->m_selection.currentPrimarySelection.lock());
 }
 
 void CPrimarySelectionProtocol::onPointerFocus() {

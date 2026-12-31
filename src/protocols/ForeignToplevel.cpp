@@ -1,6 +1,7 @@
 #include "ForeignToplevel.hpp"
-#include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
+#include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/WindowState.hpp"
 
 CForeignToplevelHandle::CForeignToplevelHandle(SP<CExtForeignToplevelHandleV1> resource_, PHLWINDOW pWindow_) : m_resource(resource_), m_window(pWindow_) {
     if UNLIKELY (!resource_->resource())
@@ -123,7 +124,7 @@ bool CForeignToplevelList::good() {
 }
 
 CForeignToplevelProtocol::CForeignToplevelProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
+    m_listeners.windowOpen = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -132,7 +133,7 @@ CForeignToplevelProtocol::CForeignToplevelProtocol(const wl_interface* iface, co
         }
     });
 
-    static auto P1 = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
+    m_listeners.windowClose = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -141,7 +142,7 @@ CForeignToplevelProtocol::CForeignToplevelProtocol(const wl_interface* iface, co
         }
     });
 
-    static auto P2 = Event::bus()->m_events.window.title.listen([this](PHLWINDOW window) {
+    m_listeners.windowTitle = Event::bus()->m_events.window.title.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -150,7 +151,7 @@ CForeignToplevelProtocol::CForeignToplevelProtocol(const wl_interface* iface, co
         }
     });
 
-    static auto P3 = Event::bus()->m_events.window.class_.listen([this](PHLWINDOW window) {
+    m_listeners.windowClass = Event::bus()->m_events.window.class_.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 

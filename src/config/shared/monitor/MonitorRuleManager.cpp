@@ -3,12 +3,13 @@
 #include "../../../debug/log/Logger.hpp"
 #include "../../../protocols/OutputManagement.hpp"
 #include "../../../output/Monitor.hpp"
-#include "../../../Compositor.hpp"
 #include "../../../event/EventBus.hpp"
-#include "../../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../state/MonitorLayoutController.hpp"
 #include "../../../state/MonitorState.hpp"
+#include "../../../desktop/view/window/Window.hpp"
+#include "../../../desktop/state/WindowState.hpp"
 
 #include <ranges>
 #include <hyprutils/utils/ScopeGuard.hpp>
@@ -16,7 +17,7 @@
 using namespace Config;
 
 UP<CMonitorRuleManager>& Config::monitorRuleMgr() {
-    static UP<CMonitorRuleManager> p = makeUnique<CMonitorRuleManager>();
+    static UP<CMonitorRuleManager> p;
     return p;
 }
 

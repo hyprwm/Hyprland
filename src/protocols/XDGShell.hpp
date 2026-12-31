@@ -15,11 +15,16 @@ class CXDGPositionerResource;
 class CXDGSurfaceResource;
 class CXDGToplevelResource;
 class CXDGPopupResource;
-class CSeatGrab;
+namespace Seat {
+    class CSeatGrab;
+}
 class CWLSeatResource;
 class CWLSurfaceResource;
 class CXDGDialogV1Resource;
-struct SEventLoopDoLaterLock;
+class CXDGDecoration;
+namespace EventLoop {
+    struct SEventLoopDoLaterLock;
+}
 
 struct SXDGPositionerState {
     Vector2D requestedSize;
@@ -156,6 +161,7 @@ class CXDGToplevelResource {
 
     WP<CXDGToplevelResource>              m_parent;
     WP<CXDGDialogV1Resource>              m_dialog;
+    WP<CXDGDecoration>                    m_decoration;
 
     std::optional<std::string>            m_toplevelTag;
     std::optional<std::string>            m_toplevelDescription;
@@ -165,12 +171,12 @@ class CXDGToplevelResource {
     std::vector<WP<CXDGToplevelResource>> m_children;
 
   private:
-    SP<CXdgToplevel>          m_resource;
+    SP<CXdgToplevel>                     m_resource;
 
-    UP<SEventLoopDoLaterLock> m_stateUpdate;
+    UP<EventLoop::SEventLoopDoLaterLock> m_stateUpdate;
 
-    void                      scheduleStateApplication();
-    bool                      shouldIgnoreInitialMaximizeds() const;
+    void                                 scheduleStateApplication();
+    bool                                 shouldIgnoreInitialMaximizeds() const;
 };
 
 class CXDGSurfaceRole : public ISurfaceRole {
@@ -222,12 +228,12 @@ class CXDGSurfaceResource {
     void configure();
 
   private:
-    SP<CXdgSurface>           m_resource;
+    SP<CXdgSurface>                      m_resource;
 
-    UP<SEventLoopDoLaterLock> m_stateUpdate;
+    UP<EventLoop::SEventLoopDoLaterLock> m_stateUpdate;
 
-    uint32_t                  m_lastConfigureSerial = 0;
-    uint32_t                  m_scheduledSerial     = 0;
+    uint32_t                             m_lastConfigureSerial = 0;
+    uint32_t                             m_scheduledSerial     = 0;
 
     //
     std::vector<WP<CXDGPopupResource>> m_popups;
@@ -302,7 +308,7 @@ class CXDGShellProtocol : public IWaylandProtocol {
 
     // current popup grab
     WP<CXDGPopupResource>              m_grabOwner;
-    SP<CSeatGrab>                      m_grab;
+    SP<Seat::CSeatGrab>                m_grab;
     std::vector<WP<CXDGPopupResource>> m_grabbed;
 
     void                               addOrStartGrab(SP<CXDGPopupResource> popup);

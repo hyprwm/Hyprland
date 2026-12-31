@@ -2,7 +2,7 @@
 
 #include "../HLWorkspace.hpp"
 #include "../../desktop/state/FocusState.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../state/MonitorState.hpp"
 

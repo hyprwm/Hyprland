@@ -7,6 +7,11 @@
 
 using namespace Log;
 
+UP<CLogger>& Log::logger() {
+    static UP<CLogger> p = makeUnique<CLogger>();
+    return p;
+}
+
 CLogger::CLogger() : m_isTrace(Env::isTrace()) {
     m_logger.setLogLevel(m_isTrace ? Hyprutils::CLI::LOG_TRACE : Hyprutils::CLI::LOG_DEBUG);
 }
@@ -44,15 +49,16 @@ void CLogger::initIS(const std::string_view& IS) {
 }
 
 void CLogger::initCallbacks() {
-    static auto P = Event::bus()->m_events.config.reloaded.listen([this]() { recheckCfg(); });
+    m_listeners.configReloaded = Event::bus()->m_events.config.reloaded.listen([this]() { recheckCfg(); });
+    m_listeners.propsRefreshed = Event::bus()->m_events.config.props_refreshed.listen([this](const bool) { recheckCfg(); });
     recheckCfg();
 }
 
 void CLogger::recheckCfg() {
-    static auto PDISABLELOGS  = CConfigValue<Config::INTEGER>("debug:disable_logs");
-    static auto PDISABLETIME  = CConfigValue<Config::INTEGER>("debug:disable_time");
-    static auto PENABLESTDOUT = CConfigValue<Config::INTEGER>("debug:enable_stdout_logs");
-    static auto PENABLECOLOR  = CConfigValue<Config::INTEGER>("debug:colored_stdout_logs");
+    static auto PDISABLELOGS  = CConfigValue<Config::BOOL>("debug:disable_logs");
+    static auto PDISABLETIME  = CConfigValue<Config::BOOL>("debug:disable_time");
+    static auto PENABLESTDOUT = CConfigValue<Config::BOOL>("debug:enable_stdout_logs");
+    static auto PENABLECOLOR  = CConfigValue<Config::BOOL>("debug:colored_stdout_logs");
 
     m_logger.setEnableStdout(!*PDISABLELOGS && *PENABLESTDOUT);
     m_logsEnabled = !*PDISABLELOGS;

@@ -7,7 +7,7 @@
 #include <config/supplementary/jeremy/Jeremy.hpp>
 #include <desktop/state/FadingOutState.hpp>
 #include <event/EventBus.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <protocols/types/Buffer.hpp>
 #include <render/Framebuffer.hpp>
@@ -138,8 +138,8 @@ class CFadingOutStateTest : public ::testing::Test {
     PHLMONITOR m_monitor;
 
   private:
-    UP<CCompositor>                      m_previousCompositor;
-    UP<CEventLoopManager>                m_previousEventLoop;
+    UP<Core::CCompositor>                m_previousCompositor;
+    UP<EventLoop::CEventLoopManager>     m_previousEventLoop;
     UP<IHyprRenderer>                    m_previousRenderer;
     UP<State::CMonitorStateTracker>      m_previousMonitors;
     UP<Event::CEventBus>                 m_previousEventBus;
@@ -150,9 +150,9 @@ class CFadingOutStateTest : public ::testing::Test {
 };
 
 void CFadingOutStateTest::SetUp() {
-    m_previousCompositor = std::move(g_pCompositor);
-    m_previousEventLoop  = std::move(g_pEventLoopManager);
-    m_previousRenderer   = std::move(g_pHyprRenderer);
+    m_previousCompositor = std::move(Core::compositor());
+    m_previousEventLoop  = std::move(EventLoop::mgr());
+    m_previousRenderer   = std::move(Render::renderer());
     m_previousMonitors   = std::move(State::monitorState());
     m_previousEventBus   = std::move(Event::bus());
     m_previousConfig     = std::move(Config::mgr());
@@ -162,9 +162,9 @@ void CFadingOutStateTest::SetUp() {
 
     Event::bus()          = makeUnique<Event::CEventBus>();
     State::monitorState() = makeUnique<State::CMonitorStateTracker>();
-    g_pCompositor         = makeUnique<CCompositor>(true);
+    Core::compositor()    = makeUnique<Core::CCompositor>(true);
     // Construct only config defaults. This dummy path is never loaded or written.
-    g_pCompositor->m_explicitConfigPath = "fading-out-state-test.lua";
+    Core::compositor()->m_explicitConfigPath = "fading-out-state-test.lua";
     Config::Supplementary::Jeremy::flushCachedCfgPath();
     Config::watcher() = makeUnique<Config::CConfigWatcher>();
     Config::mgr()     = makeUnique<Config::Lua::CConfigManager>();
@@ -182,7 +182,7 @@ void CFadingOutStateTest::TearDown() {
     Config::animationTree().reset();
     Config::mgr().reset();
     Config::watcher().reset();
-    g_pCompositor.reset();
+    Core::compositor().reset();
     Event::bus().reset();
 
     Animation::mgr()        = std::move(m_previousAnimations);
@@ -191,9 +191,9 @@ void CFadingOutStateTest::TearDown() {
     Config::watcher()       = std::move(m_previousWatcher);
     if (Config::mgr())
         CConfigValueBase::flushCaches();
-    g_pCompositor         = std::move(m_previousCompositor);
-    g_pEventLoopManager   = std::move(m_previousEventLoop);
-    g_pHyprRenderer       = std::move(m_previousRenderer);
+    Core::compositor()    = std::move(m_previousCompositor);
+    EventLoop::mgr()      = std::move(m_previousEventLoop);
+    Render::renderer()    = std::move(m_previousRenderer);
     Event::bus()          = std::move(m_previousEventBus);
     State::monitorState() = std::move(m_previousMonitors);
     Config::Supplementary::Jeremy::flushCachedCfgPath();
@@ -482,7 +482,7 @@ TEST_F(CFadingOutStateTest, FrameTickReleasesSnapshotsAfterFinalAnimationUpdateO
     // Unlike tracker.add(), this only publishes metadata and never connects the output.
     Event::bus()->m_events.monitor.added.emit(m_monitor);
     ASSERT_TRUE(m_monitor->m_enabled);
-    ASSERT_FALSE(g_pHyprRenderer);
+    ASSERT_FALSE(Render::renderer());
     Config::animationTree()->setConfigForNode("fadeOut", false, 1.F, "linear");
 
     std::vector<std::string> events;
@@ -513,7 +513,7 @@ TEST_F(CFadingOutStateTest, FrameTickReleasesSnapshotsAfterFinalAnimationUpdateO
     });
 
     // Session inactivity pauses animation and reclamation together.
-    g_pCompositor->m_sessionActive = false;
+    Core::compositor()->m_sessionActive = false;
     Animation::mgr()->resetTickState();
     Animation::mgr()->requestTick();
     Animation::mgr()->frameTick();
@@ -522,7 +522,7 @@ TEST_F(CFadingOutStateTest, FrameTickReleasesSnapshotsAfterFinalAnimationUpdateO
     EXPECT_FALSE(monitorSnapshot.expired());
     EXPECT_FALSE(workspaceSnapshot.expired());
 
-    g_pCompositor->m_sessionActive = true;
+    Core::compositor()->m_sessionActive = true;
     Animation::mgr()->resetTickState();
     Animation::mgr()->requestTick();
     Animation::mgr()->frameTick();

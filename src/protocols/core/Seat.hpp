@@ -18,6 +18,10 @@
 #include "../../helpers/math/Math.hpp"
 #include "../types/SurfaceRole.hpp"
 
+namespace Seat {
+    class CSeatManager;
+}
+
 constexpr const char* HL_SEAT_NAME = "Hyprland";
 
 class IKeyboard;
@@ -201,7 +205,7 @@ class CWLSeatProtocol : public IWaylandProtocol {
     friend class CWLKeyboardResource;
     friend class CWLTouchResource;
     friend class CWLPointerResource;
-    friend class CSeatManager;
+    friend class Seat::CSeatManager;
 };
 
 namespace PROTO {

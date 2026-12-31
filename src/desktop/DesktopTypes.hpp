@@ -4,7 +4,14 @@
 #include <cstdint>
 
 namespace Desktop::View {
-    enum eViewType : uint8_t;
+    enum eViewType : uint8_t {
+        VIEW_TYPE_WINDOW = 0,
+        VIEW_TYPE_SUBSURFACE,
+        VIEW_TYPE_POPUP,
+        VIEW_TYPE_LAYER_SURFACE,
+        VIEW_TYPE_LOCK_SCREEN,
+    };
+
     class IView;
     class CWindow;
     class CLayerSurface;

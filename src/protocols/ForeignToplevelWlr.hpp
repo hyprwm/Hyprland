@@ -2,6 +2,7 @@
 
 #include <vector>
 #include "WaylandProtocol.hpp"
+#include "../helpers/signal/Signal.hpp"
 #include "wlr-foreign-toplevel-management-unstable-v1.hpp"
 
 class CForeignToplevelHandleWlr {
@@ -64,6 +65,15 @@ class CForeignToplevelWlrProtocol : public IWaylandProtocol {
     //
     std::vector<UP<CForeignToplevelWlrManager>> m_managers;
     std::vector<SP<CForeignToplevelHandleWlr>>  m_handles;
+
+    struct {
+        CHyprSignalListener windowOpen;
+        CHyprSignalListener windowClose;
+        CHyprSignalListener windowTitle;
+        CHyprSignalListener windowActive;
+        CHyprSignalListener windowMoveToWorkspace;
+        CHyprSignalListener windowFullscreen;
+    } m_listeners;
 
     friend class CForeignToplevelWlrManager;
     friend class CForeignToplevelHandleWlr;

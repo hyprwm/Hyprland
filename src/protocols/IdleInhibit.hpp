@@ -12,10 +12,6 @@ class CIdleInhibitor {
   public:
     CIdleInhibitor(SP<CIdleInhibitorResource> resource_, SP<CWLSurfaceResource> surf_);
 
-    struct {
-        CHyprSignalListener destroy;
-    } m_listeners;
-
     WP<CIdleInhibitorResource> m_resource;
     WP<CWLSurfaceResource>     m_surface;
 };

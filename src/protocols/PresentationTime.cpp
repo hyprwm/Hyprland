@@ -92,7 +92,7 @@ void CPresentationFeedback::sendDiscarded() {
 }
 
 CPresentationProtocol::CPresentationProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P = Event::bus()->m_events.monitor.removed.listen([this](PHLMONITOR mon) {
+    m_listeners.monitorRemoved = Event::bus()->m_events.monitor.removed.listen([this](PHLMONITOR mon) {
         for (auto& data : m_queue) {
             if (!data->m_surface || data->m_monitor == mon)
                 discardFeedbacks(data->m_feedbacks);

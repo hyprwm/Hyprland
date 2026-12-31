@@ -77,23 +77,6 @@ static void cleanupRefactorStateMonitors() {
     getFromSocket("/reload");
 }
 
-static std::string clientBlockForClass(const std::string& className) {
-    const auto clients  = getFromSocket("/clients");
-    const auto classPos = clients.find(std::format("class: {}", className));
-    if (classPos == std::string::npos)
-        return "";
-
-    auto blockStart = clients.rfind("Window ", classPos);
-    if (blockStart == std::string::npos)
-        blockStart = 0;
-
-    auto blockEnd = clients.find("\n\n", classPos);
-    if (blockEnd == std::string::npos)
-        blockEnd = clients.length();
-
-    return clients.substr(blockStart, blockEnd - blockStart);
-}
-
 TEST_CASE(workspacePlacementActiveMove) {
     CScopeGuard guard = {[&]() { cleanupRefactorStateMonitors(); }};
 
@@ -149,7 +132,7 @@ TEST_CASE(workspacePlacementWindowState) {
 
     OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ monitor = '{}' }})", TEST_MONITOR_LEFT)));
     {
-        const auto str = clientBlockForClass("workspace_move_pinned");
+        const auto str = Tests::clientBlockForClass("workspace_move_pinned");
         ASSERT_CONTAINS(str, "class: workspace_move_pinned");
         EXPECT_CONTAINS(str, "pinned: 1");
         EXPECT_CONTAINS(str, "floating: 1");
@@ -267,7 +250,7 @@ SUBTEST(checkCursorWarpWhenSwitchingMonitor, bool noWarps, int warpOnChangeWorks
     else
         EXPECT(getFromSocket("/cursorpos"), "5, 5");
 
-    // TODO: uncomment after #15649 is resolved. Might need an additional fix in ConfigActions to pass:
+    // TODO: uncomment after #15649 is resolved. Might need an additional fix in Actions to pass:
     // focusing with `hl.dsp.focus({ monitor = ... })` should trigger proper workspace switching.
     /*
     OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ monitor = '{}' }})", TEST_MONITOR_LEFT)));

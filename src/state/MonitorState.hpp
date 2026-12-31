@@ -9,9 +9,14 @@
 #include "../desktop/DesktopTypes.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../SharedDefs.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace State {
-    class CMonitorStateTracker : public IMonitorStateTracker {
+    class CMonitorStateTracker : public IMonitorStateTracker, public Core::Manager<Event::CEventBus> {
       public:
         CMonitorStateTracker();
         virtual ~CMonitorStateTracker() override = default;
@@ -24,6 +29,8 @@ namespace State {
         void                                   remove(PHLMONITOR mon);
 
         void                                   finish();
+
+        PHLMONITOR                             mostHzMonitor() const;
 
         // adds enabled, non-mirror real monitors that aren't in monitors() yet
         void syncActiveMonitors();

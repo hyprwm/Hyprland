@@ -2,7 +2,6 @@
 #include "../../desktop/view/window/WindowPresentation.hpp"
 
 #include <algorithm>
-#include "../../Compositor.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../pass/ShadowPassElement.hpp"
@@ -11,6 +10,8 @@
 #include "../pass/RectPassElement.hpp"
 #include "../pass/TextureMatteElement.hpp"
 #include "../../state/MonitorState.hpp"
+#include "../../desktop/view/window/Window.hpp"
+#include "../../output/Damage.hpp"
 
 CHyprDropShadowDecoration::CHyprDropShadowDecoration(PHLWINDOW pWindow) : IHyprWindowDecoration(pWindow), m_window(pWindow) {
     ;
@@ -79,18 +80,19 @@ void CHyprDropShadowDecoration::onWindowFocus() {
 }
 
 void CHyprDropShadowDecoration::damageEntire() {
-    static auto PSHADOWS = CConfigValue<Config::INTEGER>("decoration:shadow:enabled");
+    static auto PSHADOWS = CConfigValue<Config::BOOL>("decoration:shadow:enabled");
 
-    if (*PSHADOWS != 1)
+    if (!(*PSHADOWS))
         return; // disabled
 
     const auto PWINDOW = m_window.lock();
     const auto pos     = PWINDOW->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
     const auto size    = PWINDOW->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
 
-    CBox       shadowBox = {pos.x - m_extents.topLeft.x, pos.y - m_extents.topLeft.y, pos.x + size.x + m_extents.bottomRight.x, pos.y + size.y + m_extents.bottomRight.y};
+    CBox       shadowBox = {pos.x - m_extents.topLeft.x, pos.y - m_extents.topLeft.y, size.x + m_extents.topLeft.x + m_extents.bottomRight.x,
+                            size.y + m_extents.topLeft.y + m_extents.bottomRight.y};
 
-    const auto PWORKSPACE  = PWINDOW->m_workspace;
+    const auto PWORKSPACE  = PWINDOW->presentation().workspace();
     const auto applyOffset = [&](CBox& b) {
         if (PWORKSPACE && PWORKSPACE->m_renderOffset->isBeingAnimated() && !(PWINDOW->m_state & Desktop::View::WINDOW_STATE_PINNED))
             b.translate(PWORKSPACE->m_renderOffset->value());
@@ -102,13 +104,13 @@ void CHyprDropShadowDecoration::damageEntire() {
     CRegion shadowRegion(shadowBox);
 
     for (auto const& m : State::monitorState()->monitors()) {
-        if (!g_pHyprRenderer->shouldRenderWindow(PWINDOW, m)) {
+        if (!PWINDOW->presentation().visibleOn(m)) {
             const CRegion monitorRegion({m->m_position, m->m_size});
             shadowRegion.subtract(monitorRegion);
         }
     }
 
-    g_pHyprRenderer->damageRegion(shadowRegion);
+    Monitor::Damage::region(shadowRegion);
 }
 
 void CHyprDropShadowDecoration::updateWindow(PHLWINDOW pWindow) {
@@ -118,7 +120,7 @@ void CHyprDropShadowDecoration::updateWindow(PHLWINDOW pWindow) {
     m_lastWindowSize = PWINDOW->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
 
     m_lastWindowBox          = {m_lastWindowPos.x, m_lastWindowPos.y, m_lastWindowSize.x, m_lastWindowSize.y};
-    m_lastWindowBoxWithDecos = g_pDecorationPositioner->getBoxWithIncludedDecos(pWindow);
+    m_lastWindowBoxWithDecos = Render::decorationPositioner()->getBoxWithIncludedDecos(pWindow);
 }
 
 void CHyprDropShadowDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor, float const& a, const Render::SWindowRenderPresentation& presentation) {
@@ -130,12 +132,12 @@ void CHyprDropShadowDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMo
     data.deco         = SELF;
     data.a            = a;
     data.presentation = presentation;
-    g_pHyprRenderer->addPassElement(ctx, makeUnique<CShadowPassElement>(data));
+    Render::IHyprRenderer::addPassElement(ctx, makeUnique<CShadowPassElement>(data));
 }
 
 bool CHyprDropShadowDecoration::canRender(PHLMONITOR pMonitor) {
-    static auto PSHADOWS = CConfigValue<Config::INTEGER>("decoration:shadow:enabled");
-    if (*PSHADOWS != 1)
+    static auto PSHADOWS = CConfigValue<Config::BOOL>("decoration:shadow:enabled");
+    if (!(*PSHADOWS))
         return false; // disabled
 
     const auto PWINDOW = m_window.lock();
@@ -175,11 +177,13 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
     static auto PSHADOWOFFSET = CConfigValue<Config::VEC2>("decoration:shadow:offset");
 
     const auto  BORDERSIZE       = PWINDOW->presentation().borderSize();
-    const auto  ROUNDINGBASE     = PWINDOW->presentation().rounding();
+    const auto  ROUNDINGBASE     = Math::SCornerRadii{PWINDOW->presentation().rounding()};
     const auto  ROUNDINGPOWER    = PWINDOW->presentation().roundingPower();
     const auto  CORRECTIONOFFSET = (BORDERSIZE * (M_SQRT2 - 1) * std::max(2.0 - ROUNDINGPOWER, 0.0));
-    const auto  ROUNDING         = ROUNDINGBASE > 0 ? (ROUNDINGBASE + BORDERSIZE) - CORRECTIONOFFSET : 0;
+    const auto  ROUNDING         = ROUNDINGBASE.expanded(BORDERSIZE - CORRECTIONOFFSET);
     const auto  WORKSPACEOFFSET  = presentation.workspaceOffset;
+
+    updateWindow(PWINDOW);
 
     // draw the shadow
     CBox fullBox = m_lastWindowBoxWithDecos;
@@ -194,7 +198,14 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
     // scale the box in relation to the center of the box
     fullBox.scaleFromCenter(SHADOWSCALE).translate({(*PSHADOWOFFSET).x, (*PSHADOWOFFSET).y});
 
-    updateWindow(PWINDOW);
+    // Build the rendered box in device pixels from the window box, so it lines up with the surface and border.
+    const auto WINDOWORIGIN = m_lastWindowPos + WORKSPACEOFFSET + presentation.floatingOffset - pMonitor->m_position;
+    const auto DECOEXTENTS  = Render::decorationPositioner()->getLocalBoxWithIncludedDecos(PWINDOW).extentsFrom({{}, m_lastWindowSize});
+    CBox       renderBox    = CBox{WINDOWORIGIN, m_lastWindowSize}.scale(pMonitor->m_scale).round();
+    renderBox.addExtents((DECOEXTENTS * pMonitor->m_scale).round());
+    renderBox.expand(std::round(*PSHADOWSIZE * pMonitor->m_scale));
+    renderBox.scaleFromCenter(SHADOWSCALE).translate(Vector2D{(*PSHADOWOFFSET).x, (*PSHADOWOFFSET).y} * pMonitor->m_scale).round();
+
     m_lastWindowPos += WORKSPACEOFFSET;
     m_extents = {
         .topLeft =
@@ -209,18 +220,14 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
             },
     };
 
-    fullBox.translate(presentation.floatingOffset);
-
     if (fullBox.width < 1 || fullBox.height < 1)
         return {}; // don't draw invisible shadows
 
     ctx.m_data.currentWindow = m_window;
 
-    fullBox.scale(pMonitor->m_scale).round();
-
     return {
         .valid         = true,
-        .fullBox       = fullBox,
+        .fullBox       = renderBox,
         .rounding      = ROUNDING,
         .roundingPower = ROUNDINGPOWER,
         .size          = *PSHADOWSIZE,
@@ -229,7 +236,7 @@ SShadowRenderData CHyprDropShadowDecoration::getRenderData(Render::CRenderContex
 
 void CHyprDropShadowDecoration::reposition(Render::CRenderContext& ctx) {
     if (m_extents != m_reportedExtents)
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
 
     ctx.m_data.currentWindow.reset();
 }
@@ -242,7 +249,7 @@ void CHyprDropShadowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR p
 
     const auto PWINDOW = m_window.lock();
 
-    g_pHyprRenderer->disableScissor();
+    Render::renderer()->disableScissor();
 
     const auto GRADIENT = m_gradient.renderState();
 
@@ -259,38 +266,39 @@ eDecorationLayer CHyprDropShadowDecoration::getDecorationLayer() {
     return DECORATION_LAYER_BOTTOM;
 }
 
-void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad,
-                                                   float a, const Render::SWindowRenderPresentation& presentation) {
-    static auto PSHADOWSHARP = CConfigValue<Config::INTEGER>("decoration:shadow:sharp");
+void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range,
+                                                   const Config::CGradientValueData& grad, float a, const Render::SWindowRenderPresentation& presentation) {
+    static auto PSHADOWSHARP = CConfigValue<Config::BOOL>("decoration:shadow:sharp");
 
     if (box.w < 1 || box.h < 1)
         return;
 
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
 
     if (*PSHADOWSHARP) {
         CHyprColor flatColor = grad.m_colors.empty() ? CHyprColor(0, 0, 0, 0) : grad.m_colors[0];
         flatColor.a *= a;
-        g_pHyprRenderer->draw(ctx,
-                              CRectPassElement::SRectData{
-                                  .box           = box,
-                                  .color         = flatColor,
-                                  .round         = round,
-                                  .roundingPower = roundingPower,
-                              },
-                              box);
+        Render::renderer()->draw(ctx,
+                                 CRectPassElement::SRectData{
+                                     .box           = box,
+                                     .color         = flatColor,
+                                     .round         = round,
+                                     .roundingPower = roundingPower,
+                                 },
+                                 box);
     } else
-        g_pHyprRenderer->drawShadow(ctx, box, round, roundingPower, range, grad, a, presentation);
+        Render::renderer()->drawShadow(ctx, box, round, roundingPower, range, grad, a, presentation);
 }
 
-void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
-                                                   const Config::CGradientValueData& grad2, float lerp, float a, const Render::SWindowRenderPresentation& presentation) {
-    static auto PSHADOWSHARP = CConfigValue<Config::INTEGER>("decoration:shadow:sharp");
+void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range,
+                                                   const Config::CGradientValueData& grad1, const Config::CGradientValueData& grad2, float lerp, float a,
+                                                   const Render::SWindowRenderPresentation& presentation) {
+    static auto PSHADOWSHARP = CConfigValue<Config::BOOL>("decoration:shadow:sharp");
 
     if (box.w < 1 || box.h < 1)
         return;
 
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
 
     if (*PSHADOWSHARP) {
         CHyprColor col1 = grad1.m_colors.empty() ? CHyprColor(0, 0, 0, 0) : grad1.m_colors[0];
@@ -298,14 +306,14 @@ void CHyprDropShadowDecoration::drawShadowInternal(Render::CRenderContext& ctx, 
         CHyprColor flatColor =
             CHyprColor(col1.r + (col2.r - col1.r) * lerp, col1.g + (col2.g - col1.g) * lerp, col1.b + (col2.b - col1.b) * lerp, col1.a + (col2.a - col1.a) * lerp);
         flatColor.a *= a;
-        g_pHyprRenderer->draw(ctx,
-                              CRectPassElement::SRectData{
-                                  .box           = box,
-                                  .color         = flatColor,
-                                  .round         = round,
-                                  .roundingPower = roundingPower,
-                              },
-                              box);
+        Render::renderer()->draw(ctx,
+                                 CRectPassElement::SRectData{
+                                     .box           = box,
+                                     .color         = flatColor,
+                                     .round         = round,
+                                     .roundingPower = roundingPower,
+                                 },
+                                 box);
     } else
-        g_pHyprRenderer->drawShadow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a, presentation);
+        Render::renderer()->drawShadow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a, presentation);
 }

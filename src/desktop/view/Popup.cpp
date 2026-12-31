@@ -2,21 +2,23 @@
 #include "Subsurface.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../config/shared/animation/AnimationTree.hpp"
-#include "../../Compositor.hpp"
 #include "../state/FadingOutState.hpp"
 #include "../state/PopupFadeout.hpp"
 #include "../../../protocols/wlr-layer-shell-unstable-v1.hpp"
 #include "../../protocols/core/Compositor.hpp"
-#include "../../managers/SeatManager.hpp"
+#include "../../seat/SeatManager.hpp"
 #include "../../animation/AnimationManager.hpp"
 #include "LayerSurface.hpp"
-#include "../../managers/input/InputManager.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../input/InputManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../render/Renderer.hpp"
 #include "../../render/scene/SceneSelection.hpp"
 #include "../../render/OpenGL.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../state/MonitorState.hpp"
+#include "window/Window.hpp"
+#include "window/WindowPresentation.hpp"
+#include "../../output/Damage.hpp"
 #include <array>
 #include <ranges>
 
@@ -87,7 +89,7 @@ bool CPopup::focusAvailable() const {
 
     if (!m_windowOwner.expired()) {
         const auto WINDOW = m_windowOwner.lock();
-        return WINDOW->mapped() && WINDOW->acceptsInput() && g_pHyprRenderer->shouldRenderWindow(WINDOW);
+        return WINDOW->mapped() && WINDOW->acceptsInput() && WINDOW->presentation().visible();
     }
 
     if (!m_layerOwner.expired())
@@ -131,16 +133,16 @@ void CPopup::initAllSignals() {
     Animation::mgr()->createAnimation(0.f, m_alpha.get(POPUP_ALPHA_FADE), Config::animationTree()->getAnimationPropertyConfig("fadePopupsIn"), AVARDAMAGE_NONE);
     m_alpha.get(POPUP_ALPHA_FADE)->setUpdateCallback([this](auto) {
         //
-        g_pHyprRenderer->damageBox(CBox{coordsGlobal(), size()});
+        Monitor::Damage::box(CBox{coordsGlobal(), size()});
     });
     m_alpha.get(POPUP_ALPHA_FADE)
         ->setCallbackOnEnd(
             [this](auto) {
                 if (inert()) {
-                    g_pEventLoopManager->doLater([p = m_self] {
+                    EventLoop::mgr()->doLater([p = m_self] {
                         if (!p)
                             return;
-                        g_pHyprRenderer->damageBox(CBox{p->coordsGlobal(), p->size()});
+                        Monitor::Damage::box(CBox{p->coordsGlobal(), p->size()});
                         p->fullyDestroy();
                     });
                 }
@@ -208,13 +210,13 @@ void CPopup::onMap() {
 
     CBox       box = m_wlSurface->resource()->extends();
     box.translate(COORDS).expand(4);
-    g_pHyprRenderer->damageBox(box);
+    Monitor::Damage::box(box);
 
     m_lastPos = coordsRelativeToParent();
 
     invalidateTreeExtentsCache();
 
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
 
     setSubsurfaceHead(CSubsurface::create(m_self));
 
@@ -259,16 +261,16 @@ void CPopup::onUnmap() {
 
     CBox       box = m_wlSurface->resource()->extends();
     box.translate(COORDS).expand(4);
-    g_pHyprRenderer->damageBox(box);
+    Monitor::Damage::box(box);
 
     // damage the last popup's explicit max size as well
     box = CBox{COORDS, MAX_DAMAGE_SIZE}.expand(4);
-    g_pHyprRenderer->damageBox(box);
+    Monitor::Damage::box(box);
 
     m_lastSize = MAX_DAMAGE_SIZE;
 
-    const auto SNAPSHOT           = g_pHyprRenderer->makeSnapshotFB(m_self);
-    const auto WORKSPACE_SNAPSHOT = g_pHyprRenderer->makeSnapshotFB(m_self, Render::eSceneMode::WORKSPACE_WINDOWS);
+    const auto SNAPSHOT           = Render::renderer()->makeSnapshotFB(m_self);
+    const auto WORKSPACE_SNAPSHOT = Render::renderer()->makeSnapshotFB(m_self, Render::eSceneMode::WORKSPACE_WINDOWS);
     const auto SOURCEALPHA        = m_alpha.get(POPUP_ALPHA_FADE)->value();
 
     m_alpha.get(POPUP_ALPHA_FADE)->setConfig(Config::animationTree()->getAnimationPropertyConfig("fadePopupsOut"));
@@ -293,15 +295,12 @@ void CPopup::onUnmap() {
                 return;
 
             auto box = CBox{p->coordsGlobal(), p->size()};
-            g_pHyprRenderer->damageBox(box);
+            Monitor::Damage::box(box);
         },
         nullptr);
 
-    // TODO: probably refocus, but without a motion event?
-    // const bool WASLASTFOCUS = g_pSeatManager->state.keyboardFocus == m_pWLSurface->resource() || g_pSeatManager->state.pointerFocus == m_pWLSurface->resource();
-
-    // if (WASLASTFOCUS)
-    //     g_pInputManager->simulateMouseMovement();
+    if (Seat::mgr()->pointerFocusInTree(m_wlSurface->resource()))
+        Input::mgr()->refocusPointer();
 }
 
 void CPopup::onCommit(bool ignoreSiblings) {
@@ -323,7 +322,7 @@ void CPopup::onCommit(bool ignoreSiblings) {
         if (PREV_SIZE != m_lastSize)
             invalidateTreeExtentsCache();
 
-        static auto PLOGDAMAGE = CConfigValue<Config::INTEGER>("debug:log_damage");
+        static auto PLOGDAMAGE = CConfigValue<Config::BOOL>("debug:log_damage");
         if (*PLOGDAMAGE)
             LOG(Log::DEBUG, "Refusing to commit damage from a subsurface of {} because it's invisible.", m_windowOwner.lock());
         return;
@@ -338,10 +337,10 @@ void CPopup::onCommit(bool ignoreSiblings) {
     if (m_lastSize != m_backend->surfaceSize() || m_requestedReposition || m_lastPos != COORDSLOCAL) {
         CBox box = {localToGlobal(m_lastPos), m_lastSize};
         box.expand(4);
-        g_pHyprRenderer->damageBox(box);
+        Monitor::Damage::box(box);
         m_lastSize = m_backend->surfaceSize();
         box        = {COORDS, m_lastSize};
-        g_pHyprRenderer->damageBox(box);
+        Monitor::Damage::box(box);
 
         m_lastPos = COORDSLOCAL;
 
@@ -351,7 +350,7 @@ void CPopup::onCommit(bool ignoreSiblings) {
     if (!ignoreSiblings && subsurfaceHead())
         subsurfaceHead()->recheckDamageForSubsurfaces();
 
-    g_pHyprRenderer->damageSurface(m_wlSurface->resource(), COORDS.x, COORDS.y);
+    Monitor::Damage::surface(m_wlSurface->resource(), COORDS.x, COORDS.y);
 
     m_requestedReposition = false;
 
@@ -651,7 +650,7 @@ size_t CPopup::countChildren(bool onlyMapped) const {
     return cache;
 }
 
-SP<CPopup> CPopup::at(const Vector2D& globalCoords, bool allowsInput) {
+std::pair<SP<CWLSurfaceResource>, Vector2D> CPopup::surfaceAt(const Vector2D& globalCoords) {
     thread_local std::vector<SP<CPopup>> popups;
     popups.clear();
 
@@ -667,38 +666,18 @@ SP<CPopup> CPopup::at(const Vector2D& globalCoords, bool allowsInput) {
         }
     }
 
-    for (auto const& p : popups | std::views::reverse) {
-        if (!p)
+    std::pair<SP<CWLSurfaceResource>, Vector2D> hit;
+    for (const auto& p : popups | std::views::reverse) {
+        if (!p || !p->m_backend || !p->m_mapped)
             continue;
 
-        if (!p->m_backend || !p->m_mapped)
-            continue;
-
-        if (!allowsInput) {
-            const bool HASSURFACE = p->m_backend->valid();
-
-            Vector2D   offset = HASSURFACE ? p->m_backend->surfaceGeometry().pos() : Vector2D{};
-            Vector2D   size   = HASSURFACE ? p->m_backend->surfaceGeometry().size() : p->size();
-
-            if (size == Vector2D{})
-                size = p->size();
-
-            const auto BOX = CBox{p->coordsGlobal() + offset, size};
-            if (BOX.containsPoint(globalCoords)) {
-                popups.clear();
-                return p;
-            }
-        } else {
-            const auto REGION = p->wlSurface()->resource()->m_current.effectiveInputRegion().translate(p->coordsGlobal());
-            if (REGION.containsPoint(globalCoords)) {
-                popups.clear();
-                return p;
-            }
-        }
+        hit = p->wlSurface()->resource()->at(globalCoords - p->coordsGlobal(), true);
+        if (hit.first)
+            break;
     }
 
     popups.clear();
-    return {};
+    return hit;
 }
 
 bool CPopup::inert() const {
@@ -734,8 +713,8 @@ std::optional<uint8_t> CPopup::alphaGenericToKey(eAlphaModifiableProp p) {
 }
 
 bool CPopup::shouldBlur() const {
-    static CConfigValue PBLURPOPUPS = CConfigValue<Config::INTEGER>("decoration:blur:popups");
-    static CConfigValue PBLUR       = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
+    static CConfigValue PBLURPOPUPS = CConfigValue<Config::BOOL>("decoration:blur:popups");
+    static CConfigValue PBLUR       = CConfigValue<Config::BOOL>("decoration:blur:enabled");
 
     return *PBLURPOPUPS && *PBLUR;
 }

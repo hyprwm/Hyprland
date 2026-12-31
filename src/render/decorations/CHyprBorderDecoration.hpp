@@ -32,7 +32,11 @@ class CHyprBorderDecoration : public IHyprWindowDecoration {
     virtual void                       onWindowFocus() override;
 
     int                                borderSize() const;
+    int                                renderBorderSize() const;
+    double                             borderExtent() const;
     void                               invalidateBorderSize();
+
+    static Config::CGradientValueData  colorFor(PHLWINDOW window, bool active);
 
   private:
     SBoxExtents                 m_extents;
@@ -42,7 +46,8 @@ class CHyprBorderDecoration : public IHyprWindowDecoration {
 
     CBox                        m_assignedGeometry = {0};
 
-    int                         m_lastBorderSize = -1;
+    double                      m_lastBorderExtent = -1;
+    int                         m_lastBorderSize   = -1;
 
     CAnimatedDecorationGradient m_gradient;
     mutable int                 m_cachedBorderSize     = -1;
@@ -50,5 +55,5 @@ class CHyprBorderDecoration : public IHyprWindowDecoration {
 
     CBox                        assignedBoxGlobal();
     CBox                        assignedBoxGlobal(const Render::SWindowRenderPresentation& presentation);
-    bool                        doesntWantBorders();
+    bool                        doesntWantBorders() const;
 };

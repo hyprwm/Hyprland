@@ -26,6 +26,6 @@ std::optional<Vector2D> CFloatStateCache::get(PHLWINDOW window) {
 }
 
 UP<CFloatStateCache>& Desktop::floatState() {
-    static UP<CFloatStateCache> p = makeUnique<CFloatStateCache>();
+    static UP<CFloatStateCache> p;
     return p;
 }

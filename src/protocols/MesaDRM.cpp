@@ -65,7 +65,7 @@ CMesaDRMResource::CMesaDRMResource(SP<CWlDrm> resource_) : m_resource(resource_)
 
             uint64_t mod = DRM_FORMAT_MOD_INVALID;
 
-            auto     fmts = g_pHyprRenderer->getDRMFormats();
+            auto     fmts = Render::renderer()->getDRMFormats();
             for (auto const& f : fmts) {
                 if (f.drmFormat != fmt)
                     continue;
@@ -105,7 +105,7 @@ CMesaDRMResource::CMesaDRMResource(SP<CWlDrm> resource_) : m_resource(resource_)
     m_resource->sendDevice(PROTO::mesaDRM->m_nodeName.c_str());
     m_resource->sendCapabilities(WL_DRM_CAPABILITY_PRIME);
 
-    auto fmts = g_pHyprRenderer->getDRMFormats();
+    auto fmts = Render::renderer()->getDRMFormats();
     for (auto const& fmt : fmts) {
         m_resource->sendFormat(fmt.drmFormat);
     }
@@ -117,7 +117,7 @@ bool CMesaDRMResource::good() {
 
 CMesaDRMProtocol::CMesaDRMProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
     drmDevice* dev   = nullptr;
-    int        drmFD = g_pCompositor->m_drmRenderNode.fd >= 0 ? g_pCompositor->m_drmRenderNode.fd : g_pCompositor->m_drm.fd;
+    int        drmFD = Core::compositor()->m_drmRenderNode.fd >= 0 ? Core::compositor()->m_drmRenderNode.fd : Core::compositor()->m_drm.fd;
 
     if (drmGetDevice2(drmFD, 0, &dev) != 0) {
         LOG(Log::ERR, "Failed to get device from fd {}, disabling MesaDRM", drmFD);

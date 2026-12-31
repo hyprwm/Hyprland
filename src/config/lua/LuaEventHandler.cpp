@@ -6,9 +6,11 @@
 #include "objects/LuaMonitor.hpp"
 #include "objects/LuaLayerSurface.hpp"
 
+#include "../supplementary/executor/Executor.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../desktop/view/window/WindowStateTracker.hpp"
+#include "../../devices/IKeyboard.hpp"
 #include <expected>
 #include <vector>
 
@@ -57,7 +59,7 @@ CLuaEventHandler::CLuaEventHandler(CLuaCaller& caller) : m_caller(caller) {
     m_listeners.push_back(bus()->m_events.window.openLate.listen([this](PHLWINDOW w) { dispatch("window.open", 1, [&](lua_State* L) { CLuaWindow::push(L, w); }); }));
     m_listeners.push_back(bus()->m_events.window.openEarly.listen([this](PHLWINDOW w) { dispatch("window.open_early", 1, [&](lua_State* L) { CLuaWindow::push(L, w); }); }));
     m_listeners.push_back(bus()->m_events.window.close.listen([this](PHLWINDOW w) { dispatch("window.close", 1, [&](lua_State* L) { CLuaWindow::push(L, w); }); }));
-    m_listeners.push_back(bus()->m_events.window.destroy.listen([this](PHLWINDOWREF w) { dispatch("window.destroy", 1, [&](lua_State* L) { CLuaWindow::push(L, w.lock()); }); }));
+    m_listeners.push_back(bus()->m_events.window.destroy.listen([this](PHLWINDOWREF w) { dispatch("window.destroy", 1, [&](lua_State* L) { CLuaWindow::push(L, w); }); }));
     m_listeners.push_back(bus()->m_events.window.kill.listen([this](PHLWINDOW w) { dispatch("window.kill", 1, [&](lua_State* L) { CLuaWindow::push(L, w); }); }));
     m_listeners.push_back(bus()->m_events.window.active.listen([this](PHLWINDOW w, Desktop::eFocusReason r) {
         dispatch("window.active", 2, [&](lua_State* L) {
@@ -97,6 +99,25 @@ CLuaEventHandler::CLuaEventHandler(CLuaCaller& caller) : m_caller(caller) {
         dispatch("window.minimize", 2, [&](lua_State* L) {
             CLuaWindow::push(L, w);
             lua_pushboolean(L, s);
+        });
+    }));
+
+    m_listeners.push_back(bus()->m_events.decoration.pointerMove.listen([this](PHLWINDOW w, const std::string& name, Vector2D pos) {
+        dispatch("decoration.pointer_move", 4, [&](lua_State* L) {
+            CLuaWindow::push(L, w);
+            lua_pushstring(L, name.c_str());
+            lua_pushnumber(L, pos.x);
+            lua_pushnumber(L, pos.y);
+        });
+    }));
+    m_listeners.push_back(bus()->m_events.decoration.pointerButton.listen([this](PHLWINDOW w, const std::string& name, uint32_t button, bool pressed, Vector2D pos) {
+        dispatch("decoration.pointer_button", 6, [&](lua_State* L) {
+            CLuaWindow::push(L, w);
+            lua_pushstring(L, name.c_str());
+            lua_pushinteger(L, button);
+            lua_pushboolean(L, pressed);
+            lua_pushnumber(L, pos.x);
+            lua_pushnumber(L, pos.y);
         });
     }));
 
@@ -154,13 +175,17 @@ CLuaEventHandler::CLuaEventHandler(CLuaCaller& caller) : m_caller(caller) {
         });
     }));
 
-    m_listeners.push_back(bus()->m_events.start.listen([this]() { dispatch("hyprland.start", 0, [](lua_State* L) {}); }));
+    m_listeners.push_back(bus()->m_events.start.listen([this]() {
+        Config::Supplementary::executor()->setStartup(true);
+        dispatch("hyprland.start", 0, [](lua_State* L) {});
+        Config::Supplementary::executor()->setStartup(false);
+    }));
     m_listeners.push_back(bus()->m_events.exit.listen([this]() {
         dispatch("config.unload", 0, [](lua_State* L) {});
         dispatch("hyprland.shutdown", 0, [](lua_State* L) {});
     }));
 
-    m_listeners.push_back(bus()->m_events.pluginEventAdded.listen([this](SP<Event::CEventBus::CCustomEvent> event) {
+    m_listeners.push_back(bus()->m_events.pluginEventAdded.listen([this](SP<Event::CCustomEvent> event) {
         auto ret = addCustomEvent(event);
         if (!ret)
             LOG(Log::ERR, "failed to register plugin event for lua {}: {}", event->m_name, ret.error());
@@ -217,21 +242,21 @@ void CLuaEventHandler::clearEvents() {
     m_callbacks.clear();
 }
 
-std::expected<void, std::string> CLuaEventHandler::addCustomEvent(SP<Event::CEventBus::CCustomEvent> event) {
+std::expected<void, std::string> CLuaEventHandler::addCustomEvent(SP<Event::CCustomEvent> event) {
     using namespace Event;
 
-    auto listener = event->m_event.listen([this, event](const std::vector<CEventBus::CCustomEvent::ValidVariant>& args) {
+    auto listener = event->m_event.listen([this, event](const std::vector<CCustomEvent::ValidVariant>& args) {
         dispatch(event->m_name, event->m_argTypes.size(), [args](lua_State* L) {
             for (const auto& arg : args) {
                 switch (arg.index()) {
-                    case CEventBus::CCustomEvent::TYPE_BOOL: lua_pushboolean(L, std::get<bool>(arg)); break;
-                    case CEventBus::CCustomEvent::TYPE_INT: lua_pushinteger(L, std::get<int>(arg)); break;
-                    case CEventBus::CCustomEvent::TYPE_DOUBLE: lua_pushnumber(L, std::get<double>(arg)); break;
-                    case CEventBus::CCustomEvent::TYPE_STRING: lua_pushstring(L, std::get<std::string>(arg).c_str()); break;
-                    case CEventBus::CCustomEvent::TYPE_WINDOW: CLuaWindow::push(L, std::get<PHLWINDOWREF>(arg)); break;
-                    case CEventBus::CCustomEvent::TYPE_WORKSPACE: CLuaWorkspace::push(L, std::get<PHLWORKSPACEREF>(arg)); break;
-                    case CEventBus::CCustomEvent::TYPE_LAYER_SURFACE: CLuaLayerSurface::push(L, std::get<PHLLSREF>(arg)); break;
-                    case CEventBus::CCustomEvent::TYPE_MONITOR: CLuaMonitor::push(L, std::get<PHLMONITORREF>(arg)); break;
+                    case CCustomEvent::TYPE_BOOL: lua_pushboolean(L, std::get<bool>(arg)); break;
+                    case CCustomEvent::TYPE_INT: lua_pushinteger(L, std::get<int>(arg)); break;
+                    case CCustomEvent::TYPE_DOUBLE: lua_pushnumber(L, std::get<double>(arg)); break;
+                    case CCustomEvent::TYPE_STRING: lua_pushstring(L, std::get<std::string>(arg).c_str()); break;
+                    case CCustomEvent::TYPE_WINDOW: CLuaWindow::push(L, std::get<PHLWINDOWREF>(arg)); break;
+                    case CCustomEvent::TYPE_WORKSPACE: CLuaWorkspace::push(L, std::get<PHLWORKSPACEREF>(arg)); break;
+                    case CCustomEvent::TYPE_LAYER_SURFACE: CLuaLayerSurface::push(L, std::get<PHLLSREF>(arg)); break;
+                    case CCustomEvent::TYPE_MONITOR: CLuaMonitor::push(L, std::get<PHLMONITORREF>(arg)); break;
                 }
             }
         });
@@ -266,6 +291,8 @@ std::unordered_set<std::string> CLuaEventHandler::knownEvents() {
         "window.move_to_workspace",
         "window.bell",
         "window.minimize",
+        "decoration.pointer_move",
+        "decoration.pointer_button",
         "layer.opened",
         "layer.closed",
         "monitor.added",

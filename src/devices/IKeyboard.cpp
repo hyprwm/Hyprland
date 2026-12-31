@@ -1,8 +1,8 @@
 #include "IKeyboard.hpp"
 #include "../defines.hpp"
 #include "../config/ConfigManager.hpp"
-#include "../managers/input/InputManager.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../input/InputManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include "../errorOverlay/Overlay.hpp"
 #include "../keybinds/Key.hpp"
@@ -145,7 +145,7 @@ void IKeyboard::setKeymap(const SStringRuleNames& rules) {
 
     xkb_context_unref(CONTEXT);
 
-    g_pSeatManager->updateActiveKeyboardData();
+    Seat::mgr()->updateActiveKeyboardData();
 }
 
 void IKeyboard::updateKeymapFD() {
@@ -348,7 +348,7 @@ void IKeyboard::updateLEDs(uint32_t leds) {
     if (!m_xkbState)
         return;
 
-    if (isVirtual() && g_pInputManager->shouldIgnoreVirtualKeyboard(m_self.lock()))
+    if (isVirtual() && Input::mgr()->shouldIgnoreVirtualKeyboard(m_self.lock()))
         return;
 
     if (!aq())

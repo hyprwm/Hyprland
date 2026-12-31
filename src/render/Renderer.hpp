@@ -32,27 +32,41 @@
 #include "../helpers/time/Timer.hpp"
 #include "../helpers/math/Math.hpp"
 #include "../helpers/time/Time.hpp"
-#include "../../protocols/cursor-shape-v1.hpp"
-#include "desktop/view/Popup.hpp"
+#include "../helpers/cm/ColorRepresentation.hpp"
+#include "../desktop/view/Popup.hpp"
 #include "Framebuffer.hpp"
 #include "Texture.hpp"
 
 #include <hyprgraphics/resource/resources/TextResource.hpp>
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
+namespace Render::GL {
+    class CHyprOpenGLImpl;
+}
+namespace Config {
+    class IConfigManager;
+}
 
 struct SMonitorRule;
 class CInputPopup;
 class IHLBuffer;
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 class CToplevelExportProtocolManager;
-class CInputManager;
-struct SSessionLockSurface;
+namespace SessionLock {
+    struct SSessionLockSurface;
+}
 struct SBackdropScope;
 namespace Screenshare {
     class CScreenshareFrame;
 };
-namespace Pointer {
-    class CPointerManager;
-}
 
 namespace Render {
     using CScopeGuard = Hyprutils::Utils::CScopeGuard;
@@ -78,7 +92,7 @@ namespace Render {
         GL::CFramebufferBindingGuard m_bindings;
     };
 
-    class IHyprRenderer {
+    class IHyprRenderer : public Core::Manager<Event::CEventBus, EventLoop::CEventLoopManager, Render::GL::CHyprOpenGLImpl, Config::IConfigManager> {
       public:
         IHyprRenderer();
         virtual ~IHyprRenderer();
@@ -92,26 +106,10 @@ namespace Render {
         WP<Render::GL::CHyprOpenGLImpl> glBackend();
 
         void                            renderMonitor(PHLMONITOR pMonitor, bool commit = true);
-        void                            arrangeLayersForMonitor(const MONITORID&);
-        void                            damageSurface(SP<CWLSurfaceResource>, double, double, double scale = 1.0);
-        void                            damageWindow(PHLWINDOW, bool forceFull = false);
-        void                            damageBox(const CBox&, bool skipFrameSchedule = false);
-        void                            damageBox(const int& x, const int& y, const int& w, const int& h);
-        void                            damageRegion(const CRegion&);
-        void                            damageMonitor(PHLMONITOR);
-        void                            damageMirrorsWith(PHLMONITOR, const CRegion&);
-        bool                            shouldRenderWindow(PHLWINDOW, PHLMONITOR);
-        bool                            shouldRenderWindow(PHLWINDOW);
         bool                            shouldRenderMonitor(PHLMONITOR);
-        void                            ensureCursorRenderingMode();
-        bool                            shouldRenderCursor();
-        void                            setCursorHidden(bool hide);
 
-        std::tuple<float, float, float> getRenderTimes(PHLMONITOR pMonitor); // avg max min
         void                            ensureLockTexturesRendered(bool load);
         void                            renderLockscreen(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry);
-        void                            setCursorSurface(SP<Desktop::View::CWLSurface> surf, int hotspotX, int hotspotY, bool force = false);
-        void                            setCursorFromName(const std::string& name, bool force = false);
         void                            onRenderbufferDestroy(IRenderbuffer* rb);
         bool                            isNvidia();
         bool                            isIntel();
@@ -130,11 +128,12 @@ namespace Render {
             ;
         };
         virtual SRenderResult               endRender(const std::function<void()>& renderingDoneCallback = {}) = 0;
+        virtual void                        submitImplicitSync()                                               = 0;
         virtual void                        abortRender();
+        virtual void                        syncPendingBufferUses();
         CRenderContext&                     context();
 
         NColorManagement::PImageDescription workBufferImageDescription(CRenderContext& ctx);
-        PHLMONITORREF                       m_mostHzMonitor;
 
         void                                setSurfaceScanoutMode(SP<CWLSurfaceResource> surface, PHLMONITOR monitor); // nullptr monitor resets
 
@@ -143,21 +142,10 @@ namespace Render {
         bool                                m_crashingInProgress = false;
         float                               m_crashingDistort    = 0.5f;
         wl_event_source*                    m_crashingLoop       = nullptr;
-        wl_event_source*                    m_cursorTicker       = nullptr;
 
-        struct {
-            int                                          hotspotX      = 0;
-            int                                          hotspotY      = 0;
-            wpCursorShapeDeviceV1Shape                   shape         = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT;
-            wpCursorShapeDeviceV1Shape                   shapePrevious = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT;
-            CTimer                                       switchedTimer;
-            std::optional<SP<Desktop::View::CWLSurface>> surf;
-            std::string                                  name;
-        } m_lastCursorData;
-
-        static void            addPassElement(CRenderContext& ctx, UP<IPassElement>&& element);
-        static CRenderPass&    currentPass(CRenderContext& ctx);
-        static UP<CScopeGuard> redirectPass(CRenderContext& ctx, CRenderPass* pass);
+        static void                         addPassElement(CRenderContext& ctx, UP<IPassElement>&& element);
+        static CRenderPass&                 currentPass(CRenderContext& ctx);
+        static UP<CScopeGuard>              redirectPass(CRenderContext& ctx, CRenderPass* pass);
 
         SP<ITexture> renderSplash(const std::function<SP<ITexture>(const int, const int, unsigned char* const)>& handleData, const int fontSize, const int maxWidth = 1024,
                                   const int maxHeight = 1024);
@@ -167,9 +155,10 @@ namespace Render {
                                                           uint32_t                fmt); // TODO? move to protected and fix CPointerManager::renderHWCursorBuffer
         bool                      commitPendingAndDoExplicitSync(PHLMONITOR pMonitor, std::optional<Monitor::CDamageRing::CTransaction> damage = std::nullopt,
                                                                  const CRegion& renderedDamage = {}); // TODO? move to protected and fix CMonitorFrameScheduler::onPresented
-        SP<ITexture>              m_screencopyDeniedTexture;                                          // TODO? make readonly
-        uint                      m_failedAssetsNo     = 0;                                           // TODO? make readonly
-        bool                      m_reloadScreenShader = true;                                        // at launch it can be set
+        SP<ITexture>              screencopyDeniedTexture() const;
+        uint                      failedAssetsCount() const;
+        void                      requestScreenShaderReload();
+        bool                      consumeScreenShaderReload(); // returns whether a reload was requested and clears the request
         CTimer                    m_globalTimer;
 
         void                      draw(CRenderContext& ctx, WP<IPassElement> element, const CRegion& damage = {});
@@ -190,7 +179,7 @@ namespace Render {
         virtual SP<ITexture>                createStencilTexture(const int width, const int height)                                                                    = 0;
         virtual SP<ITexture>                createTexture(bool opaque = false)                                                                                         = 0;
         virtual SP<ITexture> createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy = false, bool opaque = false) = 0;
-        virtual SP<ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool opaque = false)                                                                       = 0;
+        virtual SP<ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool opaque = false, const NColorManagement::SColorRepresentation& representation = {})    = 0;
         virtual SP<ITexture> createTexture(const int width, const int height, unsigned char* const)                                                                    = 0;
         virtual SP<ITexture> createTexture(cairo_surface_t* cairo)                                                                                                     = 0;
         virtual SP<ITexture> createTexture(std::span<const float> lut3D, size_t N)                                                                                     = 0;
@@ -200,25 +189,25 @@ namespace Render {
         virtual SP<ITexture> renderText(Hyprgraphics::CTextResource::STextResourceData&& data);
         SP<ITexture>         loadAsset(const std::string& filename);
         virtual bool         shouldUseNewBlurOptimizations(CRenderContext& ctx, PHLLS pLayer, PHLWINDOW pWindow);
-        virtual bool         explicitSyncSupported()                                                                                                                         = 0;
-        virtual bool         fp16Supported()                                                                                                                                 = 0;
-        virtual std::vector<SDRMFormat> getDRMFormats()                                                                                                                      = 0;
-        virtual std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format)                                                                                              = 0;
-        virtual SP<IFramebuffer>        createFB(const std::string& name = "")                                                                                               = 0;
-        virtual void                    disableScissor()                                                                                                                     = 0;
-        virtual void                    blend(bool enabled)                                                                                                                  = 0;
-        virtual void             drawShadow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
-                                            const SWindowRenderPresentation& presentation)                                                                                   = 0;
-        virtual void             drawShadow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
-                                            const Config::CGradientValueData& grad2, float lerp, float a, const SWindowRenderPresentation& presentation)                     = 0;
-        virtual void             drawGlow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& color, float a) = 0;
-        virtual void             drawGlow(CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
-                                          const Config::CGradientValueData& grad2, float lerp, float a)                                                                      = 0;
-        virtual void             setViewport(int x, int y, int width, int height)                                                                                            = 0;
+        virtual bool         explicitSyncSupported()                                                                                                                            = 0;
+        virtual bool         fp16Supported()                                                                                                                                    = 0;
+        virtual std::vector<SDRMFormat> getDRMFormats()                                                                                                                         = 0;
+        virtual std::vector<uint64_t>   getDRMFormatModifiers(DRMFormat format)                                                                                                 = 0;
+        virtual SP<IFramebuffer>        createFB(const std::string& name = "")                                                                                                  = 0;
+        virtual void                    disableScissor()                                                                                                                        = 0;
+        virtual void                    blend(bool enabled)                                                                                                                     = 0;
+        virtual void drawShadow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, float a,
+                                const SWindowRenderPresentation& presentation)                                                                                                  = 0;
+        virtual void drawShadow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,
+                                const Config::CGradientValueData& grad2, float lerp, float a, const SWindowRenderPresentation& presentation)                                    = 0;
+        virtual void drawGlow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& color, float a) = 0;
+        virtual void drawGlow(CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range, const Config::CGradientValueData& grad1,
+                              const Config::CGradientValueData& grad2, float lerp, float a)                                                                                     = 0;
+        virtual void setViewport(int x, int y, int width, int height)                                                                                                           = 0;
 
-        bool                     preBlurQueued(PHLMONITORREF pMonitor);
-        bool                     preBlurQueued(CRenderContext& ctx);
-        SP<ITexture>             getBlurTexture(CRenderContext& ctx);
+        bool         preBlurQueued(PHLMONITORREF pMonitor);
+        bool         preBlurQueued(CRenderContext& ctx);
+        SP<ITexture> getBlurTexture(CRenderContext& ctx);
         SP<IFramebuffer>         getWorkBuffer(CRenderContext& ctx, std::optional<Vector2D> size = std::nullopt);
         void                     sendFrameEventsToWorkspace(PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now);
 
@@ -242,7 +231,6 @@ namespace Render {
         SCMSettings getCMSettings(CRenderContext& ctx, const NColorManagement::PImageDescription imageDescription, const NColorManagement::PImageDescription targetImageDescription,
                                   SP<CWLSurfaceResource> surface = nullptr, bool modifySDR = false, float sdrMinLuminance = -1.0f, int sdrMaxLuminance = -1,
                                   bool shouldUseSurface = false);
-        void        clearCMSettingsCache(CRenderContext& ctx);
         virtual bool reloadShaders(const std::string& path = "") = 0;
 
       protected:
@@ -276,10 +264,7 @@ namespace Render {
         SP<ITexture>         m_lockDead3Texture;
         SP<ITexture>         m_lockTtyTextTexture;
 
-        void                 handleFullscreenSettings(PHLMONITOR pMonitor);
-
         // old private:
-        void arrangeLayerArray(PHLMONITOR, const std::vector<PHLLSREF>&, bool, CBox*);
         void renderWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const CBox& geometry);
         void renderWorkspace(CRenderContext& ctx, PHLWORKSPACE workspace, const Time::steady_tp& now, eSceneMode mode);
         void renderIME(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& now, const CBox& geometry);
@@ -296,7 +281,7 @@ namespace Render {
         void renderWindow(CRenderContext& ctx, PHLWINDOW, PHLMONITOR, const SWindowRenderPresentation&, const Time::steady_tp&, bool, eRenderPassMode, bool ignorePosition = false,
                           bool standalone = false);
         void renderLayer(CRenderContext& ctx, PHLLS, PHLMONITOR, const Time::steady_tp&, bool popups = false, bool lockscreen = false, bool workspaceScene = false);
-        void renderSessionLockSurface(CRenderContext& ctx, WP<SSessionLockSurface>, PHLMONITOR, const Time::steady_tp&);
+        void renderSessionLockSurface(CRenderContext& ctx, WP<SessionLock::SSessionLockSurface>, PHLMONITOR, const Time::steady_tp&);
         void renderDragIcon(CRenderContext& ctx, PHLMONITOR, const Time::steady_tp&);
         void renderIMEPopup(CRenderContext& ctx, CInputPopup*, PHLMONITOR, const Time::steady_tp&);
         void renderSessionLockPrimer(CRenderContext& ctx, PHLMONITOR pMonitor);
@@ -310,37 +295,31 @@ namespace Render {
         ASP<Hyprgraphics::CImageResource> m_backgroundResource;
         bool                              m_backgroundResourceFailed = false;
 
-        bool                              m_cursorHidden            = false;
-        bool                              m_cursorHiddenByCondition = false;
-        bool                              m_cursorHasSurface        = false;
-        bool                              m_nvidia                  = false;
-        bool                              m_intel                   = false;
-        bool                              m_software                = false;
-        bool                              m_mgpu                    = false;
+        bool                              m_nvidia   = false;
+        bool                              m_intel    = false;
+        bool                              m_software = false;
+        bool                              m_mgpu     = false;
 
-        struct {
-            bool hiddenOnTouch    = false;
-            bool hiddenOnTablet   = false;
-            bool hiddenOnTimeout  = false;
-            bool hiddenOnKeyboard = false;
-        } m_cursorHiddenConditions;
-
-        std::vector<SP<IRenderbuffer>> m_renderbuffers;
-        std::vector<PHLWINDOWREF>      m_renderUnfocused;
-        SP<CEventLoopTimer>            m_renderUnfocusedTimer;
+        std::vector<SP<IRenderbuffer>>    m_renderbuffers;
+        std::vector<PHLWINDOWREF>         m_renderUnfocused;
+        SP<EventLoop::CEventLoopTimer>    m_renderUnfocusedTimer;
 
         friend class CRenderPass;
         friend class Render::GL::CHyprOpenGLImpl;
-        friend class CToplevelExportFrame;
         friend class Screenshare::CScreenshareFrame;
-        friend class CInputManager;
-        friend class Pointer::CPointerManager;
         friend class Monitor::CMonitor;
-        friend class CMonitorFrameScheduler;
         friend class CMonitorScene;
 
       private:
-        bool m_renderingMonitor = false;
+        SP<ITexture> m_screencopyDeniedTexture;
+        uint         m_failedAssetsNo = 0;
+
+        bool         m_renderingMonitor   = false;
+        bool         m_reloadScreenShader = true; // at launch it can be set
+
+        struct {
+            CHyprSignalListener windowUpdateRules;
+        } m_listeners;
 
         bool shouldRenderWindowInScene(PHLWINDOW window, PHLMONITOR monitor, PHLWORKSPACE workspace, eSceneMode mode);
         void renderMonitorBackground(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time, PHLWORKSPACE workspace, eSceneMode mode);
@@ -351,4 +330,6 @@ namespace Render {
 
 }
 
-inline UP<Render::IHyprRenderer> g_pHyprRenderer;
+namespace Render {
+    UP<IHyprRenderer>& renderer();
+}

@@ -1,9 +1,9 @@
 #include "ToplevelExport.hpp"
-#include "../Compositor.hpp"
 #include "ForeignToplevelWlr.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
 #include "../helpers/Format.hpp"
-#include "../render/Renderer.hpp"
+#include "../desktop/state/ViewState.hpp"
+#include "../output/Damage.hpp"
 
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprgraphics/egl/Egl.hpp>
@@ -28,12 +28,11 @@ CToplevelExportClient::CToplevelExportClient(SP<CHyprlandToplevelExportManagerV1
 }
 
 void CToplevelExportClient::captureToplevel(uint32_t frame, int32_t overlayCursor_, PHLWINDOW handle) {
-    if UNLIKELY (!handle) {
+    if UNLIKELY (!handle)
         LOG(Log::ERR, "Couldn't capture (window doesn't exist)");
-        return;
-    }
 
-    auto session = Screenshare::mgr()->getManagedSession(m_resource->client(), handle);
+    // without a session the frame sends failed, but the new_id still has to be created
+    const auto session = handle ? Screenshare::mgr()->getManagedSession(m_resource->client(), handle) : WP<Screenshare::CScreenshareSession>{};
 
     // create a frame
     const auto FRAME = PROTO::toplevelExport->m_frames.emplace_back(
@@ -131,7 +130,7 @@ void CToplevelExportFrame::shareFrame(wl_resource* buffer, bool ignoreDamage) {
     const auto& PBUFFER = PBUFFERRES->m_buffer.lock();
 
     if (ignoreDamage)
-        g_pHyprRenderer->damageMonitor(m_session->monitor());
+        Monitor::Damage::monitor(m_session->monitor());
 
     auto error = m_frame->share(PBUFFER, {}, [this, ignoreDamage, self = m_self](eScreenshareResult result) {
         if (self.expired() || !good())

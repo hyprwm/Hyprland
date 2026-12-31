@@ -45,7 +45,7 @@ SParseError CLuaConfigFontWeight::parse(lua_State* s) {
 }
 
 const std::type_info* CLuaConfigFontWeight::underlying() {
-    return &typeid(IComplexConfigValue*);
+    return &typeid(decltype(m_data));
 }
 
 void const* CLuaConfigFontWeight::data() {

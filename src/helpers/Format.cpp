@@ -111,6 +111,27 @@ bool NFormatUtils::isFormatYUV(uint32_t drmFormat) {
     }
 }
 
+static bool isFormatYUVWithAlpha(uint32_t drmFormat) {
+    switch (drmFormat & ~DRM_FORMAT_BIG_ENDIAN) {
+        case DRM_FORMAT_AYUV:
+        case DRM_FORMAT_AVUY8888:
+        case DRM_FORMAT_Y410:
+        case DRM_FORMAT_Y412:
+        case DRM_FORMAT_Y416:
+        case DRM_FORMAT_Y0L0:
+        case DRM_FORMAT_Y0L2: return true;
+        default: return false;
+    }
+}
+
+bool NFormatUtils::isFormatOpaque(DRMFormat drmFormat) {
+    // hyprgraphics doesn't know YUV formats, and treats unknown formats as having alpha
+    if (isFormatYUV(drmFormat))
+        return !isFormatYUVWithAlpha(drmFormat);
+
+    return isDrmFormatOpaque(drmFormat);
+}
+
 bool NFormatUtils::isShmBufferLayoutValid(DRMFormat drmFormat, const Vector2D& size, int32_t stride, int32_t offset, size_t poolSize) {
     if (offset < 0 || size.x <= 0 || size.y <= 0 || stride <= 0)
         return false;
@@ -122,9 +143,10 @@ bool NFormatUtils::isShmBufferLayoutValid(DRMFormat drmFormat, const Vector2D& s
     if (!PFORMAT)
         return false;
 
-    const auto width        = sc<uint32_t>(size.x);
+    const auto width        = sc<uint64_t>(sc<uint32_t>(size.x));
     const auto height       = sc<size_t>(sc<uint32_t>(size.y));
-    const auto minStrideVal = sc<size_t>(Hyprgraphics::Egl::minStride(PFORMAT, width));
+    const auto ppb          = sc<uint64_t>(Hyprgraphics::Egl::pixelsPerBlock(PFORMAT));
+    const auto minStrideVal = (width * PFORMAT->bytesPerBlock + ppb - 1) / ppb;
 
     if (sc<size_t>(stride) < minStrideVal)
         return false;
@@ -150,6 +172,26 @@ std::string NFormatUtils::drmFormatName(DRMFormat drm) {
     std::string name = n;
     free(n); // NOLINT(cppcoreguidelines-no-malloc,-warnings-as-errors)
     return name;
+}
+
+std::string NFormatUtils::drmFormatToString(DRMFormat drm) {
+    switch (drm) {
+        case DRM_FORMAT_XRGB8888: return "XRGB8888";
+        case DRM_FORMAT_XBGR8888: return "XBGR8888";
+        case DRM_FORMAT_ARGB8888: return "ARGB8888";
+        case DRM_FORMAT_ABGR8888: return "ABGR8888";
+        case DRM_FORMAT_XRGB2101010: return "XRGB2101010";
+        case DRM_FORMAT_XBGR2101010: return "XBGR2101010";
+        case DRM_FORMAT_ARGB2101010: return "ARGB2101010";
+        case DRM_FORMAT_ABGR2101010: return "ABGR2101010";
+        case DRM_FORMAT_XBGR16161616F: return "XBGR16161616F";
+        case DRM_FORMAT_ABGR16161616F: return "ABGR16161616F";
+        case DRM_FORMAT_INVALID: return "Invalid";
+        default: break;
+    }
+
+    // libdrm only knows fourcc codes
+    return drmFormatName(drm);
 }
 
 std::string NFormatUtils::drmModifierName(uint64_t mod) {

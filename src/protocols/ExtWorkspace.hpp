@@ -119,6 +119,11 @@ class CExtWorkspaceProtocol : public IWaylandProtocol {
     std::vector<UP<CExtWorkspaceGroupResource>>   m_groups;
     std::vector<UP<CExtWorkspaceResource>>        m_workspaces;
 
+    struct {
+        CHyprSignalListener workspaceCreated;
+        CHyprSignalListener monitorAdded;
+    } m_listeners;
+
     friend class CExtWorkspaceManagerResource;
 };
 

@@ -1,5 +1,5 @@
 #include "SurfaceBufferUse.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../helpers/sync/SyncReleaser.hpp"
 
 #include <algorithm>
@@ -36,7 +36,7 @@ bool Render::attachSurfaceBufferReleaseFences(std::vector<SSurfaceBufferUse>& us
 }
 
 void Render::releaseSurfaceBuffersOnReadable(Hyprutils::OS::CFileDescriptor fd, std::vector<SSurfaceBufferUse> uses, std::function<void()> callback) {
-    g_pEventLoopManager->doOnReadable(std::move(fd), [buffers = std::move(uses), callback = std::move(callback)]() mutable {
+    EventLoop::mgr()->doOnReadable(std::move(fd), [buffers = std::move(uses), callback = std::move(callback)]() mutable {
         buffers.clear();
         if (callback)
             callback();

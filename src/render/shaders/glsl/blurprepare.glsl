@@ -14,7 +14,7 @@
 vec4 blurPrepare(vec4 pixColor, float contrast, float brightness
 #if USE_CM
                  ,
-                 int sourceTF, int targetTF, mat3 convertMatrix, vec2 srcTFRange, vec2 dstTFRange, float srcRefLuminance, float sdrBrightnessMultiplier
+                 int sourceTF, int targetTF, mat3 convertMatrix, vec2 srcTFRange, vec2 dstTFRange
 #endif
 ) {
     if (pixColor.a <= 0.0)
@@ -22,9 +22,6 @@ vec4 blurPrepare(vec4 pixColor, float contrast, float brightness
 
 #if USE_CM
     pixColor.rgb /= pixColor.a;
-    if (sourceTF == CM_TRANSFER_FUNCTION_ST2084_PQ) {
-        pixColor.rgb /= sdrBrightnessMultiplier;
-    }
     pixColor.rgb = convertMatrix * toLinearRGB(pixColor.rgb, sourceTF);
     pixColor     = toNit(pixColor, srcTFRange);
     pixColor.rgb *= pixColor.a;

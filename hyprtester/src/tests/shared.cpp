@@ -223,3 +223,20 @@ std::string Tests::getWindowID(const std::string& hyprlandActiveWindowResponse) 
 
     return hyprlandActiveWindowResponse.substr(7, 12);
 }
+
+std::string Tests::clientBlockForClass(const std::string& className) {
+    const auto clients  = getFromSocket("/clients");
+    const auto classPos = clients.find(std::format("class: {}", className));
+    if (classPos == std::string::npos)
+        return "";
+
+    auto blockStart = clients.rfind("Window ", classPos);
+    if (blockStart == std::string::npos)
+        blockStart = 0;
+
+    auto blockEnd = clients.find("\n\n", classPos);
+    if (blockEnd == std::string::npos)
+        blockEnd = clients.length();
+
+    return clients.substr(blockStart, blockEnd - blockStart);
+}

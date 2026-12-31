@@ -5,6 +5,11 @@
 using namespace Pointer;
 using namespace Pointer::Cursor;
 
+UP<CShapeOverrideController>& Pointer::Cursor::overrideController() {
+    static UP<CShapeOverrideController> p;
+    return p;
+}
+
 void CShapeOverrideController::setOverride(const std::string& name, eCursorShapeOverrideGroup group) {
     if (m_overrides[group] == name)
         return;

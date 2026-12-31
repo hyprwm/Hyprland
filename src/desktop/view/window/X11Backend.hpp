@@ -5,12 +5,14 @@
 #include "WindowBackend.hpp"
 #include "../types/ClientMappable.hpp"
 
-class CXWaylandSurface;
+namespace XWayland {
+    class CXWaylandSurface;
+}
 
 namespace Desktop::View {
     class CX11Backend final : public IWindowBackend, public IClientMappable {
       public:
-        CX11Backend(SP<CXWaylandSurface> surface);
+        CX11Backend(SP<XWayland::CXWaylandSurface> surface);
 
         bool                   valid() const override;
         bool                   isMapped() const override;
@@ -32,6 +34,7 @@ namespace Desktop::View {
         CBox                   logicalToClient(const CBox& box, PHLMONITOR preferredMonitor) const override;
         Vector2D               surfaceLocalToBuffer(const Vector2D& local) const override;
         Vector2D               bufferToSurfaceLocal(const Vector2D& buffer) const override;
+        Vector2D               globalToBuffer(const Vector2D& pos, const Vector2D& origin) const override;
 
         void                   configure(const CBox& logicalBox, PHLMONITOR preferredMonitor, bool force = false) override;
         void                   acknowledgeConfigure(const CBox& clientBox) override;
@@ -46,29 +49,29 @@ namespace Desktop::View {
         void                   ping() override;
 
       private:
-        void                    attach(PHLWINDOWREF window) override;
-        PHLMONITOR              preferredMonitor(PHLMONITOR monitor) const;
-        void                    updateGeometry(bool emitEvent);
-        void                    updateMetadata(bool emitEvent);
-        void                    updateTraits(bool emitEvent);
-        void                    updateSurface(bool emitEvent);
+        void                           attach(PHLWINDOWREF window) override;
+        PHLMONITOR                     preferredMonitor(PHLMONITOR monitor) const;
+        void                           updateGeometry(bool emitEvent);
+        void                           updateMetadata(bool emitEvent);
+        void                           updateTraits(bool emitEvent);
+        void                           updateSurface(bool emitEvent);
 
-        WP<CXWaylandSurface>    m_xwaylandSurface;
-        WP<CWLSurfaceResource>  m_surface;
-        PHLWINDOWREF            m_window;
+        WP<XWayland::CXWaylandSurface> m_xwaylandSurface;
+        WP<CWLSurfaceResource>         m_surface;
+        PHLWINDOWREF                   m_window;
 
-        pid_t                   m_pid       = -1;
-        SBackendClientID        m_clientID  = {.type = eBackendType::WINDOW_BACKEND_X11};
-        bool                    m_destroyed = false;
-        bool                    m_mapped    = false;
+        pid_t                          m_pid       = -1;
+        SBackendClientID               m_clientID  = {.type = eBackendType::WINDOW_BACKEND_X11};
+        bool                           m_destroyed = false;
+        bool                           m_mapped    = false;
 
-        SClientGeometry         m_geometry;
-        SGeometryHints          m_geometryHints;
-        SBackendMetadata        m_metadata;
-        SBackendTraits          m_traits;
-        Vector2D                m_reportedPosition;
-        Vector2D                m_reportedSize;
-        std::optional<Vector2D> m_pendingReportedSize;
+        SClientGeometry                m_geometry;
+        SGeometryHints                 m_geometryHints;
+        SBackendMetadata               m_metadata;
+        SBackendTraits                 m_traits;
+        Vector2D                       m_reportedPosition;
+        Vector2D                       m_reportedSize;
+        std::optional<Vector2D>        m_pendingReportedSize;
 
         struct {
             CHyprSignalListener map;
@@ -78,6 +81,7 @@ namespace Desktop::View {
             CHyprSignalListener resourceChange;
             CHyprSignalListener state;
             CHyprSignalListener metadata;
+            CHyprSignalListener decorations;
             CHyprSignalListener configureRequest;
             CHyprSignalListener setGeometry;
             CHyprSignalListener activate;

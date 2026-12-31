@@ -4,7 +4,6 @@
 #include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/history/WorkspaceHistoryTracker.hpp"
-#include "../Compositor.hpp"
 #include "../config/shared/parserUtils/ParserUtils.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
 #include "../config/shared/workspace/WorkspaceRuleManager.hpp"
@@ -12,11 +11,11 @@
 #include "../config/supplementary/propRefresher/PropRefresher.hpp"
 #include "../animation/AnimationManager.hpp"
 #include "../ipc/s2/S2.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 #include "../output/Monitor.hpp"
 #include "../state/MonitorState.hpp"
-#include "../state/WorkspacePlacementController.hpp"
-#include "../state/WorkspaceState.hpp"
+#include "../state/workspace/PlacementController.hpp"
+#include "../state/workspace/State.hpp"
 #include "../state/workspace/LifecyclePolicyAdapter.hpp"
 #include "../layout/algorithm/Algorithm.hpp"
 #include "../layout/space/Space.hpp"
@@ -26,6 +25,8 @@
 #include "../workspace/filter/WorkspaceFilter.hpp"
 #include "../workspace/query/Query.hpp"
 #include "../workspace/SpecialWorkspace.hpp"
+#include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/WindowState.hpp"
 
 #include <hyprutils/animation/AnimatedVariable.hpp>
 #include <hyprutils/string/String.hpp>

@@ -126,6 +126,95 @@ TEST_CASE(swapWindow) {
     }
 }
 
+TEST_CASE(swapWithHiddenWindowUpdatesSuspended) {
+    CScopeGuard guard = {[&]() { Tests::killAllWindows(); }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:swap-suspend' })"));
+    SPAWN_KITTY("kitty_swap_visible");
+    SPAWN_KITTY("kitty_swap_hidden");
+
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ workspace = 'special:swap-suspend', follow = false, window = 'class:kitty_swap_hidden' })"));
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_visible"), "suspended: 0");
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_hidden"), "suspended: 1");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_swap_visible' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.swap({ target = 'class:kitty_swap_hidden' })"));
+
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_visible"), "suspended: 1");
+    EXPECT_CONTAINS(Tests::clientBlockForClass("kitty_swap_hidden"), "suspended: 0");
+}
+
+TEST_CASE(swapFloatingTiledPreservesRestoreGeometry) {
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:swap-restore' })"));
+    SPAWN_KITTY("kitty_A");
+    SPAWN_KITTY("kitty_B");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_A' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 600, y = 400, relative = false })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 150, y = 160, relative = false })"));
+    const auto BEFORE   = getFromSocket("/activewindow");
+    const auto POSITION = Tests::getAttribute(BEFORE, "at");
+    const auto SIZE     = Tests::getAttribute(BEFORE, "size");
+
+    // Exercise both argument orders: A floats first, then B floats on the return swap.
+    for (const auto* FLOATING_WINDOW : {"kitty_B", "kitty_A"}) {
+        const auto* TILED_WINDOW = std::string_view(FLOATING_WINDOW) == "kitty_B" ? "kitty_A" : "kitty_B";
+        OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_A' })"));
+        OK(getFromSocket("/dispatch hl.dsp.window.swap({ target = 'class:kitty_B' })"));
+        OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ window = 'class:{}' }})", TILED_WINDOW)));
+        EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "floating"), "0");
+        OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ window = 'class:{}' }})", FLOATING_WINDOW)));
+        EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "floating"), "1");
+
+        for (const auto* MODE : {"fullscreen", "maximized"}) {
+            OK(getFromSocket(std::format("/dispatch hl.dsp.window.fullscreen({{ mode = '{}', action = 'set' }})", MODE)));
+            EXPECT_NOT(Tests::getAttribute(getFromSocket("/activewindow"), "fullscreen"), "0");
+            OK(getFromSocket(std::format("/dispatch hl.dsp.window.fullscreen({{ mode = '{}', action = 'unset' }})", MODE)));
+            EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "fullscreen"), "0");
+            EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "at"), POSITION);
+            EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "size"), SIZE);
+        }
+    }
+}
+
+TEST_CASE(swapFloatingAcrossWorkspacesPreservesRestoreGeometry) {
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:swap-restore-a' })"));
+    SPAWN_KITTY("kitty_A");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 600, y = 400, relative = false })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 150, y = 160, relative = false })"));
+    const auto WORKSPACE_A = Tests::getAttribute(getFromSocket("/activewindow"), "workspace");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:swap-restore-b' })"));
+    SPAWN_KITTY("kitty_B");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 800, y = 500, relative = false })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 350, y = 200, relative = false })"));
+    const auto WORKSPACE_B = Tests::getAttribute(getFromSocket("/activewindow"), "workspace");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_A' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.swap({ target = 'class:kitty_B' })"));
+
+    for (const auto* WINDOW : {"kitty_A", "kitty_B"}) {
+        OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ window = 'class:{}' }})", WINDOW)));
+        const auto SWAPPED  = getFromSocket("/activewindow");
+        const auto POSITION = Tests::getAttribute(SWAPPED, "at");
+        const auto SIZE     = Tests::getAttribute(SWAPPED, "size");
+        EXPECT(Tests::getAttribute(SWAPPED, "workspace"), std::string_view(WINDOW) == "kitty_A" ? WORKSPACE_B : WORKSPACE_A);
+        EXPECT(Tests::getAttribute(SWAPPED, "floating"), "1");
+
+        for (const auto* MODE : {"fullscreen", "maximized"}) {
+            OK(getFromSocket(std::format("/dispatch hl.dsp.window.fullscreen({{ mode = '{}', action = 'set' }})", MODE)));
+            EXPECT_NOT(Tests::getAttribute(getFromSocket("/activewindow"), "fullscreen"), "0");
+            OK(getFromSocket(std::format("/dispatch hl.dsp.window.fullscreen({{ mode = '{}', action = 'unset' }})", MODE)));
+            EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "fullscreen"), "0");
+            EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "at"), POSITION);
+            EXPECT(Tests::getAttribute(getFromSocket("/activewindow"), "size"), SIZE);
+        }
+    }
+}
+
 TEST_CASE(windowGroupRules) {
     OK(getFromSocket("/eval hl.config({ general = { border_size = 8 } })"));
     OK(getFromSocket("/eval hl.workspace_rule({ workspace = 'w[tv1]', border_size = 0 })"));
@@ -532,6 +621,25 @@ TEST_CASE(pinnedWorkspacesValid) {
         EXPECT(str.contains("workspace: 1338"), true);
         EXPECT(str.contains("pinned: 0"), true);
     }
+}
+
+TEST_CASE(unpinOntoSpecialWorkspace) {
+    getFromSocket("/dispatch hl.dsp.focus({ workspace = '1339' })");
+
+    SPAWN_KITTY("kitty");
+
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set', window = 'class:kitty' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.pin({ action = 'enable', window = 'class:kitty' })"));
+    OK(getFromSocket("/dispatch hl.dsp.workspace.toggle_special('pinspecial')"));
+    OK(getFromSocket("/dispatch hl.dsp.window.pin({ action = 'disable', window = 'class:kitty' })"));
+
+    {
+        auto str = getFromSocket("/clients");
+        EXPECT(str.contains("special:pinspecial"), true);
+        EXPECT(str.contains("pinned: 0"), true);
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.workspace.toggle_special('pinspecial')"));
 }
 
 static std::string recordWindowStateUpdates() {
@@ -1101,6 +1209,11 @@ TEST_CASE(windows) {
             EXPECT_CONTAINS(res, "500");
         }
 
+        // invalid size expressions must be rejected, not crash
+        EXPECT_NOT(getFromSocket("/dispatch hl.dsp.window.set_prop({ window = 'active', prop = 'max_size', value = 'not an expression' })"), "ok");
+        EXPECT_NOT(getFromSocket("/dispatch hl.dsp.window.set_prop({ window = 'active', prop = 'min_size', value = 'not an expression' })"), "ok");
+        EXPECT_CONTAINS(getFromSocket("/getprop active max_size"), "1500");
+
         NLog::log("{}Reloading config", Colors::YELLOW);
         OK(getFromSocket("/reload"));
         Tests::killAllWindows();
@@ -1295,6 +1408,42 @@ TEST_CASE(windows) {
     SPAWN_KITTY("plugin_kitty");
 
     OK(getFromSocket("/eval hl.plugin.test.check_window_rule()"));
+
+    Tests::killAllWindows();
+
+    OK(getFromSocket("/eval hl.plugin.test.add_typed_window_rule()"));
+    OK(getFromSocket("/reload"));
+
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'plugin_typed_kitty' }, plugin_typed_rule = { top = 1, right = 2, bottom = 3, left = 4 } })"));
+
+    SPAWN_KITTY("plugin_typed_kitty");
+
+    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule()"));
+}
+
+TEST_CASE(pluginRuleEffectLifecycle) {
+    static constexpr const char* WINDOW_CLASS = "plugin_typed_lifecycle";
+
+    OK(getFromSocket("/eval hl.plugin.test.add_typed_window_rule()"));
+    OK(getFromSocket("/eval hl.plugin.test.reject_foreign_window_rule()"));
+
+    OK(getFromSocket(std::format("/eval hl.window_rule({{ match = {{ class = '{}' }}, plugin_typed_rule = {{ top = 1, right = 2, bottom = 3, left = 4 }} }})", WINDOW_CLASS)));
+    SPAWN_KITTY(WINDOW_CLASS);
+    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule()"));
+
+    OK(getFromSocket("/eval hl.plugin.test.remove_typed_window_rule()"));
+    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule_removed()"));
+
+    OK(getFromSocket("/eval hl.plugin.test.add_typed_window_rule()"));
+    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule_reregistered()"));
+
+    OK(getFromSocket(
+        std::format("/eval hl.window_rule({{ name = 'plugin-typed-lifecycle', match = {{ class = '{}' }}, plugin_typed_rule = {{ top = 1, right = 2, bottom = 3, left = 4 }} }})",
+                    WINDOW_CLASS)));
+    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule()"));
+
+    OK(getFromSocket("/eval hl.plugin.test.remove_typed_window_rule()"));
+    OK(getFromSocket("/eval hl.plugin.test.check_typed_window_rule_removed()"));
 }
 
 TEST_CASE(cycle_nextTiled) {
@@ -1531,6 +1680,35 @@ TEST_CASE(pinnedRetainsPositionOnWorkspaceChange) {
         ASSERT_CONTAINS(str, "pinned: 1");
         ASSERT_CONTAINS(str, "at: 1900,1000");
     }
+}
+
+TEST_CASE(pinnedStaysOnItsMonitorWhenFocusingMonitor) {
+    getFromSocket("/output remove HYPRTEST-PINMON");
+    OK(getFromSocket("/eval hl.monitor({ output = 'HEADLESS-2', mode = '1920x1080@60', position = '0x0', scale = '1' })"));
+    OK(getFromSocket("/eval hl.monitor({ output = 'HYPRTEST-PINMON', mode = '1920x1080@60', position = '1920x0', scale = '1' })"));
+    OK(getFromSocket("/output create headless HYPRTEST-PINMON"));
+    OK(getFromSocket("/eval hl.config({ cursor = { no_warps = true } })"));
+
+    CScopeGuard guard = {[&]() {
+        Tests::killAllWindows();
+        getFromSocket("/output remove HYPRTEST-PINMON");
+    }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HYPRTEST-PINMON' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '2' })"));
+    SPAWN_KITTY("pinned_on_second");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'enable' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.pin()"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+
+    // focusing the monitor focuses the pinned window while the old monitor is still the focused one
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HYPRTEST-PINMON' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '5' })"));
+
+    EXPECT(getFromSocket("/repl hl.get_window('class:pinned_on_second').workspace.name"), "5");
+    EXPECT(getFromSocket("/repl hl.get_window('class:pinned_on_second').monitor.name"), "HYPRTEST-PINMON");
 }
 
 TEST_CASE(monitorrule) {
@@ -2242,6 +2420,61 @@ TEST_CASE(specialWorkspacePinnedWindowUnmapFallback) {
     Tests::killAllWindows();
 }
 
+TEST_CASE(centerDuringSpecialWorkspaceMapDoesNotCrash) {
+    // Lua handlers may run during mapWindow, before the window's target has a space
+    CScopeGuard guard = {[&]() {
+        if (getFromSocket("/monitors").contains("(special:center_on_map)"))
+            getFromSocket("/dispatch hl.dsp.workspace.toggle_special('center_on_map')");
+
+        Tests::killAllWindows();
+    }};
+
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'kitty_center_on_map' }, float = true, workspace = 'special:center_on_map' })"));
+    OK(getFromSocket("/eval _G.hyprtester_center_on_map_sub = hl.on('workspace.special_active', function(ws) if ws then "
+                     "hl.dispatch(hl.dsp.window.center({ window = 'class:kitty_center_on_map' })) end end)"));
+
+    SPAWN_KITTY("kitty_center_on_map");
+
+    EXPECT_CONTAINS(getFromSocket("/clients"), "class: kitty_center_on_map");
+}
+
+TEST_CASE(swapInDirectionRejectsFullscreenTarget) {
+    getFromSocket("/output remove HYPRTEST-SWAPFS");
+    OK(getFromSocket("/eval hl.monitor({ output = 'HEADLESS-2', mode = '1920x1080@60', position = '0x0', scale = '1' })"));
+    OK(getFromSocket("/eval hl.monitor({ output = 'HYPRTEST-SWAPFS', mode = '1920x1080@60', position = '1920x0', scale = '1' })"));
+    OK(getFromSocket("/output create headless HYPRTEST-SWAPFS"));
+
+    CScopeGuard guard = {[&]() {
+        Tests::killAllWindows();
+        getFromSocket("/output remove HYPRTEST-SWAPFS");
+    }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HYPRTEST-SWAPFS' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '2' })"));
+    SPAWN_KITTY("swap_fs_target");
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'set' })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+    SPAWN_KITTY("swap_fs_source");
+
+    EXPECT_NOT(getFromSocket("/dispatch hl.dsp.window.swap({ direction = 'right' })"), "ok");
+
+    {
+        const auto ACTIVE = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(ACTIVE, "class: swap_fs_source");
+        EXPECT_CONTAINS(ACTIVE, "workspace: 1 (1)");
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:swap_fs_target' })"));
+
+    {
+        const auto ACTIVE = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(ACTIVE, "workspace: 2 (2)");
+        EXPECT_CONTAINS(ACTIVE, "fullscreen: 2");
+    }
+}
+
 TEST_CASE(windowRuleBorderColors) {
     // Setting global border colors to check against
     OK(getFromSocket("/eval hl.config({ general = { col = { active_border = { colors = { 'rgba(00ff00ff)', 'rgba(ffffffff)' }, angle = 45 } } } })"));
@@ -2341,6 +2574,21 @@ TEST_CASE(windowRuleBorderColors) {
         EXPECT_CONTAINS(str, "ffff0000");
         EXPECT_CONTAINS(str, "90deg");
     }
+
+    Tests::killAllWindows();
+
+    // the global group lock must be reflected in getprop, same as in the drawn border
+    OK(getFromSocket("/eval hl.config({ group = { col = { border_locked_active = { colors = { 'rgba(123456ff)' } } } } })"));
+
+    SPAWN_KITTY("locked_group_kitty");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:locked_group_kitty' })"));
+    OK(getFromSocket("/dispatch hl.dsp.group.toggle()"));
+    OK(getFromSocket("/dispatch hl.dsp.group.lock({ all = true, action = 'enable' })"));
+
+    EXPECT_CONTAINS(getFromSocket("/getprop active active_border_color"), "ff123456");
+
+    OK(getFromSocket("/dispatch hl.dsp.group.lock({ all = true, action = 'disable' })"));
 }
 
 TEST_CASE(windowRuleBorderColorsFocus) {

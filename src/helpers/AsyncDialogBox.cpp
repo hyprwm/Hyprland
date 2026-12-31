@@ -3,7 +3,7 @@
 #include <csignal>
 #include <algorithm>
 #include <unistd.h>
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 #include "../desktop/rule/windowRule/WindowRule.hpp"
 #include "../desktop/rule/Engine.hpp"
 
@@ -112,7 +112,7 @@ SP<CPromise<std::string>> CAsyncDialogBox::open() {
 
     proc.setStdoutFD(outPipe[1]);
 
-    m_readEventSource = wl_event_loop_add_fd(g_pEventLoopManager->m_wayland.loop, m_pipeReadFd.get(), WL_EVENT_READABLE, ::onFdWrite, this);
+    m_readEventSource = wl_event_loop_add_fd(EventLoop::mgr()->m_wayland.loop, m_pipeReadFd.get(), WL_EVENT_READABLE, ::onFdWrite, this);
 
     if (!m_readEventSource) {
         LOG(Log::ERR, "CAsyncDialogBox::open: failed to add read fd to loop");

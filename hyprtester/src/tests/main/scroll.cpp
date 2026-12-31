@@ -115,6 +115,36 @@ TEST_CASE(scrollFocusCycling) {
     }
 }
 
+TEST_CASE(scrollMoveMinusColWarpsToFocused) {
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling' } })"));
+
+    for (auto const& win : {"a", "b", "c"}) {
+        SPAWN_KITTY(win);
+    }
+
+    // stack b below a: [a, b] [c]
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:b' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'left' })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:c' })"));
+    OK(getFromSocket("/dispatch hl.dsp.layout('move -col')"));
+
+    const auto ACTIVE = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(ACTIVE, "class: b");
+
+    // the cursor must be warped onto the focused window, not the top of the column
+    const auto AT     = Tests::getAttribute(ACTIVE, "at");
+    const auto SIZE   = Tests::getAttribute(ACTIVE, "size");
+    const auto CURSOR = getFromSocket("/cursorpos");
+
+    const int  TOP    = std::stoi(AT.substr(AT.find(',') + 1));
+    const int  BOTTOM = TOP + std::stoi(SIZE.substr(SIZE.find(',') + 1));
+    const int  CURY   = std::stoi(CURSOR.substr(CURSOR.find(',') + 1));
+
+    if (CURY < TOP || CURY > BOTTOM)
+        FAIL_TEST("Expected cursor y {} to be within the focused window [{}, {}]", CURY, TOP, BOTTOM);
+}
+
 TEST_CASE(scrollFocusWrapping) {
     OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling' } })"));
 
@@ -253,9 +283,9 @@ TEST_CASE(scrollWindowRule) {
 
 /*
     Fullscreen Tests
-    
+
     Tests with `Shared test among all default handled FS` comment are duplicated among all layouts to test each layout individually
-    
+
     Scroll has layout handled fullscreen so it will have scrolling-specific FS tests in addition to shared Default Handled Tests
 
 */
@@ -724,15 +754,46 @@ TEST_CASE(scroll_LAYOUT_HANDLED_fullscreenRetainsGeometryWhileScrolling) {
     }
 }
 
+TEST_CASE(scroll_LAYOUT_HANDLED_clientFullscreenLayoutSwitch) {
+    OK(getFromSocket("/eval hl.config({ general = { layout = 'scrolling' } })"));
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = '^scroll_layout_switch_.*$' }, sync_fullscreen = false })"));
+
+    SPAWN_KITTY("scroll_layout_switch_a");
+    SPAWN_KITTY("scroll_layout_switch_b");
+
+    // Client-only entries survive removeTarget(), leaving multiple entries for the handler destructor to clean up.
+    for (const auto& cls : {"scroll_layout_switch_a", "scroll_layout_switch_b"}) {
+        OK(getFromSocket(std::format("/dispatch hl.dsp.window.fullscreen_state({{ internal = 0, client = 2, action = 'set', window = 'class:{}' }})", cls)));
+    }
+
+    for (const auto& cls : {"scroll_layout_switch_a", "scroll_layout_switch_b"}) {
+        const auto WINDOW = getClientBlock(getFromSocket("/clients"), cls);
+        ASSERT_CONTAINS(WINDOW, "fullscreen: 0");
+        ASSERT_CONTAINS(WINDOW, "fullscreenClient: 2");
+        ASSERT_CONTAINS(WINDOW, "fullscreenHandler: scrolling");
+    }
+
+    OK(getFromSocket("/eval hl.workspace_rule({ workspace = tostring(hl.get_active_workspace().id), layout = 'master' })"));
+    Tests::sync();
+
+    ASSERT_CONTAINS(getFromSocket("/activeworkspace"), "tiledLayout: master");
+    ASSERT(Tests::windowCount(), 2);
+    for (const auto& cls : {"scroll_layout_switch_a", "scroll_layout_switch_b"}) {
+        const auto WINDOW = getClientBlock(getFromSocket("/clients"), cls);
+        ASSERT_CONTAINS(WINDOW, "mapped: 1");
+        ASSERT_CONTAINS(WINDOW, "hidden: 0");
+    }
+}
+
 TEST_CASE(scroll_LAYOUT_HANDLED_floatingWindowHiding) {
 
     /*
-    
+
         Scrolling layout allows floating FS windows to 'layer over' tiled FS window.
 
         If a floating window was open before a tiled window was FSed, hide it
         If a floating window was opened after a tiled window was FSed, show it
-        
+
         If a floating window was FSed ontop of the tiled window, hide all floating windows that were visible over the tiled FS window
         If this floating window is unFSed, all floating windows that were ontop of the tiled FS window as well as the floating window that was just FS-unFSed must still show ontop of the tiled FS window
         If we scroll onto another tiled FS window, hide them all. Scrolling back onto the prev tiled FS window doesn't cause them to reappear
@@ -1523,10 +1584,7 @@ TEST_CASE(scroll_LAYOUT_HANDLED_respectFocusFitMethodOnUnFs) {
     SPAWN_KITTY("kitty_A");
     SPAWN_KITTY("kitty_B");
 
-    // Fullscreen
-
-    // focus_fit_method = 0
-
+    // focus_fit_method = 0 (fullscreen)
     OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 0 } })"));
 
     OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'set', window = 'activewindow', layout_aware = true })"));
@@ -1539,7 +1597,7 @@ TEST_CASE(scroll_LAYOUT_HANDLED_respectFocusFitMethodOnUnFs) {
         EXPECT_CONTAINS(str, "at: 497,22")
     }
 
-    // focus_fit_method = 1
+    // focus_fit_method = 1 (fullscreen)
     OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 1 } })"));
 
     OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'set', window = 'activewindow', layout_aware = true })"));
@@ -1552,10 +1610,20 @@ TEST_CASE(scroll_LAYOUT_HANDLED_respectFocusFitMethodOnUnFs) {
         EXPECT_CONTAINS(str, "at: 27,22");
     }
 
-    // Maximised
+    // focus_fit_method = 2 (fullscreen)
+    OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 2 } })"));
 
-    // focus_fit_method = 0
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'set', window = 'activewindow', layout_aware = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'unset', window = 'activewindow', layout_aware = true })"));
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: kitty_B");
+        EXPECT_CONTAINS(str, "fullscreen: 0");
+        EXPECT_CONTAINS(str, "fullscreenClient: 0");
+        EXPECT_CONTAINS(str, "at: 967,22");
+    }
 
+    // focus_fit_method = 0 (maximised)
     OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 0 } })"));
 
     OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'set', window = 'activewindow', layout_aware = true })"));
@@ -1568,7 +1636,7 @@ TEST_CASE(scroll_LAYOUT_HANDLED_respectFocusFitMethodOnUnFs) {
         EXPECT_CONTAINS(str, "at: 497,22")
     }
 
-    // focus_fit_method = 1
+    // focus_fit_method = 1 (maximised)
     OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 1 } })"));
 
     OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'set', window = 'activewindow', layout_aware = true })"));
@@ -1579,6 +1647,46 @@ TEST_CASE(scroll_LAYOUT_HANDLED_respectFocusFitMethodOnUnFs) {
         EXPECT_CONTAINS(str, "fullscreen: 0");
         EXPECT_CONTAINS(str, "fullscreenClient: 0");
         EXPECT_CONTAINS(str, "at: 27,22");
+    }
+
+    // focus_fit_method = 2 (maximised)
+    OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 2 } })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'set', window = 'activewindow', layout_aware = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'unset', window = 'activewindow', layout_aware = true })"));
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: kitty_B");
+        EXPECT_CONTAINS(str, "fullscreen: 0");
+        EXPECT_CONTAINS(str, "fullscreenClient: 0");
+        EXPECT_CONTAINS(str, "at: 967,22");
+    }
+
+    // With kitty_C added, clamped_center should behave like method 0 (centered)
+    SPAWN_KITTY("kitty_C");
+
+    // focus_fit_method = 2 (maximised, middle column)
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_B' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'set', window = 'activewindow', layout_aware = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'unset', window = 'activewindow', layout_aware = true })"));
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: kitty_B");
+        EXPECT_CONTAINS(str, "fullscreen: 0");
+        EXPECT_CONTAINS(str, "fullscreenClient: 0");
+        EXPECT_CONTAINS(str, "at: 497,22");
+    }
+
+    // focus_fit_method = 2 (fullscreen, middle column)
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_B' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'set', window = 'activewindow', layout_aware = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'unset', window = 'activewindow', layout_aware = true })"));
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: kitty_B");
+        EXPECT_CONTAINS(str, "fullscreen: 0");
+        EXPECT_CONTAINS(str, "fullscreenClient: 0");
+        EXPECT_CONTAINS(str, "at: 497,22");
     }
 }
 
@@ -1635,6 +1743,45 @@ TEST_CASE(scroll_LAYOUT_HANDLED_FloatingOntopFullscreenWorkspaceFocusRetention) 
     // Then Maximise
 
     test_default_layout_handled_behaviour(false, true);
+}
+
+TEST_CASE(scroll_LAYOUT_HANDLED_onlyInternalUnFsRestoresColWidth) {
+
+    OK(getFromSocket("/eval hl.config({ general = { layout = 'scrolling' } })"));
+
+    SPAWN_KITTY("kitty_scroll_A");
+    SPAWN_KITTY("kitty_scroll_B");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:kitty_scroll_A' })"));
+
+    // A is focused, so this gives A's column 0.8 width
+    OK(getFromSocket("/dispatch hl.dsp.layout('colresize 0.8')"));
+
+    const auto REGULAR_POS  = Tests::getAttribute(getFromSocket("/activewindow"), "at");
+    const auto REGULAR_SIZE = Tests::getAttribute(getFromSocket("/activewindow"), "size");
+
+    // FS (2,2)
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen_state({ internal = 2, client = 2, action = 'set' })"));
+
+    {
+        const auto WINDOW = getFromSocket("/activewindow");
+        ASSERT_CONTAINS(WINDOW, "class: kitty_scroll_A");
+        ASSERT_CONTAINS(WINDOW, "fullscreen: 2");
+        ASSERT_CONTAINS(WINDOW, "fullscreenClient: 2");
+        ASSERT_CONTAINS(WINDOW, "size: 1920,1080");
+    }
+
+    // un-FS internal only, keep client: (0,2)
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen_state({ internal = 0, client = -1, action = 'set' })"));
+
+    {
+        const auto WINDOW = getFromSocket("/activewindow");
+        ASSERT_CONTAINS(WINDOW, "class: kitty_scroll_A");
+        ASSERT_CONTAINS(WINDOW, "fullscreen: 0");
+        ASSERT_CONTAINS(WINDOW, "fullscreenClient: 2");
+        ASSERT(Tests::getAttribute(WINDOW, "at"), REGULAR_POS);
+        ASSERT(Tests::getAttribute(WINDOW, "size"), REGULAR_SIZE);
+    }
 }
 
 TEST_CASE(scroll_DEFAULT_HANDLED_fullscreenMaximiseDispatchers) {
@@ -2058,10 +2205,10 @@ TEST_CASE(scroll_DEFAULT_HANDLED_FullscreenPinnedWindows) {
     // Shared test among all default handled FS
 
     /*
-    
+
     allow_pin_fullscreen -> Allow internal FSing a pinned window at all?
 
-    if true: FSed pinned window doesn't behave as pinned while it is FS but continues to behave as pinned when it's unFS 
+    if true: FSed pinned window doesn't behave as pinned while it is FS but continues to behave as pinned when it's unFS
     if false: doesn't allow FSing it at all (client can be set if de-syncing internal and client)
 
     */
@@ -2236,7 +2383,7 @@ TEST_CASE(scroll_DEFAULT_HANDLED_FullscreenNonInterference) {
     // Shared test among all default handled FS
 
     /*
-    
+
     When a tiled/floating window is default handled FSed, it must not cause the windows under it to have moved/resized after it is unFSed
 
     also tests if floating pos/size is properly restored after fS-unfs
@@ -2479,7 +2626,7 @@ TEST_CASE(scroll_DEFAULT_HANDLED_posAndSizeSyncWhileFS) {
 TEST_CASE(scroll_DEFAULT_HANDLED_layerVisibilityOnFs) {
 
     /*
-    
+
         A copy of the test from other, deafult handled FS only, layouts - tested in scrolling default handled FS
 
     */
@@ -3341,7 +3488,7 @@ TEST_CASE(testScrollingViewBehaviourScheduledPropRefresh) {
 
     /*
     Test that hl.exec_scheduled_prop_refresh_immediately() should immediately execute prop refresh. This is tested via inhibiting scrollin during helper functs dispatch; if it works, the viewport
-    should not move when a new workspace rule is created. If it doesn't, dispatch will miss because the refresh will be executed as another event 
+    should not move when a new workspace rule is created. If it doesn't, dispatch will miss because the refresh will be executed as another event
     --------------------------------------------------------------------------------------------------------------------------------------
     */
 
@@ -3468,7 +3615,7 @@ TEST_CASE(layoutRuleExpand) {
 }
 TEST_CASE(scrollTapeOnClickOutOfWindow) {
     /*
-     * Do not move tape on click in the direction, but out of the window  
+     * Do not move tape on click in the direction, but out of the window
      */
 
     OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling' } })"));
@@ -3823,4 +3970,177 @@ TEST_CASE(getSetOffsetLuaHelpers) {
 
     ASSERT_CONTAINS(getFromSocket("/repl hl.set_scrolling_offset(200.0)"), "true");
     ASSERT_CONTAINS(getFromSocket("/repl hl.get_scrolling_offset()"), "200.0");
+}
+
+TEST_CASE(scrollMoveWindowToOtherMonitorRetilesSource) {
+    /*
+     Moving a window from monitor A to monitor B with a directional move (window_direction_monitor_fallback)
+     must re-tile the scrolling workspace it left on A.
+
+     The assertions are on the window that STAYS on A: once its neighbour is gone, its geometry must be the
+     same as it had as the first of two columns (viewport at the start of the tape).
+
+     The reference geometry is deliberately taken while TWO columns are open. A lone column is placed by the
+     same viewport code this test exercises (CScrollTapeController::calculateCameraOffset), so a reference
+     taken from a lone column would shift together with it.
+
+     A = HEADLESS-2 (left), B = HEADLESS-3 (created here, placed to the right of A by `auto-right`)
+    */
+
+    static constexpr const char* MON_A = "HEADLESS-2";
+    static constexpr const char* MON_B = "HEADLESS-3";
+
+    OK(getFromSocket(
+        "r/eval hl.config({ general = { layout = 'scrolling' }, scrolling = { fullscreen_on_one_column = false }, binds = { window_direction_monitor_fallback = true } })"));
+
+    if (getFromSocket("/monitors all").contains(MON_B))
+        OK(getFromSocket(std::format("/output remove {}", MON_B)));
+
+    OK(getFromSocket(std::format("/output create headless {}", MON_B)));
+    CScopeGuard guard([&] {
+        if (getFromSocket("/monitors all").contains(MON_B))
+            OK(getFromSocket(std::format("/output remove {}", MON_B)));
+    });
+
+    const auto  clientAttr = [&](const std::string& cls, const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), cls), attr); };
+
+    // a window is on a monitor if its `monitor:` ID in /clients is the ID /monitors lists for that monitor ("Monitor <name> (ID <id>):")
+    const auto isOnMonitor = [&](const std::string& cls, const std::string& monitor) -> bool {
+        return getFromSocket("/monitors").contains(std::format("Monitor {} (ID {}):", monitor, clientAttr(cls, "monitor")));
+    };
+
+    OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ monitor = '{}' }})", MON_A)));
+
+    // two columns on A
+    SPAWN_KITTY("col_moved");
+    ASSERT(isOnMonitor("col_moved", MON_A), true);
+
+    SPAWN_KITTY("col_stays");
+    ASSERT(isOnMonitor("col_stays", MON_A), true);
+
+    // the first column is the leftmost one on A
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:col_moved' })"));
+
+    const auto REF_AT   = clientAttr("col_moved", "at");
+    const auto REF_SIZE = clientAttr("col_moved", "size");
+
+    // 1: into the column of the second window
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'right' })"));
+    // 2: out of that column, into a new one on its right
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'right' })"));
+    // 3: nothing further right on A, so the monitor fallback moves it to B
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'right' })"));
+
+    ASSERT(isOnMonitor("col_moved", MON_B), true);
+
+    // A must have re-tiled around the remaining window
+    ASSERT(isOnMonitor("col_stays", MON_A), true);
+    ASSERT(clientAttr("col_stays", "at"), REF_AT);
+    ASSERT(clientAttr("col_stays", "size"), REF_SIZE);
+}
+
+TEST_CASE(scrollTapeOnClickOnLayerOverWindow) {
+    /*
+     * follow_focus = 1: a click that lands on a layer surface overlapping the focused window
+     * is not a click on that window, so it must not move the viewport.
+     */
+
+    constexpr const char* LAYER_NAMESPACE = "overlap-layer";
+    constexpr int         CURSOR_X        = 300;
+    constexpr int         CURSOR_Y        = 450;
+
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling' } })"));
+    OK(getFromSocket(
+        "r/eval hl.config({ scrolling = { follow_focus = 1, follow_min_visible = 1.0 } })")); // min_visible = 1.0: soft focus never moves the viewport - this test is about click
+    OK(getFromSocket("r/eval hl.config({ input = { follow_mouse = 1 } })"));
+
+    const auto clientAttr = [&](const std::string& cls, const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), cls), attr); };
+    const auto firstInt   = [](const std::string& pair) { return std::stoi(pair.substr(0, pair.find(','))); };
+
+    SPAWN_KITTY("A");
+    OK(getFromSocket("/dispatch hl.dsp.layout('colresize 0.8')"));
+    SPAWN_KITTY("B");
+    // [ A (0.8) | B ] -> viewport is on B, A is partially off-screen to the left
+
+    const auto SIZE_A = clientAttr("A", "size");
+    const auto SIZE_B = clientAttr("B", "size");
+
+    // overlay layer at x 100..500, y 300..600, overlapping A's visible part. No keyboard focus.
+    ASSERT(
+        spawnLayer(LAYER_NAMESPACE, {"--edge=none", "--layer=overlay", "--margin-left=100", "--margin-top=300", "--columns=400px", "--lines=300px", "--focus-policy=not-allowed"}),
+        true);
+    Tests::waitUntilLayersN(1);
+
+    // the layer overlaps the windows without reserving space: nothing was resized
+    ASSERT(clientAttr("A", "size"), SIZE_A);
+    ASSERT(clientAttr("B", "size"), SIZE_B);
+
+    // focus A, viewport stays on B
+    OK(getFromSocket("/eval hl.plugin.test.window_soft_focus('A')"));
+    ASSERT_CONTAINS(getFromSocket("/activewindow"), "class: A");
+
+    const auto AT_A = clientAttr("A", "at");
+    const int  A_X  = firstInt(AT_A);
+    const int  A_W  = firstInt(SIZE_A);
+
+    // setup sanity: A is not fully visible, and its visible part is under the cursor
+    if (A_X >= 0 || A_X + A_W <= CURSOR_X)
+        FAIL_TEST("Bad setup: expected A partially off-screen to the left and under the cursor, got x={} w={}", A_X, A_W);
+
+    // cursor over the layer/A overlap: pointer is on the layer, keyboard focus stays on A
+    OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", CURSOR_X, CURSOR_Y)));
+    OK(getFromSocket(std::format("/eval hl.plugin.test.check_pointer_focus_layer('{}')", LAYER_NAMESPACE)));
+    OK(getFromSocket("/eval hl.plugin.test.check_keyboard_focus_window('A')"));
+
+    // full click on the layer
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+
+    // viewport must not have moved. If it had, A's `at` would change (and so would B's)
+    ASSERT_CONTAINS(getFromSocket("/activewindow"), "class: A");
+    ASSERT(clientAttr("A", "at"), AT_A);
+}
+TEST_CASE(scrollClosingUnfocusedLastColumnKeepsFocusedVisible) {
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling', gaps_in = 0, gaps_out = 0, border_size = 0 }, scrolling = { column_width = 0.5 } })"));
+
+    for (auto const& win : {"a", "b", "c", "d"}) {
+        SPAWN_KITTY(win);
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:d' })"));
+    OK(getFromSocket("/dispatch hl.dsp.layout('colresize 1')"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:c' })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.window.kill({ window = 'class:d' })"));
+    Tests::waitUntilWindowsN(3);
+
+    const auto ACTIVE = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(ACTIVE, "class: c");
+
+    const auto AT   = Tests::getAttribute(ACTIVE, "at");
+    const auto SIZE = Tests::getAttribute(ACTIVE, "size");
+    const int  X    = std::stoi(AT.substr(0, AT.find(',')));
+    const int  W    = std::stoi(SIZE.substr(0, SIZE.find(',')));
+
+    // the focused column must stay in view
+    EXPECT(X >= 0 && X + W <= 1920, true);
+
+    // focused last column: closing it must put the viewport back where focusing C put it
+    SPAWN_KITTY("d");
+
+    OK(getFromSocket("/eval hl.config({ scrolling = { focus_fit_method = 0 } })"));
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:c' })"));
+    const auto AT_C = Tests::getAttribute(getFromSocket("/activewindow"), "at");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:d' })"));
+    if (Tests::getAttribute(getClientBlock(getFromSocket("/clients"), "c"), "at") == AT_C)
+        FAIL_TEST("Bad setup: focusing d didn't move the viewport");
+
+    OK(getFromSocket("/dispatch hl.dsp.window.kill({ window = 'class:d' })"));
+    Tests::waitUntilWindowsN(3);
+
+    const auto ACTIVE_AFTER = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(ACTIVE_AFTER, "class: c");
+    ASSERT(Tests::getAttribute(ACTIVE_AFTER, "at"), AT_C);
 }

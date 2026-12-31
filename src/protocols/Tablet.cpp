@@ -1,8 +1,8 @@
 #include "Tablet.hpp"
 #include "../devices/Tablet.hpp"
 #include "../Compositor.hpp"
-#include "../managers/SeatManager.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../seat/SeatManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../helpers/time/Time.hpp"
 #include "core/Seat.hpp"
 #include "core/Compositor.hpp"
@@ -155,10 +155,10 @@ CTabletToolV2Resource::CTabletToolV2Resource(SP<CZwpTabletToolV2> resource_, SP<
     m_resource->setOnDestroy([this](CZwpTabletToolV2* r) { PROTO::tablet->destroyResource(this); });
 
     m_resource->setSetCursor([](CZwpTabletToolV2* r, uint32_t serial, wl_resource* surf, int32_t hot_x, int32_t hot_y) {
-        if (!g_pSeatManager->m_state.pointerFocusResource || g_pSeatManager->m_state.pointerFocusResource->client() != r->client())
+        if (!Seat::mgr()->state().pointerFocusResource || Seat::mgr()->state().pointerFocusResource->client() != r->client())
             return;
 
-        g_pInputManager->processMouseRequest(CSeatManager::SSetCursorEvent{surf ? CWLSurfaceResource::fromResource(surf) : nullptr, {hot_x, hot_y}});
+        Input::mgr()->processMouseRequest(Seat::CSeatManager::SSetCursorEvent{surf ? CWLSurfaceResource::fromResource(surf) : nullptr, {hot_x, hot_y}});
     });
 }
 
@@ -208,7 +208,7 @@ void CTabletToolV2Resource::queueFrame() {
     if (m_frameSource)
         return;
 
-    m_frameSource = wl_event_loop_add_idle(g_pCompositor->m_wlEventLoop, [](void* data) { sc<CTabletToolV2Resource*>(data)->sendFrame(false); }, this);
+    m_frameSource = wl_event_loop_add_idle(Core::compositor()->m_wlEventLoop, [](void* data) { sc<CTabletToolV2Resource*>(data)->sendFrame(false); }, this);
 }
 
 void CTabletToolV2Resource::sendFrame(bool removeSource) {
@@ -530,7 +530,7 @@ void CTabletV2Protocol::down(SP<CTabletTool> tool) {
         if (t->m_tool != tool || !t->m_current)
             continue;
 
-        auto serial = g_pSeatManager->nextSerial(g_pSeatManager->seatResourceForClient(t->m_resource->client()));
+        auto serial = Seat::mgr()->nextSerial(Seat::mgr()->seatResourceForClient(t->m_resource->client()));
         t->m_resource->sendDown(serial);
         t->queueFrame();
     }
@@ -577,7 +577,7 @@ void CTabletV2Protocol::proximityIn(SP<CTabletTool> tool, SP<CTablet> tablet, SP
     toolResource->m_current  = true;
     toolResource->m_lastSurf = surf;
 
-    auto serial = g_pSeatManager->nextSerial(g_pSeatManager->seatResourceForClient(toolResource->m_resource->client()));
+    auto serial = Seat::mgr()->nextSerial(Seat::mgr()->seatResourceForClient(toolResource->m_resource->client()));
     toolResource->m_resource->sendProximityIn(serial, tabletResource->m_resource.get(), surf->getResource()->resource());
     toolResource->queueFrame();
 
@@ -601,7 +601,7 @@ void CTabletV2Protocol::buttonTool(SP<CTabletTool> tool, uint32_t button, uint32
         if (t->m_tool != tool || !t->m_current)
             continue;
 
-        auto serial = g_pSeatManager->nextSerial(g_pSeatManager->seatResourceForClient(t->m_resource->client()));
+        auto serial = Seat::mgr()->nextSerial(Seat::mgr()->seatResourceForClient(t->m_resource->client()));
         t->m_resource->sendButton(serial, button, sc<zwpTabletToolV2ButtonState>(state));
         t->queueFrame();
     }
@@ -625,7 +625,7 @@ void CTabletV2Protocol::mode(SP<CTabletPad> pad, uint32_t group, uint32_t mode, 
             LOG(Log::ERR, "BUG THIS: group >= t->groups.size()");
             return;
         }
-        auto serial = g_pSeatManager->nextSerial(g_pSeatManager->seatResourceForClient(t->m_resource->client()));
+        auto serial = Seat::mgr()->nextSerial(Seat::mgr()->seatResourceForClient(t->m_resource->client()));
         t->m_groups.at(group)->m_resource->sendModeSwitch(timeMs, serial, mode);
     }
 }

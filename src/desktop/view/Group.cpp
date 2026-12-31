@@ -10,9 +10,8 @@
 #include "../../layout/space/Space.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../desktop/state/FocusState.hpp"
-#include "../../Compositor.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 
 #include <algorithm>
 
@@ -53,7 +52,7 @@ void CGroup::init() {
         m_groupPolicyFlags |= w->grouping().rules();
     }
 
-    g_layoutManager->switchTargets(m_windows.at(0)->windowTarget(), m_target);
+    Layout::mgr()->switchTargets(m_windows.at(0)->windowTarget(), m_target);
 
     for (const auto& w : m_windows) {
         w->windowTarget()->setSpaceGhost(m_target->space());
@@ -95,7 +94,7 @@ bool CGroup::has(PHLWINDOW w) const {
 }
 
 void CGroup::add(PHLWINDOW w, std::optional<size_t> index) {
-    static auto INSERT_AFTER_CURRENT          = CConfigValue<Config::INTEGER>("group:insert_after_current");
+    static auto INSERT_AFTER_CURRENT          = CConfigValue<Config::BOOL>("group:insert_after_current");
     static auto PDISABLE                      = CConfigValue<Config::BOOL>("group:groupbar:disable_when_only");
     const auto  GROUPBAR_DISABLED_ONLY_MEMBER = (*PDISABLE && m_windows.size() == 1) ? m_windows.at(0).lock() : nullptr;
 
@@ -128,7 +127,7 @@ void CGroup::add(PHLWINDOW w, std::optional<size_t> index) {
 
     if (w->layoutTarget()->space()) {
         // remove the target from a space if it is in one
-        g_layoutManager->removeTarget(w->layoutTarget());
+        Layout::mgr()->removeTarget(w->layoutTarget());
     }
 
     w->grouping().attach(m_self.lock());
@@ -157,7 +156,7 @@ void CGroup::add(PHLWINDOW w, std::optional<size_t> index) {
 
     // when groupbar:disable_when_only = true, after adding the second member of a group, update the size and position for the first member because it will get its groupbar and we don't want visual glitches.
     if (GROUPBAR_DISABLED_ONLY_MEMBER)
-        g_pDecorationPositioner->forceRecalcFor(GROUPBAR_DISABLED_ONLY_MEMBER);
+        Render::decorationPositioner()->forceRecalcFor(GROUPBAR_DISABLED_ONLY_MEMBER);
 
     updateWindowVisibility();
 
@@ -170,7 +169,7 @@ void CGroup::add(PHLWINDOW w, std::optional<size_t> index) {
     }
 
     m_target->recalc();
-    g_pInputManager->sendMotionEventsToFocused();
+    Input::mgr()->sendMotionEventsToFocused();
 }
 
 void CGroup::replaceMember(PHLWINDOW oldWindow, PHLWINDOW newWindow, std::optional<Fullscreen::eFullscreenMode> internalMode, bool layoutManaged) {
@@ -203,7 +202,7 @@ void CGroup::replaceMember(PHLWINDOW oldWindow, PHLWINDOW newWindow, std::option
                                                     Fullscreen::FULLSCREEN_MUTATION_TRANSFER);
 
     if (newWindow->layoutTarget()->space())
-        g_layoutManager->removeTarget(newWindow->layoutTarget());
+        Layout::mgr()->removeTarget(newWindow->layoutTarget());
 
     oldWindow->setInputBlocked(FOCUS_BLOCK_GROUP_INACTIVE, false);
     *oldWindow->presentation().alpha(WINDOW_ALPHA_LAYOUT) = 1.F;
@@ -258,7 +257,7 @@ void CGroup::remove(PHLWINDOW w, Math::eDirection dir, eRemoveFromGroupReason re
 
     if (REMOVING_GROUP) {
         w->windowTarget()->assignToSpace(nullptr);
-        g_layoutManager->switchTargets(m_target, w->windowTarget());
+        Layout::mgr()->switchTargets(m_target, w->windowTarget());
     }
 
     // we do it after the above because switchTargets expects this to be a valid group
@@ -270,7 +269,7 @@ void CGroup::remove(PHLWINDOW w, Math::eDirection dir, eRemoveFromGroupReason re
         if (const auto REMAINING_MEMBER = m_windows.at(0).lock()) {
             const auto GROUPBAR = REMAINING_MEMBER->presentation().decoration(DECORATION_GROUPBAR);
             GROUPBAR->updateWindow(REMAINING_MEMBER);
-            g_pDecorationPositioner->forceRecalcFor(REMAINING_MEMBER);
+            Render::decorationPositioner()->forceRecalcFor(REMAINING_MEMBER);
         }
     }
 

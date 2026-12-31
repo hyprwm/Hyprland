@@ -5,11 +5,14 @@
 
 #include <array>
 #include <string>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Pointer::Cursor {
     enum eCursorShapeOverrideGroup : uint8_t {
         // unknown group - lowest priority
         CURSOR_OVERRIDE_UNKNOWN = 0,
+        // widgets in toolkit decorations
+        CURSOR_OVERRIDE_DECORATION,
         // window edges for resizing from edge
         CURSOR_OVERRIDE_WINDOW_EDGE,
         // Drag and drop
@@ -21,7 +24,7 @@ namespace Pointer::Cursor {
         CURSOR_OVERRIDE_END,
     };
 
-    class CShapeOverrideController {
+    class CShapeOverrideController : public Core::Manager<> {
       public:
         CShapeOverrideController()  = default;
         ~CShapeOverrideController() = default;
@@ -45,5 +48,5 @@ namespace Pointer::Cursor {
         std::string                                  m_overrideShape;
     };
 
-    inline UP<CShapeOverrideController> overrideController = makeUnique<CShapeOverrideController>();
+    UP<CShapeOverrideController>& overrideController();
 };

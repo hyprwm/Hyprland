@@ -7,15 +7,16 @@
 #include "../../../target/WindowTarget.hpp"
 #include "../../../LayoutManager.hpp"
 
-#include "../../../../managers/fullscreen/FullscreenController.hpp"
-#include "../../../../managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../fullscreen/FullscreenController.hpp"
+#include "../../../../fullscreen/handler/FullscreenHandler.hpp"
 
 #include "../../../../config/ConfigValue.hpp"
 #include "../../../../desktop/state/FocusState.hpp"
 #include "../../../../output/Monitor.hpp"
-#include "../../../../Compositor.hpp"
 #include "../../../../state/MonitorLayoutController.hpp"
 #include "../../../../state/MonitorState.hpp"
+#include "../../../../desktop/view/window/Window.hpp"
+#include "../../../../desktop/state/ViewState.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -27,12 +28,12 @@ using namespace Hyprutils::String;
 
 void SDwindleNodeData::recalcSizePosRecursive(bool force, bool horizontalOverride, bool verticalOverride) {
     if (children[0]) {
-        static auto PSMARTSPLIT       = CConfigValue<Config::INTEGER>("dwindle:smart_split");
-        static auto PPRESERVESPLIT    = CConfigValue<Config::INTEGER>("dwindle:preserve_split");
+        static auto PSMARTSPLIT       = CConfigValue<Config::BOOL>("dwindle:smart_split");
+        static auto PPRESERVESPLIT    = CConfigValue<Config::BOOL>("dwindle:preserve_split");
         static auto PFLMULT           = CConfigValue<Config::FLOAT>("dwindle:split_width_multiplier");
-        static auto PPRECISEMOUSEMOVE = CConfigValue<Config::INTEGER>("dwindle:precise_mouse_move");
+        static auto PPRECISEMOUSEMOVE = CConfigValue<Config::BOOL>("dwindle:precise_mouse_move");
 
-        if (*PPRESERVESPLIT == 0 && *PSMARTSPLIT == 0 && *PPRECISEMOUSEMOVE == 0)
+        if (!(*PPRESERVESPLIT) && !(*PSMARTSPLIT) && !(*PPRECISEMOUSEMOVE))
             splitTop = box.h * *PFLMULT > box.w;
 
         if (verticalOverride)
@@ -73,7 +74,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
     const auto  PMONITOR   = m_parent->space()->workspace()->m_monitor;
     const auto  PWORKSPACE = m_parent->space()->workspace();
 
-    static auto PUSEACTIVE    = CConfigValue<Config::INTEGER>("dwindle:use_active_for_splits");
+    static auto PUSEACTIVE    = CConfigValue<Config::BOOL>("dwindle:use_active_for_splits");
     static auto PDEFAULTSPLIT = CConfigValue<Config::FLOAT>("dwindle:default_split_ratio");
 
     // Populate the node with our window's data
@@ -82,7 +83,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
 
     SP<SDwindleNodeData> OPENINGON;
 
-    const auto           MOUSECOORDS = m_overrideFocalPoint.value_or(g_pInputManager->getMouseCoordsInternal());
+    const auto           MOUSECOORDS = m_overrideFocalPoint.value_or(Input::mgr()->getMouseCoordsInternal());
     const auto           ACTIVE_MON  = Desktop::focusState()->monitor();
 
     if ((PWORKSPACE == ACTIVE_MON->m_activeWorkspace || (PWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL && PMONITOR->m_activeSpecialWorkspace)) && !*PUSEACTIVE) {
@@ -150,10 +151,10 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
     NEWPARENT->splitTop   = !SIDEBYSIDE;
 
     static auto PFORCESPLIT                = CConfigValue<Config::INTEGER>("dwindle:force_split");
-    static auto PERMANENTDIRECTIONOVERRIDE = CConfigValue<Config::INTEGER>("dwindle:permanent_direction_override");
-    static auto PSMARTSPLIT                = CConfigValue<Config::INTEGER>("dwindle:smart_split");
+    static auto PERMANENTDIRECTIONOVERRIDE = CConfigValue<Config::BOOL>("dwindle:permanent_direction_override");
+    static auto PSMARTSPLIT                = CConfigValue<Config::BOOL>("dwindle:smart_split");
     static auto PSPLITBIAS                 = CConfigValue<Config::INTEGER>("dwindle:split_bias");
-    static auto PPRECISEMOUSEMOVE          = CConfigValue<Config::INTEGER>("dwindle:precise_mouse_move");
+    static auto PPRECISEMOUSEMOVE          = CConfigValue<Config::BOOL>("dwindle:precise_mouse_move");
 
     bool        horizontalOverride = false;
     bool        verticalOverride   = false;
@@ -179,7 +180,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
         // whether or not the override persists after opening one window
         if (*PERMANENTDIRECTIONOVERRIDE == 0)
             m_overrideDirection = Math::DIRECTION_DEFAULT;
-    } else if (*PSMARTSPLIT == 1 || (*PPRECISEMOUSEMOVE == 1 && g_layoutManager->dragController()->wasDraggingWindow())) {
+    } else if (*PSMARTSPLIT == 1 || (*PPRECISEMOUSEMOVE == 1 && Layout::mgr()->dragController()->wasDraggingWindow())) {
         const auto PARENT_CENTER      = NEWPARENT->box.pos() + NEWPARENT->box.size() / 2;
         const auto PARENT_PROPORTIONS = NEWPARENT->box.h / NEWPARENT->box.w;
         const auto DELTA              = MOUSECOORDS - PARENT_CENTER;
@@ -210,7 +211,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
                 NEWPARENT->children[1] = OPENINGON;
             }
         }
-    } else if (*PFORCESPLIT == 0 || m_overrideFocalPoint || g_layoutManager->dragController()->wasDraggingWindow()) {
+    } else if (*PFORCESPLIT == 0 || m_overrideFocalPoint || Layout::mgr()->dragController()->wasDraggingWindow()) {
         if ((SIDEBYSIDE && MOUSECOORDS.x < NEWPARENT->box.x + (NEWPARENT->box.w / 2.F)) || (!SIDEBYSIDE && MOUSECOORDS.y < NEWPARENT->box.y + (NEWPARENT->box.h / 2.F))) {
             // we are hovering over the first node, make PNODE first.
             NEWPARENT->children[1] = OPENINGON;
@@ -318,8 +319,8 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
     if (!PNODE)
         return;
 
-    static auto PANIMATE       = CConfigValue<Config::INTEGER>("misc:animate_manual_resizes");
-    static auto PSMARTRESIZING = CConfigValue<Config::INTEGER>("dwindle:smart_resizing");
+    static auto PANIMATE       = CConfigValue<Config::BOOL>("misc:animate_manual_resizes");
+    static auto PSMARTRESIZING = CConfigValue<Config::BOOL>("dwindle:smart_resizing");
 
     // get some data about our window
     const auto PMONITOR         = m_parent->space()->workspace()->m_monitor;
@@ -410,7 +411,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
 
         Hyprutils::Utils::CScopeGuard x([target, this] {
             // snap all windows, don't animate resizes if they are manual
-            if (target == g_layoutManager->dragController()->target()) {
+            if (target == Layout::mgr()->dragController()->target()) {
                 for (const auto& w : m_dwindleNodesData) {
                     if (w->isNode)
                         continue;
@@ -468,7 +469,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
     }
 
     // snap all windows, don't animate resizes if they are manual
-    if (target == g_layoutManager->dragController()->target()) {
+    if (target == Layout::mgr()->dragController()->target()) {
         for (const auto& w : m_dwindleNodesData) {
             if (w->isNode)
                 continue;
@@ -556,7 +557,7 @@ std::optional<Vector2D> CDwindleAlgorithm::predictSizeForNewTarget() {
 }
 
 void CDwindleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir, bool silent) {
-    static auto    PMONITORFALLBACK = CConfigValue<Config::INTEGER>("binds:window_direction_monitor_fallback");
+    static auto    PMONITORFALLBACK = CConfigValue<Config::BOOL>("binds:window_direction_monitor_fallback");
 
     const auto     PNODE       = getNodeFromTarget(t);
     const Vector2D originalPos = t->position().middle();

@@ -836,8 +836,10 @@ I18n::CI18nEngine::CI18nEngine() {
 
     registerEntry("ja_JP", TXT_KEY_PERMISSION_REQUEST_UNKNOWN, "アプリ <b>{app}</b> が権限を求めています。");
     registerEntry("ja_JP", TXT_KEY_PERMISSION_REQUEST_SCREENCOPY, "アプリ <b>{app}</b> が画面をキャプチャしようとしています。\n\n許可しますか？");
+    registerEntry("ja_JP", TXT_KEY_PERMISSION_REQUEST_CURSOR_POS, "アプリ <b>{app}</b> がカーソルの位置を取得しようとしています。\n\n許可しますか？");
     registerEntry("ja_JP", TXT_KEY_PERMISSION_REQUEST_PLUGIN, "アプリ <b>{app}</b> がプラグイン <b>{plugin}</b> をロードしようとしています。\n\n許可しますか？");
     registerEntry("ja_JP", TXT_KEY_PERMISSION_REQUEST_KEYBOARD, "新しいキーボード <b>{keyboard}</b> が接続されました。\n\n使用を許可しますか？");
+    registerEntry("ja_JP", TXT_KEY_PERMISSION_REQUEST_INPUT_CAPTURE, "アプリ <b>{app}</b> がキーボードやマウスの入力を取得しようとしています。\n\n許可しますか？");
     registerEntry("ja_JP", TXT_KEY_PERMISSION_UNKNOWN_NAME, "（不明）");
     registerEntry("ja_JP", TXT_KEY_PERMISSION_TITLE, "権限の要求");
     registerEntry("ja_JP", TXT_KEY_PERMISSION_PERSISTENCE_HINT, "ヒント：永続的なルールを Hyprland の設定ファイルに記述できます。");

@@ -1,16 +1,32 @@
 #pragma once
 
 #include <string>
+#include <algorithm>
 #include <hyprcursor/hyprcursor.hpp>
 #include "../../includes.hpp"
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../helpers/math/Math.hpp"
+#include "../../helpers/signal/Signal.hpp"
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/time/Time.hpp"
 #include "../../macros.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../managers/XCursorManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
+#include "XCursorManager.hpp"
 #include <aquamarine/buffer/Buffer.hpp>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class IConfigManager;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
+namespace State {
+    class CMonitorStateTracker;
+}
+namespace Event {
+    class CEventBus;
+}
 
 AQUAMARINE_FORWARD(IBuffer);
 
@@ -39,7 +55,7 @@ namespace Pointer::Cursor {
         size_t               m_stride = 0;
     };
 
-    class CCursorManager {
+    class CCursorManager : public Core::Manager<Config::IConfigManager, EventLoop::CEventLoopManager, State::CMonitorStateTracker, Event::CEventBus> {
       public:
         CCursorManager();
         ~CCursorManager();
@@ -89,8 +105,12 @@ namespace Pointer::Cursor {
         std::vector<SScaledShape>                 m_scaledShapes;
         Time::steady_tp                           m_animationStarted;
 
-        SP<CEventLoopTimer>                       m_animationTimer;
+        SP<EventLoop::CEventLoopTimer>            m_animationTimer;
         int                                       m_currentAnimationFrame = 0;
+
+        struct {
+            CHyprSignalListener monitorLayoutChanged;
+        } m_listeners;
     };
 
     UP<CCursorManager>& mgr();

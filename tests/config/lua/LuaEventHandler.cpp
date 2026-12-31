@@ -145,8 +145,7 @@ TEST(ConfigLuaEventHandler, addCustomEventAndDispatchToLua) {
     )"),
               LUA_OK);
 
-    const auto e =
-        makeShared<Event::CEventBus::CCustomEvent>("plugin.my_event", std::vector{Event::CEventBus::CCustomEvent::TYPE_INT, Event::CEventBus::CCustomEvent::TYPE_STRING});
+    const auto e = makeShared<Event::CCustomEvent>("plugin.my_event", std::vector{Event::CCustomEvent::TYPE_INT, Event::CCustomEvent::TYPE_STRING});
     EXPECT_TRUE(Event::bus()->addPluginEvent(e));
     EXPECT_TRUE(CLuaEventHandler::knownEvents().contains("plugin.my_event"));
 
@@ -165,7 +164,7 @@ TEST(ConfigLuaEventHandler, removingPluginEventUnregistersLuaEvent) {
     CLuaCaller       caller(L, [](std::string&&) {});
     CLuaEventHandler handler(caller);
 
-    const auto       e = makeShared<Event::CEventBus::CCustomEvent>("plugin.to_be_removed", std::vector<Event::CEventBus::CCustomEvent::eType>{});
+    const auto       e = makeShared<Event::CCustomEvent>("plugin.to_be_removed", std::vector<Event::CCustomEvent::eType>{});
     EXPECT_TRUE(Event::bus()->addPluginEvent(e));
     EXPECT_TRUE(CLuaEventHandler::knownEvents().contains("plugin.to_be_removed"));
 
@@ -179,7 +178,7 @@ TEST(ConfigLuaEventHandler, addCustomEventDuplicateFails) {
     CLuaCaller       caller(L, [](std::string&&) {});
     CLuaEventHandler handler(caller);
 
-    const auto       ev = makeShared<Event::CEventBus::CCustomEvent>("plugin.dup", std::vector<Event::CEventBus::CCustomEvent::eType>{});
+    const auto       ev = makeShared<Event::CCustomEvent>("plugin.dup", std::vector<Event::CCustomEvent::eType>{});
 
     EXPECT_TRUE(handler.addCustomEvent(ev));
     EXPECT_FALSE(handler.addCustomEvent(ev));

@@ -4,7 +4,7 @@
 #include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
 #include "../output/Monitor.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 
 #include <aquamarine/backend/Headless.hpp>
 
@@ -13,7 +13,7 @@ using namespace State;
 static constexpr const long long READY_TIMEOUT_TO_UNSAFE_MS = 2000;
 
 UP<CFallbackStateKeeper>&        State::fallbackState() {
-    static UP<CFallbackStateKeeper> p = makeUnique<CFallbackStateKeeper>();
+    static UP<CFallbackStateKeeper> p;
     return p;
 }
 
@@ -69,9 +69,9 @@ void CFallbackStateKeeper::initSignals() {
     // can run properly
 
     m_listeners.ready = Event::bus()->m_events.ready.listen([this] {
-        m_launchTimer = makeShared<CEventLoopTimer>(
+        m_launchTimer = makeShared<EventLoop::CEventLoopTimer>(
             std::chrono::milliseconds(READY_TIMEOUT_TO_UNSAFE_MS),
-            [this](SP<CEventLoopTimer> self, void* data) {
+            [this](SP<EventLoop::CEventLoopTimer> self, void* data) {
                 if (!State::monitorState()->monitors().empty() && (State::monitorState()->monitors().size() > 1 || State::monitorState()->monitors().front() != m_fallbackOutput)) {
                     LOG(Log::WARN, "[FallbackStateKeeper] Launch timeout of {}ms exceeded, but we have monitors?!", READY_TIMEOUT_TO_UNSAFE_MS);
                     m_launchTimer.reset();
@@ -84,22 +84,22 @@ void CFallbackStateKeeper::initSignals() {
             },
             nullptr);
 
-        g_pEventLoopManager->addTimer(m_launchTimer);
+        EventLoop::mgr()->addTimer(m_launchTimer);
     });
 
     m_listeners.start = Event::bus()->m_events.start.listen([this] {
         LOG(Log::WARN, "[FallbackStateKeeper] Start fired, removing fallback timer");
 
-        g_pEventLoopManager->removeTimer(m_launchTimer);
+        EventLoop::mgr()->removeTimer(m_launchTimer);
         m_launchTimer = nullptr;
 
-        g_pEventLoopManager->doLater([this] { setFallbackActive(false); });
+        EventLoop::mgr()->doLater([this] { setFallbackActive(false); });
     });
 }
 
 void CFallbackStateKeeper::initOutput() {
     SP<Aquamarine::IBackendImplementation> headless;
-    for (auto const& impl : g_pCompositor->m_aqBackend->getImplementations()) {
+    for (auto const& impl : Core::compositor()->m_aqBackend->getImplementations()) {
         if (impl->type() == Aquamarine::AQ_BACKEND_HEADLESS) {
             headless = impl;
             break;
@@ -124,7 +124,7 @@ void CFallbackStateKeeper::setFallbackActive(bool enabled) {
     if (m_fallbackStateUpdateDeferred)
         return;
 
-    g_pEventLoopManager->doLater([this] {
+    EventLoop::mgr()->doLater([this] {
         m_fallbackStateUpdateDeferred = false;
 
         // edge case, dk if possible.

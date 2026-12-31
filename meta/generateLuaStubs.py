@@ -243,7 +243,8 @@ def lua_type_from_config_ctor(ctor: str) -> str:
         "CLuaConfigString": "string",
         "CLuaConfigColor": "string",
         "CLuaConfigVec2": "HL.Vec2Like",
-        "CLuaConfigCssGap": "integer|HL.CssGap",
+        "CLuaConfigCssGap": "number|HL.CssGap",
+        "CLuaConfigCorners": "integer|boolean|HL.Corners",
         "CLuaConfigFontWeight": "integer|string",
         "CLuaConfigGradient": "string|HL.Gradient",
     }
@@ -262,7 +263,8 @@ def parse_config_values(root: Path) -> dict[str, str]:
         "String": "string",
         "Color": "string",
         "Vec2": "HL.Vec2Like",
-        "CssGap": "integer|HL.CssGap",
+        "CssGap": "number|HL.CssGap",
+        "Corners": "integer|boolean|HL.Corners",
         "FontWeight": "integer|string",
         "Gradient": "string|HL.Gradient",
     }
@@ -342,6 +344,7 @@ def extract_initializer_body(source: str, array_name: str) -> str:
 
 def parse_descriptor_fields(root: Path) -> dict[str, dict[str, str]]:
     source = read_text(root / "src/config/lua/bindings/LuaBindingsConfigRules.cpp")
+    source += "\n" + read_text(root / "src/config/lua/bindings/LuaBindingsInternal.hpp")
     arrays = {
         "MONITOR_FIELDS": "HL.MonitorSpec",
         "DEVICE_FIELDS": "HL.DeviceSpec",
@@ -557,6 +560,7 @@ def generate_stub(root: Path) -> str:
         "hl.notification.create": "fun(opts?: HL.NotificationOptions): HL.Notification",
         "hl.notification.get": "fun(): HL.Notification[]",
         "hl.layout.register": "fun(name: string, provider: HL.LayoutProvider): nil",
+        "hl.decoration.register": "fun(name: string, spec: HL.DecorationSpec): nil",
         "hl.exec_cmd": "fun(cmd: string, rules?: table<string, string|number|boolean>): nil",
         "hl.get_loaded_plugins": "fun(): HL.Plugin[]",
         "hl.is_key_down": "fun(key: number|string): boolean",
@@ -572,6 +576,7 @@ def generate_stub(root: Path) -> str:
     object_method_signatures: dict[tuple[str, str], str] = {
         ("HL.Group", "add"): "fun(self: HL.Group, window: HL.Window, index?: integer)",
         ("HL.Group", "remove"): "fun(self: HL.Group, window_or_index: HL.Window|integer)",
+        ("HL.Window", "get_floating_restore_box"): "fun(self: HL.Window): HL.Box|nil",
     }
 
     # Helper-based __index implementations need explicit field types and optionality.
@@ -593,7 +598,7 @@ def generate_stub(root: Path) -> str:
             "num_lock": ("boolean", True),
             "main": ("boolean", True),
             "belongs_to": ("{address:string, name:string}", True),
-        },
+        }
     }
 
     lines: list[str] = []
@@ -610,8 +615,9 @@ def generate_stub(root: Path) -> str:
     lines.append("---@alias HL.WorkspaceSelector string|integer|HL.Workspace")
     lines.append("---@alias HL.WindowSelector string|integer|HL.Window")
     lines.append("---@alias HL.Vec2Like HL.Vec2|{x:number, y:number}|{number, number}|string")
-    lines.append("---@alias HL.CssGap integer|{top?:integer, right?:integer, bottom?:integer, left?:integer}")
-    lines.append("---@alias HL.Gradient string|{colors:string[], angle?:number}")
+    lines.append("---@alias HL.CssGap number|{top?:number, right?:number, bottom?:number, left?:number}")
+    lines.append("---@alias HL.Corners {top_left?:integer, top_right?:integer, bottom_right?:integer, bottom_left?:integer}")
+    lines.append("---@alias HL.Gradient string|{colors:string[], angle?:number, whole_monitor?:boolean}")
     lines.append("")
     lines.append("---@class HL.Dispatcher")
     lines.append("local __HL_Dispatcher = {}")
@@ -687,6 +693,41 @@ def generate_stub(root: Path) -> str:
             [
                 ("recalculate", "fun(ctx: HL.LayoutContext): nil", False),
                 ("layout_msg", "fun(ctx: HL.LayoutContext, msg: string): boolean|string|nil", True),
+            ],
+        )
+    )
+    lines.append("")
+
+    lines.append("--- A window decoration built with hyprtoolkit. Windows get it through the `decorations` window rule.")
+    lines.extend(
+        emit_class_block(
+            "HL.DecorationSpec",
+            [
+                ("edge", '"top"|"bottom"|"left"|"right"', False),
+                ("size", "integer", False),
+                ("priority", "integer", True),
+                ("reserved", "boolean", True),
+                ("layer", '"bottom"|"under"|"over"|"overlay"', True),
+                ("input", "boolean", True),
+                ("create", "fun(deco: HL.Decoration): nil", False),
+            ],
+        )
+    )
+    lines.append("")
+
+    lines.append("--- A decoration on a window. `root` is a hyprtoolkit element, build the decoration's widgets in it.")
+    lines.append("--- Subscribe to events with `deco:on()` instead of `hl.on()`: its subscriptions are removed with the decoration.")
+    lines.append("--- `hl.on()` subscriptions would outlive it, and keep its widgets alive until the config is reloaded.")
+    lines.append("--- `deco:drag()` moves the window once the pointer moves, call it from a left press on the decoration.")
+    lines.extend(
+        emit_class_block(
+            "HL.Decoration",
+            [
+                ("window", "HL.Window", False),
+                ("name", "string", False),
+                ("root", "any", False),
+                ("on", "fun(self: HL.Decoration, event: HL.EventName, cb: fun(...)): HL.EventSubscription", False),
+                ("drag", "fun(self: HL.Decoration): nil", False),
             ],
         )
     )
@@ -861,6 +902,10 @@ def generate_stub(root: Path) -> str:
     emit_namespace(api_tree, [])
 
     lines.append('---@overload fun(event: "window.update_state", cb: fun(window: HL.Window|nil, changes: HL.WindowStateUpdate)): HL.EventSubscription')
+    lines.append('---@overload fun(event: "decoration.pointer_move", cb: fun(window: HL.Window|nil, name: string, x: number, y: number)): HL.EventSubscription')
+    lines.append(
+        '---@overload fun(event: "decoration.pointer_button", cb: fun(window: HL.Window|nil, name: string, button: integer, pressed: boolean, x: number, y: number)): HL.EventSubscription'
+    )
     lines.append("---@param event HL.EventName")
     lines.append("---@param cb fun(...)")
     lines.append("---@return HL.EventSubscription")

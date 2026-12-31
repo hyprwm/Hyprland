@@ -9,8 +9,8 @@
 #include "../../supplementary/executor/Executor.hpp"
 
 #include "../../../devices/IKeyboard.hpp"
-#include "../../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../../managers/SessionLockManager.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
+#include "../../../sessionLock/SessionLockManager.hpp"
 #include "../../../plugins/PluginSystem.hpp"
 #include "../../../keybinds/Manager.hpp"
 #include "../../../keybinds/Resolver.hpp"
@@ -268,12 +268,12 @@ static int hlVersion(lua_State* L) {
 }
 
 static int hlGetPlugins(lua_State* L) {
-    if (!g_pPluginSystem) {
+    if (!Plugins::system()) {
         lua_newtable(L);
         return 1;
     }
 
-    const auto PLUGINS = g_pPluginSystem->getAllPlugins();
+    const auto PLUGINS = Plugins::system()->getAllPlugins();
 
     lua_createtable(L, PLUGINS.size(), 0);
 
@@ -311,16 +311,16 @@ static int hlExecCmd(lua_State* L) {
 }
 
 static int hlClearCrashedLockscreen(lua_State* L) {
-    if (!g_pSessionLockManager)
+    if (!SessionLock::mgr())
         return Internal::configError(L, "hl.clear_crashed_lockscreen: sessionLockMgr not init'd yet");
 
-    if (!g_pSessionLockManager->isSessionLocked())
+    if (!SessionLock::mgr()->isSessionLocked())
         return Internal::configError(L, "hl.clear_crashed_lockscreen: session is not locked");
 
-    if (g_pSessionLockManager->clientLocked() || g_pSessionLockManager->clientDenied())
+    if (SessionLock::mgr()->clientLocked())
         return Internal::configError(L, "hl.clear_crashed_lockscreen: session is locked with a client, refusing to unlock");
 
-    g_pSessionLockManager->forceUnlock();
+    SessionLock::mgr()->forceUnlock();
 
     return 0;
 }
@@ -333,7 +333,7 @@ static int hlDispatch(lua_State* L) {
     if (caller->guardedPCall(L, 0, 1, 0, CLuaCaller::LUA_TIMEOUT_DISPATCH_MS, "hl.dispatch") != LUA_OK) {
         const auto ERR = caller->errorToString(L, -1);
         lua_pop(L, 1);
-        return Internal::dispatcherError(L, std::format("hl.dispatch: {}", ERR), Config::Actions::eActionErrorLevel::ERROR, Config::Actions::eActionErrorCode::LUA_ERROR);
+        return Internal::dispatcherError(L, std::format("hl.dispatch: {}", ERR), Actions::eActionErrorLevel::ERROR, Actions::eActionErrorCode::LUA_ERROR);
     }
 
     if (lua_isnil(L, -1)) {
@@ -436,9 +436,9 @@ static int hlTimer(lua_State* L) {
     else if (type != "oneshot")
         return Internal::configError(L, "hl.timer: opts.type must be \"repeat\" or \"oneshot\"");
 
-    auto timer = makeShared<CEventLoopTimer>(
+    auto timer = makeShared<EventLoop::CEventLoopTimer>(
         std::chrono::milliseconds(timeoutMs),
-        [fn = makeShared<CLuaRef>(mgr->luaStateLifetime(), L, 1), repeat, timeoutMs, mgr](SP<CEventLoopTimer> self, void* data) {
+        [fn = makeShared<CLuaRef>(mgr->luaStateLifetime(), L, 1), repeat, timeoutMs, mgr](SP<EventLoop::CEventLoopTimer> self, void* data) {
             // update repeat already so that if we call set_timeout inside
             // our timer it doesn't get overwritten
             if (repeat)
@@ -449,14 +449,14 @@ static int hlTimer(lua_State* L) {
             // drop every owner so fn is released right away
             if (!repeat) {
                 std::erase(mgr->m_luaTimers, self);
-                g_pEventLoopManager->removeTimer(self);
+                EventLoop::mgr()->removeTimer(self);
             }
         },
         nullptr);
 
     mgr->m_luaTimers.emplace_back(timer);
-    if (g_pEventLoopManager)
-        g_pEventLoopManager->addTimer(timer);
+    if (EventLoop::mgr())
+        EventLoop::mgr()->addTimer(timer);
 
     Objects::CLuaTimer::push(L, timer, timeoutMs);
     return 1;

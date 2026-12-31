@@ -2,13 +2,14 @@
 
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/math/Math.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../config/shared/ConfigErrors.hpp"
 
 #include "supplementary/DragController.hpp"
 
 #include <optional>
 #include <expected>
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 namespace Layout {
     class ITarget;
@@ -58,7 +59,7 @@ namespace Layout {
         SNAP_RIGHT   = (1 << 3),
     };
 
-    class CLayoutManager {
+    class CLayoutManager : public Core::Manager<> {
       public:
         CLayoutManager();
         ~CLayoutManager() = default;
@@ -106,6 +107,6 @@ namespace Layout {
       private:
         UP<Supplementary::CDragStateController> m_dragStateController = makeUnique<Supplementary::CDragStateController>();
     };
-}
 
-inline UP<Layout::CLayoutManager> g_layoutManager;
+    UP<CLayoutManager>& mgr();
+}

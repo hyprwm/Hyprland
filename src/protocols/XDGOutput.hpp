@@ -2,6 +2,7 @@
 
 #include "xdg-output-unstable-v1.hpp"
 #include "WaylandProtocol.hpp"
+#include "../helpers/signal/Signal.hpp"
 #include <optional>
 
 class CXDGOutputProtocol;
@@ -41,6 +42,11 @@ class CXDGOutputProtocol : public IWaylandProtocol {
     //
     std::vector<UP<CZxdgOutputManagerV1>> m_managerResources;
     std::vector<UP<CXDGOutput>>           m_xdgOutputs;
+
+    struct {
+        CHyprSignalListener monitorLayoutChanged;
+        CHyprSignalListener configReloaded;
+    } m_listeners;
 
     friend class CXDGOutput;
 };

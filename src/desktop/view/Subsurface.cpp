@@ -1,12 +1,15 @@
 #include "Subsurface.hpp"
+#include "../../render/SurfaceGeometry.hpp"
 #include "../state/FocusState.hpp"
 #include "window/Window.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../protocols/core/Compositor.hpp"
 #include "../../protocols/core/Subcompositor.hpp"
-#include "../../render/Renderer.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../output/Monitor.hpp"
+#include "window/WindowPresentation.hpp"
+#include "../../output/Damage.hpp"
+#include "LayerSurface.hpp"
 
 using namespace Desktop;
 using namespace Desktop::View;
@@ -105,7 +108,7 @@ bool CSubsurface::mapped() const {
 bool CSubsurface::focusAvailable() const {
     if (!m_windowParent.expired()) {
         const auto WINDOW = m_windowParent.lock();
-        return WINDOW->mapped() && WINDOW->acceptsInput() && g_pHyprRenderer->shouldRenderWindow(WINDOW);
+        return WINDOW->mapped() && WINDOW->acceptsInput() && WINDOW->presentation().visible();
     }
     if (m_popupParent)
         return m_popupParent->mapped() && m_popupParent->acceptsInput();
@@ -178,7 +181,7 @@ void CSubsurface::checkSiblingDamage() {
             continue;
 
         const auto COORDS = n->coordsGlobal();
-        g_pHyprRenderer->damageSurface(n->wlSurface()->resource(), COORDS.x, COORDS.y, SCALE);
+        Monitor::Damage::surface(n->wlSurface()->resource(), COORDS.x, COORDS.y, SCALE);
     }
 }
 
@@ -196,14 +199,14 @@ void CSubsurface::recheckDamageForSubsurfaces(int depth) {
         if (!GEOMETRYUNCHANGED) {
             // damage the old area to clear stale pixels
             if (n->m_hasLastRecheckGeometry)
-                g_pHyprRenderer->damageBox(CBox{n->m_lastRecheckGlobalPos, n->m_lastRecheckGlobalSize}.expand(4));
+                Monitor::Damage::box(CBox{n->m_lastRecheckGlobalPos, n->m_lastRecheckGlobalSize}.expand(4));
 
             n->m_lastRecheckGlobalPos   = COORDS;
             n->m_lastRecheckGlobalSize  = SIZE;
             n->m_hasLastRecheckGeometry = true;
 
             // damage the new area
-            g_pHyprRenderer->damageBox(CBox{COORDS, SIZE}.expand(4));
+            Monitor::Damage::box(CBox{COORDS, SIZE}.expand(4));
         }
 
         // recurse into children to handle nested subsurface trees
@@ -216,7 +219,7 @@ void CSubsurface::onCommit() {
     if (!m_windowParent.expired() && (!m_windowParent->mapped() || !m_windowParent->m_workspace->visible())) {
         m_lastSize = m_wlSurface->resource()->m_current.size;
 
-        static auto PLOGDAMAGE = CConfigValue<Config::INTEGER>("debug:log_damage");
+        static auto PLOGDAMAGE = CConfigValue<Config::BOOL>("debug:log_damage");
         if (*PLOGDAMAGE)
             LOG(Log::DEBUG, "Refusing to commit damage from a subsurface of {} because it's invisible.", m_windowParent.lock());
         return;
@@ -224,7 +227,10 @@ void CSubsurface::onCommit() {
 
     const auto COORDS = coordsGlobal();
 
-    g_pHyprRenderer->damageSurface(m_wlSurface->resource(), COORDS.x, COORDS.y);
+    // damageSurface consumes damage, so snapshot it for the tearing check below
+    const bool HADDAMAGE = !m_wlSurface->resource()->m_current.damage.empty() || !m_wlSurface->resource()->m_current.bufferDamage.empty();
+
+    Monitor::Damage::surface(m_wlSurface->resource(), COORDS.x, COORDS.y);
 
     if (m_popupParent && !m_popupParent->inert() && m_popupParent->wlSurface())
         m_popupParent->recheckTree();
@@ -239,6 +245,10 @@ void CSubsurface::onCommit() {
         m_lastSize     = m_wlSurface->resource()->m_current.size;
         m_lastPosition = m_subsurface->m_position;
     }
+
+    // tearing: if we are the solitary resource (e.g. wine wayland), our commits drive torn repaints
+    if (const auto PWINDOW = m_windowParent.lock(); PWINDOW && PWINDOW->getSolitaryResource() == m_wlSurface->resource())
+        PWINDOW->tearOnSurfaceCommit(m_wlSurface->resource(), HADDAMAGE);
 }
 
 void CSubsurface::onDestroy() {
@@ -279,7 +289,7 @@ void CSubsurface::onMap() {
     const auto COORDS = coordsGlobal();
     CBox       box{COORDS, m_lastSize};
     box.expand(4);
-    g_pHyprRenderer->damageBox(box);
+    Monitor::Damage::box(box);
 
     if (!m_windowParent.expired())
         m_windowParent->updateSurfaceScaleTransformDetails();
@@ -293,9 +303,9 @@ void CSubsurface::onUnmap() {
     m_hasLastRecheckGeometry = false;
 
     if (m_wlSurface->resource() == Desktop::focusState()->surface())
-        g_pInputManager->releaseAllMouseButtons();
+        Input::mgr()->releaseAllMouseButtons();
 
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->simulateMouseMovement();
 
     // TODO: should this remove children? Currently it won't, only on .destroy
 }
@@ -312,7 +322,7 @@ void CSubsurface::damageLastArea() {
 
     CBox           box{COORDS, m_lastSize};
     box.expand(4);
-    g_pHyprRenderer->damageBox(box);
+    Monitor::Damage::box(box);
 }
 
 Vector2D CSubsurface::coordsRelativeToParent() const {
@@ -332,6 +342,10 @@ Vector2D CSubsurface::coordsGlobal() const {
         coords += m_layerSurfaceParent->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
 
     return coords;
+}
+
+Vector2D CSubsurface::renderScale() const {
+    return Render::windowSubsurfaceScale(m_windowParent.lock());
 }
 
 void CSubsurface::initExistingSubsurfaces(SP<CWLSurfaceResource> pSurface) {

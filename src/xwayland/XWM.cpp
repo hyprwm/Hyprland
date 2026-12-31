@@ -15,23 +15,25 @@
 #include "XWayland.hpp"
 #include "../Compositor.hpp"
 #include "../protocols/core/Seat.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
-#include "../managers/SeatManager.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
+#include "../seat/SeatManager.hpp"
 #include "../helpers/env/Env.hpp"
 #include "../helpers/string/StringUtils.hpp"
 #include "../protocols/XWaylandShell.hpp"
 #include "../protocols/core/Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/window/X11Backend.hpp"
+#include "../desktop/view/window/Window.hpp"
 using Hyprutils::Memory::CUniquePointer;
 
 using namespace Hyprutils::OS;
+using namespace XWayland;
 
 #define XCB_EVENT_RESPONSE_TYPE_MASK 0x7f
 constexpr size_t INCR_CHUNK_SIZE = 64ul * 1024;
 
 static int       onX11Event(int fd, uint32_t mask, void* data) {
-    return g_pXWayland->m_wm->onEvent(fd, mask);
+    return XWayland::xwayland()->m_wm->onEvent(fd, mask);
 }
 
 static int writeDataSource(int fd, uint32_t mask, void* data);
@@ -344,6 +346,20 @@ void CXWM::readProp(SP<CXWaylandSurface> XSURF, uint32_t atom, xcb_get_property_
         XSURF->m_protocols.assign(atoms, atoms + reply->value_len);
     };
 
+    auto handleMotifHints = [&]() {
+        // fields: flags, functions, decorations, input mode, status
+        constexpr uint32_t MWM_HINTS_DECORATIONS = 1 << 1;
+
+        const auto*        hints         = rc<const uint32_t*>(value);
+        const bool         NODECORATIONS = reply->format == 32 && reply->value_len >= 3 && (hints[0] & MWM_HINTS_DECORATIONS) && hints[2] == 0;
+
+        if (XSURF->m_noDecorations == NODECORATIONS)
+            return;
+
+        XSURF->m_noDecorations = NODECORATIONS;
+        XSURF->m_events.decorationsChanged.emit();
+    };
+
     if (atom == XCB_ATOM_WM_CLASS)
         handleWMClass();
     else if (atom == XCB_ATOM_WM_NAME || atom == HYPRATOMS["_NET_WM_NAME"])
@@ -362,6 +378,8 @@ void CXWM::readProp(SP<CXWaylandSurface> XSURF, uint32_t atom, xcb_get_property_
         handleSizeHints();
     else if (atom == HYPRATOMS["WM_PROTOCOLS"])
         handleWMProtocols();
+    else if (atom == HYPRATOMS["_MOTIF_WM_HINTS"])
+        handleMotifHints();
     else {
         LOG(Log::TRACE, "[xwm] Unhandled prop {} -> {}", atom, propName);
         return;
@@ -410,7 +428,7 @@ void CXWM::handleClientMessage(xcb_client_message_event_t* e) {
         }
 
         auto id       = e->data.data32[0];
-        auto resource = wl_client_get_object(g_pXWayland->m_server->m_xwaylandClient, id);
+        auto resource = wl_client_get_object(XWayland::xwayland()->m_server->m_xwaylandClient, id);
         if (resource) {
             auto surf = CWLSurfaceResource::fromResource(resource);
             associate(XSURF, surf);
@@ -710,7 +728,7 @@ bool CXWM::handleSelectionPropertyNotify(xcb_property_notify_event_t* e) {
             int result = sel->onWrite();
 
             if (result == 1 && !transfer->eventSource) {
-                transfer->eventSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, sel);
+                transfer->eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, sel);
             }
         } else if (e->state == XCB_PROPERTY_DELETE) {
             getTransferData(*sel);
@@ -755,7 +773,7 @@ void CXWM::handleSelectionRequest(xcb_selection_request_event_t* e) {
         return;
     }
 
-    if (!g_pSeatManager->m_state.keyboardFocusResource || g_pSeatManager->m_state.keyboardFocusResource->client() != g_pXWayland->m_server->m_xwaylandClient) {
+    if (!Seat::mgr()->state().keyboardFocusResource || Seat::mgr()->state().keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient) {
         LOG(Log::TRACE, "[xwm] Ignoring clipboard access: xwayland not in focus");
         selectionSendNotify(e, false);
         return;
@@ -764,8 +782,8 @@ void CXWM::handleSelectionRequest(xcb_selection_request_event_t* e) {
     if (e->target == HYPRATOMS["TARGETS"]) {
         // send mime types
         std::vector<std::string> mimes;
-        if (sel == &m_clipboard && g_pSeatManager->m_selection.currentSelection)
-            mimes = g_pSeatManager->m_selection.currentSelection->mimes();
+        if (sel == &m_clipboard && Seat::mgr()->m_selection.currentSelection)
+            mimes = Seat::mgr()->m_selection.currentSelection->mimes();
         else if (sel == &m_dndSelection && !m_dndDataOffers.empty() && m_dndDataOffers.at(0)->m_source)
             mimes = m_dndDataOffers.at(0)->m_source->mimes();
 
@@ -809,7 +827,7 @@ void CXWM::handleSelectionRequest(xcb_selection_request_event_t* e) {
 bool CXWM::handleSelectionXFixesNotify(xcb_xfixes_selection_notify_event_t* e) {
     LOG(Log::TRACE, "[xwm] Selection xfixes notify for {}", e->selection);
 
-    // IMPORTANT: mind the g_pSeatManager below
+    // IMPORTANT: mind the Seat::mgr() below
     SXSelection* sel = getSelection(e->selection);
 
     if (!sel) {
@@ -823,9 +841,9 @@ bool CXWM::handleSelectionXFixesNotify(xcb_xfixes_selection_notify_event_t* e) {
     if (e->owner == XCB_WINDOW_NONE) {
         if (sel->owner != sel->window) {
             if (sel == &m_clipboard)
-                g_pSeatManager->setCurrentSelection(nullptr);
+                Seat::mgr()->setCurrentSelection(nullptr);
             else if (sel == &m_primarySelection)
-                g_pSeatManager->setCurrentPrimarySelection(nullptr);
+                Seat::mgr()->setCurrentPrimarySelection(nullptr);
         }
 
         sel->owner = 0;
@@ -875,10 +893,10 @@ int CXWM::onEvent(int fd, uint32_t mask) {
         LOG(Log::ERR, "XWayland has yeeten the xwm off?!");
         LOG(Log::CRIT, "XWayland has yeeten the xwm off?!");
         // Attempt to create fresh instance
-        g_pEventLoopManager->doLater([]() {
-            g_pXWayland->m_wm.reset();
-            g_pXWayland->m_server.reset();
-            g_pXWayland = makeUnique<CXWayland>(true);
+        EventLoop::mgr()->doLater([]() {
+            XWayland::xwayland()->m_wm.reset();
+            XWayland::xwayland()->m_server.reset();
+            XWayland::xwayland() = makeUnique<CXWayland>(true);
         });
         return 0;
     }
@@ -1020,7 +1038,7 @@ void CXWM::getRenderFormat() {
     m_renderFormatID = format->id;
 }
 
-CXWM::CXWM() : m_connection(makeUnique<CXCBConnection>(g_pXWayland->m_server->m_xwmFDs[0].get())) {
+CXWM::CXWM() : m_connection(makeUnique<CXCBConnection>(XWayland::xwayland()->m_server->m_xwmFDs[0].get())) {
 
     if (m_connection->hasError()) {
         LOG(Log::ERR, "[xwm] Couldn't start, error {}", m_connection->hasError());
@@ -1038,7 +1056,7 @@ CXWM::CXWM() : m_connection(makeUnique<CXCBConnection>(g_pXWayland->m_server->m_
     xcb_screen_iterator_t screen_iterator = xcb_setup_roots_iterator(xcb_get_setup(getConnection()));
     m_screen                              = screen_iterator.data;
 
-    m_eventSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, g_pXWayland->m_server->m_xwmFDs[0].get(), WL_EVENT_READABLE, ::onX11Event, nullptr);
+    m_eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, XWayland::xwayland()->m_server->m_xwmFDs[0].get(), WL_EVENT_READABLE, ::onX11Event, nullptr);
 
     gatherResources();
     getVisual();
@@ -1156,7 +1174,7 @@ void CXWM::sendState(SP<CXWaylandSurface> surf) {
 }
 
 void CXWM::onNewSurface(SP<CWLSurfaceResource> surf) {
-    if (surf->client() != g_pXWayland->m_server->m_xwaylandClient)
+    if (surf->client() != XWayland::xwayland()->m_server->m_xwaylandClient)
         return;
 
     LOG(Log::DEBUG, "[xwm] New XWayland surface at {:x}", rc<uintptr_t>(surf.get()));
@@ -1190,10 +1208,17 @@ void CXWM::onNewResource(SP<CXWaylandSurfaceResource> resource) {
 }
 
 void CXWM::readWindowData(SP<CXWaylandSurface> surf) {
-    const std::array<xcb_atom_t, 9> interestingProps = {
-        XCB_ATOM_WM_CLASS,          XCB_ATOM_WM_NAME,          XCB_ATOM_WM_TRANSIENT_FOR,        HYPRATOMS["WM_HINTS"],
-        HYPRATOMS["_NET_WM_STATE"], HYPRATOMS["_NET_WM_NAME"], HYPRATOMS["_NET_WM_WINDOW_TYPE"], HYPRATOMS["WM_NORMAL_HINTS"],
+    const std::array<xcb_atom_t, 10> interestingProps = {
+        XCB_ATOM_WM_CLASS,
+        XCB_ATOM_WM_NAME,
+        XCB_ATOM_WM_TRANSIENT_FOR,
+        HYPRATOMS["WM_HINTS"],
+        HYPRATOMS["_NET_WM_STATE"],
+        HYPRATOMS["_NET_WM_NAME"],
+        HYPRATOMS["_NET_WM_WINDOW_TYPE"],
+        HYPRATOMS["WM_NORMAL_HINTS"],
         HYPRATOMS["WM_PROTOCOLS"],
+        HYPRATOMS["_MOTIF_WM_HINTS"],
     };
 
     for (size_t i = 0; i < interestingProps.size(); i++) {
@@ -1271,9 +1296,9 @@ void CXWM::updateClientList() {
 }
 
 void CXWM::updateWorkArea(int x, int y, int w, int h) {
-    if (!g_pXWayland || !g_pXWayland->m_wm || !g_pXWayland->m_wm->getConnection() || !m_screen || !m_screen->root)
+    if (!XWayland::xwayland() || !XWayland::xwayland()->m_wm || !XWayland::xwayland()->m_wm->getConnection() || !m_screen || !m_screen->root)
         return;
-    auto connection = g_pXWayland->m_wm->getConnection();
+    auto connection = XWayland::xwayland()->m_wm->getConnection();
 
     if (w <= 0 || h <= 0) {
         xcb_delete_property(connection, m_screen->root, HYPRATOMS["_NET_WORKAREA"]);
@@ -1320,12 +1345,12 @@ void CXWM::initSelection() {
 
     createSelectionWindow(m_clipboard.window, "CLIPBOARD_MANAGER");
     createSelectionWindow(m_clipboard.window, "CLIPBOARD");
-    m_clipboard.listeners.setSelection        = g_pSeatManager->m_events.setSelection.listen([this] { m_clipboard.onSelection(); });
-    m_clipboard.listeners.keyboardFocusChange = g_pSeatManager->m_events.keyboardFocusChange.listen([this] { m_clipboard.onKeyboardFocus(); });
+    m_clipboard.listeners.setSelection        = Seat::mgr()->m_events.setSelection.listen([this] { m_clipboard.onSelection(); });
+    m_clipboard.listeners.keyboardFocusChange = Seat::mgr()->m_events.keyboardFocusChange.listen([this] { m_clipboard.onKeyboardFocus(); });
 
     createSelectionWindow(m_primarySelection.window, "PRIMARY");
-    m_primarySelection.listeners.setSelection        = g_pSeatManager->m_events.setPrimarySelection.listen([this] { m_primarySelection.onSelection(); });
-    m_primarySelection.listeners.keyboardFocusChange = g_pSeatManager->m_events.keyboardFocusChange.listen([this] { m_primarySelection.onKeyboardFocus(); });
+    m_primarySelection.listeners.setSelection        = Seat::mgr()->m_events.setPrimarySelection.listen([this] { m_primarySelection.onSelection(); });
+    m_primarySelection.listeners.keyboardFocusChange = Seat::mgr()->m_events.keyboardFocusChange.listen([this] { m_primarySelection.onKeyboardFocus(); });
 
     createSelectionWindow(m_dndSelection.window, "XdndAware", true);
     const uint32_t xdndVersion = XDND_VERSION;
@@ -1344,9 +1369,9 @@ void CXWM::setClipboardToWayland(SXSelection& sel) {
     LOG(Log::DEBUG, "[xwm] X selection at {:x} takes {}", rc<uintptr_t>(sel.dataSource.get()), (&sel == &m_clipboard) ? "clipboard" : "primary selection");
 
     if (&sel == &m_clipboard)
-        g_pSeatManager->setCurrentSelection(sel.dataSource);
+        Seat::mgr()->setCurrentSelection(sel.dataSource);
     else if (&sel == &m_primarySelection)
-        g_pSeatManager->setCurrentPrimarySelection(sel.dataSource);
+        Seat::mgr()->setCurrentPrimarySelection(sel.dataSource);
 }
 
 static int writeDataSource(int fd, uint32_t mask, void* data) {
@@ -1409,7 +1434,7 @@ void CXWM::getTransferData(SXSelection& sel) {
     if (updatedTransfer->eventSource || updatedTransfer->wlFD.get() == -1)
         return;
 
-    updatedTransfer->eventSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, updatedTransfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, &sel);
+    updatedTransfer->eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, updatedTransfer->wlFD.get(), WL_EVENT_WRITABLE, ::writeDataSource, &sel);
 }
 
 void CXWM::setCursor(unsigned char* pixData, uint32_t stride, const Vector2D& size, const Vector2D& hotspot) {
@@ -1458,7 +1483,7 @@ SP<IDataOffer> CXWM::createX11DataOffer(SP<CWLSurfaceResource> surf, SP<IDataSou
     }
 
     // invalidate old
-    g_pXWayland->m_wm->m_dndDataOffers.clear();
+    XWayland::xwayland()->m_wm->m_dndDataOffers.clear();
 
     auto offer               = m_dndDataOffers.emplace_back(makeShared<CX11DataOffer>());
     offer->m_self            = offer;
@@ -1469,11 +1494,11 @@ SP<IDataOffer> CXWM::createX11DataOffer(SP<CWLSurfaceResource> surf, SP<IDataSou
 }
 
 void SXSelection::onSelection() {
-    const bool isClipboard = this == &g_pXWayland->m_wm->m_clipboard;
-    const bool isPrimary   = this == &g_pXWayland->m_wm->m_primarySelection;
+    const bool isClipboard = this == &XWayland::xwayland()->m_wm->m_clipboard;
+    const bool isPrimary   = this == &XWayland::xwayland()->m_wm->m_primarySelection;
 
-    auto       currentSel     = g_pSeatManager->m_selection.currentSelection;
-    auto       currentPrimSel = g_pSeatManager->m_selection.currentPrimarySelection;
+    auto       currentSel     = Seat::mgr()->m_selection.currentSelection;
+    auto       currentPrimSel = Seat::mgr()->m_selection.currentPrimarySelection;
 
     const bool isX11Clipboard = isClipboard && currentSel && currentSel->type() == DATA_SOURCE_TYPE_X11;
     const bool isX11Primary   = isPrimary && currentPrimSel && currentPrimSel->type() == DATA_SOURCE_TYPE_X11;
@@ -1481,29 +1506,29 @@ void SXSelection::onSelection() {
     if (isX11Clipboard || isX11Primary)
         return;
 
-    auto conn = g_pXWayland->m_wm->getConnection();
+    auto conn = XWayland::xwayland()->m_wm->getConnection();
 
     if (isClipboard && currentSel) {
-        xcb_set_selection_owner(conn, g_pXWayland->m_wm->m_clipboard.window, HYPRATOMS["CLIPBOARD"], XCB_TIME_CURRENT_TIME);
+        xcb_set_selection_owner(conn, XWayland::xwayland()->m_wm->m_clipboard.window, HYPRATOMS["CLIPBOARD"], XCB_TIME_CURRENT_TIME);
         xcb_flush(conn);
-        g_pXWayland->m_wm->m_clipboard.notifyOnFocus = true;
+        XWayland::xwayland()->m_wm->m_clipboard.notifyOnFocus = true;
     } else if (isPrimary && currentPrimSel) {
-        xcb_set_selection_owner(conn, g_pXWayland->m_wm->m_primarySelection.window, HYPRATOMS["PRIMARY"], XCB_TIME_CURRENT_TIME);
+        xcb_set_selection_owner(conn, XWayland::xwayland()->m_wm->m_primarySelection.window, HYPRATOMS["PRIMARY"], XCB_TIME_CURRENT_TIME);
         xcb_flush(conn);
-        g_pXWayland->m_wm->m_primarySelection.notifyOnFocus = true;
+        XWayland::xwayland()->m_wm->m_primarySelection.notifyOnFocus = true;
     }
 }
 
 void SXSelection::onKeyboardFocus() {
-    if (!g_pSeatManager->m_state.keyboardFocusResource || g_pSeatManager->m_state.keyboardFocusResource->client() != g_pXWayland->m_server->m_xwaylandClient)
+    if (!Seat::mgr()->state().keyboardFocusResource || Seat::mgr()->state().keyboardFocusResource->client() != XWayland::xwayland()->m_server->m_xwaylandClient)
         return;
 
-    if (this == &g_pXWayland->m_wm->m_clipboard && g_pXWayland->m_wm->m_clipboard.notifyOnFocus) {
+    if (this == &XWayland::xwayland()->m_wm->m_clipboard && XWayland::xwayland()->m_wm->m_clipboard.notifyOnFocus) {
         onSelection();
-        g_pXWayland->m_wm->m_clipboard.notifyOnFocus = false;
-    } else if (this == &g_pXWayland->m_wm->m_primarySelection && g_pXWayland->m_wm->m_primarySelection.notifyOnFocus) {
+        XWayland::xwayland()->m_wm->m_clipboard.notifyOnFocus = false;
+    } else if (this == &XWayland::xwayland()->m_wm->m_primarySelection && XWayland::xwayland()->m_wm->m_primarySelection.notifyOnFocus) {
         onSelection();
-        g_pXWayland->m_wm->m_primarySelection.notifyOnFocus = false;
+        XWayland::xwayland()->m_wm->m_primarySelection.notifyOnFocus = false;
     }
 }
 
@@ -1528,7 +1553,7 @@ int SXSelection::onRead(int fd, uint32_t mask) {
         }
 
         LOG(Log::ERR, "[xwm] readDataSource died");
-        g_pXWayland->m_wm->selectionSendNotify(&transfer->request, false);
+        XWayland::xwayland()->m_wm->selectionSendNotify(&transfer->request, false);
         transfers.erase(it);
         return 0;
     }
@@ -1538,18 +1563,18 @@ int SXSelection::onRead(int fd, uint32_t mask) {
     if (bytesRead == 0) {
         if (transfer->data.empty()) {
             LOG(Log::WARN, "[xwm] Transfer ended with zero bytes - rejecting");
-            g_pXWayland->m_wm->selectionSendNotify(&transfer->request, false);
+            XWayland::xwayland()->m_wm->selectionSendNotify(&transfer->request, false);
             transfers.erase(it);
             return 0;
         }
 
         LOG(Log::DEBUG, "[xwm] Transfer complete, total size: {}", transfer->data.size());
-        auto conn = g_pXWayland->m_wm->getConnection();
+        auto conn = XWayland::xwayland()->m_wm->getConnection();
         xcb_change_property(conn, XCB_PROP_MODE_REPLACE, transfer->request.requestor, transfer->request.property, transfer->request.target, 8, transfer->data.size(),
                             transfer->data.data());
 
         xcb_flush(conn);
-        g_pXWayland->m_wm->selectionSendNotify(&transfer->request, true);
+        XWayland::xwayland()->m_wm->selectionSendNotify(&transfer->request, true);
         transfers.erase(it);
     } else
         LOG(Log::DEBUG, "[xwm] Received {} bytes, awaiting more...", bytesRead);
@@ -1567,12 +1592,12 @@ static int readDataSource(int fd, uint32_t mask, void* data) {
 
 bool SXSelection::sendData(xcb_selection_request_event_t* e, std::string mime) {
     WP<IDataSource> selection;
-    if (this == &g_pXWayland->m_wm->m_clipboard)
-        selection = g_pSeatManager->m_selection.currentSelection;
-    else if (this == &g_pXWayland->m_wm->m_primarySelection)
-        selection = g_pSeatManager->m_selection.currentPrimarySelection;
-    else if (!g_pXWayland->m_wm->m_dndDataOffers.empty())
-        selection = g_pXWayland->m_wm->m_dndDataOffers.at(0)->getSource();
+    if (this == &XWayland::xwayland()->m_wm->m_clipboard)
+        selection = Seat::mgr()->m_selection.currentSelection;
+    else if (this == &XWayland::xwayland()->m_wm->m_primarySelection)
+        selection = Seat::mgr()->m_selection.currentPrimarySelection;
+    else if (!XWayland::xwayland()->m_wm->m_dndDataOffers.empty())
+        selection = XWayland::xwayland()->m_wm->m_dndDataOffers.at(0)->getSource();
 
     if (!selection) {
         LOG(Log::ERR, "[xwm] sendData: no selection source available");
@@ -1580,7 +1605,7 @@ bool SXSelection::sendData(xcb_selection_request_event_t* e, std::string mime) {
     }
 
     // Never reflect an imported X11 clipboard back into the same X server.
-    if ((this == &g_pXWayland->m_wm->m_clipboard || this == &g_pXWayland->m_wm->m_primarySelection) && selection->type() == DATA_SOURCE_TYPE_X11)
+    if ((this == &XWayland::xwayland()->m_wm->m_clipboard || this == &XWayland::xwayland()->m_wm->m_primarySelection) && selection->type() == DATA_SOURCE_TYPE_X11)
         return false;
 
     const auto MIMES = selection->mimes();
@@ -1661,7 +1686,7 @@ bool SXSelection::sendData(xcb_selection_request_event_t* e, std::string mime) {
 
     selection->send(mime, CFileDescriptor{p[1]});
 
-    transfer->eventSource = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_READABLE, ::readDataSource, this);
+    transfer->eventSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, transfer->wlFD.get(), WL_EVENT_READABLE, ::readDataSource, this);
 
     transfers.emplace_back(std::move(transfer));
     return true;
@@ -1724,17 +1749,17 @@ SXTransfer::~SXTransfer() {
     if (eventSource)
         wl_event_source_remove(eventSource);
     if (incomingWindow)
-        xcb_destroy_window(*g_pXWayland->m_wm->m_connection, incomingWindow);
+        xcb_destroy_window(*XWayland::xwayland()->m_wm->m_connection, incomingWindow);
     if (propertyReply)
         free(propertyReply); // NOLINT(cppcoreguidelines-no-malloc)
 }
 
 bool SXTransfer::getIncomingSelectionProp(bool erase) {
     xcb_get_property_cookie_t cookie =
-        xcb_get_property(*g_pXWayland->m_wm->m_connection, erase, incomingWindow, HYPRATOMS["_WL_SELECTION"], XCB_GET_PROPERTY_TYPE_ANY, 0, 0x1fffffff);
+        xcb_get_property(*XWayland::xwayland()->m_wm->m_connection, erase, incomingWindow, HYPRATOMS["_WL_SELECTION"], XCB_GET_PROPERTY_TYPE_ANY, 0, 0x1fffffff);
 
     propertyStart = 0;
-    propertyReply = xcb_get_property_reply(*g_pXWayland->m_wm->m_connection, cookie, nullptr);
+    propertyReply = xcb_get_property_reply(*XWayland::xwayland()->m_wm->m_connection, cookie, nullptr);
 
     if (!propertyReply) {
         LOG(Log::ERR, "[SXTransfer] couldn't get a prop reply");

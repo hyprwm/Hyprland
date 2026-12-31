@@ -5,9 +5,10 @@
 #include "../../../helpers/memory/Memory.hpp"
 
 #include <hyprutils/animation/AnimationConfig.hpp>
+#include "../../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Config {
-    class CAnimationTreeController {
+    class CAnimationTreeController : public Core::Manager<> {
       public:
         CAnimationTreeController();
 

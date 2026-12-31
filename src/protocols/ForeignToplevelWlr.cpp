@@ -1,15 +1,16 @@
 #include "ForeignToplevelWlr.hpp"
 #include "core/Output.hpp"
 #include <algorithm>
-#include "../Compositor.hpp"
-#include "../managers/input/InputManager.hpp"
-#include "../managers/fullscreen/FullscreenController.hpp"
+#include "../input/InputManager.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/GlobalWindowController.hpp"
-#include "../render/Renderer.hpp"
 #include "../ipc/s2/S2.hpp"
 #include "../event/EventBus.hpp"
 #include "../state/MonitorState.hpp"
+#include "../desktop/view/window/Window.hpp"
+#include "../desktop/state/WindowState.hpp"
+#include "../output/Damage.hpp"
 
 CForeignToplevelHandleWlr::CForeignToplevelHandleWlr(SP<CZwlrForeignToplevelHandleV1> resource_, PHLWINDOW pWindow_) : m_resource(resource_), m_window(pWindow_) {
     if UNLIKELY (!resource_->resource())
@@ -29,7 +30,7 @@ CForeignToplevelHandleWlr::CForeignToplevelHandleWlr(SP<CZwlrForeignToplevelHand
         // these requests bypass the config'd stuff cuz it's usually like
         // window switchers and shit
         PWINDOW->activate(true);
-        g_pInputManager->simulateMouseMovement();
+        Input::mgr()->simulateMouseMovement();
     });
 
     m_resource->setSetFullscreen([this](CZwlrForeignToplevelHandleV1* p, wl_resource* output) {
@@ -52,7 +53,7 @@ CForeignToplevelHandleWlr::CForeignToplevelHandleWlr(SP<CZwlrForeignToplevelHand
 
         PWINDOW->requestClientFullscreen({.fullscreen = true, .fullscreenMonitor = monitorID, .origin = Desktop::View::SClientFullscreenRequest::ORIGIN_FOREIGN_TOPLEVEL});
         if (PWINDOW->mapped())
-            g_pHyprRenderer->damageWindow(PWINDOW);
+            Monitor::Damage::window(PWINDOW);
     });
 
     m_resource->setUnsetFullscreen([this](CZwlrForeignToplevelHandleV1* p) {
@@ -326,7 +327,7 @@ bool CForeignToplevelWlrManager::good() {
 }
 
 CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {
-    static auto P = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
+    m_listeners.windowOpen = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -335,7 +336,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P1 = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
+    m_listeners.windowClose = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -344,7 +345,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P2 = Event::bus()->m_events.window.title.listen([this](PHLWINDOW window) {
+    m_listeners.windowTitle = Event::bus()->m_events.window.title.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 
@@ -353,7 +354,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P3 = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, Desktop::eFocusReason reason) {
+    m_listeners.windowActive = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, Desktop::eFocusReason reason) {
         if (window && !windowValidForForeign(window))
             return;
 
@@ -362,7 +363,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P4 = Event::bus()->m_events.window.moveToWorkspace.listen([this](PHLWINDOW window, PHLWORKSPACE ws) {
+    m_listeners.windowMoveToWorkspace = Event::bus()->m_events.window.moveToWorkspace.listen([this](PHLWINDOW window, PHLWORKSPACE ws) {
         if (!ws)
             return;
 
@@ -371,7 +372,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
         }
     });
 
-    static auto P5 = Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) {
+    m_listeners.windowFullscreen = Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) {
         if (!windowValidForForeign(window))
             return;
 

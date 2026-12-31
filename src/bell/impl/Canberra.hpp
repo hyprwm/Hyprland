@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Impl.hpp"
-#include "macros/Class.hpp"
+#include "../../macros/Class.hpp"
 
 #include "RotatingPlayerThread.hpp"
 

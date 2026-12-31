@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IHID.hpp"
+#include "DeviceEvents.hpp"
 #include "../macros.hpp"
 #include "../helpers/math/Math.hpp"
 
@@ -38,48 +39,10 @@ class CTablet : public IHID {
         HID_TABLET_TOOL_AXIS_WHEEL    = (1 << 8),
     };
 
-    struct SAxisEvent {
-        SP<Aquamarine::ITabletTool> tool;
-        SP<CTablet>                 tablet;
-
-        uint32_t                    timeMs      = 0;
-        uint32_t                    updatedAxes = 0; // eTabletToolAxes
-        Vector2D                    axis;
-        Vector2D                    axisDelta;
-        Vector2D                    tilt;
-        double                      pressure   = 0;
-        double                      distance   = 0;
-        double                      rotation   = 0;
-        double                      slider     = 0;
-        double                      wheelDelta = 0;
-    };
-
-    struct SProximityEvent {
-        SP<Aquamarine::ITabletTool> tool;
-        SP<CTablet>                 tablet;
-
-        uint32_t                    timeMs = 0;
-        Vector2D                    proximity;
-        bool                        in = false;
-    };
-
-    struct STipEvent {
-        SP<Aquamarine::ITabletTool> tool;
-        SP<CTablet>                 tablet;
-
-        uint32_t                    timeMs = 0;
-        Vector2D                    tip;
-        bool                        in = false;
-    };
-
-    struct SButtonEvent {
-        SP<Aquamarine::ITabletTool> tool;
-        SP<CTablet>                 tablet;
-
-        uint32_t                    timeMs = 0;
-        uint32_t                    button;
-        bool                        down = false;
-    };
+    using SAxisEvent      = Input::STabletAxisEvent;
+    using SProximityEvent = Input::STabletProximityEvent;
+    using STipEvent       = Input::STabletTipEvent;
+    using SButtonEvent    = Input::STabletButtonEvent;
 
     struct {
         CSignalT<SAxisEvent>      axis;
@@ -120,29 +83,9 @@ class CTabletPad : public IHID {
     virtual eHIDType           getType();
     SP<Aquamarine::ITabletPad> aq();
 
-    struct SButtonEvent {
-        uint32_t timeMs = 0;
-        uint32_t button = 0;
-        bool     down   = false;
-        uint32_t mode   = 0;
-        uint32_t group  = 0;
-    };
-
-    struct SRingEvent {
-        uint32_t timeMs   = 0;
-        bool     finger   = false;
-        uint32_t ring     = 0;
-        double   position = 0;
-        uint32_t mode     = 0;
-    };
-
-    struct SStripEvent {
-        uint32_t timeMs   = 0;
-        bool     finger   = false;
-        uint32_t strip    = 0;
-        double   position = 0;
-        uint32_t mode     = 0;
-    };
+    using SButtonEvent = Input::STabletPadButtonEvent;
+    using SRingEvent   = Input::STabletPadRingEvent;
+    using SStripEvent  = Input::STabletPadStripEvent;
 
     struct {
         CSignalT<SButtonEvent>    button;

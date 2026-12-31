@@ -1,5 +1,6 @@
 #include "ConfigManager.hpp"
 #include "LuaCaller.hpp"
+#include "LuaToolkit.hpp"
 #include "../../desktop/view/window/WindowPresentation.hpp"
 #include "LuaBindings.hpp"
 #include "DefaultConfig.hpp"
@@ -29,9 +30,10 @@
 #include "../../desktop/rule/Engine.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../Compositor.hpp"
-#include "../../managers/input/InputManager.hpp"
+#include "../../input/InputManager.hpp"
 #include "../../keybinds/Manager.hpp"
 #include "../../output/Monitor.hpp"
+#include "../../state/MonitorState.hpp"
 #include "../../layout/space/Space.hpp"
 #include "../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../render/Renderer.hpp"
@@ -39,10 +41,11 @@
 #include "../../xwayland/XWayland.hpp"
 #include "../../plugins/PluginSystem.hpp"
 #include "../../ipc/s2/S2.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../managers/input/trackpad/TrackpadGestures.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
+#include "../../input/trackpad/TrackpadGestures.hpp"
 #include "../../notification/NotificationOverlay.hpp"
 #include "../../helpers/MiscFunctions.hpp"
+#include "../../desktop/view/window/Window.hpp"
 
 using namespace Config;
 using namespace Config::Lua;
@@ -406,7 +409,7 @@ CConfigManager::SDeviceConfig::SDeviceConfig() {
     }
 
     // emplace the special keybinds one
-    values.emplace("keybinds", makeUnique<CLuaConfigBool>(true));
+    values.emplace("keybinds", makeShared<CLuaConfigBool>(true));
 }
 
 CConfigManager::CConfigManager() : m_mainConfigPath(Supplementary::Jeremy::getMainConfigPath()->path) {
@@ -423,10 +426,13 @@ CConfigManager::CConfigManager() : m_mainConfigPath(Supplementary::Jeremy::getMa
 }
 
 CConfigManager::~CConfigManager() {
+    // decorations hold event subscriptions
+    clearLuaDecorationProviders();
     m_eventHandler.reset();
 
     cleanTimers();
     clearLuaLayoutProviders();
+    m_toolkit.reset();
 
     if (m_luaStateLifetime)
         m_luaStateLifetime->state = nullptr;
@@ -459,23 +465,28 @@ eConfigManagerType CConfigManager::type() {
     return CONFIG_LUA;
 }
 
-void CConfigManager::registerValue(const char* name, UP<ILuaConfigValue>&& val) {
+void CConfigManager::registerValue(const char* name, SP<ILuaConfigValue>&& val) {
     m_configValues.emplace(name, std::move(val));
 }
 
 void CConfigManager::cleanTimers() {
     for (const auto& t : m_luaTimers) {
         t->cancel();
-        g_pEventLoopManager->removeTimer(t);
+        EventLoop::mgr()->removeTimer(t);
     }
     m_luaTimers.clear();
 }
 
 void CConfigManager::reinitLuaState() {
+    // decorations hold event subscriptions
+    clearLuaDecorationProviders();
     m_eventHandler.reset();
 
     cleanTimers();
     clearLuaLayoutProviders();
+
+    // toolkit bindings have to retire before lua_close
+    m_toolkit.reset();
 
     if (m_luaStateLifetime)
         m_luaStateLifetime->state = nullptr;
@@ -527,6 +538,8 @@ void CConfigManager::reinitLuaState() {
         lua_setglobal(m_lua, "require"); // safe require as `require`
     } else
         lua_pop(m_lua, 1);
+
+    m_toolkit = makeUnique<CLuaToolkit>(m_lua, *m_caller, [this](std::string&& e) { addError(std::move(e)); });
 
     Bindings::registerBindings(m_lua, this);
 
@@ -676,9 +689,10 @@ void CConfigManager::reload() {
     Config::workspaceRuleMgr()->clear();
     Config::monitorRuleMgr()->clear();
     Desktop::Rule::ruleEngine()->clearAllRules();
-    g_pTrackpadGestures->clearGestures();
+    Input::Trackpad::gestures()->clearGestures();
     cleanTimers();
     clearLuaLayoutProviders();
+    clearLuaDecorationProviders();
     clearDeprecations();
     m_luaWindowRules.clear();
     m_luaLayerRules.clear();
@@ -787,18 +801,27 @@ void CConfigManager::postConfigReload() {
         Config::monitorRuleMgr()->scheduleReload();
         Config::monitorRuleMgr()->ensureMonitorStatus();
         Config::monitorRuleMgr()->ensureVRR();
+
+        // splash options can change without a monitor rule change, re-render it lazily
+        for (const auto& m : State::monitorState()->allMonitors()) {
+            if (!m)
+                continue;
+
+            m->m_splash.reset();
+        }
     }
 
 #ifndef NO_XWAYLAND
-    g_pCompositor->m_wantsXwayland = *PXWAYLAND;
+    Core::compositor()->m_wantsXwayland = *PXWAYLAND;
     // enable/disable xwayland usage
     if (!m_isFirstLaunch &&
-        g_pXWayland /* XWayland has to be initialized by CCompositor::initManagers for this to make sense, and it doesn't have to be (e.g. very early plugin load) */) {
-        bool prevEnabledXwayland = g_pXWayland->enabled();
-        if (g_pCompositor->m_wantsXwayland != prevEnabledXwayland)
-            g_pXWayland = makeUnique<CXWayland>(g_pCompositor->m_wantsXwayland);
+        XWayland::
+            xwayland() /* XWayland has to be initialized by Core::CCompositor::initManagers for this to make sense, and it doesn't have to be (e.g. very early plugin load) */) {
+        bool prevEnabledXwayland = XWayland::xwayland()->enabled();
+        if (Core::compositor()->m_wantsXwayland != prevEnabledXwayland)
+            XWayland::xwayland() = makeUnique<XWayland::CXWayland>(Core::compositor()->m_wantsXwayland);
     } else
-        g_pCompositor->m_wantsXwayland = *PXWAYLAND;
+        Core::compositor()->m_wantsXwayland = *PXWAYLAND;
 #endif
 
     if (*PMANUALCRASH && !m_manualCrashInitiated) {
@@ -807,7 +830,7 @@ void CConfigManager::postConfigReload() {
                                                  ICON_INFO);
     } else if (m_manualCrashInitiated && !*PMANUALCRASH) {
         // cowabunga it is
-        g_pHyprRenderer->initiateManualCrash();
+        Render::renderer()->initiateManualCrash();
     }
 
     auto disableStdout = !*PENABLESTDOUT;
@@ -815,14 +838,14 @@ void CConfigManager::postConfigReload() {
         LOG(Log::DEBUG,
             "Disabling stdout logs (debug.enable_stdout_logs = 0). "
             "Further logs will be written to {}",
-            g_pCompositor->m_instancePath + (ISDEBUG ? "/hyprlandd.log" : "/hyprland.log"));
+            Core::compositor()->m_instancePath + (ISDEBUG ? "/hyprlandd.log" : "/hyprland.log"));
 
     handlePluginLoads();
 
     Config::Supplementary::refresher()->scheduleRefresh(Supplementary::REFRESH_ALL);
 
     Event::bus()->m_events.config.reloaded.emit();
-    if (IPC::Socket2::sock())
+    if (!Core::compositor()->m_onlyConfigVerification && IPC::Socket2::sock())
         IPC::Socket2::sock()->postEvent({"configreloaded", ""});
 }
 
@@ -833,7 +856,7 @@ void CConfigManager::addError(std::string&& str) {
     }
 
     if (m_isEvaluating) {
-        m_errors.emplace_back(std::move(str));
+        m_evalErrors.emplace_back(std::move(str));
         return;
     }
 
@@ -853,13 +876,15 @@ std::optional<std::string> CConfigManager::eval(const std::string& code, bool re
     if (!m_lua)
         return "error: lua state not initialized";
 
-    m_errors.clear();
+    m_evalErrors.clear();
     m_evalIssues.clear();
     m_prints.clear();
     m_isEvaluating = true;
     m_isREPL       = repl;
 
-    Hyprutils::Utils::CScopeGuard x([this] {
+    const int                     STACK_BASE = lua_gettop(m_lua);
+    Hyprutils::Utils::CScopeGuard x([this, STACK_BASE] {
+        lua_settop(m_lua, STACK_BASE);
         m_isEvaluating = false;
         m_isREPL       = false;
     });
@@ -875,18 +900,27 @@ std::optional<std::string> CConfigManager::eval(const std::string& code, bool re
     }
 
     if (m_caller->guardedPCall(m_lua, 0, LUA_MULTRET, 0, CLuaCaller::LUA_TIMEOUT_EVAL_MS, "hyprctl eval") != LUA_OK) {
-        std::string err = lua_tostring(m_lua, -1);
+        std::string err = m_caller->errorToString(m_lua, -1);
         lua_pop(m_lua, 1);
         return std::format("error: {}", err);
-    } else if (lua_gettop(m_lua) > 0) {
+    } else if (lua_gettop(m_lua) > STACK_BASE) {
         // print returned values to repl
         int         nstack = lua_gettop(m_lua);
         std::string out;
-        for (int i = 1; i <= nstack; ++i) {
-            out += std::format("{}\t", luaL_tolstring(m_lua, i, nullptr));
+        for (int i = STACK_BASE + 1; i <= nstack; ++i) {
+            lua_pushcfunction(m_lua, [](lua_State* L) {
+                luaL_tolstring(L, 1, nullptr);
+                return 1;
+            });
+            lua_pushvalue(m_lua, i);
+
+            if (m_caller->guardedPCall(m_lua, 1, 1, 0, CLuaCaller::LUA_TIMEOUT_EVAL_MS, "hyprctl eval __tostring") != LUA_OK)
+                return std::format("error: {}", m_caller->errorToString(m_lua, -1));
+
+            out += std::format("{}\t", lua_tostring(m_lua, -1));
             lua_pop(m_lua, 1);
         }
-        lua_pop(m_lua, nstack);
+        lua_pop(m_lua, nstack - STACK_BASE);
         out.pop_back();
         m_prints.emplace_back(out);
     }
@@ -899,13 +933,13 @@ std::optional<std::string> CConfigManager::eval(const std::string& code, bool re
         return out;
     }
 
-    if (!m_errors.empty() || !m_evalIssues.empty()) {
+    if (!m_evalErrors.empty() || !m_evalIssues.empty()) {
         std::string out;
         out.reserve(256);
 
-        for (size_t i = 0; i < m_errors.size(); ++i) {
+        for (size_t i = 0; i < m_evalErrors.size(); ++i) {
             out += "error: ";
-            out += m_errors.at(i);
+            out += m_evalErrors.at(i);
             out += "\n";
         }
 
@@ -919,7 +953,7 @@ std::optional<std::string> CConfigManager::eval(const std::string& code, bool re
         return out;
     }
 
-    m_errors.clear();
+    m_evalErrors.clear();
     m_evalIssues.clear();
     m_prints.clear();
 
@@ -1078,7 +1112,7 @@ std::expected<void, std::string> CConfigManager::generateDefaultConfig(const std
         ofs << EXAMPLE_CONFIG_LUA;
     } else {
         std::string n = std::string{EXAMPLE_CONFIG_LUA};
-        replaceInString(n, "\nlocal menu        = \"hyprlauncher\"\n", "\nlocal menu        = \"hyprland-run\"\n");
+        replaceInString(n, std::string{SAFE_MODE_MENU_FROM}, std::string{SAFE_MODE_MENU_TO});
         ofs << n;
     }
 
@@ -1091,11 +1125,11 @@ std::expected<void, std::string> CConfigManager::generateDefaultConfig(const std
 }
 
 void CConfigManager::handlePluginLoads() {
-    if (!g_pPluginSystem)
+    if (!Plugins::system())
         return;
 
     bool pluginsChanged = false;
-    g_pPluginSystem->updateConfigPlugins(m_registeredPlugins, pluginsChanged);
+    Plugins::system()->updateConfigPlugins(m_registeredPlugins, pluginsChanged);
 
     if (pluginsChanged) {
         ErrorOverlay::overlay()->destroy();

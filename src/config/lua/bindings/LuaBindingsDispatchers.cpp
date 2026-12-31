@@ -6,21 +6,22 @@
 #include "Check.hpp"
 
 #include "../../supplementary/executor/Executor.hpp"
-#include "../../shared/actions/ConfigActions.hpp"
+#include "../../../actions/Actions.hpp"
 
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../state/MonitorState.hpp"
-#include "../../../state/WorkspaceState.hpp"
+#include "../../../state/workspace/State.hpp"
 #include "../../../state/workspace/Resolver.hpp"
 #include "../../../workspace/WorkspaceUtils.hpp"
 #include "../../../desktop/rule/windowRule/WindowRule.hpp"
 #include "../../../keybinds/Resolver.hpp"
+#include "../../../desktop/state/ViewState.hpp"
 
 using namespace Config;
 using namespace Config::Lua;
 using namespace Config::Lua::Bindings;
 
-namespace CA = Config::Actions;
+namespace CA = Actions;
 
 //
 static constexpr auto ERR        = CA::eActionErrorLevel::ERROR;
@@ -34,8 +35,7 @@ static constexpr auto C_UNAVAIL  = CA::eActionErrorCode::UNAVAILABLE;
 static constexpr auto C_EXECFAIL = CA::eActionErrorCode::EXECUTION_FAILED;
 
 static int            requestBindRelease(lua_State* L, int results) {
-    if (CA::state()->m_bindInvocationDepth > 0 && CA::state()->m_passPressed == 1)
-        CA::state()->m_requestBindRelease = true;
+    Keybinds::mgr()->requestBindRelease();
 
     if (results != 1 || !lua_istable(L, -1))
         return results;
@@ -249,7 +249,11 @@ static int dsp_event(lua_State* L) {
 }
 
 static int dsp_global(lua_State* L) {
-    return requestBindRelease(L, Internal::checkResult(L, CA::global(lua_tostring(L, lua_upvalueindex(1)))));
+    std::optional<bool> event = std::nullopt;
+    auto                i     = lua_upvalueindex(2);
+    if (lua_isboolean(L, i))
+        event = lua_toboolean(L, i);
+    return requestBindRelease(L, Internal::checkResult(L, CA::global(lua_tostring(L, lua_upvalueindex(1)), event)));
 }
 
 static int dsp_forceRendererReload(lua_State* L) {
@@ -363,9 +367,14 @@ static int hlGlobal(lua_State* L) {
     auto str = Check::string(L, 1);
     if (!str)
         return Internal::configError(L, std::format("global: bad argument 1: {}", str.error()));
+    auto activate = Check::boolean(L, 2);
 
     lua_pushstring(L, str->c_str());
-    lua_pushcclosure(L, dsp_global, 1);
+    if (activate.has_value())
+        lua_pushboolean(L, activate.value());
+    else
+        lua_pushnil(L);
+    lua_pushcclosure(L, dsp_global, 2);
     return 1;
 }
 
@@ -473,7 +482,7 @@ static int dsp_moveToWorkspace(lua_State* L) {
 static int dsp_moveToMonitor(lua_State* L) {
     auto mon = Internal::resolveMonitorStr(lua_tostring(L, lua_upvalueindex(1)));
     if (!mon)
-        return Internal::dispatcherError(L, "Invalid monitor / monitor doesn't exist", ERR, C_INVARG);
+        return Internal::dispatcherError(L, "Invalid monitor / monitor doesn't exist", WARN, C_NOTFOUND);
 
     bool silent = lua_toboolean(L, lua_upvalueindex(2));
     return Internal::checkResult(L, CA::moveToWorkspace(mon->m_activeWorkspace, silent, Internal::windowFromUpval(L, 3)));
@@ -496,72 +505,18 @@ static int dsp_floatWindow(lua_State* L) {
 }
 
 static int dsp_fullscreenWindow(lua_State* L) {
-    return Internal::checkResult(L,
-                                 CA::fullscreenWindow(sc<Fullscreen::eFullscreenMode>((int)lua_tonumber(L, lua_upvalueindex(1))), (bool)lua_toboolean(L, lua_upvalueindex(2)),
-                                                      Internal::windowFromUpval(L, 3)));
-}
-
-static int dsp_fullscreenWindowWithAction(lua_State* L) {
     const auto mode        = sc<Fullscreen::eFullscreenMode>((int)lua_tonumber(L, lua_upvalueindex(1)));
-    bool       layoutAware = lua_toboolean(L, lua_upvalueindex(2));
-    const int  actionRaw   = (int)lua_tonumber(L, lua_upvalueindex(3));
-    auto       maybeW      = Internal::windowFromUpval(L, 4);
-    if (actionRaw == 0)
-        return Internal::checkResult(L, CA::fullscreenWindow(mode, layoutAware, maybeW));
-
-    const auto target = maybeW.value_or(Desktop::focusState()->window());
-    if (!target)
-        return Internal::dispatcherError(L, "hl.window.fullscreen: no target", WARN, C_NOTARGET);
-
-    const bool currentlyMode = Fullscreen::controller()->isFullscreen(target, mode);
-
-    if (actionRaw == 1) {
-        if (!currentlyMode)
-            return Internal::checkResult(L, CA::fullscreenWindow(mode, layoutAware, maybeW));
-        return Internal::pushSuccessResult(L);
-    }
-
-    if (actionRaw == 2) {
-        if (currentlyMode)
-            return Internal::checkResult(L, CA::fullscreenWindow(mode, layoutAware, maybeW));
-        return Internal::pushSuccessResult(L);
-    }
-
-    return Internal::dispatcherError(L, "hl.window.fullscreen: invalid action", ERR, C_INVARG);
+    const bool layoutAware = lua_toboolean(L, lua_upvalueindex(2));
+    const auto action      = sc<CA::eTogglableAction>((int)lua_tonumber(L, lua_upvalueindex(3)));
+    return Internal::checkResult(L, CA::fullscreenWindow(action, mode, layoutAware, Internal::windowFromUpval(L, 4)));
 }
 
 static int dsp_fullscreenState(lua_State* L) {
-    const auto desiredInternal = sc<Fullscreen::eFullscreenMode>((int)lua_tonumber(L, lua_upvalueindex(1)));
-    const auto desiredClient   = sc<Fullscreen::eFullscreenMode>((int)lua_tonumber(L, lua_upvalueindex(2)));
-    const int  actionRaw       = (int)lua_tonumber(L, lua_upvalueindex(3)); // 0: toggle, 1: set, 2: unset
-    bool       layoutAware     = lua_toboolean(L, lua_upvalueindex(4));
-    auto       maybeW          = Internal::windowFromUpval(L, 5);
-
-    const auto target = maybeW.value_or(Desktop::focusState()->window());
-    if (!target)
-        return Internal::pushSuccessResult(L);
-
-    const auto CURRENT        = Fullscreen::controller()->getFullscreenModes(target);
-    const bool atDesiredState = CURRENT.internal == desiredInternal && CURRENT.client == desiredClient;
-
-    if (actionRaw == 0)
-        return Internal::checkResult(L,
-                                     CA::fullscreenWindow(CURRENT.internal == desiredInternal ? Fullscreen::FSMODE_NONE : desiredInternal,
-                                                          CURRENT.client == desiredClient ? Fullscreen::FSMODE_NONE : desiredClient, layoutAware, maybeW));
-
-    if (actionRaw == 1) {
-        if (!atDesiredState)
-            return Internal::checkResult(L, CA::fullscreenWindow(desiredInternal, desiredClient, layoutAware, maybeW));
-        return Internal::pushSuccessResult(L);
-    }
-
-    if (actionRaw == 2) {
-        if (atDesiredState)
-            return Internal::checkResult(L, CA::fullscreenWindow(desiredInternal, desiredClient, layoutAware, maybeW));
-        return Internal::pushSuccessResult(L);
-    }
-
-    return Internal::dispatcherError(L, "hl.window.fullscreen_state: invalid action", ERR, C_INVARG);
+    const auto internalMode = sc<Fullscreen::eFullscreenMode>((int)lua_tonumber(L, lua_upvalueindex(1)));
+    const auto clientMode   = sc<Fullscreen::eFullscreenMode>((int)lua_tonumber(L, lua_upvalueindex(2)));
+    const auto action       = sc<CA::eTogglableAction>((int)lua_tonumber(L, lua_upvalueindex(3)));
+    const bool layoutAware  = lua_toboolean(L, lua_upvalueindex(4));
+    return Internal::checkResult(L, CA::fullscreenWindow(action, internalMode, clientMode, layoutAware, Internal::windowFromUpval(L, 5)));
 }
 
 static int dsp_pseudoWindow(lua_State* L) {
@@ -705,9 +660,20 @@ static int hlWindowFloat(lua_State* L) {
     return 1;
 }
 
+// toggle / set / unset
+static std::optional<CA::eTogglableAction> parseFullscreenAction(const std::string& action) {
+    if (action == "toggle")
+        return CA::TOGGLE_ACTION_TOGGLE;
+    if (action == "set")
+        return CA::TOGGLE_ACTION_ENABLE;
+    if (action == "unset")
+        return CA::TOGGLE_ACTION_DISABLE;
+    return std::nullopt;
+}
+
 static int hlWindowFullscreen(lua_State* L) {
     Fullscreen::eFullscreenMode mode        = Fullscreen::FSMODE_FULLSCREEN;
-    int                         action      = 0; // 0: toggle, 1: set, 2: unset
+    CA::eTogglableAction        action      = CA::TOGGLE_ACTION_TOGGLE;
     bool                        layoutAware = true;
     if (lua_istable(L, 1)) {
         auto m = Internal::tableOptStr(L, 1, "mode");
@@ -720,40 +686,21 @@ static int hlWindowFullscreen(lua_State* L) {
                 return Internal::configError(L, "hl.window.fullscreen: invalid mode \"{}\" (expected fullscreen/maximized)", *m);
         }
 
-        auto a = Internal::tableOptStr(L, 1, "action");
-        if (a) {
-            if (*a == "toggle")
-                action = 0;
-            else if (*a == "set")
-                action = 1;
-            else if (*a == "unset")
-                action = 2;
-            else
+        if (auto a = Internal::tableOptStr(L, 1, "action"); a) {
+            const auto PARSED = parseFullscreenAction(*a);
+            if (!PARSED)
                 return Internal::configError(L, "hl.window.fullscreen: invalid action \"{}\" (expected toggle/set/unset)", *a);
+            action = *PARSED;
         }
 
-        auto la = Internal::tableOptBool(L, 1, "layout_aware");
-        if (la) {
-            if (*la)
-                layoutAware = true;
-            else if (!*la)
-                layoutAware = false;
-            else
-                return Internal::configError(L, "hl.window.fullscreen: invalid action \"{}\" (expected true/false)", *la);
-        }
+        layoutAware = Internal::tableOptBool(L, 1, "layout_aware").value_or(true);
     }
-    lua_pushnumber(L, (int)mode); // 1
 
-    lua_pushboolean(L, layoutAware); // 2
-
-    if (action == 0) {
-        Internal::pushWindowUpval(L, 1);
-        lua_pushcclosure(L, dsp_fullscreenWindow, 3);
-    } else {
-        lua_pushnumber(L, action);
-        Internal::pushWindowUpval(L, 1);
-        lua_pushcclosure(L, dsp_fullscreenWindowWithAction, 4);
-    }
+    lua_pushnumber(L, (int)mode);
+    lua_pushboolean(L, layoutAware);
+    lua_pushnumber(L, (int)action);
+    Internal::pushWindowUpval(L, 1);
+    lua_pushcclosure(L, dsp_fullscreenWindow, 4);
     return 1;
 }
 
@@ -761,16 +708,12 @@ static int hlWindowFullscreenState(lua_State* L) {
     if (!lua_istable(L, 1))
         return Internal::configError(L, "hl.window.fullscreen_state: expected a table { internal, client, action?, window? }");
 
-    int action = 1; // default to set semantics
+    CA::eTogglableAction action = CA::TOGGLE_ACTION_ENABLE; // default to set semantics
     if (auto a = Internal::tableOptStr(L, 1, "action"); a) {
-        if (*a == "toggle")
-            action = 0;
-        else if (*a == "set")
-            action = 1;
-        else if (*a == "unset")
-            action = 2;
-        else
+        const auto PARSED = parseFullscreenAction(*a);
+        if (!PARSED)
             return Internal::configError(L, "hl.window.fullscreen_state: invalid action \"{}\" (expected toggle/set/unset)", *a);
+        action = *PARSED;
     }
 
     auto im = Internal::tableOptNum(L, 1, "internal");
@@ -783,7 +726,7 @@ static int hlWindowFullscreenState(lua_State* L) {
 
     lua_pushnumber(L, (int)*im);
     lua_pushnumber(L, (int)*cm);
-    lua_pushnumber(L, action);
+    lua_pushnumber(L, (int)action);
     lua_pushboolean(L, layoutAware);
     Internal::pushWindowUpval(L, 1);
     lua_pushcclosure(L, dsp_fullscreenState, 5);
@@ -1105,8 +1048,8 @@ static int dsp_focusCurrentOrLast(lua_State* L) {
     return Internal::checkResult(L, CA::focusCurrentOrLast());
 }
 
-static int dsp_changeWorkspace(lua_State* L) {
-    return Internal::checkResult(L, CA::changeWorkspace(std::string(lua_tostring(L, lua_upvalueindex(1)))));
+static int dsp_focusWorkspace(lua_State* L) {
+    return Internal::checkResult(L, CA::changeWorkspace(std::string(lua_tostring(L, lua_upvalueindex(1))), false));
 }
 
 static int dsp_focusWorkspaceOnCurrentMonitor(lua_State* L) {
@@ -1143,7 +1086,7 @@ static int hlFocus(lua_State* L) {
         if (onCurrentMon.value_or(false))
             lua_pushcclosure(L, dsp_focusWorkspaceOnCurrentMonitor, 1);
         else
-            lua_pushcclosure(L, dsp_changeWorkspace, 1);
+            lua_pushcclosure(L, dsp_focusWorkspace, 1);
 
         return 1;
     }
@@ -1185,12 +1128,7 @@ static int dsp_toggleSpecial(lua_State* L) {
     if (!TARGET.valid() || TARGET.type != Workspace::eWorkspaceType::SPECIAL)
         return Internal::dispatcherError(L, "Invalid special workspace", ERR, C_INVARG);
 
-    auto ws = State::Workspace::state()->find(TARGET);
-    if (!ws) {
-        const auto PMONITOR = Desktop::focusState()->monitor();
-        if (PMONITOR)
-            ws = State::Workspace::state()->create(TARGET, PMONITOR);
-    }
+    auto ws = State::Workspace::state()->findOrCreate(TARGET, Desktop::focusState()->monitor());
     if (!ws)
         return Internal::dispatcherError(L, "Could not resolve special workspace", ERR, C_UNAVAIL);
 
@@ -1231,10 +1169,14 @@ static int dsp_moveWorkspaceToMonitor(lua_State* L) {
 }
 
 static int dsp_moveCurrentWorkspaceToMonitor(lua_State* L) {
-    const auto PMONITOR = State::monitorState()->query().relativeTo(Desktop::focusState()->monitor()).configString(lua_tostring(L, lua_upvalueindex(1))).run();
+    const auto PFOCUSEDMONITOR = Desktop::focusState()->monitor();
+    if (!PFOCUSEDMONITOR)
+        return Internal::dispatcherError(L, "No focused monitor", WARN, C_NOTARGET);
+
+    const auto PMONITOR = State::monitorState()->query().relativeTo(PFOCUSEDMONITOR).configString(lua_tostring(L, lua_upvalueindex(1))).run();
     if (!PMONITOR)
         return Internal::dispatcherError(L, "Monitor not found", WARN, C_NOTFOUND);
-    const auto PCURRENTWORKSPACE = Desktop::focusState()->monitor()->m_activeWorkspace;
+    const auto PCURRENTWORKSPACE = PFOCUSEDMONITOR->m_activeWorkspace;
     if (!PCURRENTWORKSPACE)
         return Internal::dispatcherError(L, "Invalid workspace", ERR, C_INVARG);
     return Internal::checkResult(L, CA::moveToMonitor(PCURRENTWORKSPACE, PMONITOR));
@@ -1317,6 +1259,26 @@ static int hlWorkspaceSwapMonitors(lua_State* L) {
     return 1;
 }
 
+static int dsp_showWorkspace(lua_State* L) {
+    const auto TARGET = State::Workspace::resolver()->getWorkspaceTargetFromString(lua_tostring(L, lua_upvalueindex(1)));
+    if (!TARGET.valid())
+        return Internal::dispatcherError(L, "Invalid workspace", ERR, C_INVARG);
+    const auto PWORKSPACE = State::Workspace::state()->find(TARGET);
+    if (!PWORKSPACE)
+        return Internal::dispatcherError(L, "Workspace not found", WARN, C_NOTFOUND);
+    return Internal::checkResult(L, CA::changeWorkspace(PWORKSPACE, true));
+}
+
+static int hlWorkspaceShow(lua_State* L) {
+    if (!lua_istable(L, 1))
+        return Internal::configError(L, "hl.workspace.show: expected a table, e.g. { workspace }");
+
+    const auto wsStr = Internal::requireTableFieldWorkspaceSelector(L, 1, "workspace", "hl.workspace.show");
+    lua_pushstring(L, wsStr.c_str());
+    lua_pushcclosure(L, dsp_showWorkspace, 1);
+    return 1;
+}
+
 void Internal::registerDispatcherBindings(lua_State* L) {
     lua_newtable(L);
 
@@ -1364,6 +1326,7 @@ void Internal::registerDispatcherBindings(lua_State* L) {
         Internal::setDispatcherFn(L, "rename", hlWorkspaceRename, 1);
         Internal::setDispatcherFn(L, "change_id", hlWorkspaceChangeID, 1);
         Internal::setDispatcherFn(L, "move", hlWorkspaceMove, 1);
+        Internal::setDispatcherFn(L, "show", hlWorkspaceShow, 1);
         Internal::setDispatcherFn(L, "swap_monitors", hlWorkspaceSwapMonitors, 1);
         Internal::setDispatcherFn(L, "toggle_special", hlWorkspaceToggleSpecial, 1);
         lua_setfield(L, -2, "workspace");
@@ -1379,7 +1342,7 @@ void Internal::registerDispatcherBindings(lua_State* L) {
         Internal::setDispatcherFn(L, "layout", hlLayout, 1);
         Internal::setDispatcherFn(L, "dpms", hlDpms, 1);
         Internal::setDispatcherFn(L, "event", hlEvent, 1);
-        Internal::setDispatcherFn(L, "global", hlGlobal, 1);
+        Internal::setDispatcherFn(L, "global", hlGlobal, 2);
         Internal::setDispatcherFn(L, "force_renderer_reload", hlForceRendererReload, 0);
         Internal::setDispatcherFn(L, "force_idle", hlForceIdle, 1);
         Internal::setDispatcherFn(L, "release_input_capture", hlReleaseInputCapture, 0);

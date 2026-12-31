@@ -12,11 +12,14 @@
 #include "../../helpers/memory/Memory.hpp"
 #include "../../helpers/signal/Signal.hpp"
 #include "../../desktop/DesktopTypes.hpp"
-#include "event/EventBus.hpp"
 #include "LuaRef.hpp"
 
 extern "C" {
 #include <lua.h>
+}
+
+namespace Event {
+    class CCustomEvent;
 }
 
 namespace Config::Lua {
@@ -40,7 +43,7 @@ namespace Config::Lua {
 
         void                                   clearEvents();
 
-        std::expected<void, std::string>       addCustomEvent(SP<Event::CEventBus::CCustomEvent> event);
+        std::expected<void, std::string>       addCustomEvent(SP<Event::CCustomEvent> event);
         std::expected<void, std::string>       removeCustomEvent(const std::string& name);
 
         static std::unordered_set<std::string> knownEvents();

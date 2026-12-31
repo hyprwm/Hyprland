@@ -6,7 +6,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../protocols/LayerShell.hpp"
 #include "../../render/Framebuffer.hpp"
-#include "../../render/Renderer.hpp"
+#include "../../output/Damage.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +25,7 @@ static int layerZIndex(PHLLS layer) {
 }
 
 static bool shouldBlurLayer(PHLLS layer) {
-    static auto PBLUR = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
+    static auto PBLUR = CConfigValue<Config::BOOL>("decoration:blur:enabled");
     if (!*PBLUR)
         return false;
 
@@ -38,7 +38,7 @@ static bool shouldBlurLayer(PHLLS layer) {
 
 static void damageFadeoutMonitor(PHLMONITORREF monitor) {
     if (const auto MONITOR = monitor.lock(); MONITOR)
-        g_pHyprRenderer->damageMonitor(MONITOR);
+        Monitor::Damage::monitor(MONITOR);
 }
 
 SP<CLayerFadeout> CLayerFadeout::create(PHLLS layer, SP<Render::IFramebuffer> snapshot, float sourceAlpha) {

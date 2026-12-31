@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../../SharedDefs.hpp"
-#include "../../../managers/fullscreen/FullscreenTypes.hpp"
+#include "../../../fullscreen/FullscreenTypes.hpp"
 
 #include <optional>
 

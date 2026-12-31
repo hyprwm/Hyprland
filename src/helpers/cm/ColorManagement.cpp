@@ -2,12 +2,12 @@
 #include "../../macros.hpp"
 #include "../Color.hpp"
 #include "../TransferFunction.hpp"
-#include "../../render/Renderer.hpp"
 #include "render/types.hpp"
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <map>
 #include <vector>
 #include <numeric>
+#include <algorithm>
 #include <numbers>
 
 using namespace NColorManagement;
@@ -73,10 +73,10 @@ const Hyprgraphics::CMatrix3& CPrimaries::toXYZ() const {
 
 const Hyprgraphics::CMatrix3& CPrimaries::convertMatrix(const WP<const CPrimaries> dst) const {
     const auto cacheKey = std::pair{m_id, dst->m_id};
-    if (!primariesConversion.contains(cacheKey))
-        primariesConversion.emplace(cacheKey, m_primaries.convertMatrix(dst->m_primaries));
+    if (const auto cached = primariesConversion.find(cacheKey); cached != primariesConversion.end())
+        return cached->second;
 
-    return primariesConversion[cacheKey];
+    return primariesConversion.emplace(cacheKey, m_primaries.convertMatrix(dst->m_primaries)).first->second;
 }
 
 CImageDescription::CImageDescription(const SImageDescription& imageDescription, const uint64_t imageDescriptionId) :
@@ -124,7 +124,7 @@ bool CImageDescription::needsCM(WP<const CImageDescription> target) const {
     return m_imageDescription.icc.present || target->m_imageDescription.icc.present           // TODO compare ICC
         || m_imageDescription.transferFunction != target->m_imageDescription.transferFunction //
         //|| m_imageDescription.transferFunctionPower != target->m_imageDescription.transferFunctionPower // TODO unsupported
-        || m_imageDescription.getPrimaries() != target->m_imageDescription.getPrimaries() //
+        || m_primariesId != target->m_primariesId //
         // || m_imageDescription.masteringPrimaries != target->m_imageDescription.masteringPrimaries // TODO unused
         || m_imageDescription.luminances != target->m_imageDescription.luminances                   //
         || m_imageDescription.getTFMinLuminance() != target->m_imageDescription.getTFMinLuminance() //
@@ -177,6 +177,14 @@ static std::array<float, 3> matByVec(const Mat3x3& M, const std::array<float, 3>
     return {ARR[0] * v[0] + ARR[1] * v[1] + ARR[2] * v[2], ARR[3] * v[0] + ARR[4] * v[1] + ARR[5] * v[2], ARR[6] * v[0] + ARR[7] * v[1] + ARR[8] * v[2]};
 }
 
+float NColorManagement::SImageDescription::getContentMaxLuminance(float fallback) const {
+    if (maxCLL > 0)
+        return std::min(sc<float>(maxCLL), fallback);
+    if (masteringLuminances.max > 0)
+        return std::min(sc<float>(masteringLuminances.max), fallback);
+    return fallback;
+}
+
 std::optional<Mat3x3> NColorManagement::rgbToXYZFromPrimaries(SPCPRimaries pr) {
     const auto R = Hyprgraphics::xy2xyz(pr.red);
     const auto G = Hyprgraphics::xy2xyz(pr.green);
@@ -221,10 +229,12 @@ Mat3x3 NColorManagement::adaptBradford(Hyprgraphics::CColor::xy srcW, Hyprgraphi
 #define SRGB_SCALE 12.92
 #define SRGB_ALPHA 1.055
 
-#define BT1886_POW   (1.0 / 0.45)
-#define BT1886_CUT   0.018053968510807
-#define BT1886_SCALE 4.5
-#define BT1886_ALPHA (1.0 + 5.5 * BT1886_CUT)
+#define BT709_POW   (1.0 / 0.45)
+#define BT709_CUT   0.018053968510807
+#define BT709_SCALE 4.5
+#define BT709_ALPHA (1.0 + 5.5 * BT709_CUT)
+
+#define BT1886_GAMMA 2.4
 
 // See http://car.france3.mars.free.fr/HD/INA-%2026%20jan%2006/SMPTE%20normes%20et%20confs/s240m.pdf
 #define ST240_POW   (1.0 / 0.45)
@@ -274,7 +284,7 @@ static RGBAColor tfInvHLG(RGBAColor color) {
 
 // Many transfer functions (including sRGB) follow the same pattern: a linear
 // segment for small values and a power function for larger values. The
-// following function implements this pattern from which sRGB, BT.1886, and
+// following function implements this pattern from which sRGB, BT.709, and
 // others can be derived by plugging in the right constants.
 static RGBAColor tfInvLinPow(RGBAColor color, float gamma, float thres, float scale, float alpha) {
     for (uint i = 0; i <= 2; i++) {
@@ -288,25 +298,23 @@ static RGBAColor tfInvSRGB(RGBAColor color) {
     return tfInvLinPow(color, SRGB_POW, SRGB_CUT, SRGB_SCALE, SRGB_ALPHA);
 }
 
-static RGBAColor tfInvExtSRGB(RGBAColor color) {
-    // EXT sRGB is the sRGB transfer function mirrored around 0.
-    const auto absColor = tfInvSRGB({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
-    return {{
-        .r = absColor.c.r * sign(color.c.r),
-        .g = absColor.c.g * sign(color.c.g),
-        .b = absColor.c.b * sign(color.c.b),
-        .a = absColor.c.a,
-    }};
+static RGBAColor tfInvBT709(RGBAColor color) {
+    return tfInvLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
 }
 
-static RGBAColor tfInvBT1886(RGBAColor color) {
-    return tfInvLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+// BT.1886 EOTF: L = a * max(V + b, 0)^2.4, normalized so that [LB, LW] maps to [0, 1].
+static RGBAColor tfInvBT1886(RGBAColor color, double black) {
+    const double LB = pow(black, BT1886_GAMMA);
+    for (uint i = 0; i <= 2; i++) {
+        const double L = pow(std::max(color.v[i] * (1.0 - black) + black, 0.0), BT1886_GAMMA);
+        color.v[i]     = (L - LB) / (1.0 - LB);
+    }
+    return color;
 }
 
 static RGBAColor tfInvXVYCC(RGBAColor color) {
-    // The inverse transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
-    // same as what EXT sRGB is to sRGB.
-    const auto absColor = tfInvBT1886({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
+    // The inverse transfer function for XVYCC is the BT.709 transfer function mirrored around 0.
+    const auto absColor = tfInvBT709({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
     return {{
         .r = absColor.c.r * sign(color.c.r),
         .g = absColor.c.g * sign(color.c.g),
@@ -348,25 +356,22 @@ static RGBAColor tfSRGB(RGBAColor color) {
     return tfLinPow(color, SRGB_POW, SRGB_CUT, SRGB_SCALE, SRGB_ALPHA);
 }
 
-static RGBAColor tfExtSRGB(RGBAColor color) {
-    // EXT sRGB is the sRGB transfer function mirrored around 0.
-    const auto absColor = tfSRGB({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
-    return {{
-        .r = absColor.c.r * sign(color.c.r),
-        .g = absColor.c.g * sign(color.c.g),
-        .b = absColor.c.b * sign(color.c.b),
-        .a = absColor.c.a,
-    }};
+static RGBAColor tfBT709(RGBAColor color) {
+    return tfLinPow(color, BT709_POW, BT709_CUT, BT709_SCALE, BT709_ALPHA);
 }
 
-static RGBAColor tfBT1886(RGBAColor color) {
-    return tfLinPow(color, BT1886_POW, BT1886_CUT, BT1886_SCALE, BT1886_ALPHA);
+static RGBAColor tfBT1886(RGBAColor color, double black) {
+    const double LB = pow(black, BT1886_GAMMA);
+    for (uint i = 0; i <= 2; i++) {
+        const double L = std::max(color.v[i] * (1.0 - LB) + LB, 0.0);
+        color.v[i]     = (pow(L, 1.0 / BT1886_GAMMA) - black) / (1.0 - black);
+    }
+    return color;
 }
 
 static RGBAColor tfXVYCC(RGBAColor color) {
-    // The transfer function for XVYCC is the BT1886 transfer function mirrored around 0,
-    // same as what EXT sRGB is to sRGB.
-    const auto absColor = tfBT1886({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
+    // The transfer function for XVYCC is the BT.709 transfer function mirrored around 0.
+    const auto absColor = tfBT709({{.r = abs(color.c.r), .g = abs(color.c.g), .b = abs(color.c.b), .a = color.c.a}});
     return {{
         .r = absColor.c.r * sign(color.c.r),
         .g = absColor.c.g * sign(color.c.g),
@@ -414,7 +419,7 @@ static RGBAColor tfInvLog(RGBAColor color, float mult, float min) {
     return color;
 }
 
-static RGBAColor toLinearRGB(RGBAColor color, eTransferFunction tf) {
+static RGBAColor toLinearRGB(RGBAColor color, eTransferFunction tf, double bt1886Black) {
     switch (tf) {
         case CM_TRANSFER_FUNCTION_LINEAR: return color;
         case CM_TRANSFER_FUNCTION_EXT_LINEAR: return color;
@@ -422,8 +427,7 @@ static RGBAColor toLinearRGB(RGBAColor color, eTransferFunction tf) {
         case CM_TRANSFER_FUNCTION_GAMMA22: return tfGamma(color, 2.2);
         case CM_TRANSFER_FUNCTION_GAMMA28: return tfGamma(color, 2.8);
         case CM_TRANSFER_FUNCTION_HLG: return tfInvHLG(color);
-        case CM_TRANSFER_FUNCTION_EXT_SRGB: return tfInvExtSRGB(color);
-        case CM_TRANSFER_FUNCTION_BT1886: return tfInvBT1886(color);
+        case CM_TRANSFER_FUNCTION_BT1886: return tfInvBT1886(color, bt1886Black);
         case CM_TRANSFER_FUNCTION_ST240: return tfInvST240(color);
         case CM_TRANSFER_FUNCTION_LOG_100: return tfLog(color, 2.0);
         case CM_TRANSFER_FUNCTION_LOG_316: return tfLog(color, 2.5);
@@ -434,15 +438,14 @@ static RGBAColor toLinearRGB(RGBAColor color, eTransferFunction tf) {
     }
 }
 
-static RGBAColor fromLinearRGB(RGBAColor color, eTransferFunction tf) {
+static RGBAColor fromLinearRGB(RGBAColor color, eTransferFunction tf, double bt1886Black) {
     switch (tf) {
         case CM_TRANSFER_FUNCTION_EXT_LINEAR: return color;
         case CM_TRANSFER_FUNCTION_ST2084_PQ: return tfPQ(color);
         case CM_TRANSFER_FUNCTION_GAMMA22: return tfGamma(color, 1.0 / 2.2);
         case CM_TRANSFER_FUNCTION_GAMMA28: return tfGamma(color, 1.0 / 2.8);
         case CM_TRANSFER_FUNCTION_HLG: return tfHLG(color);
-        case CM_TRANSFER_FUNCTION_EXT_SRGB: return tfExtSRGB(color);
-        case CM_TRANSFER_FUNCTION_BT1886: return tfBT1886(color);
+        case CM_TRANSFER_FUNCTION_BT1886: return tfBT1886(color, bt1886Black);
         case CM_TRANSFER_FUNCTION_ST240: return tfST240(color);
         case CM_TRANSFER_FUNCTION_LOG_100: return tfInvLog(color, 2.0, 0.01);
         case CM_TRANSFER_FUNCTION_LOG_316: return tfInvLog(color, 2.5, sqrt(10.0) / 1000.0);
@@ -460,7 +463,7 @@ static RGBAColor toNit(RGBAColor color, Render::STFRange range) {
     return color;
 }
 
-static RGBAColor fromLinearNit(RGBAColor color, eTransferFunction tf, Render::STFRange range) {
+static RGBAColor fromLinearNit(RGBAColor color, eTransferFunction tf, Render::STFRange range, double bt1886Black) {
     if (tf == CM_TRANSFER_FUNCTION_LINEAR)
         return color;
 
@@ -468,7 +471,7 @@ static RGBAColor fromLinearNit(RGBAColor color, eTransferFunction tf, Render::ST
         color.v[i] = (color.v[i] - range.min * color.c.a) / (range.max - range.min);
     }
     color /= std::max(color.c.a, 0.001);
-    color = fromLinearRGB(color, tf);
+    color = fromLinearRGB(color, tf, bt1886Black);
     color *= color.c.a;
     return color;
 }
@@ -486,14 +489,14 @@ static RGBAColor saturate(RGBAColor color, std::array<std::array<double, 3>, 3> 
     return color;
 }
 
-static RGBAColor tonemap(RGBAColor color, std::array<std::array<double, 3>, 3> dstXYZ, float maxLuminance, float dstMaxLuminance, float dstRefLuminance, float srcRefLuminance) {
+static RGBAColor tonemap(RGBAColor color, std::array<std::array<double, 3>, 3> dstXYZ, float maxLuminance, float dstMaxLuminance, float dstRefLuminance) {
     // TODO source color is expected to be in sRGB colorspace and tonemapping shouldn't be needed
     return color;
 }
 
 RGBAColor NColorManagement::convertColor(RGBAColor color, PImageDescription srcDesc, PImageDescription dstDesc, const Render::SCMSettings& settings) {
     color /= std::max(color.c.a, 0.001);
-    color = toLinearRGB(color, srcDesc->value().transferFunction);
+    color = toLinearRGB(color, srcDesc->value().transferFunction, settings.bt1886Black);
     if (dstDesc->value().icc.present) {
         // color.rgb = applyIcc3DLut(color.rgb, iccLut3D, iccLutSize);
         color *= color.c.a;
@@ -507,9 +510,9 @@ RGBAColor NColorManagement::convertColor(RGBAColor color, PImageDescription srcD
             color = toNit(color, settings.srcTFRange);
         color *= color.c.a;
         if (settings.needsTonemap)
-            color = tonemap(color, settings.dstPrimaries2XYZ, settings.maxLuminance, settings.dstMaxLuminance, settings.dstRefLuminance, settings.srcRefLuminance);
+            color = tonemap(color, settings.dstPrimaries2XYZ, settings.maxLuminance, settings.dstMaxLuminance, settings.dstRefLuminance);
 
-        color = fromLinearNit(color, dstDesc->value().transferFunction, settings.dstTFRange);
+        color = fromLinearNit(color, dstDesc->value().transferFunction, settings.dstTFRange, settings.bt1886Black);
         if (settings.needsSDRmod) {
             color = saturate(color, settings.dstPrimaries2XYZ, settings.sdrSaturation);
             color *= settings.sdrBrightnessMultiplier;
@@ -521,6 +524,22 @@ RGBAColor NColorManagement::convertColor(RGBAColor color, PImageDescription srcD
 CHyprColor NColorManagement::convertColor(const CHyprColor& color, PImageDescription srcDesc, PImageDescription dstDesc, const Render::SCMSettings& settings) {
     const auto& converted = convertColor(RGBAColor{{.r = color.r, .g = color.g, .b = color.b, .a = color.a}}, srcDesc, dstDesc, settings);
     return CHyprColor(converted.c.r, converted.c.g, converted.c.b, converted.c.a);
+}
+
+float NColorManagement::mapBlackAndRefWhite(float srcMin, float srcMax, float srcRef, float dstMin, float dstRef) {
+    return dstMin + (srcMax - srcMin) * (dstRef - dstMin) / (srcRef - srcMin);
+}
+
+bool NColorManagement::luminanceNear(float a, float b) {
+    return std::abs(a - b) <= 1e-3F * std::max(std::abs(a), std::abs(b));
+}
+
+bool NColorManagement::isNoOpConversion(PImageDescription srcDesc, PImageDescription dstDesc, const Render::SCMSettings& settings) {
+    if (srcDesc->value().icc.present || dstDesc->value().icc.present)
+        return false;
+
+    return settings.sourceTF == settings.targetTF && srcDesc->getPrimaries()->id() == dstDesc->getPrimaries()->id() && !settings.needsTonemap && !settings.needsSDRmod //
+        && luminanceNear(settings.srcTFRange.min, settings.dstTFRange.min) && luminanceNear(settings.srcTFRange.max, settings.dstTFRange.max);
 }
 
 PImageDescription NColorManagement::getDefaultImageDescription() {

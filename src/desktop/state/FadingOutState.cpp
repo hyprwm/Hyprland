@@ -45,6 +45,6 @@ void CFadingOutState::clear() {
 }
 
 UP<CFadingOutState>& Desktop::fadingOutState() {
-    static UP<CFadingOutState> state = makeUnique<CFadingOutState>();
+    static UP<CFadingOutState> state;
     return state;
 }

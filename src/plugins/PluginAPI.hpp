@@ -27,14 +27,12 @@ Feel like the API is missing something you'd like to use in your plugin? Open an
 #include "../ipc/s1/S1.hpp"
 #include "../version.h"
 #include "../config/values/types/IValue.hpp"
-#include "../event/EventBus.hpp"
 
 #include <any>
 #include <format>
 #include <functional>
 #include <string>
 #include <string_view>
-#include <hyprlang.hpp>
 
 using PLUGIN_DESCRIPTION_INFO = struct {
     std::string name;
@@ -77,6 +75,10 @@ struct SConfigValue;
 class Hypr_dummyClass {};
 extern "C" {
 struct lua_State;
+}
+
+namespace Event {
+    class CCustomEvent;
 }
 
 namespace Layout {
@@ -128,41 +130,6 @@ using PPLUGIN_EXIT_FUNC = OPTIONAL void (*)();
 
 // NOLINTNEXTLINE(readability-identifier-naming)
 namespace HyprlandAPI {
-
-    /*
-        Add a config value.
-        All config values MUST be in the plugin: namespace
-        This method may only be called in "pluginInit"
-
-        After you have registered ALL of your config values, you may call `getConfigValue`
-
-        returns: true on success, false on fail
-
-        deprecated: please use V2
-    */
-    APICALL [[deprecated]] bool addConfigValue(HANDLE handle, const std::string& name, const Hyprlang::CConfigValue& value);
-
-    /*
-        Add a config keyword.
-        This method may only be called in "pluginInit"
-
-        returns: true on success, false on fail
-
-        deprecated: please use V2
-    */
-    APICALL [[deprecated]] bool addConfigKeyword(HANDLE handle, const std::string& name, Hyprlang::PCONFIGHANDLERFUNC fn, Hyprlang::SHandlerOptions opts);
-
-    /*
-        Get a config value.
-
-        Please see the <hyprlang.hpp> header or https://hypr.land/hyprlang/ for docs regarding Hyprlang types.
-
-        returns: a pointer to the config value struct, which is guaranteed to be valid for the life of this plugin, unless another `addConfigValue` is called afterwards.
-                nullptr on error.
-
-        Deprecated: please use V2
-    */
-    APICALL [[deprecated]] Hyprlang::CConfigValue* getConfigValue(HANDLE handle, const std::string& name);
 
     /*
         Deprecated: doesn't do anything anymore, use Event::bus()
@@ -366,11 +333,43 @@ namespace HyprlandAPI {
     APICALL bool removeLuaFunction(HANDLE handle, const std::string& namespace_, const std::string& name);
 
     /*
+        Register a plugin-owned dynamic window rule effect.
+
+        Removed automatically on plugin unload.
+
+        returns: The effect storage index. 0 on failure.
+    */
+    APICALL uint16_t addWindowEffect(HANDLE handle, const std::string& name, SP<Config::Values::IValue> value);
+
+    /*
+        Register a plugin-owned dynamic layer rule effect.
+
+        Removed automatically on plugin unload.
+
+        returns: The effect storage index. 0 on failure.
+    */
+    APICALL uint16_t addLayerEffect(HANDLE handle, const std::string& name, SP<Config::Values::IValue> value);
+
+    /*
+        Unregister a window rule effect.
+
+        returns: true on success. False otherwise.
+    */
+    APICALL bool removeWindowEffect(HANDLE handle, uint16_t idx);
+
+    /*
+        Unregister a layer rule effect.
+
+        returns: true on success. False otherwise.
+    */
+    APICALL bool removeLayerEffect(HANDLE handle, uint16_t idx);
+
+    /*
         Add a plugin-owned event that can be used with hl.on("<name>", ...)
 
         returns: true on success. False otherwise.
     */
-    APICALL bool addEvent(HANDLE handle, SP<Event::CEventBus::CCustomEvent> event);
+    APICALL bool addEvent(HANDLE handle, SP<Event::CCustomEvent> event);
 
     /*
         Remove a plugin-owned event from hl.on("<name>", ...)
@@ -401,8 +400,8 @@ APICALL inline EXPORT const char* __hyprland_api_get_client_hash() {
         return std::string{v.substr(0, v.find_last_of('.'))};
     };
 
-    static const std::string ver = std::format("{}_aq_{}_hu_{}_hg_{}_hc_{}_hlg_{}", GIT_COMMIT_HASH, stripPatch(AQUAMARINE_VERSION), stripPatch(HYPRUTILS_VERSION),
-                                               stripPatch(HYPRGRAPHICS_VERSION), stripPatch(HYPRCURSOR_VERSION), stripPatch(HYPRLANG_VERSION));
+    static const std::string ver = std::format("{}_aq_{}_hu_{}_hg_{}_hc_{}", GIT_COMMIT_HASH, stripPatch(AQUAMARINE_VERSION), stripPatch(HYPRUTILS_VERSION),
+                                               stripPatch(HYPRGRAPHICS_VERSION), stripPatch(HYPRCURSOR_VERSION));
 
     return ver.c_str();
 }

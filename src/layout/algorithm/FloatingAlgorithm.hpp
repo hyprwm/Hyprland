@@ -4,6 +4,8 @@
 #include "../../helpers/memory/Memory.hpp"
 
 #include "ModeAlgorithm.hpp"
+#include <hyprutils/math/Box.hpp>
+#include <optional>
 
 namespace Layout {
 
@@ -20,9 +22,14 @@ namespace Layout {
         // a target is moved to a pos x size
         virtual void setTargetGeom(const CBox& geom, SP<ITarget> target) = 0;
 
-        virtual void recenter(SP<ITarget> t);
+        // Update cached geometry after geometry changes/initialization/transfers/swaps; implementations must not move the target.
+        virtual void                updateTarget(SP<ITarget> target);
 
-        virtual void recalculate(eRecalculateReason reason = RECALCULATE_REASON_UNKNOWN);
+        virtual void                recenter(SP<ITarget> t);
+
+        virtual void                recalculate(eRecalculateReason reason = RECALCULATE_REASON_UNKNOWN);
+
+        virtual std::optional<CBox> getFloatingRestoreBox(SP<ITarget> target) const;
 
       protected:
         IFloatingAlgorithm() = default;

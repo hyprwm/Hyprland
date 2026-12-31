@@ -2,12 +2,21 @@
 #include <config/lua/LuaCaller.hpp>
 #include <config/lua/ConfigManager.hpp>
 #include <config/shared/inotify/ConfigWatcher.hpp>
-#include <managers/input/trackpad/gestures/LuaFunctionGesture.hpp>
+#include <input/trackpad/gestures/LuaFunctionGesture.hpp>
 
 #include <Compositor.hpp>
 
+#include <config/lua/types/LuaConfigCssGap.hpp>
 #include <config/lua/types/LuaConfigInt.hpp>
+#include <config/lua/types/LuaConfigString.hpp>
+#include <config/lua/types/LuaConfigUtils.hpp>
+#include <config/values/types/CssGapValue.hpp>
+#include <config/values/types/StringValue.hpp>
 #include <config/values/types/IntValue.hpp>
+#include <desktop/rule/windowRule/WindowRule.hpp>
+
+#include <desktop/rule/windowRule/WindowRuleEffectContainer.hpp>
+#include <desktop/rule/layerRule/LayerRuleEffectContainer.hpp>
 
 #include <gtest/gtest.h>
 
@@ -16,6 +25,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <numbers>
 
 extern "C" {
 #include <lualib.h>
@@ -96,18 +106,18 @@ namespace {
 
     class CScopedCompositor {
       public:
-        CScopedCompositor() : m_prevCompositor(std::move(g_pCompositor)), m_prevKeybindManager(std::move(Keybinds::mgr())) {
-            g_pCompositor   = makeUnique<CCompositor>(true);
-            Keybinds::mgr() = makeUnique<Keybinds::CKeybindManager>();
+        CScopedCompositor() : m_prevCompositor(std::move(Core::compositor())), m_prevKeybindManager(std::move(Keybinds::mgr())) {
+            Core::compositor() = makeUnique<Core::CCompositor>(true);
+            Keybinds::mgr()    = makeUnique<Keybinds::CKeybindManager>();
         }
 
         ~CScopedCompositor() {
-            Keybinds::mgr() = std::move(m_prevKeybindManager);
-            g_pCompositor   = std::move(m_prevCompositor);
+            Keybinds::mgr()    = std::move(m_prevKeybindManager);
+            Core::compositor() = std::move(m_prevCompositor);
         }
 
       private:
-        UP<CCompositor>               m_prevCompositor;
+        UP<Core::CCompositor>         m_prevCompositor;
         UP<Keybinds::CKeybindManager> m_prevKeybindManager;
     };
 
@@ -355,7 +365,7 @@ TEST_F(CConfigLuaDispatchers, enforcesFactoryArgumentLimits) {
         {"layout", "'test'"},
         {"dpms", "{}"},
         {"event", "'test'"},
-        {"global", "'test:shortcut'"},
+        {"global", "'test:shortcut', nil", 2},
         {"force_renderer_reload", "", 0},
         {"force_idle", "1"},
         {"release_input_capture", "", 0},
@@ -375,7 +385,7 @@ TEST_F(CConfigLuaDispatchers, enforcesFactoryArgumentLimits) {
             const auto shortName = test.name.substr(test.name.find_last_of('.') + 1);
             EXPECT_NE(result->find(std::format("{}: expected at most {} argument{}, got {}", shortName, test.maxArgs, test.maxArgs == 1 ? "" : "s", test.maxArgs + 1)),
                       std::string::npos);
-            EXPECT_EQ(m_manager->m_errors.size(), 1);
+            EXPECT_EQ(m_manager->m_evalErrors.size(), 1);
             EXPECT_EQ(lua_gettop(m_lua), 0);
         }
     }
@@ -396,9 +406,16 @@ TEST_F(CConfigLuaDispatchers, preservesOptionalFactoryArguments) {
             assert(type(factory()) == 'userdata')
             assert(type(factory(nil)) == 'userdata')
         end
-        assert(type(hl.dsp.exec_cmd('true')) == 'userdata')
-        assert(type(hl.dsp.exec_cmd('true', nil)) == 'userdata')
-        assert(type(hl.dsp.exec_raw(123)) == 'userdata')
+        local multiarg_factories = {
+            { [hl.dsp.exec_cmd] = { { 'true' }, { 'true', nil } }},
+            { [hl.dsp.exec_raw] = { { 123 } }},
+            { [hl.dsp.global]   = { { 'asdf' }, { 'asdf', nil }, { 'asdf', true } }},
+        }
+        for factory, args in pairs(multiarg_factories) do
+            for _, arg in ipairs(args) do
+                assert(type(factory(table.unpack(arg))) == 'userdata')
+            end
+        end
     )");
     EXPECT_FALSE(result.has_value()) << result.value_or("");
     EXPECT_EQ(lua_gettop(m_lua), 0);
@@ -421,7 +438,7 @@ TEST_F(CConfigLuaDispatchers, preservesRequiredFactoryArgumentChecks) {
         const auto result = m_manager->eval(std::format("assert(hl.dsp.exec_raw({}) == nil)", args));
         ASSERT_TRUE(result.has_value());
         EXPECT_NE(result->find("exec_raw: bad argument 1:"), std::string::npos);
-        EXPECT_EQ(m_manager->m_errors.size(), 1);
+        EXPECT_EQ(m_manager->m_evalErrors.size(), 1);
         EXPECT_EQ(lua_gettop(m_lua), 0);
     }
 }
@@ -439,12 +456,12 @@ TEST(ConfigLuaBindingsInternal, parseDirectionAliases) {
 }
 
 TEST(ConfigLuaBindingsInternal, parseToggleAliases) {
-    EXPECT_EQ(Internal::parseToggleStr(""), Config::Actions::TOGGLE_ACTION_TOGGLE);
-    EXPECT_EQ(Internal::parseToggleStr("toggle"), Config::Actions::TOGGLE_ACTION_TOGGLE);
-    EXPECT_EQ(Internal::parseToggleStr("enable"), Config::Actions::TOGGLE_ACTION_ENABLE);
-    EXPECT_EQ(Internal::parseToggleStr("on"), Config::Actions::TOGGLE_ACTION_ENABLE);
-    EXPECT_EQ(Internal::parseToggleStr("disable"), Config::Actions::TOGGLE_ACTION_DISABLE);
-    EXPECT_EQ(Internal::parseToggleStr("off"), Config::Actions::TOGGLE_ACTION_DISABLE);
+    EXPECT_EQ(Internal::parseToggleStr(""), Actions::TOGGLE_ACTION_TOGGLE);
+    EXPECT_EQ(Internal::parseToggleStr("toggle"), Actions::TOGGLE_ACTION_TOGGLE);
+    EXPECT_EQ(Internal::parseToggleStr("enable"), Actions::TOGGLE_ACTION_ENABLE);
+    EXPECT_EQ(Internal::parseToggleStr("on"), Actions::TOGGLE_ACTION_ENABLE);
+    EXPECT_EQ(Internal::parseToggleStr("disable"), Actions::TOGGLE_ACTION_DISABLE);
+    EXPECT_EQ(Internal::parseToggleStr("off"), Actions::TOGGLE_ACTION_DISABLE);
 }
 
 TEST(ConfigLuaBindingsInternal, argStrConvertsStringsAndNumbers) {
@@ -566,6 +583,153 @@ TEST(ConfigLuaBindingsInternal, parseTableFieldMissingFieldAndPrefixedErrors) {
     lua_pop(L, 1);
 }
 
+TEST(ConfigLuaBindingsInternal, borderColorRulePreservesLegacyEndpoints) {
+    struct SCase {
+        const char* raw           = nullptr;
+        bool        active        = false;
+        bool        inactive      = false;
+        int         activeAngle   = 0;
+        int         inactiveAngle = 0;
+    };
+
+    static constexpr SCase CASES[] = {
+        {"0xFF112233 0xFF445566", true, true},
+        {"0xFF112233", true, false},
+        {"0xFF112233 90deg", true, false, 90},
+        {"0deg 0xFF445566 90deg", false, true, 0, 90},
+    };
+
+    for (const auto& test : CASES) {
+        SCOPED_TRACE(test.raw);
+        Desktop::Rule::CWindowRule rule;
+        const auto                 result = rule.addEffect(Desktop::Rule::WINDOW_RULE_EFFECT_BORDER_COLOR, test.raw);
+        ASSERT_TRUE(result.has_value()) << result.error();
+        ASSERT_EQ(rule.effects().size(), 1);
+        const auto border = std::get_if<Desktop::Rule::SBorderColorRule>(&rule.effects().front().value);
+        ASSERT_NE(border, nullptr);
+        ASSERT_EQ(border->active.has_value(), test.active);
+        ASSERT_EQ(border->inactive.has_value(), test.inactive);
+
+        if (border->active) {
+            ASSERT_EQ(border->active->m_colors.size(), 1);
+            EXPECT_EQ(border->active->m_colors.front().getAsHex(), 0xFF112233);
+            EXPECT_NEAR(border->active->m_angle, test.activeAngle * std::numbers::pi / 180.0, 0.0001);
+            EXPECT_FALSE(border->active->m_wholeMonitor);
+        }
+        if (border->inactive) {
+            ASSERT_EQ(border->inactive->m_colors.size(), 1);
+            EXPECT_EQ(border->inactive->m_colors.front().getAsHex(), 0xFF445566);
+            EXPECT_NEAR(border->inactive->m_angle, test.inactiveAngle * std::numbers::pi / 180.0, 0.0001);
+            EXPECT_FALSE(border->inactive->m_wholeMonitor);
+        }
+    }
+}
+
+TEST(ConfigLuaBindingsInternal, borderColorRuleRoundTripsIndependentWholeMonitorEndpoints) {
+    CLuaState  state;
+    const auto lua  = state.get();
+    const auto type = Desktop::Rule::windowEffects()->getLuaValue(Desktop::Rule::WINDOW_RULE_EFFECT_BORDER_COLOR);
+    ASSERT_NE(type, nullptr);
+
+    for (const bool activeWholeMonitor : {false, true}) {
+        for (const bool inactiveWholeMonitor : {false, true}) {
+            auto active   = Config::Lua::fromGenericValue(type);
+            auto inactive = Config::Lua::fromGenericValue(type);
+            ASSERT_NE(active, nullptr);
+            ASSERT_NE(inactive, nullptr);
+            const auto activeCode   = std::format("return {{ colors = {{ '0xFF112233', '0xFF445566' }}, angle = 90, whole_monitor = {} }}", activeWholeMonitor);
+            const auto inactiveCode = std::format("return {{ colors = {{ '0xFF778899', '0xFFAABBCC' }}, angle = 180, whole_monitor = {} }}", inactiveWholeMonitor);
+            ASSERT_EQ(luaL_dostring(lua, activeCode.c_str()), LUA_OK);
+            ASSERT_EQ(active->parse(lua).errorCode, PARSE_ERROR_OK);
+            lua_pop(lua, 1);
+            ASSERT_EQ(luaL_dostring(lua, inactiveCode.c_str()), LUA_OK);
+            ASSERT_EQ(inactive->parse(lua).errorCode, PARSE_ERROR_OK);
+            lua_pop(lua, 1);
+
+            const auto activeGradient   = dynamic_cast<CLuaConfigGradient*>(active.get());
+            const auto inactiveGradient = dynamic_cast<CLuaConfigGradient*>(inactive.get());
+            ASSERT_NE(activeGradient, nullptr);
+            ASSERT_NE(inactiveGradient, nullptr);
+
+            struct SCase {
+                std::string raw;
+                bool        active   = false;
+                bool        inactive = false;
+            };
+            const SCase CASES[] = {
+                {active->toString() + " " + inactive->toString(), true, true},
+                {active->toString(), true, false},
+                {"0deg " + inactive->toString(), false, true},
+            };
+
+            for (const auto& test : CASES) {
+                SCOPED_TRACE(test.raw);
+                Desktop::Rule::CWindowRule rule;
+                const auto                 result = rule.addEffect(Desktop::Rule::WINDOW_RULE_EFFECT_BORDER_COLOR, test.raw);
+                ASSERT_TRUE(result.has_value()) << result.error();
+                ASSERT_EQ(rule.effects().size(), 1);
+                const auto border = std::get_if<Desktop::Rule::SBorderColorRule>(&rule.effects().front().value);
+                ASSERT_NE(border, nullptr);
+                ASSERT_EQ(border->active.has_value(), test.active);
+                ASSERT_EQ(border->inactive.has_value(), test.inactive);
+
+                if (border->active) {
+                    EXPECT_EQ(*border->active, activeGradient->parsed());
+                    EXPECT_EQ(border->active->m_wholeMonitor, activeWholeMonitor);
+                    EXPECT_EQ(border->active->m_colorsOkLabA, activeGradient->parsed().m_colorsOkLabA);
+                }
+                if (border->inactive) {
+                    EXPECT_EQ(*border->inactive, inactiveGradient->parsed());
+                    EXPECT_EQ(border->inactive->m_wholeMonitor, inactiveWholeMonitor);
+                    EXPECT_EQ(border->inactive->m_colorsOkLabA, inactiveGradient->parsed().m_colorsOkLabA);
+                }
+            }
+        }
+    }
+}
+
+TEST(ConfigLuaBindingsInternal, borderColorLuaTablePreservesWholeMonitorAndRejectsInvalidType) {
+    CLuaState  state;
+    const auto lua  = state.get();
+    const auto rule = makeShared<Desktop::Rule::CWindowRule>();
+
+    ASSERT_EQ(luaL_dostring(lua, "return { colors = { '0xFF112233' }, angle = 90, whole_monitor = true }"), LUA_OK);
+    const auto result = Internal::addWindowRuleEffectFromLua(lua, Desktop::Rule::WINDOW_RULE_EFFECT_BORDER_COLOR, rule);
+    ASSERT_TRUE(result.has_value()) << result.error();
+    lua_pop(lua, 1);
+    ASSERT_EQ(rule->effects().size(), 1);
+    const auto border = std::get_if<Desktop::Rule::SBorderColorRule>(&rule->effects().front().value);
+    ASSERT_NE(border, nullptr);
+    ASSERT_TRUE(border->active.has_value());
+    EXPECT_TRUE(border->active->m_wholeMonitor);
+    EXPECT_FALSE(border->inactive.has_value());
+    EXPECT_EQ(rule->effects().front().raw, "0xFF112233 whole_monitor 90deg");
+
+    ASSERT_EQ(luaL_dostring(lua, "return { colors = { '0xFF445566' }, whole_monitor = 1 }"), LUA_OK);
+    const auto invalid = Internal::addWindowRuleEffectFromLua(lua, Desktop::Rule::WINDOW_RULE_EFFECT_BORDER_COLOR, rule);
+    ASSERT_FALSE(invalid.has_value());
+    EXPECT_NE(invalid.error().find("whole_monitor"), std::string::npos);
+    lua_pop(lua, 1);
+    EXPECT_EQ(rule->effects().size(), 1);
+    EXPECT_EQ(rule->effects().front().raw, "0xFF112233 whole_monitor 90deg");
+}
+
+TEST(ConfigLuaBindingsInternal, borderColorRuleRejectsInvalidGradientWithoutAddingEffect) {
+    Desktop::Rule::CWindowRule rule;
+    ASSERT_TRUE(rule.addEffect(Desktop::Rule::WINDOW_RULE_EFFECT_BORDER_COLOR, "0xFF112233 whole_monitor 90deg").has_value());
+
+    for (const auto* invalid : {"0xFF445566 whole_monitor baddeg", "0deg 0xFF445566 whole_monitor baddeg", "invalid whole_monitor 90deg", "whole_monitor 90deg"}) {
+        SCOPED_TRACE(invalid);
+        EXPECT_FALSE(rule.addEffect(Desktop::Rule::WINDOW_RULE_EFFECT_BORDER_COLOR, invalid).has_value());
+        ASSERT_EQ(rule.effects().size(), 1);
+        const auto border = std::get_if<Desktop::Rule::SBorderColorRule>(&rule.effects().front().value);
+        ASSERT_NE(border, nullptr);
+        ASSERT_TRUE(border->active.has_value());
+        EXPECT_TRUE(border->active->m_wholeMonitor);
+        EXPECT_EQ(rule.effects().front().raw, "0xFF112233 whole_monitor 90deg");
+    }
+}
+
 TEST(ConfigLuaBindingsInternal, pluginBindingIsTableWithLoadFunction) {
     CLuaState  S;
     const auto L = S.get();
@@ -634,12 +798,66 @@ TEST(ConfigLuaBindingsInternal, deprecationNoticesOnlyIncludeUsedDeprecatedValue
     EXPECT_EQ(notices.front(), "test.deprecated: use replacement");
 }
 
+TEST(ConfigLuaBindingsInternal, dynamicRuleValueUsesTypedFactory) {
+    CLuaState  S;
+    const auto L = S.get();
+
+    lua_createtable(L, 0, 4);
+    lua_pushinteger(L, 1);
+    lua_setfield(L, -2, "top");
+    lua_pushinteger(L, 2);
+    lua_setfield(L, -2, "right");
+    lua_pushinteger(L, 3);
+    lua_setfield(L, -2, "bottom");
+    lua_pushinteger(L, 4);
+    lua_setfield(L, -2, "left");
+
+    const auto RESULT = Internal::parseRuleValue(L, makeShared<Config::Values::CCssGapValue>("test", "", 0));
+    ASSERT_TRUE(RESULT.has_value()) << RESULT.error();
+    const auto GAP = dynamicPointerCast<CLuaConfigCssGap>(*RESULT);
+    ASSERT_TRUE(GAP);
+    EXPECT_EQ(GAP->parsed().m_top, 1);
+    EXPECT_EQ(GAP->parsed().m_right, 2);
+    EXPECT_EQ(GAP->parsed().m_bottom, 3);
+    EXPECT_EQ(GAP->parsed().m_left, 4);
+    lua_pop(L, 1);
+
+    lua_pushstring(L, "hello");
+    const auto STRING = Internal::parseRuleValue(L, makeShared<Config::Values::CStringValue>("test", "", ""));
+    ASSERT_TRUE(STRING.has_value()) << STRING.error();
+    const auto STR = dynamicPointerCast<CLuaConfigString>(*STRING);
+    ASSERT_TRUE(STR);
+    EXPECT_EQ(STR->parsed(), "hello");
+    lua_pop(L, 1);
+
+    const auto NOVALUE = Internal::parseRuleValue(L, nullptr);
+    EXPECT_FALSE(NOVALUE.has_value());
+}
+
+TEST(ConfigLuaBindingsInternal, everyStaticRuleEffectHasATypedValue) {
+    CScopedCompositor compositor;
+
+    using WE = Desktop::Rule::eWindowRuleEffect;
+    for (auto i = static_cast<WE>(1); i < WE::WINDOW_RULE_EFFECT_LAST_STATIC; i = static_cast<WE>(static_cast<int>(i) + 1)) {
+        const auto& name = Desktop::Rule::windowEffects()->get(i);
+        EXPECT_TRUE(Desktop::Rule::windowEffects()->getLuaValue(i)) << name;
+        EXPECT_FALSE(Desktop::Rule::windowEffects()->isEffectDynamic(i)) << name;
+    }
+
+    using LE = Desktop::Rule::eLayerRuleEffect;
+    for (auto i = static_cast<LE>(1); i < LE::LAYER_RULE_EFFECT_LAST_STATIC; i = static_cast<LE>(static_cast<int>(i) + 1)) {
+        const auto& name = Desktop::Rule::layerEffects()->get(i);
+        EXPECT_TRUE(Desktop::Rule::layerEffects()->getLuaValue(i)) << name;
+        EXPECT_FALSE(Desktop::Rule::layerEffects()->isEffectDynamic(i)) << name;
+    }
+}
+
 TEST(ConfigLuaBindingsInternal, pluginLuaFnIsUnloadedWithoutDanglingCall) {
     CLuaState  S;
     const auto L = S.get();
 
-    auto       PREVCOMPOSITOR = std::move(g_pCompositor);
-    g_pCompositor             = makeUnique<CCompositor>(true);
+    auto       PREVCOMPOSITOR = std::move(Core::compositor());
+    Core::compositor()        = makeUnique<Core::CCompositor>(true);
 
     CConfigManager mgr;
     CConfigManagerPluginLuaTestAccessor::initializeLuaState(mgr, L);
@@ -677,7 +895,7 @@ TEST(ConfigLuaBindingsInternal, pluginLuaFnIsUnloadedWithoutDanglingCall) {
     )"),
               LUA_OK);
 
-    g_pCompositor = std::move(PREVCOMPOSITOR);
+    Core::compositor() = std::move(PREVCOMPOSITOR);
 }
 
 TEST(ConfigLuaRequire, absolutePathLoadsAndTracksFile) {
@@ -835,7 +1053,7 @@ TEST(ConfigLuaBindingsInternal, bindResultReadsWhatResultWritersWrite) {
     EXPECT_TRUE(SUCCESS.passEvent);
     EXPECT_EQ(SUCCESS.followUp, Keybinds::BIND_FOLLOW_UP_TRIGGER_RELEASE);
 
-    Internal::pushErrorResult(L, Config::Actions::SActionError{"boom", Config::Actions::eActionErrorLevel::ERROR, Config::Actions::eActionErrorCode::LUA_ERROR});
+    Internal::pushErrorResult(L, Actions::SActionError{"boom", Actions::eActionErrorLevel::ERROR, Actions::eActionErrorCode::LUA_ERROR});
     const auto FAILURE = Internal::bindResultFromTable(L, -1);
     lua_pop(L, 1);
     EXPECT_FALSE(FAILURE.success);

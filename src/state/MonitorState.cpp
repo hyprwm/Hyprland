@@ -3,21 +3,22 @@
 
 #include "../event/EventBus.hpp"
 #include "../output/Monitor.hpp"
-#include "../render/Renderer.hpp"
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
 #include "../protocols/ColorManagement.hpp"
 #include "../output/MonitorFrameScheduler.hpp"
 #include "../Compositor.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../input/InputManager.hpp"
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/PointerController.hpp"
+#include "../output/Damage.hpp"
+#include "../config/ConfigValue.hpp"
 
 #include <unordered_set>
 
 using namespace State;
 
 UP<CMonitorStateTracker>& State::monitorState() {
-    static UP<CMonitorStateTracker> p = makeUnique<CMonitorStateTracker>();
+    static UP<CMonitorStateTracker> p;
     return p;
 }
 
@@ -82,7 +83,7 @@ static void checkDefaultCursorWarp(PHLMONITOR monitor) {
     if (firstLaunch) {
         firstLaunch = false;
         Pointer::pointerController()->warpTo(POS, true);
-        g_pInputManager->refocus();
+        Input::mgr()->refocus();
         return;
     }
 
@@ -91,7 +92,7 @@ static void checkDefaultCursorWarp(PHLMONITOR monitor) {
         if (MONITOR && MONITOR->m_id == monitor->m_id) {
             cursorDefaultDone = true;
             Pointer::pointerController()->warpTo(POS, true);
-            g_pInputManager->refocus();
+            Input::mgr()->refocus();
             return;
         }
     }
@@ -99,7 +100,7 @@ static void checkDefaultCursorWarp(PHLMONITOR monitor) {
     // modechange happened check if cursor is on that monitor and warp it to middle to not place it out of bounds if resolution changed.
     if (State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() == monitor) {
         Pointer::pointerController()->warpTo(POS, true);
-        g_pInputManager->refocus();
+        Input::mgr()->refocus();
     }
 }
 
@@ -121,9 +122,6 @@ void CMonitorStateTracker::add(PHLMONITOR mon) {
 
     // ready to process if we have a real monitor
 
-    if ((!g_pHyprRenderer->m_mostHzMonitor || mon->m_refreshRate > g_pHyprRenderer->m_mostHzMonitor->m_refreshRate) && mon->m_enabled)
-        g_pHyprRenderer->m_mostHzMonitor = mon;
-
     Config::monitorRuleMgr()->scheduleReload();
 
     mon->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_NEW_MONITOR);
@@ -132,10 +130,10 @@ void CMonitorStateTracker::add(PHLMONITOR mon) {
 
     mon->updateSurfaceScaleTransformDetails();
 
-    g_pHyprRenderer->damageMonitor(mon);
+    Monitor::Damage::monitor(mon);
     mon->m_frameScheduler->onFrame();
 
-    if (PROTO::colorManagement && g_pCompositor->shouldChangePreferredImageDescription()) {
+    if (PROTO::colorManagement && Core::compositor()->shouldChangePreferredImageDescription()) {
         LOG(Log::ERR, "FIXME: color management protocol is enabled, need a preferred image description id");
         PROTO::colorManagement->onImagePreferredChanged(0);
     }
@@ -150,6 +148,17 @@ void CMonitorStateTracker::remove(PHLMONITOR mon) {
     std::erase(m_monitors, mon);
 
     Event::bus()->m_events.monitor.destroyMon.emit(mon);
+}
+
+PHLMONITOR CMonitorStateTracker::mostHzMonitor() const {
+    PHLMONITOR mostHz;
+
+    for (const auto& m : m_monitors) {
+        if (!mostHz || m->m_refreshRate > mostHz->m_refreshRate)
+            mostHz = m;
+    }
+
+    return mostHz;
 }
 
 void CMonitorStateTracker::finish() {

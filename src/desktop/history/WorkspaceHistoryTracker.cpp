@@ -3,7 +3,7 @@
 #include "../../output/Monitor.hpp"
 #include "../../workspace/HLWorkspace.hpp"
 #include "../state/FocusState.hpp"
-#include "../../managers/eventLoop/EventLoopManager.hpp"
+#include "../../eventLoop/EventLoopManager.hpp"
 #include "../../event/EventBus.hpp"
 #include "../../config/ConfigValue.hpp"
 
@@ -12,19 +12,19 @@
 using namespace Desktop;
 using namespace Desktop::History;
 
-SP<CWorkspaceHistoryTracker> History::workspaceTracker() {
-    static SP<CWorkspaceHistoryTracker> tracker = makeShared<CWorkspaceHistoryTracker>();
+UP<CWorkspaceHistoryTracker>& History::workspaceTracker() {
+    static UP<CWorkspaceHistoryTracker> tracker;
     return tracker;
 }
 
 CWorkspaceHistoryTracker::CWorkspaceHistoryTracker() {
-    static auto P = Event::bus()->m_events.workspace.active.listen([this](PHLWORKSPACE workspace) { track(workspace); });
+    m_listeners.workspaceActive = Event::bus()->m_events.workspace.active.listen([this](PHLWORKSPACE workspace) { track(workspace); });
 
-    static auto P1 = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
+    m_listeners.monitorFocused = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
         // This sucks ASS, but we have to do this because switching to a workspace on another mon will trigger a workspace event right afterwards and we don't
         // want to remember the workspace that was not visible there
         // TODO: do something about this
-        g_pEventLoopManager->doLater([this, mon = PHLMONITORREF{mon}] {
+        EventLoop::mgr()->doLater([this, mon = PHLMONITORREF{mon}] {
             if (mon)
                 track(mon->m_activeWorkspace);
         });
@@ -35,7 +35,7 @@ void CWorkspaceHistoryTracker::track(PHLWORKSPACE ws) {
     if (!ws || !ws->m_monitor)
         return;
 
-    static auto PALLOWWORKSPACECYCLES = CConfigValue<Config::INTEGER>("binds:allow_workspace_cycles");
+    static auto PALLOWWORKSPACECYCLES = CConfigValue<Config::BOOL>("binds:allow_workspace_cycles");
 
     if (!m_history.empty() && m_history.front().workspace == ws && !*PALLOWWORKSPACECYCLES)
         return;

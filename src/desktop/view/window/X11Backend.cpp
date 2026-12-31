@@ -7,7 +7,7 @@
 
 #include "Window.hpp"
 #include "../../../config/ConfigValue.hpp"
-#include "../../../managers/XWaylandManager.hpp"
+#include "../../../xwayland/Coord.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../protocols/core/Compositor.hpp"
 #include "../../../xwayland/XSurface.hpp"
@@ -26,7 +26,7 @@ static std::string normalizedX11String(std::string value) {
     return value;
 }
 
-static SBackendMetadata metadataFrom(const SP<CXWaylandSurface>& surface) {
+static SBackendMetadata metadataFrom(const SP<XWayland::CXWaylandSurface>& surface) {
     if (!surface)
         return {};
 
@@ -37,16 +37,16 @@ static SBackendMetadata metadataFrom(const SP<CXWaylandSurface>& surface) {
 }
 
 #ifndef NO_XWAYLAND
-static bool hasAtom(const SP<CXWaylandSurface>& surface, uint32_t atom) {
+static bool hasAtom(const SP<XWayland::CXWaylandSurface>& surface, uint32_t atom) {
     return std::ranges::find(surface->m_atoms, atom) != surface->m_atoms.end();
 }
 
-static bool hasAnyAtom(const SP<CXWaylandSurface>& surface, const std::span<const uint32_t> atoms) {
+static bool hasAnyAtom(const SP<XWayland::CXWaylandSurface>& surface, const std::span<const uint32_t> atoms) {
     return std::ranges::any_of(atoms, [&surface](const auto atom) { return hasAtom(surface, atom); });
 }
 #endif
 
-static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
+static SBackendTraits traitsFrom(const SP<XWayland::CXWaylandSurface>& surface) {
     if (!surface)
         return {};
 
@@ -57,15 +57,15 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
 
 #ifndef NO_XWAYLAND
     static const std::array FLOATING_ATOMS = {
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"],       HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],        HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLBAR"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_UTILITY"],      HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],       HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_DOCK"],         HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"], HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],
-        HYPRATOMS["_KDE_NET_WM_WINDOW_TYPE_OVERRIDE"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"],       XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLBAR"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_UTILITY"],      XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],       XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DOCK"],         XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"], XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],
+        XWayland::HYPRATOMS["_KDE_NET_WM_WINDOW_TYPE_OVERRIDE"],
     };
     static const std::array NO_BORDER_ATOMS = {
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"], HYPRATOMS["_NET_WM_WINDOW_TYPE_NOTIFICATION"], HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_COMBO"],      HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],         HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],
-        HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_POPUP_MENU"], XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_NOTIFICATION"], XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_COMBO"],      XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"],         XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_SPLASH"],
+        XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_TOOLTIP"],
     };
 
     for (const auto atom : surface->m_atoms) {
@@ -73,8 +73,8 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
             continue;
 
         FLOATING_ATOM         = true;
-        NO_INITIAL_FOCUS_ATOM = atom != HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"];
-        PREVENTS_FOCUS_ATOM   = atom == HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"] || atom == HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"];
+        NO_INITIAL_FOCUS_ATOM = atom != XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DIALOG"];
+        PREVENTS_FOCUS_ATOM   = atom == XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_DROPDOWN_MENU"] || atom == XWayland::HYPRATOMS["_NET_WM_WINDOW_TYPE_MENU"];
         break;
     }
     NO_BORDER_ATOM = hasAnyAtom(surface, NO_BORDER_ATOMS);
@@ -83,6 +83,7 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
     const auto HINTS      = surface->m_sizeHints.get();
     const bool FIXED_SIZE = HINTS && HINTS->min_width > 0 && HINTS->min_height > 0 && HINTS->max_width > 0 && HINTS->max_height > 0 && HINTS->min_width == HINTS->max_width &&
         HINTS->min_height == HINTS->max_height;
+    const bool NO_BORDER       = NO_BORDER_ATOM || surface->m_overrideRedirect;
     const bool ROLE_FLOATS     = surface->m_role.contains("task_dialog") || surface->m_role.contains("pop-up");
     const bool HAS_MODAL_CHILD = std::ranges::any_of(surface->m_children, [](const auto& child) { return child && child->m_mapped && child->m_modal; });
 
@@ -95,12 +96,13 @@ static SBackendTraits traitsFrom(const SP<CXWaylandSurface>& surface) {
         .suggestsFloat          = FLOATING_ATOM || surface->m_modal || surface->m_transient || ROLE_FLOATS || surface->m_overrideRedirect || surface->m_parent || FIXED_SIZE,
         .suggestsNoInitialFocus = NO_INITIAL_FOCUS_ATOM,
         .preventsFocus          = PREVENTS_FOCUS_ATOM,
-        .suggestsNoBorder       = NO_BORDER_ATOM || surface->m_overrideRedirect,
+        .suggestsNoBorder       = NO_BORDER,
         .fullscreen             = surface->m_fullscreen,
+        .csd                    = NO_BORDER || surface->m_noDecorations,
     };
 }
 
-static SGeometryHints geometryHintsFrom(const SP<CXWaylandSurface>& surface, double scale) {
+static SGeometryHints geometryHintsFrom(const SP<XWayland::CXWaylandSurface>& surface, double scale) {
     if (!surface || !surface->m_sizeHints)
         return {};
 
@@ -130,10 +132,10 @@ static bool metadataEqual(const SBackendMetadata& lhs, const SBackendMetadata& r
 static bool traitsEqual(const SBackendTraits& lhs, const SBackendTraits& rhs) {
     return lhs.overrideRedirect == rhs.overrideRedirect && lhs.modal == rhs.modal && lhs.hasModalChild == rhs.hasModalChild && lhs.transient == rhs.transient &&
         lhs.wantsFocus == rhs.wantsFocus && lhs.suggestsFloat == rhs.suggestsFloat && lhs.suggestsNoInitialFocus == rhs.suggestsNoInitialFocus &&
-        lhs.preventsFocus == rhs.preventsFocus && lhs.suggestsNoBorder == rhs.suggestsNoBorder && lhs.fullscreen == rhs.fullscreen;
+        lhs.preventsFocus == rhs.preventsFocus && lhs.suggestsNoBorder == rhs.suggestsNoBorder && lhs.fullscreen == rhs.fullscreen && lhs.csd == rhs.csd;
 }
 
-CX11Backend::CX11Backend(SP<CXWaylandSurface> surface) : m_xwaylandSurface(surface) {
+CX11Backend::CX11Backend(SP<XWayland::CXWaylandSurface> surface) : m_xwaylandSurface(surface) {
     if (!surface)
         return;
 
@@ -207,6 +209,7 @@ CX11Backend::CX11Backend(SP<CXWaylandSurface> surface) : m_xwaylandSurface(surfa
         updateMetadata(true);
         updateTraits(true);
     });
+    m_listeners.decorations    = surface->m_events.decorationsChanged.listen([this] { updateTraits(true); });
     m_listeners.configureRequest =
         surface->m_events.configureRequest.listen([this](const CBox& box) { m_events.configureRequest.emit(clientToLogical(box, preferredMonitor(nullptr))); });
     m_listeners.setGeometry = surface->m_events.setGeometry.listen([this] {
@@ -270,7 +273,7 @@ SClientGeometry CX11Backend::geometry() const {
     const auto SCALE           = surfaceScale();
 
     return {
-        .box                   = {g_pXWaylandManager->xwaylandToWaylandCoords(CLIENT_GEOMETRY.pos()), CLIENT_GEOMETRY.size() / SCALE},
+        .box                   = {XWayland::Coord::toWayland(CLIENT_GEOMETRY.pos()), CLIENT_GEOMETRY.size() / SCALE},
         .positionAuthoritative = SURFACE ? SURFACE->m_overrideRedirect : m_geometry.positionAuthoritative,
     };
 }
@@ -297,7 +300,7 @@ SBackendTraits CX11Backend::traits() const {
 }
 
 double CX11Backend::surfaceScale() const {
-    static auto PXWLFORCESCALEZERO = CConfigValue<Config::INTEGER>("xwayland:force_zero_scaling");
+    static auto PXWLFORCESCALEZERO = CConfigValue<Config::BOOL>("xwayland:force_zero_scaling");
 
     const auto  MONITOR = preferredMonitor(nullptr);
     return *PXWLFORCESCALEZERO && MONITOR ? MONITOR->m_scale : 1.0;
@@ -308,19 +311,19 @@ Vector2D CX11Backend::reportedSize() const {
 }
 
 CBox CX11Backend::clientToLogical(const CBox& box, PHLMONITOR preferredMonitor_) const {
-    static auto PXWLFORCESCALEZERO = CConfigValue<Config::INTEGER>("xwayland:force_zero_scaling");
+    static auto PXWLFORCESCALEZERO = CConfigValue<Config::BOOL>("xwayland:force_zero_scaling");
 
     const auto  MONITOR = preferredMonitor(preferredMonitor_);
     const auto  SCALE   = *PXWLFORCESCALEZERO && MONITOR ? MONITOR->m_scale : 1.0;
-    return {g_pXWaylandManager->xwaylandToWaylandCoords(box.pos(), MONITOR), box.size() / SCALE};
+    return {XWayland::Coord::toWayland(box.pos(), MONITOR), box.size() / SCALE};
 }
 
 CBox CX11Backend::logicalToClient(const CBox& box, PHLMONITOR preferredMonitor_) const {
-    static auto PXWLFORCESCALEZERO = CConfigValue<Config::INTEGER>("xwayland:force_zero_scaling");
+    static auto PXWLFORCESCALEZERO = CConfigValue<Config::BOOL>("xwayland:force_zero_scaling");
 
     const auto  MONITOR = preferredMonitor(preferredMonitor_);
     const auto  SCALE   = *PXWLFORCESCALEZERO && MONITOR ? MONITOR->m_scale : 1.0;
-    return {g_pXWaylandManager->waylandToXWaylandCoords(box.pos(), MONITOR), (box.size().clamp({1, 1}) * SCALE).round()};
+    return {XWayland::Coord::toXWayland(box.pos(), MONITOR), (box.size().clamp({1, 1}) * SCALE).round()};
 }
 
 Vector2D CX11Backend::surfaceLocalToBuffer(const Vector2D& local) const {
@@ -329,6 +332,13 @@ Vector2D CX11Backend::surfaceLocalToBuffer(const Vector2D& local) const {
 
 Vector2D CX11Backend::bufferToSurfaceLocal(const Vector2D& buffer) const {
     return buffer / surfaceScale();
+}
+
+Vector2D CX11Backend::globalToBuffer(const Vector2D& pos, const Vector2D& origin) const {
+    // X11 lays monitors out in its own coordinate space, with per-monitor scales under force_zero_scaling,
+    // so a point on another monitor can't be reached by scaling its offset from the surface.
+    // Map both through the monitors they belong to and take the difference in X11 space.
+    return XWayland::Coord::toXWayland(pos) - XWayland::Coord::toXWayland(origin, preferredMonitor(nullptr));
 }
 
 void CX11Backend::configure(const CBox& logicalBox, PHLMONITOR preferredMonitor_, bool force) {

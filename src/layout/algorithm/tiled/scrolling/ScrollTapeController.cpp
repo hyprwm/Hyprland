@@ -43,7 +43,7 @@ void CScrollTapeController::setOffset(double offset) {
         m_offset = getScrollInhibitor().offsetWhenInhibited;
         LOG(Log::DEBUG, "m_offset not set - scrolling inhibited");
     } else
-        m_offset = offset;
+        m_offset = std::clamp<double>(offset, 0, std::numeric_limits<double>::max());
 }
 
 void CScrollTapeController::adjustOffset(double delta) {
@@ -230,10 +230,10 @@ double CScrollTapeController::calculateCameraOffset(const CBox& usableArea, bool
 
     // if the content fits in viewport, center it
     if (maxExtent < usablePrimary)
-        setOffset(std::round((maxExtent - usablePrimary) / 2.0));
+        setOffset((maxExtent - usablePrimary) / 2.0);
 
     // if the offset is negative but we already extended and fit method is not center, reset offset to 0
-    static const auto PFITMETHOD = CConfigValue<Hyprlang::INT>("scrolling:focus_fit_method");
+    static const auto PFITMETHOD = CConfigValue<Config::INTEGER>("scrolling:focus_fit_method");
     if (maxExtent > usablePrimary && m_offset < 0.0 && *PFITMETHOD != 0)
         setOffset(0.0);
 
@@ -279,6 +279,22 @@ void CScrollTapeController::fitStrip(size_t stripIndex, const CBox& usableArea, 
     }
 
     setOffset(std::clamp(m_offset, lo, hi));
+}
+
+void CScrollTapeController::clampedCenterStrip(size_t stripIndex, const CBox& usableArea, bool fullscreenOnOne) {
+    if (stripIndex >= m_strips.size())
+        return;
+
+    const double usablePrimary = getPrimary(usableArea.size());
+    const double stripStart    = calculateStripStart(stripIndex, usableArea, fullscreenOnOne);
+    const double stripSize     = calculateStripSize(stripIndex, usableArea, fullscreenOnOne);
+
+    const double maxExtent = calculateMaxExtent(usableArea, fullscreenOnOne);
+    const double limit     = std::max(0., maxExtent - usablePrimary);
+
+    const double center = stripStart - (usablePrimary - stripSize) / 2.0;
+
+    m_offset = std::clamp(center, 0., limit);
 }
 
 bool CScrollTapeController::isStripVisible(size_t stripIndex, const CBox& usableArea, bool fullscreenOnOne, bool full) const {
@@ -328,7 +344,7 @@ bool CScrollTapeController::isBeingDragged() const {
             continue;
 
         for (const auto& d : s.userData->targetDatas) {
-            if (d->target == g_layoutManager->dragController()->target())
+            if (d->target == Layout::mgr()->dragController()->target())
                 return true;
         }
     }

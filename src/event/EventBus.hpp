@@ -4,19 +4,20 @@
 #include "../helpers/signal/Signal.hpp"
 #include "../helpers/math/Math.hpp"
 
-#include "../devices/IPointer.hpp"
-#include "../devices/IKeyboard.hpp"
-#include "../devices/Tablet.hpp"
-#include "../devices/ITouch.hpp"
-
+#include "../devices/DeviceEvents.hpp"
 #include "../desktop/DesktopTypes.hpp"
-#include "../desktop/view/View.hpp"
 
 #include "../SharedDefs.hpp"
+#include <expected>
 #include <unordered_map>
 #include <variant>
 #include <functional>
 #include <optional>
+#include "../helpers/memory/ManagerRegistry.hpp"
+#include "CustomEvent.hpp"
+
+class IKeyboard;
+class CWLSurfaceResource;
 
 namespace Render {
     class CRenderContext;
@@ -47,7 +48,7 @@ namespace Event {
         Desktop::View::eViewType type = Desktop::View::VIEW_TYPE_WINDOW;
     };
 
-    class CEventBus {
+    class CEventBus : public Core::Manager<> {
       public:
         CEventBus()  = default;
         ~CEventBus() = default;
@@ -57,33 +58,6 @@ namespace Event {
 
         template <typename... Args>
         using Cancellable = CSignalT<Args..., SCallbackInfo&>;
-
-        class CCustomEvent {
-          public:
-            // maps a name to a ValidVariant
-            // must have the same order as ValidVariant
-            enum eType : uint8_t {
-                TYPE_BOOL          = 0,
-                TYPE_INT           = 1,
-                TYPE_DOUBLE        = 2,
-                TYPE_STRING        = 3,
-                TYPE_WINDOW        = 4,
-                TYPE_WORKSPACE     = 5,
-                TYPE_LAYER_SURFACE = 6,
-                TYPE_MONITOR       = 7,
-            };
-
-            using ValidVariant = std::variant<bool, int, double, std::string, PHLWINDOWREF, PHLWORKSPACEREF, PHLLSREF, PHLMONITORREF>;
-
-            CCustomEvent(std::string name, std::vector<eType> argTypes);
-            ~CCustomEvent();
-
-            std::expected<void, std::string>        emit(const std::vector<ValidVariant>& args);
-
-            std::string                             m_name;
-            std::vector<eType>                      m_argTypes;
-            Event<const std::vector<ValidVariant>&> m_event;
-        };
 
         struct {
             Event<> ready;
@@ -114,6 +88,13 @@ namespace Event {
             } window;
 
             struct {
+                // window, decoration name, position local to the decoration
+                Event<PHLWINDOW, std::string, Vector2D> pointerMove;
+                // window, decoration name, button, pressed, position local to the decoration
+                Event<PHLWINDOW, std::string, uint32_t, bool, Vector2D> pointerButton;
+            } decoration;
+
+            struct {
                 Event<PHLLS> opened;
                 Event<PHLLS> closed;
                 Event<PHLLS> updateRules;
@@ -126,29 +107,29 @@ namespace Event {
 
             struct {
                 struct {
-                    Cancellable<Vector2D>               move;
-                    Cancellable<IPointer::SButtonEvent> button;
-                    Cancellable<IPointer::SAxisEvent>   axis;
+                    Cancellable<Vector2D>                   move;
+                    Cancellable<Input::SPointerButtonEvent> button;
+                    Cancellable<Input::SPointerAxisEvent>   axis;
                 } mouse;
 
                 struct {
-                    Cancellable<IKeyboard::SKeyEvent>        key;
+                    Cancellable<Input::SKeyEvent>            key;
                     Event<SP<IKeyboard>, const std::string&> layout;
                     Event<SP<CWLSurfaceResource>>            focus;
                 } keyboard;
 
                 struct {
-                    Cancellable<CTablet::SAxisEvent>      axis;
-                    Cancellable<CTablet::SButtonEvent>    button;
-                    Cancellable<CTablet::SProximityEvent> proximity;
-                    Cancellable<CTablet::STipEvent>       tip;
+                    Cancellable<Input::STabletAxisEvent>      axis;
+                    Cancellable<Input::STabletButtonEvent>    button;
+                    Cancellable<Input::STabletProximityEvent> proximity;
+                    Cancellable<Input::STabletTipEvent>       tip;
                 } tablet;
 
                 struct {
-                    Cancellable<ITouch::SCancelEvent> cancel;
-                    Cancellable<ITouch::SDownEvent>   down;
-                    Cancellable<ITouch::SUpEvent>     up;
-                    Cancellable<ITouch::SMotionEvent> motion;
+                    Cancellable<Input::STouchCancelEvent> cancel;
+                    Cancellable<Input::STouchDownEvent>   down;
+                    Cancellable<Input::STouchUpEvent>     up;
+                    Cancellable<Input::STouchMotionEvent> motion;
                 } touch;
             } input;
 
@@ -164,15 +145,15 @@ namespace Event {
 
             struct {
                 struct {
-                    Cancellable<IPointer::SSwipeBeginEvent>  begin;
-                    Cancellable<IPointer::SSwipeEndEvent>    end;
-                    Cancellable<IPointer::SSwipeUpdateEvent> update;
+                    Cancellable<Input::SSwipeBeginEvent>  begin;
+                    Cancellable<Input::SSwipeEndEvent>    end;
+                    Cancellable<Input::SSwipeUpdateEvent> update;
                 } swipe;
 
                 struct {
-                    Cancellable<IPointer::SPinchBeginEvent>  begin;
-                    Cancellable<IPointer::SPinchEndEvent>    end;
-                    Cancellable<IPointer::SPinchUpdateEvent> update;
+                    Cancellable<Input::SPinchBeginEvent>  begin;
+                    Cancellable<Input::SPinchEndEvent>    end;
+                    Cancellable<Input::SPinchUpdateEvent> update;
                 } pinch;
             } gesture;
 

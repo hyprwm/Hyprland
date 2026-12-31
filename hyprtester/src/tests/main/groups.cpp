@@ -809,3 +809,35 @@ TEST_CASE(windowOpenInGroupReceivesCursorFocus) {
     str = getFromSocket("/activewindow");
     ASSERT_CONTAINS(str, "class: kittyA");
 }
+
+TEST_CASE(groupSwappedAcrossMonitorsFollowsWorkspace) {
+    getFromSocket("/output remove HYPRTEST-GROUPSWAP");
+    OK(getFromSocket("/eval hl.monitor({ output = 'HEADLESS-2', mode = '1920x1080@60', position = '0x0', scale = '1' })"));
+    OK(getFromSocket("/eval hl.monitor({ output = 'HYPRTEST-GROUPSWAP', mode = '1920x1080@60', position = '1920x0', scale = '1' })"));
+    OK(getFromSocket("/output create headless HYPRTEST-GROUPSWAP"));
+
+    CScopeGuard guard = {[&]() {
+        Tests::killAllWindows();
+        getFromSocket("/output remove HYPRTEST-GROUPSWAP");
+    }};
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+    SPAWN_KITTY("group_swap_plain");
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HYPRTEST-GROUPSWAP' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '2' })"));
+    SPAWN_KITTY("group_swap_a");
+    OK(getFromSocket("/dispatch hl.dsp.group.toggle()"));
+    SPAWN_KITTY("group_swap_b");
+    ASSERT(getFromSocket("/repl hl.get_window('class:group_swap_a').group.size"), "2");
+
+    OK(getFromSocket("/dispatch hl.dsp.window.swap({ direction = 'left' })"));
+
+    for (const auto& CLASS : {"group_swap_a", "group_swap_b"}) {
+        EXPECT(getFromSocket(std::format("/repl hl.get_window('class:{}').workspace.name", CLASS)), "1");
+        EXPECT(getFromSocket(std::format("/repl hl.get_window('class:{}').monitor.name", CLASS)), "HEADLESS-2");
+    }
+
+    EXPECT(getFromSocket("/repl hl.get_window('class:group_swap_plain').workspace.name"), "2");
+}

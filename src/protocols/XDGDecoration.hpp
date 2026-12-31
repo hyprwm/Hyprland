@@ -13,6 +13,7 @@ class CXDGDecoration {
     uint32_t     mostRecentlyRequested = 0;
 
     bool         good();
+    bool         wantsCSD() const;
     wl_resource* toplevelResource();
 
   private:

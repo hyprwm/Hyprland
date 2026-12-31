@@ -4,7 +4,7 @@
 #include "Algorithm.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../desktop/view/window/Window.hpp"
-#include "../../managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../fullscreen/handler/FullscreenHandler.hpp"
 
 using namespace Layout;
 

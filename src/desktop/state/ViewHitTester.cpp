@@ -5,13 +5,14 @@
 #include "../view/WLSurface.hpp"
 #include "../view/window/Window.hpp"
 #include "../../config/ConfigValue.hpp"
+#include "../../helpers/math/Direction.hpp"
 #include "../../layout/space/Space.hpp"
 #include "../../macros.hpp"
 #include "../../protocols/LayerShell.hpp"
 #include "../../protocols/core/Compositor.hpp"
 #include "../../state/MonitorState.hpp"
-#include "../../state/WorkspaceState.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../../state/workspace/State.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../workspace/HLWorkspace.hpp"
 #include "workspace/AbstractWorkspace.hpp"
 
@@ -39,11 +40,11 @@ PHLWINDOW CViewHitTester::windowAtInternal(const Vector2D& pos, uint16_t propert
     if (!PMONITOR)
         return nullptr;
 
-    static auto PRESIZEONBORDER       = CConfigValue<Config::INTEGER>("general:resize_on_border");
+    static auto PRESIZEONBORDER       = CConfigValue<Config::BOOL>("general:resize_on_border");
     static auto PBORDERSIZE           = CConfigValue<Config::INTEGER>("general:border_size");
     static auto PBORDERGRABEXTEND     = CConfigValue<Config::INTEGER>("general:extend_border_grab_area");
-    static auto PSPECIALFALLTHRU      = CConfigValue<Config::INTEGER>("input:special_fallthrough");
-    static auto PMODALPARENTBLOCKING  = CConfigValue<Config::INTEGER>("general:modal_parent_blocking");
+    static auto PSPECIALFALLTHRU      = CConfigValue<Config::BOOL>("input:special_fallthrough");
+    static auto PMODALPARENTBLOCKING  = CConfigValue<Config::BOOL>("general:modal_parent_blocking");
     static auto PFOLLOWMOUSESHRINK    = CConfigValue<Config::INTEGER>("input:follow_mouse_shrink");
     const auto  BORDER_GRAB_AREA      = *PRESIZEONBORDER ? *PBORDERSIZE + *PBORDERGRABEXTEND : 0;
     const bool  ONLY_PRIORITY         = properties & FOCUS_PRIORITY;
@@ -194,49 +195,22 @@ PHLWINDOW CViewHitTester::windowAtInternal(const Vector2D& pos, uint16_t propert
                 w != ignoreWindow && !isShadowedByModal(w)) {
                 CBox box = (properties & USE_PROP_TILED) ? w->getWindowBoxUnified(properties) : w->layoutBox();
                 if ((properties & INPUT_EXTENTS) && BORDER_GRAB_AREA > 0 && !w->backend().traits().overrideRedirect) {
-                    const auto WORKAREA                    = PWORKSPACE->space()->workArea();
-                    auto       isWindowCloseToWorkAreaEdge = [&](const Math::eDirection dir) -> bool {
-                        constexpr double STICK_THRESHOLD = 2.0; // This constant is taken from isAdjacent in CWindowQuery::inDirection
-                        double           aEdge           = -1;
-                        double           bEdge           = -1;
+                    const auto WORKAREA = PWORKSPACE->space()->workArea();
 
-                        switch (dir) {
-                            case Math::DIRECTION_LEFT:
-                                aEdge = WORKAREA.x;
-                                bEdge = box.x;
-                                break;
-                            case Math::DIRECTION_RIGHT:
-                                aEdge = WORKAREA.x + WORKAREA.width;
-                                bEdge = box.x + box.width;
-                                break;
-                            case Math::DIRECTION_UP:
-                                aEdge = WORKAREA.y;
-                                bEdge = box.y;
-                                break;
-                            case Math::DIRECTION_DOWN:
-                                aEdge = WORKAREA.y + WORKAREA.height;
-                                bEdge = box.y + box.height;
-                                break;
-                            default: break;
-                        }
-                        const double delta = aEdge - bEdge;
-                        return std::abs(delta) < STICK_THRESHOLD;
-                    };
-
-                    if (isWindowCloseToWorkAreaEdge(Math::eDirection::DIRECTION_LEFT)) {
+                    if (Math::edgesStick(WORKAREA.x, box.x)) {
                         box.x -= BORDER_GRAB_AREA;
                         box.width += BORDER_GRAB_AREA;
                     }
 
-                    if (isWindowCloseToWorkAreaEdge(Math::eDirection::DIRECTION_RIGHT))
+                    if (Math::edgesStick(WORKAREA.x + WORKAREA.width, box.x + box.width))
                         box.width += BORDER_GRAB_AREA;
 
-                    if (isWindowCloseToWorkAreaEdge(Math::eDirection::DIRECTION_UP)) {
+                    if (Math::edgesStick(WORKAREA.y, box.y)) {
                         box.y -= BORDER_GRAB_AREA;
                         box.height += BORDER_GRAB_AREA;
                     }
 
-                    if (isWindowCloseToWorkAreaEdge(Math::eDirection::DIRECTION_DOWN))
+                    if (Math::edgesStick(WORKAREA.y + WORKAREA.height, box.y + box.height))
                         box.height += BORDER_GRAB_AREA;
                 }
                 if (HITBOX_SHRINK > 0 && w != LASTFOCUSED)
@@ -273,12 +247,9 @@ SP<CWLSurfaceResource> CViewHitTester::windowSurfaceAt(const Vector2D& pos, PHLW
     RASSERT(!window->backend().isX11(), "Cannot call windowSurfaceAt on an X11 window!");
 
     // try popups first
-    const auto PPOPUP = window->popupHead()->at(pos);
-
-    if (PPOPUP) {
-        const auto OFF = PPOPUP->coordsRelativeToParent();
-        surfaceLocal   = pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - OFF;
-        return PPOPUP->wlSurface()->resource();
+    if (const auto [surf, local] = window->popupHead()->surfaceAt(pos); surf) {
+        surfaceLocal = local;
+        return surf;
     }
 
     auto [surf, local] = window->wlSurface()->resource()->at(pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL), true);
@@ -297,9 +268,8 @@ Vector2D CViewHitTester::surfaceLocalAt(const Vector2D& pos, PHLWINDOW window, S
     if (window->backend().isX11())
         return pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
 
-    const auto PPOPUP = window->popupHead()->at(pos);
-    if (PPOPUP)
-        return pos - PPOPUP->coordsGlobal();
+    if (const auto [surf, local] = window->popupHead()->surfaceAt(pos); surf && surf == surface)
+        return local;
 
     std::tuple<SP<CWLSurfaceResource>, Vector2D> iterData = {surface, {-1337, -1337}};
 
@@ -325,12 +295,10 @@ SP<CWLSurfaceResource> CViewHitTester::layerPopupSurfaceAt(const Vector2D& pos, 
             if (!ls->mapped() || !ls->acceptsInput())
                 continue;
 
-            auto SURFACEAT = ls->popupHead()->at(pos, true);
-
-            if (SURFACEAT) {
+            if (const auto [surf, local] = ls->popupHead()->surfaceAt(pos); surf) {
                 *layerFound    = ls.lock();
-                *surfaceCoords = pos - SURFACEAT->coordsGlobal();
-                return SURFACEAT->wlSurface()->resource();
+                *surfaceCoords = local;
+                return surf;
             }
         }
     }

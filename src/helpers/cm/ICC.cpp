@@ -1,5 +1,6 @@
 #include "ColorManagement.hpp"
 #include "../math/Math.hpp"
+#include <cmath>
 #include <cstddef>
 #include <fstream>
 
@@ -77,7 +78,7 @@ static std::expected<std::optional<SVCGTTable16>, std::string> readVCGT16(cmsHPR
 
     LOG(Log::DEBUG, "readVCGT16: table has {} channels, {} entries, and entry size of {}", table.channels, table.entries, table.entrySize);
 
-    if (table.channels != 3 || table.entrySize != 2 || table.entries == 0)
+    if (table.channels != 3 || table.entrySize != 2 || table.entries < 2)
         return std::unexpected("invalid vcgt table size");
 
     size_t tableBytes = (size_t)table.channels * (size_t)table.entries * (size_t)table.entrySize;
@@ -200,13 +201,16 @@ static std::expected<void, std::string> buildIcc3DLut(cmsHPROFILE profile, SImag
         return ((size_t)b * image.icc.lutSize * image.icc.lutSize + (size_t)g * image.icc.lutSize + (size_t)r) * 3;
     };
 
+    // linear nodes would be far too sparse in the shadows
+    auto node = [&image](size_t i) -> float { return std::pow(i / float(image.icc.lutSize - 1), ICC_LUT_GAMMA); };
+
     for (size_t bz = 0; bz < image.icc.lutSize; ++bz) {
         for (size_t gy = 0; gy < image.icc.lutSize; ++gy) {
             for (size_t rx = 0; rx < image.icc.lutSize; ++rx) {
                 float in[3] = {
-                    rx / float(image.icc.lutSize - 1),
-                    gy / float(image.icc.lutSize - 1),
-                    bz / float(image.icc.lutSize - 1),
+                    node(rx),
+                    node(gy),
+                    node(bz),
                 };
                 float outRGB[3];
                 cmsDoTransform(xform.get(), in, outRGB, 1);
@@ -226,7 +230,7 @@ static std::expected<void, std::string> buildIcc3DLut(cmsHPROFILE profile, SImag
     LOG(Log::DEBUG, "3D LUT constructed, size {}", image.icc.lutDataPacked.size());
 
     // upload
-    image.icc.lutTexture = g_pHyprRenderer->createTexture(image.icc.lutDataPacked, image.icc.lutSize);
+    image.icc.lutTexture = Render::renderer()->createTexture(image.icc.lutDataPacked, image.icc.lutSize);
 
     return {};
 }
@@ -247,7 +251,8 @@ static std::expected<void, std::string> buildPrimaries(cmsHPROFILE profile, SIma
     const cmsUInt32Number flags  = cmsFLAGS_BLACKPOINTCOMPENSATION | cmsFLAGS_HIGHRESPRECALC; // good quality precalc in LCMS
 
     // float->float transform
-    UniqueTransform xform{cmsCreateTransform(profile, TYPE_RGB_FLT, cmsCreateXYZProfile(), TYPE_XYZ_FLT, intent, flags)};
+    UniqueProfile   dst{cmsCreateXYZProfile()};
+    UniqueTransform xform{cmsCreateTransform(profile, TYPE_RGB_FLT, dst.get(), TYPE_XYZ_FLT, intent, flags)};
     if (!xform)
         return std::unexpected("Failed to create ICC transform");
 
@@ -272,7 +277,7 @@ static std::expected<void, std::string> buildPrimaries(cmsHPROFILE profile, SIma
 }
 
 std::expected<SImageDescription, std::string> SImageDescription::fromICC(const std::filesystem::path& file) {
-    static auto     PVCGTENABLED = CConfigValue<Config::INTEGER>("render:icc_vcgt_enabled");
+    static auto     PVCGTENABLED = CConfigValue<Config::BOOL>("render:icc_vcgt_enabled");
 
     std::error_code ec;
     if (!std::filesystem::exists(file, ec) || ec)
@@ -306,12 +311,11 @@ std::expected<SImageDescription, std::string> SImageDescription::fromICC(const s
     if (*PVCGTENABLED) {
         auto vcgtRes = readVCGT16(prof);
         if (!vcgtRes)
-            return std::unexpected(vcgtRes.error());
-
-        image.icc.vcgt = *vcgtRes;
-
-        if (!*vcgtRes)
+            LOG(Log::WARN, "Ignoring the ICC profile's VCGT: {}", vcgtRes.error());
+        else if (!*vcgtRes)
             LOG(Log::DEBUG, "ICC profile has no VCGT data");
+        else
+            image.icc.vcgt = *vcgtRes;
     } else
         LOG(Log::DEBUG, "Skipping VCGT load, disabled by config");
 

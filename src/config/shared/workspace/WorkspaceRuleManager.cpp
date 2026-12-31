@@ -1,8 +1,8 @@
 #include "WorkspaceRuleManager.hpp"
 
-#include "../../../Compositor.hpp"
 #include "../../../output/Monitor.hpp"
 #include "../../../state/MonitorState.hpp"
+#include "../../../desktop/view/window/Window.hpp"
 
 #include <hyprutils/string/String.hpp>
 #include <hyprutils/string/Numeric.hpp>
@@ -11,7 +11,7 @@ using namespace Config;
 using namespace Hyprutils::String;
 
 UP<CWorkspaceRuleManager>& Config::workspaceRuleMgr() {
-    static UP<CWorkspaceRuleManager> p = makeUnique<CWorkspaceRuleManager>();
+    static UP<CWorkspaceRuleManager> p;
     return p;
 }
 

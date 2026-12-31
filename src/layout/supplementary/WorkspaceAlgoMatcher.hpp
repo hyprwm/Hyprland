@@ -6,6 +6,7 @@
 #include <type_traits>
 #include <functional>
 #include <string>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace Layout {
     class CAlgorithm;
@@ -14,7 +15,7 @@ namespace Layout {
 }
 
 namespace Layout::Supplementary {
-    class CWorkspaceAlgoMatcher {
+    class CWorkspaceAlgoMatcher : public Core::Manager<> {
       public:
         CWorkspaceAlgoMatcher();
         ~CWorkspaceAlgoMatcher() = default;
@@ -43,5 +44,5 @@ namespace Layout::Supplementary {
         std::map<const std::type_info*, std::string>                   m_algoNames;
     };
 
-    const UP<CWorkspaceAlgoMatcher>& algoMatcher();
+    UP<CWorkspaceAlgoMatcher>& algoMatcher();
 }

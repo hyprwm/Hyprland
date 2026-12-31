@@ -13,7 +13,7 @@
 using namespace State::Workspace;
 
 UP<CState>& State::Workspace::state() {
-    static UP<CState> instance = makeUnique<CState>();
+    static UP<CState> instance;
     return instance;
 }
 
@@ -79,6 +79,13 @@ PHLWORKSPACE CState::find(const STarget& target) const {
     if (const auto NUMBERED = std::get_if<::Workspace::SWorkspaceNumberedID>(&*target.id); NUMBERED)
         return query().numbered(*NUMBERED).run();
     return query().identity(*target.id, target.address, target.type).run();
+}
+
+PHLWORKSPACE CState::findOrCreate(const STarget& target, PHLMONITOR monitor, bool isEmpty) {
+    if (auto ws = find(target))
+        return ws;
+
+    return create(target, std::move(monitor), isEmpty);
 }
 
 PHLWORKSPACE CState::create(const STarget& target, PHLMONITOR monitor, bool isEmpty) {

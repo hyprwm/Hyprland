@@ -2,7 +2,7 @@
 #include <Compositor.hpp>
 #include <event/EventBus.hpp>
 #include <helpers/sync/SyncReleaser.hpp>
-#include <managers/eventLoop/EventLoopManager.hpp>
+#include <eventLoop/EventLoopManager.hpp>
 #include <protocols/PresentationTime.hpp>
 #include <protocols/core/Compositor.hpp>
 
@@ -66,23 +66,23 @@ class CSurfaceBufferUseTest : public ::testing::Test {
         ASSERT_NE(m_client, nullptr);
         server.take();
 
-        m_previousCompositor       = std::move(g_pCompositor);
-        m_previousEventLoop        = std::move(g_pEventLoopManager);
-        m_previousEventBus         = std::move(Event::bus());
-        m_previousPresentation     = std::move(PROTO::presentation);
-        m_installedGlobals         = true;
-        Event::bus()               = makeUnique<Event::CEventBus>();
-        g_pCompositor              = makeUnique<CCompositor>(true);
-        g_pCompositor->m_wlDisplay = m_display.get();
-        g_pEventLoopManager        = makeUnique<CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
-        PROTO::presentation        = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "buffer-use-test");
+        m_previousCompositor            = std::move(Core::compositor());
+        m_previousEventLoop             = std::move(EventLoop::mgr());
+        m_previousEventBus              = std::move(Event::bus());
+        m_previousPresentation          = std::move(PROTO::presentation);
+        m_installedGlobals              = true;
+        Event::bus()                    = makeUnique<Event::CEventBus>();
+        Core::compositor()              = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_wlDisplay = m_display.get();
+        EventLoop::mgr()                = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+        PROTO::presentation             = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "buffer-use-test");
     }
 
     void TearDown() override {
         if (m_installedGlobals) {
-            g_pEventLoopManager = std::move(m_previousEventLoop);
+            EventLoop::mgr()    = std::move(m_previousEventLoop);
             PROTO::presentation = std::move(m_previousPresentation);
-            g_pCompositor       = std::move(m_previousCompositor);
+            Core::compositor()  = std::move(m_previousCompositor);
             Event::bus()        = std::move(m_previousEventBus);
         }
         if (m_display)
@@ -117,12 +117,12 @@ class CSurfaceBufferUseTest : public ::testing::Test {
     wl_client*                                                 m_client = nullptr;
 
   private:
-    uint32_t                  m_nextID           = 2;
-    bool                      m_installedGlobals = false;
-    UP<CCompositor>           m_previousCompositor;
-    UP<CEventLoopManager>     m_previousEventLoop;
-    UP<Event::CEventBus>      m_previousEventBus;
-    UP<CPresentationProtocol> m_previousPresentation;
+    uint32_t                         m_nextID           = 2;
+    bool                             m_installedGlobals = false;
+    UP<Core::CCompositor>            m_previousCompositor;
+    UP<EventLoop::CEventLoopManager> m_previousEventLoop;
+    UP<Event::CEventBus>             m_previousEventBus;
+    UP<CPresentationProtocol>        m_previousPresentation;
 };
 
 TEST_F(CSurfaceBufferUseTest, DeduplicatesSurfaceBufferPairAndSendsRealRelease) {
@@ -396,7 +396,7 @@ TEST_F(CSurfaceBufferUseTest, DiscardingWaiterDoesNotReportSuccessfulFrame) {
     releaseSurfaceBuffersOnReadable(std::move(fence), std::move(uses), [&] { ++callbacks; });
     EXPECT_TRUE(a->locked());
     // The GL backend finishes GPU work before event-loop shutdown discards waiters.
-    g_pEventLoopManager.reset();
+    EventLoop::mgr().reset();
     EXPECT_EQ(callbacks, 0);
     EXPECT_EQ(a->m_releases, 1);
 }

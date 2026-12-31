@@ -28,7 +28,16 @@ void CLayerState::clear() {
     m_layers.clear();
 }
 
+void CLayerState::clearAboveFullscreen(PHLMONITORREF monitor) {
+    for (auto const& ls : m_layers) {
+        if (ls->m_monitor != monitor)
+            continue;
+
+        ls->m_flags &= ~View::LAYER_FLAG_ABOVE_FULLSCREEN;
+    }
+}
+
 UP<CLayerState>& Desktop::layerState() {
-    static UP<CLayerState> state = makeUnique<CLayerState>();
+    static UP<CLayerState> state;
     return state;
 }

@@ -24,6 +24,10 @@ namespace Render {
 #include "../types/DataDevice.hpp"
 #include <hyprutils/os/FileDescriptor.hpp>
 
+namespace Seat {
+    class CSeatManager;
+}
+
 class CWLDataDeviceResource;
 class CWLDataDeviceManagerResource;
 class CWLDataSourceResource;
@@ -34,27 +38,37 @@ class CWLSurfaceResource;
 class CWLDataOfferResource : public IDataOffer {
   public:
     CWLDataOfferResource(SP<CWlDataOffer> resource_, SP<IDataSource> source_);
-    ~CWLDataOfferResource();
+    ~CWLDataOfferResource() = default;
 
-    bool                             good();
-    void                             sendData();
+    bool                                good();
+    void                                sendData();
 
-    virtual eDataSourceType          type();
-    virtual SP<CWLDataOfferResource> getWayland();
-    virtual SP<CX11DataOffer>        getX11();
-    virtual SP<IDataSource>          getSource();
+    virtual eDataSourceType             type();
+    virtual SP<CWLDataOfferResource>    getWayland();
+    virtual SP<XWayland::CX11DataOffer> getX11();
+    virtual SP<IDataSource>             getSource();
 
-    WP<IDataSource>                  m_source;
-    WP<CWLDataOfferResource>         m_self;
+    WP<IDataSource>                     m_source;
+    WP<CWLDataOfferResource>            m_self;
 
-    bool                             m_dead     = false;
-    bool                             m_accepted = false;
-    bool                             m_recvd    = false;
+    bool                                m_dead     = false;
+    bool                                m_accepted = false;
 
   private:
-    SP<CWlDataOffer> m_resource;
+    void                              updateAction();
+
+    SP<CWlDataOffer>                  m_resource;
+    CHyprSignalListener               m_sourceDestroy;
+    uint32_t                          m_destinationActions = 0;
+    uint32_t                          m_preferredAction    = 0;
+    wl_data_device_manager_dnd_action m_action             = WL_DATA_DEVICE_MANAGER_DND_ACTION_NONE;
+    bool                              m_legacy             = false;
+    bool                              m_dropped            = false;
+    bool                              m_inAsk              = false;
 
     friend class CWLDataDeviceResource;
+    friend class CWLDataDeviceProtocol;
+    friend class CDataDeviceTest;
 };
 
 class CWLDataSourceResource : public IDataSource {
@@ -88,6 +102,7 @@ class CWLDataSourceResource : public IDataSource {
 
     std::vector<std::string>         m_mimeTypes;
     uint32_t                         m_supportedActions = 0;
+    bool                             m_actionsSet       = false;
 
   private:
     SP<CWlDataSource> m_resource;
@@ -99,20 +114,20 @@ class CWLDataDeviceResource : public IDataDevice {
   public:
     CWLDataDeviceResource(SP<CWlDataDevice> resource_);
 
-    bool                              good();
-    wl_client*                        client();
+    bool                                 good();
+    wl_client*                           client();
 
-    virtual SP<CWLDataDeviceResource> getWayland();
-    virtual SP<CX11DataDevice>        getX11();
-    virtual void                      sendDataOffer(SP<IDataOffer> offer);
-    virtual void                      sendEnter(uint32_t serial, SP<CWLSurfaceResource> surf, const Vector2D& local, SP<IDataOffer> offer);
-    virtual void                      sendLeave();
-    virtual void                      sendMotion(uint32_t timeMs, const Vector2D& local);
-    virtual void                      sendDrop();
-    virtual void                      sendSelection(SP<IDataOffer> offer);
-    virtual eDataSourceType           type();
+    virtual SP<CWLDataDeviceResource>    getWayland();
+    virtual SP<XWayland::CX11DataDevice> getX11();
+    virtual void                         sendDataOffer(SP<IDataOffer> offer);
+    virtual void                         sendEnter(uint32_t serial, SP<CWLSurfaceResource> surf, const Vector2D& local, SP<IDataOffer> offer);
+    virtual void                         sendLeave();
+    virtual void                         sendMotion(uint32_t timeMs, const Vector2D& local);
+    virtual void                         sendDrop();
+    virtual void                         sendSelection(SP<IDataOffer> offer);
+    virtual eDataSourceType              type();
 
-    WP<CWLDataDeviceResource>         m_self;
+    WP<CWLDataDeviceResource>            m_self;
 
   private:
     SP<CWlDataDevice>      m_resource;
@@ -173,14 +188,15 @@ class CWLDataDeviceProtocol : public IWaylandProtocol {
     void onDndPointerFocus();
 
     struct {
-        WP<IDataDevice>         focusedDevice;
-        WP<IDataSource>         currentSource;
-        WP<CWLSurfaceResource>  dndSurface;
-        WP<CWLSurfaceResource>  originSurface;
-        std::optional<Vector2D> touchPos;
-        bool                    overriddenCursor = false;
-        CHyprSignalListener     dndSurfaceDestroy;
-        CHyprSignalListener     dndSurfaceCommit;
+        WP<IDataDevice>          focusedDevice;
+        WP<IDataSource>          currentSource;
+        WP<CWLDataOfferResource> currentOffer;
+        WP<CWLSurfaceResource>   dndSurface;
+        WP<CWLSurfaceResource>   originSurface;
+        std::optional<Vector2D>  touchPos;
+        bool                     overriddenCursor = false;
+        CHyprSignalListener      dndSurfaceDestroy;
+        CHyprSignalListener      dndSurfaceCommit;
 
         // for ending a dnd
         CHyprSignalListener mouseMove;
@@ -194,14 +210,14 @@ class CWLDataDeviceProtocol : public IWaylandProtocol {
     void initiateDrag(WP<CWLDataSourceResource> currentSource, SP<CWLSurfaceResource> dragSurface, SP<CWLSurfaceResource> origin);
     void updateDrag();
     void dropDrag();
-    void completeDrag();
-    void cleanupDndState(bool resetDevice, bool resetSource, bool simulateInput);
-    bool wasDragSuccessful();
+    void cleanupDndState();
+    bool canDrop();
 
     //
     SP<IDataDevice> dataDeviceForClient(wl_client*);
 
-    friend class CSeatManager;
+    friend class CDataDeviceDragTest;
+    friend class Seat::CSeatManager;
     friend class CWLDataDeviceManagerResource;
     friend class CWLDataDeviceResource;
     friend class CWLDataSourceResource;

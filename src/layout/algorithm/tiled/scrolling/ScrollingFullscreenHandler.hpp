@@ -1,9 +1,9 @@
 #pragma once
 
-#include "desktop/DesktopTypes.hpp"
-#include "layout/target/Target.hpp"
-#include "managers/fullscreen/FullscreenController.hpp"
-#include "managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../desktop/DesktopTypes.hpp"
+#include "../../../target/Target.hpp"
+#include "../../../../fullscreen/FullscreenController.hpp"
+#include "../../../../fullscreen/handler/FullscreenHandler.hpp"
 #include <optional>
 #include <unordered_map>
 
@@ -62,7 +62,7 @@ namespace Fullscreen::ScrollingFullscreenHandler {
 
         virtual void setNoMembersAboveFullscreen(const std::optional<SP<Layout::ITarget>> coveringFsTarget = std::nullopt);
         virtual void syncFullscreenTargets();
-        virtual void removeFsTarget(SP<Layout::ITarget> target, const bool recursionGuard = false);
+        virtual void removeFsTarget(SP<Layout::ITarget> target);
 
         // Misc
 

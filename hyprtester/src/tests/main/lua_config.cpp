@@ -14,6 +14,96 @@
 
 using namespace Hyprutils::Utils;
 
+TEST_CASE(luaWindowNormalGeometry) {
+    CScopeGuard guard = {[&]() { getFromSocket("/eval normalGeometryWindow = nil; normalGeometrySaved = nil; normalGeometryGetter = nil"); }};
+
+    SPAWN_KITTY("normal-geometry");
+    ASSERT(getFromSocket("/repl hl.get_active_window():get_floating_restore_box()"), "nil");
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'on' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 600, y = 400, relative = false })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 150, y = 160, relative = false })"));
+    OK(getFromSocket(R"(/eval do
+        normalGeometryWindow = hl.get_active_window()
+        normalGeometrySaved = assert(normalGeometryWindow:get_floating_restore_box())
+        local w, g = normalGeometryWindow, normalGeometrySaved
+        assert(g.x == w.at.x and g.y == w.at.y and g.w == w.size.x and g.h == w.size.y)
+        local copy = w:get_floating_restore_box()
+        copy.x = copy.x + 100
+        assert(w:get_floating_restore_box().x == g.x)
+    end)"));
+
+    SPAWN_KITTY("normal-geometry-swap");
+    ASSERT(getFromSocket("/repl hl.get_active_window():get_floating_restore_box()"), "nil");
+    OK(getFromSocket("/dispatch hl.dsp.window.swap({ target = 'class:normal-geometry' })"));
+    OK(getFromSocket(R"(/eval do
+        assert(normalGeometryWindow:get_floating_restore_box() == nil)
+        normalGeometryWindow = hl.get_active_window()
+        local g, saved = assert(normalGeometryWindow:get_floating_restore_box()), normalGeometrySaved
+        assert(g.x == saved.x and g.y == saved.y and g.w == saved.w and g.h == saved.h)
+    end)"));
+
+    for (const auto* mode : {"fullscreen", "maximized"}) {
+        OK(getFromSocket(std::format("/dispatch hl.dsp.window.fullscreen({{ mode = '{}', action = 'set' }})", mode)));
+        OK(getFromSocket(R"(/eval do
+            local w, saved = normalGeometryWindow, normalGeometrySaved
+            local g = assert(w:get_floating_restore_box())
+            assert(g.x == saved.x and g.y == saved.y and g.w == saved.w and g.h == saved.h)
+            assert(w.size.x ~= g.w or w.size.y ~= g.h)
+        end)"));
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'unset' })"));
+    OK(getFromSocket(R"(/eval do
+        local w, g = normalGeometryWindow, normalGeometrySaved
+        assert(w.at.x == g.x and w.at.y == g.y and w.size.x == g.w and w.size.y == g.h)
+    end)"));
+
+    OK(getFromSocket("/dispatch hl.dsp.group.toggle()"));
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'on' })"));
+    OK(getFromSocket(R"(/eval do
+        assert(normalGeometryWindow.group ~= nil)
+        local g = assert(normalGeometryWindow:get_floating_restore_box())
+        assert(type(g.x) == "number" and type(g.y) == "number")
+        assert(g.w > 0 and g.h > 0)
+        normalGeometrySaved = g
+    end)"));
+
+    for (const auto* mode : {"fullscreen", "maximized"}) {
+        OK(getFromSocket(std::format("/dispatch hl.dsp.window.fullscreen({{ mode = '{}', action = 'set' }})", mode)));
+        OK(getFromSocket(R"(/eval do
+            local w, saved = normalGeometryWindow, normalGeometrySaved
+            assert(w.group ~= nil)
+            local g = assert(w:get_floating_restore_box())
+            assert(g.x == saved.x and g.y == saved.y and g.w == saved.w and g.h == saved.h)
+            assert(w.size.x ~= g.w or w.size.y ~= g.h)
+        end)"));
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.window.fullscreen({ mode = 'maximized', action = 'unset' })"));
+    OK(getFromSocket(R"(/eval do
+        local g, saved = assert(normalGeometryWindow:get_floating_restore_box()), normalGeometrySaved
+        assert(g.x == saved.x and g.y == saved.y and g.w == saved.w and g.h == saved.h)
+    end)"));
+    OK(getFromSocket("/dispatch hl.dsp.group.toggle()"));
+    OK(getFromSocket(R"(/eval do
+        assert(normalGeometryWindow.group == nil)
+        assert(normalGeometryWindow:get_floating_restore_box() ~= nil)
+    end)"));
+
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'off' })"));
+    ASSERT(getFromSocket("/repl normalGeometryWindow:get_floating_restore_box()"), "nil");
+    OK(getFromSocket("/eval normalGeometryGetter = assert(normalGeometryWindow.get_floating_restore_box)"));
+    OK(getFromSocket("/dispatch hl.dsp.window.kill({ window = 'activewindow' })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.kill({ window = 'class:normal-geometry' })"));
+    Tests::waitUntilWindowsN(0);
+    ASSERT(getFromSocket("/repl normalGeometryGetter(normalGeometryWindow)"), "nil");
+}
+
+TEST_CASE(luaSpringCurveAcceptsLowerBound) {
+    OK(getFromSocket("/eval hl.curve('hyprtester_spring_min', { type = 'spring', stiffness = 0.5, damping = 0.5, mass = 0.5 })"));
+    EXPECT_NOT(getFromSocket("/eval hl.curve('hyprtester_spring_below', { type = 'spring', stiffness = 0.4, damping = 0.5, mass = 0.5 })"), "ok");
+}
+
 TEST_CASE(luaRequire) {
     constexpr auto EXPECTED = "absolute:relative:a:b";
 
@@ -97,6 +187,9 @@ TEST_CASE(luaDevicesEnumerationAndHyprctlParity) {
             assert(type(index) == 'number' and index % 1 == 0 and index >= 1 and index <= #devices)
             assert(type(device) == 'userdata' and types[device.type])
             assert(type(device.address) == 'string' and device.address:match('^0x%x+$'))
+            if device.type == 'pointer' or device.type == 'keyboard' or device.type == 'tablet' or device.type == 'tablet_pad' or device.type == 'touch' then
+                assert(type(device.sysname) == 'string')
+            end
             assert(not byAddress[device.address], 'duplicate device address')
             byAddress[device.address] = device
             count = count + 1
@@ -227,6 +320,60 @@ static bool waitForRepl(std::string_view expr, std::string_view expected) {
     }
 
     return false;
+}
+
+TEST_CASE(luaWindowDestroyWeakAccess) {
+    CScopeGuard guard = {[&]() {
+        getFromSocket(R"(/eval do
+            local state = _G.hyprtester_window_destroy
+            if state and state.subscription then state.subscription:remove() end
+            _G.hyprtester_window_destroy = nil
+        end)");
+    }};
+
+    SPAWN_KITTY("kitty_lua_destroy", {"--title", "lua_destroy_title", "-o", "confirm_os_window_close=0"});
+    OK(getFromSocket(R"(/eval do
+        local original = assert(hl.get_window('class:^kitty_lua_destroy$'))
+        assert(original.class == 'kitty_lua_destroy' and original.title == 'lua_destroy_title')
+        assert(type(original.address) == 'string' and original.address:match('^0x%x+$'))
+        assert(type(original.stable_id) == 'string' and original.stable_id:match('^%x+$'))
+        local state = { original = original, count = 0, description = tostring(original), expected = {
+            address = original.address, stable_id = original.stable_id, title = original.title, class = original.class,
+        } }
+        _G.hyprtester_window_destroy = state
+        state.subscription = hl.on('window.destroy', function(window)
+            state.count = state.count + 1
+            state.saved = window
+            state.ok, state.error = pcall(function()
+                assert(type(window) == 'userdata')
+                assert(window == original)
+                for field, value in pairs(state.expected) do
+                    assert(window[field] == value, field)
+                    assert(original[field] == value, field)
+                end
+                assert(tostring(window) == state.description)
+                assert(not tostring(window):find('expired', 1, true))
+                for _, field in ipairs({ 'fullscreen', 'fullscreen_client', 'fullscreen_handler', 'inhibiting_idle', 'layout' }) do
+                    assert(window[field] == nil, field)
+                end
+            end)
+        end)
+    end)"));
+
+    OK(getFromSocket("/dispatch hl.dsp.window.close({ window = 'class:^kitty_lua_destroy$' })"));
+    ASSERT(waitForRepl("_G.hyprtester_window_destroy.count > 0", "true"), true);
+    OK(getFromSocket(R"(/eval do
+        local state = _G.hyprtester_window_destroy
+        assert(state.count == 1)
+        assert(state.ok, state.error)
+        assert(state.saved == state.original)
+        for field in pairs(state.expected) do
+            assert(state.saved[field] == nil, field)
+            assert(state.original[field] == nil, field)
+        end
+        assert(tostring(state.saved) == 'HL.Window(expired)')
+        assert(tostring(state.original) == 'HL.Window(expired)')
+    end)"));
 }
 
 TEST_CASE(luaRefBindReleasedOnUnbind) {

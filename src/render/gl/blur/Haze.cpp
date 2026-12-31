@@ -1,6 +1,5 @@
 #include "Haze.hpp"
 
-#include "../../Renderer.hpp"
 #include "../../Shader.hpp"
 #include "../../ShaderLoader.hpp"
 #include "../../../config/ConfigValue.hpp"

@@ -13,6 +13,7 @@
 #include "../../../event/EventBus.hpp"
 #include "../../../helpers/Color.hpp"
 #include "../../../helpers/cm/ColorManagement.hpp"
+#include "../../../output/Damage.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -359,7 +360,7 @@ void CFluidJarBlurMaterial::transformState(CRenderContext& ctx, SState& state, c
 void CFluidJarBlurMaterial::allocateBuffers(std::array<SP<CGLFramebuffer>, 2>& buffers, const Vector2D& size, const std::string& name, DRMFormat format) const {
     for (auto& buffer : buffers) {
         if (!buffer)
-            buffer = dynamicPointerCast<CGLFramebuffer>(g_pHyprRenderer->createFB(name));
+            buffer = dynamicPointerCast<CGLFramebuffer>(Render::renderer()->createFB(name));
         buffer->alloc(sc<int>(size.x), sc<int>(size.y), format);
     }
 }
@@ -368,8 +369,8 @@ void CFluidJarBlurMaterial::clearIntegerBuffers(const std::array<SP<CGLFramebuff
     constexpr std::array<GLuint, 4> CLEAR_VALUE = {};
     for (const auto& buffer : buffers) {
         buffer->bind();
-        g_pHyprRenderer->disableScissor();
-        g_pHyprRenderer->blend(false);
+        Render::renderer()->disableScissor();
+        Render::renderer()->blend(false);
         glClearBufferuiv(GL_COLOR, 0, CLEAR_VALUE.data());
     }
 }
@@ -377,8 +378,8 @@ void CFluidJarBlurMaterial::clearIntegerBuffers(const std::array<SP<CGLFramebuff
 void CFluidJarBlurMaterial::clearBuffers(const std::array<SP<CGLFramebuffer>, 2>& buffers, const std::array<float, 4>& color) const {
     for (const auto& buffer : buffers) {
         buffer->bind();
-        g_pHyprRenderer->setViewport(0, 0, sc<int>(buffer->m_size.x), sc<int>(buffer->m_size.y));
-        g_pHyprRenderer->disableScissor();
+        Render::renderer()->setViewport(0, 0, sc<int>(buffer->m_size.x), sc<int>(buffer->m_size.y));
+        Render::renderer()->disableScissor();
         glClearColor(color[0], color[1], color[2], color[3]);
         glClear(GL_COLOR_BUFFER_BIT);
     }
@@ -540,11 +541,11 @@ void CFluidJarBlurMaterial::drawVisualStep(CRenderContext& ctx, SState& state, i
 
 void CFluidJarBlurMaterial::preparePass(CRenderContext& ctx, SP<CGLFramebuffer> target, const Vector2D& size, WP<CShader> shader) const {
     target->bind();
-    g_pHyprRenderer->setViewport(0, 0, sc<int>(size.x), sc<int>(size.y));
-    g_pHyprRenderer->disableScissor();
-    g_pHyprRenderer->blend(false);
+    Render::renderer()->setViewport(0, 0, sc<int>(size.x), sc<int>(size.y));
+    Render::renderer()->disableScissor();
+    Render::renderer()->blend(false);
     const auto monitor = ctx.m_data.pMonitor;
-    const auto matrix  = g_pHyprRenderer->projectBoxToTarget(ctx, {0, 0, monitor->m_transformedSize.x, monitor->m_transformedSize.y});
+    const auto matrix  = Render::renderer()->projectBoxToTarget(ctx, {0, 0, monitor->m_transformedSize.x, monitor->m_transformedSize.y});
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_TRUE, matrix.getMatrix());
 }
 
@@ -560,7 +561,7 @@ void CFluidJarBlurMaterial::scheduleNextFrame(const SState& state) const {
     const auto window = state.window.lock();
     if (!window)
         return;
-    g_pHyprRenderer->damageWindow(window);
+    Monitor::Damage::window(window);
 }
 
 void CFluidJarBlurMaterial::pruneStates() {

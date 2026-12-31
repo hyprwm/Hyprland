@@ -2,8 +2,8 @@
 #include "../Compositor.hpp"
 #include "../event/EventBus.hpp"
 #include "../keybinds/Manager.hpp"
-#include "../managers/SessionLockManager.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "../sessionLock/SessionLockManager.hpp"
+#include "../input/InputManager.hpp"
 
 #include <format>
 
@@ -104,15 +104,15 @@ void CHotkeyManager::cancelTaps(uint32_t exceptCode, const WP<IHID>& exceptDevic
 }
 
 bool CHotkeyManager::onKey(const IKeyboard::SKeyEvent& event, SP<IKeyboard> keyboard) {
-    if (!g_pCompositor->m_sessionActive || !keyboard->m_allowBinds)
+    if (!Core::compositor()->m_sessionActive || !keyboard->m_allowBinds)
         return false;
 
     prune();
 
     const auto     KEYCODE  = event.keycode + 8;
     const bool     PRESSED  = event.state == WL_KEYBOARD_KEY_STATE_PRESSED;
-    const auto     MODS     = g_pInputManager->getModsFromAllKBs() & RELEVANT_MODS;
-    const bool     LOCKED   = g_pSessionLockManager->isSessionLocked();
+    const auto     MODS     = Input::mgr()->getModsFromAllKBs() & RELEVANT_MODS;
+    const bool     LOCKED   = SessionLock::mgr()->isSessionLocked();
     const WP<IHID> DEVICE   = keyboard;
     bool           consumed = false;
 
@@ -128,14 +128,14 @@ bool CHotkeyManager::onKey(const IKeyboard::SKeyEvent& event, SP<IKeyboard> keyb
 }
 
 bool CHotkeyManager::onButton(const IPointer::SButtonEvent& event, SP<IPointer> pointer) {
-    if (!g_pCompositor->m_sessionActive)
+    if (!Core::compositor()->m_sessionActive)
         return false;
 
     prune();
 
     const bool PRESSED  = event.state == WL_POINTER_BUTTON_STATE_PRESSED;
-    const auto MODS     = g_pInputManager->getModsFromAllKBs() & RELEVANT_MODS;
-    const bool LOCKED   = g_pSessionLockManager->isSessionLocked();
+    const auto MODS     = Input::mgr()->getModsFromAllKBs() & RELEVANT_MODS;
+    const bool LOCKED   = SessionLock::mgr()->isSessionLocked();
     bool       consumed = false;
 
     cancelTaps();
@@ -166,6 +166,6 @@ std::vector<SP<CHotkey>> CHotkeyManager::bound() {
 }
 
 UP<CHotkeyManager>& Hotkeys::mgr() {
-    static auto p = makeUnique<CHotkeyManager>();
+    static UP<CHotkeyManager> p;
     return p;
 }

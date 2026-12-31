@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IHID.hpp"
+#include "DeviceEvents.hpp"
 #include "../macros.hpp"
 #include "../helpers/math/Math.hpp"
 
@@ -13,28 +14,10 @@ class ITouch : public IHID {
     virtual bool                   isVirtual() const = 0;
     virtual SP<Aquamarine::ITouch> aq()              = 0;
 
-    struct SDownEvent {
-        uint32_t   timeMs  = 0;
-        int32_t    touchID = 0;
-        Vector2D   pos;
-        SP<ITouch> device;
-    };
-
-    struct SUpEvent {
-        uint32_t timeMs  = 0;
-        int32_t  touchID = 0;
-    };
-
-    struct SMotionEvent {
-        uint32_t timeMs  = 0;
-        int32_t  touchID = 0;
-        Vector2D pos;
-    };
-
-    struct SCancelEvent {
-        uint32_t timeMs  = 0;
-        int32_t  touchID = 0;
-    };
+    using SDownEvent   = Input::STouchDownEvent;
+    using SUpEvent     = Input::STouchUpEvent;
+    using SMotionEvent = Input::STouchMotionEvent;
+    using SCancelEvent = Input::STouchCancelEvent;
 
     struct {
         CSignalT<SDownEvent>   down;
@@ -47,4 +30,7 @@ class ITouch : public IHID {
     std::string m_boundOutput = "";
 
     WP<ITouch>  m_self;
+
+  protected:
+    using IHID::IHID;
 };

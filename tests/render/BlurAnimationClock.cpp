@@ -87,9 +87,9 @@ class CBlurAnimationMaterialTest : public ::testing::Test {
   protected:
     void SetUp() override {
         // Config path lookup needs the same config-only compositor used by config tests.
-        m_previousCompositor                = std::move(g_pCompositor);
-        g_pCompositor                       = makeUnique<CCompositor>(true);
-        g_pCompositor->m_explicitConfigPath = (std::filesystem::temp_directory_path() / "hyprland-blur-animation-clock.lua").string();
+        m_previousCompositor                     = std::move(Core::compositor());
+        Core::compositor()                       = makeUnique<Core::CCompositor>(true);
+        Core::compositor()->m_explicitConfigPath = (std::filesystem::temp_directory_path() / "hyprland-blur-animation-clock.lua").string();
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         m_previousWatcher = std::move(Config::watcher());
         Config::watcher() = makeUnique<Config::CConfigWatcher>();
@@ -108,7 +108,7 @@ class CBlurAnimationMaterialTest : public ::testing::Test {
         Config::watcher() = std::move(m_previousWatcher);
         if (Config::mgr())
             CConfigValueBase::flushCaches();
-        g_pCompositor = std::move(m_previousCompositor);
+        Core::compositor() = std::move(m_previousCompositor);
         Config::Supplementary::Jeremy::flushCachedCfgPath();
     }
 
@@ -154,7 +154,7 @@ class CBlurAnimationMaterialTest : public ::testing::Test {
     }
 
   private:
-    UP<CCompositor>            m_previousCompositor;
+    UP<Core::CCompositor>      m_previousCompositor;
     UP<Config::IConfigManager> m_previousConfig;
     UP<Config::CConfigWatcher> m_previousWatcher;
 };

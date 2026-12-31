@@ -4,10 +4,8 @@
 #include "../../render/Renderer.hpp"
 #include "../../helpers/Format.hpp"
 #include "helpers/Drm.hpp"
-#include <hyprgraphics/egl/Egl.hpp>
 
 using namespace Hyprutils::OS;
-using namespace Hyprgraphics::Egl;
 
 CDMABuffer::CDMABuffer(uint32_t id, wl_client* client, const Aquamarine::SDMABUFAttrs& attrs_, std::array<CFileDescriptor, 4> fds) : m_attrs(attrs_), m_fds(std::move(fds)) {
     for (size_t i = 0; i < m_fds.size(); ++i)
@@ -23,13 +21,13 @@ CDMABuffer::CDMABuffer(uint32_t id, wl_client* client, const Aquamarine::SDMABUF
     if UNLIKELY (!m_resource->good())
         return;
 
-    m_opaque  = isDrmFormatOpaque(m_attrs.format);
-    m_texture = g_pHyprRenderer->createTexture(m_attrs, m_opaque); // texture takes ownership of the eglImage
+    m_opaque  = NFormatUtils::isFormatOpaque(m_attrs.format);
+    m_texture = Render::renderer()->createTexture(m_attrs, m_opaque); // texture takes ownership of the eglImage
 
     if UNLIKELY (!m_texture) {
         LOG(Log::ERR, "CDMABuffer: failed to import EGLImage, retrying as implicit");
         m_attrs.modifier = DRM_FORMAT_MOD_INVALID;
-        m_texture        = g_pHyprRenderer->createTexture(m_attrs, m_opaque);
+        m_texture        = Render::renderer()->createTexture(m_attrs, m_opaque);
 
         if UNLIKELY (!m_texture) {
             LOG(Log::ERR, "CDMABuffer: failed to import EGLImage");
@@ -79,6 +77,24 @@ void CDMABuffer::endDataPtr() {
     // FIXME:
 }
 
+SP<Render::ITexture> CDMABuffer::textureFor(const NColorManagement::SColorRepresentation& representation) {
+    if (!NFormatUtils::isFormatYUV(m_attrs.format) || representation == NColorManagement::SColorRepresentation{})
+        return m_texture;
+
+    if (m_representedTexture && m_representation == representation)
+        return m_representedTexture;
+
+    auto texture = Render::renderer()->createTexture(m_attrs, m_opaque, representation);
+    if UNLIKELY (!texture || !texture->ok()) {
+        LOG(Log::ERR, "CDMABuffer: failed to import with a color representation, using driver defaults");
+        return m_texture;
+    }
+
+    m_representedTexture = texture;
+    m_representation     = representation;
+    return m_representedTexture;
+}
+
 bool CDMABuffer::good() {
     return m_success;
 }
@@ -107,7 +123,7 @@ std::vector<CFileDescriptor> CDMABuffer::exportSyncFiles() {
 
         // buffer readability checks are rather slow on some Intel laptops
         // see https://gitlab.freedesktop.org/drm/intel/-/issues/9415
-        if (g_pHyprRenderer && !g_pHyprRenderer->isIntel()) {
+        if (Render::renderer() && !Render::renderer()->isIntel()) {
             if (CFileDescriptor::isReadable(fd))
                 continue;
         }

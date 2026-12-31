@@ -5,6 +5,7 @@
 #include <vector>
 #include <cstdint>
 #include "WaylandProtocol.hpp"
+#include "../helpers/signal/Signal.hpp"
 #include "presentation-time.hpp"
 #include "../helpers/time/Time.hpp"
 
@@ -77,6 +78,10 @@ class CPresentationProtocol : public IWaylandProtocol {
     std::vector<UP<CWpPresentation>>         m_managers;
     std::vector<UP<CPresentationFeedback>>   m_feedbacks;
     std::vector<UP<CQueuedPresentationData>> m_queue;
+
+    struct {
+        CHyprSignalListener monitorRemoved;
+    } m_listeners;
 
     friend class CPresentationFeedback;
 };

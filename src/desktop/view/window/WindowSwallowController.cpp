@@ -12,7 +12,7 @@
 #include "../../../layout/LayoutManager.hpp"
 #include "../../../layout/space/Space.hpp"
 #include "../../../layout/target/WindowTarget.hpp"
-#include "../../../managers/fullscreen/FullscreenTypes.hpp"
+#include "../../../fullscreen/FullscreenTypes.hpp"
 
 #include <algorithm>
 #include <ranges>
@@ -47,7 +47,7 @@ CWindowSwallowController::CWindowSwallowController(CWindow& window) : m_window(w
 PHLWINDOW CWindowSwallowController::findCandidate() const {
     static auto PSWALLOWREGEX   = CConfigValue<std::string>("misc:swallow_regex");
     static auto PSWALLOWEXREGEX = CConfigValue<std::string>("misc:swallow_exception_regex");
-    static auto PSWALLOW        = CConfigValue<Config::INTEGER>("misc:enable_swallow");
+    static auto PSWALLOW        = CConfigValue<Config::BOOL>("misc:enable_swallow");
 
     if (!*PSWALLOW || std::string{*PSWALLOWREGEX} == STRVAL_EMPTY || (*PSWALLOWREGEX).empty())
         return nullptr;
@@ -121,10 +121,10 @@ bool CWindowSwallowController::activateStandalone(const SP<SRelation>& relation)
         return false;
 
     if (!SWALLOWER->windowTarget()->space())
-        g_layoutManager->newTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
+        Layout::mgr()->newTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
 
     if (SWALLOWEE->windowTarget()->space())
-        g_layoutManager->removeTarget(SWALLOWEE->windowTarget());
+        Layout::mgr()->removeTarget(SWALLOWEE->windowTarget());
 
     SWALLOWEE->setHidden(true);
     relation->state = SRelation::STATE_ACTIVE;
@@ -171,7 +171,7 @@ bool CWindowSwallowController::restoreStandalone(const SP<SRelation>& relation) 
     relation->group.reset();
     SWALLOWER->setHidden(false);
     if (!SWALLOWER->grouping().group() && !SWALLOWER->windowTarget()->space() && SWALLOWER->mapped() && SWALLOWER->m_workspace)
-        g_layoutManager->newTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
+        Layout::mgr()->newTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
 
     if (relation->state == SRelation::STATE_ACTIVE) {
         if (SWALLOWEE->grouping().group()) {
@@ -186,7 +186,7 @@ bool CWindowSwallowController::restoreStandalone(const SP<SRelation>& relation) 
 
     SWALLOWEE->setHidden(false);
     if (!SWALLOWEE->grouping().group() && !SWALLOWEE->windowTarget()->space() && SWALLOWEE->mapped())
-        g_layoutManager->newTarget(SWALLOWEE->windowTarget(), SWALLOWER->m_workspace->space());
+        Layout::mgr()->newTarget(SWALLOWEE->windowTarget(), SWALLOWER->m_workspace->space());
 
     return true;
 }
@@ -205,7 +205,7 @@ bool CWindowSwallowController::toggleStandalone(const SP<SRelation>& relation) {
         SWALLOWEE->m_monitor = SWALLOWER->m_monitor;
         SWALLOWEE->setHidden(false);
         if (!SWALLOWEE->windowTarget()->space())
-            g_layoutManager->newTarget(SWALLOWEE->windowTarget(), SWALLOWER->m_workspace->space());
+            Layout::mgr()->newTarget(SWALLOWEE->windowTarget(), SWALLOWER->m_workspace->space());
         relation->state = SRelation::STATE_REVEALED;
         return true;
     }
@@ -216,7 +216,7 @@ bool CWindowSwallowController::toggleStandalone(const SP<SRelation>& relation) {
     const bool WAS_FOCUSED = Desktop::focusState()->window() == SWALLOWEE;
 
     if (SWALLOWEE->windowTarget()->space())
-        g_layoutManager->removeTarget(SWALLOWEE->windowTarget());
+        Layout::mgr()->removeTarget(SWALLOWEE->windowTarget());
     SWALLOWEE->setHidden(true);
     relation->state = SRelation::STATE_ACTIVE;
     if (WAS_FOCUSED)
@@ -310,7 +310,7 @@ CWindowSwallowController::SUnmapResult CWindowSwallowController::restoreAfterSwa
     if (!SWALLOWEE->grouping().group() && !SWALLOWEE->windowTarget()->space()) {
         const auto WORKSPACE = SWALLOWER && SWALLOWER->m_workspace ? SWALLOWER->m_workspace : SWALLOWEE->m_workspace;
         if (WORKSPACE)
-            g_layoutManager->newTarget(SWALLOWEE->windowTarget(), WORKSPACE->space());
+            Layout::mgr()->newTarget(SWALLOWEE->windowTarget(), WORKSPACE->space());
     }
 
     return {.restoredWindow = SWALLOWEE};

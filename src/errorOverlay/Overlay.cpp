@@ -1,5 +1,4 @@
 #include "Overlay.hpp"
-#include "../Compositor.hpp"
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/animation/AnimationTree.hpp"
 #include "../desktop/state/FocusState.hpp"
@@ -10,6 +9,9 @@
 #include "../render/pass/RectPassElement.hpp"
 #include "../render/pass/TexPassElement.hpp"
 #include "../state/MonitorState.hpp"
+#include "../output/Damage.hpp"
+#include "../desktop/view/LayerArrangement.hpp"
+#include "../eventLoop/EventLoopManager.hpp"
 
 #include <algorithm>
 #include <format>
@@ -52,28 +54,38 @@ static std::string buildVisibleText(const std::string& text, size_t lineLimit) {
 }
 
 UP<COverlay>& ErrorOverlay::overlay() {
-    static UP<COverlay> p = makeUnique<COverlay>();
+    static UP<COverlay> p;
     return p;
 }
 
 COverlay::COverlay() {
     Animation::mgr()->createAnimation(0.f, m_fadeOpacity, Config::animationTree()->getAnimationPropertyConfig("fadeIn"), AVARDAMAGE_NONE);
 
-    static auto P = Event::bus()->m_events.monitor.focused.listen([&](PHLMONITOR mon) {
+    m_listeners.monitorFocused = Event::bus()->m_events.monitor.focused.listen([this](PHLMONITOR mon) {
         if (!m_isCreated)
             return;
 
-        g_pHyprRenderer->damageMonitor(Desktop::focusState()->monitor());
+        Monitor::Damage::monitor(Desktop::focusState()->monitor());
         updateReservedArea(mon);
         m_monitorChanged = true;
     });
 
-    static auto P2 = Event::bus()->m_events.render.pre.listen([&](PHLMONITOR mon) {
+    m_listeners.monitorFocusedDeferred = Event::bus()->m_events.monitor.focused.listen([](PHLMONITOR mon) {
+        EventLoop::mgr()->doLater([]() {
+            if (!ErrorOverlay::overlay()->active())
+                return;
+            for (auto& m : State::monitorState()->monitors()) {
+                Desktop::View::arrangeLayersForMonitor(m->m_id);
+            }
+        });
+    });
+
+    m_listeners.renderPre = Event::bus()->m_events.render.pre.listen([this](PHLMONITOR mon) {
         if (!m_isCreated)
             return;
 
         if (m_fadeOpacity->isBeingAnimated() || m_monitorChanged)
-            g_pHyprRenderer->damageBox(m_damageBox);
+            Monitor::Damage::box(m_damageBox);
     });
 }
 
@@ -122,7 +134,7 @@ void COverlay::createQueued() {
     const float barWidth     = std::max<float>(1.F, sc<float>(PMONITOR->m_transformedSize.x) - m_outerPad * 2.F);
     const float textMaxWidth = std::max<float>(1.F, barWidth - 2.F * (1.F + m_outerPad));
 
-    m_textTexture = g_pHyprRenderer->renderText(Hyprgraphics::CTextResource::STextResourceData{
+    m_textTexture = Render::renderer()->renderText(Hyprgraphics::CTextResource::STextResourceData{
         .text      = visibleText,
         .font      = *FONT_FAMILY,
         .fontSize  = sc<size_t>(FONTSIZE),
@@ -152,7 +164,7 @@ void COverlay::createQueued() {
     m_queued        = "";
     m_queuedDestroy = false;
 
-    g_pHyprRenderer->damageMonitor(PMONITOR);
+    Monitor::Damage::monitor(PMONITOR);
 
     updateReservedArea(PMONITOR);
 }
@@ -172,7 +184,7 @@ void COverlay::updateReservedArea(PHLMONITOR monitor) {
     }
 
     for (const auto& m : State::monitorState()->monitors()) {
-        g_pHyprRenderer->arrangeLayersForMonitor(m->m_id);
+        Desktop::View::arrangeLayersForMonitor(m->m_id);
     }
 }
 
@@ -221,7 +233,7 @@ void COverlay::draw(Render::CRenderContext& ctx) {
     m_damageBox.y      = sc<int>(PMONITOR->m_position.y + (TOPBAR ? 0 : PMONITOR->m_transformedSize.y - m_damageBox.height));
 
     if (m_fadeOpacity->isBeingAnimated() || m_monitorChanged)
-        g_pHyprRenderer->damageBox(m_damageBox);
+        Monitor::Damage::box(m_damageBox);
 
     m_monitorChanged = false;
 

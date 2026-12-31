@@ -1,10 +1,11 @@
 #include "MiscFunctions.hpp"
 #include "../defines.hpp"
 #include <algorithm>
-#include "../Compositor.hpp"
-#include "../managers/TokenManager.hpp"
+#include <array>
+#include "../token/TokenManager.hpp"
 #include "fs/FsUtils.hpp"
 #include <optional>
+#include <ranges>
 #include <cstring>
 #include <climits>
 #include <cmath>
@@ -259,7 +260,7 @@ void throwError(const std::string& err) {
 
 std::pair<CFileDescriptor, std::string> openExclusiveShm() {
     // Only absolute paths can be shared across different shm_open() calls
-    std::string name = std::format("/{}", g_pTokenManager->getRandomUUID());
+    std::string name = std::format("/{}", Token::mgr()->getRandomUUID());
 
     for (size_t i = 0; i < 69; ++i) {
         CFileDescriptor fd{shm_open(name.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600)};
@@ -424,7 +425,8 @@ std::string deviceNameToInternalString(const std::string& in) {
     return result | std::ranges::to<std::string>();
 }
 
-static const std::vector<const char*> PKGCONF_PATHS = {"/usr/lib/pkgconfig", "/usr/local/lib/pkgconfig", "/usr/lib64/pkgconfig"};
+// constexpr, so it's never destroyed: the crash reporter can read this during static destruction
+static constexpr std::array<const char*, 3> PKGCONF_PATHS = {"/usr/lib/pkgconfig", "/usr/local/lib/pkgconfig", "/usr/lib64/pkgconfig"};
 
 //
 std::string getSystemLibraryVersion(const std::string& name) {
@@ -457,7 +459,6 @@ std::string getBuiltSystemLibraryNames() {
     result += std::format("Hyprgraphics: built against {}, system has {}\n", HYPRGRAPHICS_VERSION, getSystemLibraryVersion("hyprgraphics"));
     result += std::format("Hyprutils: built against {}, system has {}\n", HYPRUTILS_VERSION, getSystemLibraryVersion("hyprutils"));
     result += std::format("Hyprcursor: built against {}, system has {}\n", HYPRCURSOR_VERSION, getSystemLibraryVersion("hyprcursor"));
-    result += std::format("Hyprlang: built against {}, system has {}\n", HYPRLANG_VERSION, getSystemLibraryVersion("hyprlang"));
     result += std::format("Aquamarine: built against {}, system has {}\n", AQUAMARINE_VERSION, getSystemLibraryVersion("aquamarine"));
     return result;
 }

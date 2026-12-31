@@ -62,13 +62,13 @@ namespace XWaylandSelection {
 #ifdef NO_XWAYLAND
         return "XWayland selection test requires XWayland support";
 #else
-        if (!g_pXWayland || !g_pXWayland->enabled() || !g_pXWayland->m_wm || !g_pSeatManager)
+        if (!XWayland::xwayland() || !XWayland::xwayland()->enabled() || !XWayland::xwayland()->m_wm || !Seat::mgr())
             return "XWayland selection test requires a ready XWM and seat";
         if (name != "clipboard" && name != "primary" && name != "dnd")
             return "Expected clipboard, primary or dnd";
 
-        auto& wm   = *g_pXWayland->m_wm;
-        auto& seat = g_pSeatManager->m_selection;
+        auto& wm   = *XWayland::xwayland()->m_wm;
+        auto& seat = Seat::mgr()->m_selection;
         if (!wm.m_clipboard.window || !wm.m_primarySelection.window || !wm.m_dndSelection.window)
             return "XWayland selection windows are not ready";
 
@@ -91,7 +91,7 @@ namespace XWaylandSelection {
         else if (name == "primary")
             seat.currentPrimarySelection = SOURCE;
         else {
-            auto offer      = makeShared<CX11DataOffer>();
+            auto offer      = makeShared<XWayland::CX11DataOffer>();
             offer->m_source = SOURCE;
             wm.m_dndDataOffers.emplace_back(offer);
         }

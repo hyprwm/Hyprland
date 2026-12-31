@@ -1,15 +1,14 @@
 #include "CHyprInnerGlowDecoration.hpp"
 #include "../../desktop/view/window/WindowPresentation.hpp"
 
-#include <algorithm>
-
 #include "../../config/ConfigValue.hpp"
-#include "../../Compositor.hpp"
 #include "../../desktop/state/FocusState.hpp"
+#include "../../desktop/view/window/Window.hpp"
 #include "../pass/InnerGlowPassElement.hpp"
 #include "../Renderer.hpp"
 #include "../WindowRenderPresentation.hpp"
 #include "../OpenGL.hpp"
+#include "../../output/Damage.hpp"
 
 CHyprInnerGlowDecoration::CHyprInnerGlowDecoration(PHLWINDOW pWindow) : IHyprWindowDecoration(pWindow), m_window(pWindow) {
     ;
@@ -81,12 +80,12 @@ void CHyprInnerGlowDecoration::damageEntire() {
 
     CBox       windowBox = PWINDOW->getWindowMainSurfaceBox();
 
-    const auto PWORKSPACE = PWINDOW->m_workspace;
+    const auto PWORKSPACE = PWINDOW->presentation().workspace();
     if (PWORKSPACE && PWORKSPACE->m_renderOffset->isBeingAnimated() && !(PWINDOW->m_state & Desktop::View::WINDOW_STATE_PINNED))
         windowBox.translate(PWORKSPACE->m_renderOffset->value());
     windowBox.translate(PWINDOW->presentation().floatingOffset());
 
-    g_pHyprRenderer->damageRegion(CRegion(windowBox));
+    Monitor::Damage::region(CRegion(windowBox));
 }
 
 void CHyprInnerGlowDecoration::updateWindow(PHLWINDOW pWindow) {
@@ -104,11 +103,11 @@ void CHyprInnerGlowDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMon
     data.deco         = SELF;
     data.a            = a;
     data.presentation = presentation;
-    g_pHyprRenderer->addPassElement(ctx, makeUnique<CInnerGlowPassElement>(data));
+    Render::IHyprRenderer::addPassElement(ctx, makeUnique<CInnerGlowPassElement>(data));
 }
 
 void CHyprInnerGlowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR pMonitor, float const& a, const Render::SWindowRenderPresentation& presentation) {
-    static auto PGLOW = CConfigValue<Config::INTEGER>("decoration:glow:enabled");
+    static auto PGLOW = CConfigValue<Config::BOOL>("decoration:glow:enabled");
     if (!*PGLOW || !visible())
         return;
 
@@ -117,7 +116,7 @@ void CHyprInnerGlowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR pM
     if (!validMapped(PWINDOW))
         return;
 
-    const auto ROUNDING      = PWINDOW->presentation().rounding() > 0 ? PWINDOW->presentation().rounding() - 1 : PWINDOW->presentation().rounding();
+    const auto ROUNDING      = PWINDOW->presentation().surfaceRounding();
     const auto ROUNDINGPOWER = PWINDOW->presentation().roundingPower();
 
     CBox       windowBox = {m_lastWindowPos.x, m_lastWindowPos.y, m_lastWindowSize.x, m_lastWindowSize.y};
@@ -134,7 +133,7 @@ void CHyprInnerGlowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR pM
 
     ctx.m_data.currentWindow = m_window;
 
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
 
     if (GRADIENT.transitioning)
         drawGlowInternal(ctx, windowBox, ROUNDING * pMonitor->m_scale, ROUNDINGPOWER, GLOWSIZE * pMonitor->m_scale, GRADIENT.previous, GRADIENT.current, GRADIENT.progress, a);
@@ -144,23 +143,23 @@ void CHyprInnerGlowDecoration::render(Render::CRenderContext& ctx, PHLMONITOR pM
     ctx.m_data.currentWindow.reset();
 }
 
-void CHyprInnerGlowDecoration::drawGlowInternal(Render::CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad,
-                                                float a) {
+void CHyprInnerGlowDecoration::drawGlowInternal(Render::CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range,
+                                                const Config::CGradientValueData& grad, float a) {
     if (box.w < 1 || box.h < 1)
         return;
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
     ctx.m_data.currentWindow = m_window;
-    g_pHyprRenderer->drawGlow(ctx, box, round, roundingPower, range, grad, a);
+    Render::renderer()->drawGlow(ctx, box, round, roundingPower, range, grad, a);
     ctx.m_data.currentWindow.reset();
 }
 
-void CHyprInnerGlowDecoration::drawGlowInternal(Render::CRenderContext& ctx, const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& grad1,
-                                                const Config::CGradientValueData& grad2, float lerp, float a) {
+void CHyprInnerGlowDecoration::drawGlowInternal(Render::CRenderContext& ctx, const CBox& box, Math::SCornerRadii round, float roundingPower, int range,
+                                                const Config::CGradientValueData& grad1, const Config::CGradientValueData& grad2, float lerp, float a) {
     if (box.w < 1 || box.h < 1)
         return;
-    g_pHyprRenderer->blend(true);
+    Render::renderer()->blend(true);
     ctx.m_data.currentWindow = m_window;
-    g_pHyprRenderer->drawGlow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a);
+    Render::renderer()->drawGlow(ctx, box, round, roundingPower, range, grad1, grad2, lerp, a);
     ctx.m_data.currentWindow.reset();
 }
 
@@ -169,6 +168,6 @@ eDecorationLayer CHyprInnerGlowDecoration::getDecorationLayer() {
 }
 
 bool CHyprInnerGlowDecoration::visible() {
-    static auto PENABLED = CConfigValue<Config::INTEGER>("decoration:glow:enabled");
+    static auto PENABLED = CConfigValue<Config::BOOL>("decoration:glow:enabled");
     return *PENABLED && m_window->m_ruleApplicator->decorate().valueOrDefault() && !m_window->m_ruleApplicator->noGlow().valueOrDefault();
 }

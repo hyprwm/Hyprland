@@ -1,17 +1,20 @@
 #include "S2.hpp"
 
+#include <algorithm>
+
 #include "Unix.hpp"
+#include "../../event/EventBus.hpp"
 
 using namespace IPC;
 using namespace IPC::Socket2;
 
 UP<CSocket2>& IPC::Socket2::sock() {
-    static auto p = makeUnique<CSocket2>();
+    static UP<CSocket2> p;
     return p;
 }
 
 CSocket2::CSocket2() : m_impl(makeUnique<CUnixImpl>()) {
-    ;
+    m_submapListener = Event::bus()->m_events.keybinds.submap.listen([this](const std::string& submap) { postEvent({.event = "submap", .data = submap}); });
 }
 
 static std::string formatEvent(SEvent&& event) {

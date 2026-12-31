@@ -5,9 +5,14 @@
 #include <cstddef>
 #include <unordered_set>
 #include "../helpers/memory/Memory.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
 
 #define HANDLE                   void*
 #define HOOK_TRAMPOLINE_MAX_SIZE 32
+
+namespace Plugins {
+    class CHookSystem;
+}
 
 class CFunctionHook {
   public:
@@ -50,31 +55,33 @@ class CFunctionHook {
 
     SAssembly         fixInstructionProbeRIPCalls(const SInstructionProbe& probe);
 
-    friend class CHookSystem;
+    friend class Plugins::CHookSystem;
 };
 
-class CHookSystem {
-  public:
-    CFunctionHook* initHook(HANDLE handle, void* source, void* destination);
-    bool           removeHook(CFunctionHook* hook);
+namespace Plugins {
+    class CHookSystem : public Core::Manager<> {
+      public:
+        CFunctionHook* initHook(HANDLE handle, void* source, void* destination);
+        bool           removeHook(CFunctionHook* hook);
 
-    void           removeAllHooksFrom(HANDLE handle);
+        void           removeAllHooksFrom(HANDLE handle);
 
-  private:
-    std::vector<UP<CFunctionHook>> m_hooks;
+      private:
+        std::vector<UP<CFunctionHook>> m_hooks;
 
-    uint64_t                       getAddressForTrampo();
+        uint64_t                       getAddressForTrampo();
 
-    struct SAllocatedPage {
-        uint64_t addr = 0;
-        uint64_t len  = 0;
-        uint64_t used = 0;
+        struct SAllocatedPage {
+            uint64_t addr = 0;
+            uint64_t len  = 0;
+            uint64_t used = 0;
+        };
+
+        std::vector<SAllocatedPage>  m_pages;
+        std::unordered_set<uint64_t> m_activeHooks;
+
+        friend class ::CFunctionHook;
     };
 
-    std::vector<SAllocatedPage>  m_pages;
-    std::unordered_set<uint64_t> m_activeHooks;
-
-    friend class CFunctionHook;
-};
-
-inline UP<CHookSystem> g_pFunctionHookSystem;
+    UP<CHookSystem>& hookSystem();
+}

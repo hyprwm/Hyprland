@@ -35,6 +35,20 @@ set_target_properties(hyprpm PROPERTIES CXX_VISIBILITY_PRESET hidden)
 
 target_link_libraries(hyprpm PUBLIC PkgConfig::hyprpm_deps glaze::glaze)
 
+if(BUILD_TESTING)
+    enable_testing()
+    find_package(GTest CONFIG REQUIRED)
+    include(GoogleTest)
+
+    set(HYPRPM_TEST_SOURCES ${SRCFILES})
+    list(FILTER HYPRPM_TEST_SOURCES EXCLUDE REGEX "/main\\.cpp$")
+
+    add_executable(hyprpm_gtests tests/DataState.cpp ${HYPRPM_TEST_SOURCES})
+    target_compile_definitions(hyprpm_gtests PRIVATE HYPRPM_TESTING)
+    target_link_libraries(hyprpm_gtests PUBLIC PkgConfig::hyprpm_deps glaze::glaze GTest::gtest_main)
+    gtest_discover_tests(hyprpm_gtests)
+endif()
+
 # binary
 install(TARGETS hyprpm)
 

@@ -7,17 +7,17 @@
 #include "../../../target/WindowTarget.hpp"
 
 #include "../../../../config/ConfigValue.hpp"
-#include "../../../../config/shared/actions/ConfigActions.hpp"
+#include "../../../../actions/Actions.hpp"
 #include "../../../../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../../../../desktop/state/FocusState.hpp"
 #include "../../../../desktop/state/WindowState.hpp"
 #include "../../../../output/Monitor.hpp"
 #include "../../../../pointer/PointerController.hpp"
-#include "../../../../Compositor.hpp"
-#include "../../../../render/Renderer.hpp"
 #include "../../../../state/MonitorState.hpp"
-#include "../../../../managers/fullscreen/FullscreenController.hpp"
-#include "../../../../managers/fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../fullscreen/FullscreenController.hpp"
+#include "../../../../fullscreen/handler/FullscreenHandler.hpp"
+#include "../../../../desktop/view/window/Window.hpp"
+#include "../../../../output/Damage.hpp"
 
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/string/VarList2.hpp>
@@ -45,9 +45,9 @@ void CMasterAlgorithm::movedTarget(SP<ITarget> target, std::optional<Vector2D> f
 
 void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
     static auto PNEWONACTIVE      = CConfigValue<std::string>("master:new_on_active");
-    static auto PNEWONTOP         = CConfigValue<Config::INTEGER>("master:new_on_top");
+    static auto PNEWONTOP         = CConfigValue<Config::BOOL>("master:new_on_top");
     static auto PNEWSTATUS        = CConfigValue<std::string>("master:new_status");
-    static auto PDROPATCURSOR     = CConfigValue<Config::INTEGER>("master:drop_at_cursor");
+    static auto PDROPATCURSOR     = CConfigValue<Config::BOOL>("master:drop_at_cursor");
     static auto PSLAVECOUNTCENTER = CConfigValue<Config::INTEGER>("master:slave_count_for_center_master");
 
     const auto  PWORKSPACE = m_parent->space()->workspace();
@@ -55,13 +55,13 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
 
     bool        dragOntoMaster = false;
 
-    const bool  DRAGMOVE = g_layoutManager->dragController()->mode() == MBIND_MOVE;
+    const bool  DRAGMOVE = Layout::mgr()->dragController()->mode() == MBIND_MOVE;
 
     const bool  CENTERED         = getDynamicOrientation() == ORIENTATION_CENTER && getNodesNo() - getMastersNo() >= *PSLAVECOUNTCENTER;
     const bool  CENTERCURSORDROP = *PDROPATCURSOR && DRAGMOVE && CENTERED;
 
-    if (g_layoutManager->dragController()->wasDraggingWindow() && (getNodesNo() > 1 || !*PDROPATCURSOR) && !CENTERCURSORDROP) {
-        if (const auto n = getClosestNode(g_pInputManager->getMouseCoordsInternal()); n && n->isMaster)
+    if (Layout::mgr()->dragController()->wasDraggingWindow() && (getNodesNo() > 1 || !*PDROPATCURSOR) && !CENTERCURSORDROP) {
+        if (const auto n = getClosestNode(Input::mgr()->getMouseCoordsInternal()); n && n->isMaster)
             dragOntoMaster = true;
     }
 
@@ -91,7 +91,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
         getNodeFromWindow(Desktop::focusState()->window()) :
         getMasterNode();
 
-    const auto   MOUSECOORDS = g_pInputManager->getMouseCoordsInternal();
+    const auto   MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
     eOrientation orientation = getDynamicOrientation();
     const auto   NODEIT      = std::ranges::find(m_masterNodesData, PNODE);
 
@@ -222,7 +222,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
         || WINDOWSONWORKSPACE == 1                                                   //
         || (WINDOWSONWORKSPACE > 2 && !firstMap && OPENINGON && OPENINGON->isMaster) //
         || forceDropAsMaster                                                         //
-        || (*PNEWSTATUS == "inherit" && OPENINGON && OPENINGON->isMaster && g_layoutManager->dragController()->mode() != MBIND_MOVE)) {
+        || (*PNEWSTATUS == "inherit" && OPENINGON && OPENINGON->isMaster && Layout::mgr()->dragController()->mode() != MBIND_MOVE)) {
 
         if (BNEWBEFOREACTIVE) {
             for (auto& nd : m_masterNodesData | std::views::reverse) {
@@ -272,7 +272,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
 
 void CMasterAlgorithm::removeTarget(SP<ITarget> target) {
     const auto  MASTERSLEFT = getMastersNo();
-    static auto SMALLSPLIT  = CConfigValue<Config::INTEGER>("master:allow_small_split");
+    static auto SMALLSPLIT  = CConfigValue<Config::BOOL>("master:allow_small_split");
 
     const auto  PNODE = getNodeFromTarget(target);
 
@@ -282,7 +282,7 @@ void CMasterAlgorithm::removeTarget(SP<ITarget> target) {
     if (Fullscreen::controller()->isFullscreen(target->window()))
         Fullscreen::controller()->setFullscreenMode(target->window(), Fullscreen::FSMODE_NONE);
 
-    if (PNODE->isMaster && (MASTERSLEFT <= 1 || *SMALLSPLIT == 1)) {
+    if (PNODE->isMaster && (MASTERSLEFT <= 1 || (*SMALLSPLIT))) {
         // find a new master from top of the list
         for (auto& nd : m_masterNodesData) {
             if (!nd->isMaster) {
@@ -323,7 +323,7 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
 
     const auto   PMONITOR            = m_parent->space()->workspace()->m_monitor;
     static auto  SLAVECOUNTFORCENTER = CConfigValue<Config::INTEGER>("master:slave_count_for_center_master");
-    static auto  PSMARTRESIZING      = CConfigValue<Config::INTEGER>("master:smart_resizing");
+    static auto  PSMARTRESIZING      = CConfigValue<Config::BOOL>("master:smart_resizing");
 
     const auto   WORKAREA      = PMONITOR->logicalBoxMinusReserved();
     const bool   DISPLAYBOTTOM = STICKS(PNODE->position.y + PNODE->size.y, WORKAREA.y + WORKAREA.h);
@@ -400,7 +400,7 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
 
             const float totalSize       = isStackVertical ? WORKAREA.h : WORKAREA.w;
             const float minSize         = totalSize / nodesInSameColumn * 0.2;
-            const bool  resizePrevNodes = isStackVertical ? (TOP || DISPLAYBOTTOM) && !DISPLAYTOP : (LEFT || DISPLAYRIGHT) && !DISPLAYLEFT;
+            bool        resizePrevNodes = isStackVertical ? (TOP || DISPLAYBOTTOM) && !DISPLAYTOP : (LEFT || DISPLAYRIGHT) && !DISPLAYLEFT;
 
             int         nodesLeft = 0;
             float       sizeLeft  = 0;
@@ -415,10 +415,21 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
                 sizeLeft += isStackVertical ? it->size.y : it->size.x;
                 nodesLeft++;
             };
+
+            if (NONE) {
+                // a keyboard resize has no edge: take space from the following nodes, or the previous ones on the last node
+                std::for_each(std::next(NODEIT), m_masterNodesData.end(), checkNodesLeft);
+                resizePrevNodes = nodesLeft == 0;
+                nodesLeft       = 0;
+                sizeLeft        = 0;
+                nodeCount       = 0;
+            }
+
             float resizeDiff;
             if (resizePrevNodes) {
                 std::for_each(std::next(REVNODEIT), m_masterNodesData.rend(), checkNodesLeft);
-                resizeDiff = -RESIZEDELTA;
+                // dragging an edge moves it the other way, a keyboard resize is a plain size delta
+                resizeDiff = NONE ? RESIZEDELTA : -RESIZEDELTA;
             } else {
                 std::for_each(std::next(NODEIT), m_masterNodesData.end(), checkNodesLeft);
                 resizeDiff = RESIZEDELTA;
@@ -428,8 +439,8 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
             const float maxSizeIncrease = sizeLeft - nodesLeft * minSize;
             const float maxSizeDecrease = minSize - nodeSize;
 
-            // leaves enough room for the other nodes
-            resizeDiff = std::clamp(resizeDiff, maxSizeDecrease, maxSizeIncrease);
+            // leaves enough room for the other nodes. Nodes can already be below minSize, keep the range valid.
+            resizeDiff = std::clamp(resizeDiff, std::min(maxSizeDecrease, maxSizeIncrease), maxSizeIncrease);
             PNODE->percSize += resizeDiff / SIZE;
 
             // resize the other nodes
@@ -468,12 +479,12 @@ void CMasterAlgorithm::swapTargets(SP<ITarget> a, SP<ITarget> b) {
 }
 
 void CMasterAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir, bool silent) {
-    static auto PMONITORFALLBACK = CConfigValue<Config::INTEGER>("binds:window_direction_monitor_fallback");
-
-    const auto  PWINDOW2 = Desktop::windowState()->query().inDirection(t->window(), dir);
+    static auto PMONITORFALLBACK = CConfigValue<Config::BOOL>("binds:window_direction_monitor_fallback");
 
     if (!t->window())
         return;
+
+    const auto   PWINDOW2 = Desktop::windowState()->query().inDirection(t->window(), dir);
 
     PHLWORKSPACE targetWs;
 
@@ -482,7 +493,7 @@ void CMasterAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir
         const auto PMONINDIR = State::monitorState()->query().relativeTo(t->space()->workspace()->m_monitor.lock()).inDirection(dir).run();
         if (PMONINDIR)
             targetWs = PMONINDIR->m_activeWorkspace;
-    } else
+    } else if (PWINDOW2)
         targetWs = PWINDOW2->m_workspace;
 
     if (!targetWs)
@@ -497,7 +508,7 @@ void CMasterAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir
         t->assignToSpace(targetWs->space(), focalPointForDir(t, dir));
     } else if (PWINDOW2) {
         // if same monitor, switch windows
-        g_layoutManager->switchTargets(t, PWINDOW2->layoutTarget());
+        Layout::mgr()->switchTargets(t, PWINDOW2->layoutTarget());
         if (silent)
             Desktop::focusState()->fullWindowFocus(PWINDOW2, Desktop::FOCUS_REASON_KEYBIND);
 
@@ -525,9 +536,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
         Desktop::focusState()->fullWindowFocus(target->window(), Desktop::FOCUS_REASON_KEYBIND);
         Pointer::pointerController()->warpTo(target->position().middle());
 
-        g_pInputManager->m_forcedFocus = target->window();
-        g_pInputManager->simulateMouseMovement();
-        g_pInputManager->m_forcedFocus.reset();
+        Input::mgr()->refocusForced(target->window());
     };
 
     CVarList2  vars(std::string{sv}, 0, 's');
@@ -573,14 +582,14 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
         if (NEWCHILD != PWINDOW->layoutTarget()) {
             const auto& NEWMASTER       = PWINDOW->layoutTarget();
             const bool  newFocusToChild = vars.size() >= 2 && vars[1] == "child";
-            g_layoutManager->switchTargets(NEWMASTER, NEWCHILD);
+            Layout::mgr()->switchTargets(NEWMASTER, NEWCHILD);
             const auto NEWFOCUS = newFocusToChild ? NEWCHILD : NEWMASTER;
             switchToWindow(NEWFOCUS);
         } else if (!IGNORE_IF_MASTER) {
             for (auto const& n : m_masterNodesData) {
                 if (!n->isMaster) {
                     const auto NEWMASTER = n->pTarget.lock();
-                    g_layoutManager->switchTargets(NEWMASTER, NEWCHILD);
+                    Layout::mgr()->switchTargets(NEWMASTER, NEWCHILD);
                     const bool newFocusToMaster = vars.size() >= 2 && vars[1] == "master";
                     const auto NEWFOCUS         = newFocusToMaster ? NEWMASTER : NEWCHILD;
                     switchToWindow(NEWFOCUS);
@@ -657,7 +666,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
             return noTarget("no window");
 
         if (PWINDOW->layoutTarget()->floating()) {
-            Config::Actions::swapNext(true);
+            Actions::swapNext(true);
             return {};
         }
 
@@ -666,7 +675,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
 
         if (PWINDOWTOSWAPWITH) {
             Fullscreen::controller()->setFullscreenMode(PWINDOW, Fullscreen::FSMODE_NONE);
-            g_layoutManager->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
+            Layout::mgr()->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
             switchToWindow(PWINDOW->layoutTarget());
         }
     } else if (command == "swapprev") {
@@ -674,7 +683,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
             return noTarget("no window");
 
         if (PWINDOW->layoutTarget()->floating()) {
-            Config::Actions::swapNext(false);
+            Actions::swapNext(false);
             return {};
         }
 
@@ -683,7 +692,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
 
         if (PWINDOWTOSWAPWITH) {
             Fullscreen::controller()->setFullscreenMode(PWINDOW, Fullscreen::FSMODE_NONE);
-            g_layoutManager->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
+            Layout::mgr()->switchTargets(PWINDOW->layoutTarget(), PWINDOWTOSWAPWITH);
             switchToWindow(PWINDOW->layoutTarget());
         }
     } else if (command == "addmaster") {
@@ -697,9 +706,9 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
 
         const auto  WINDOWS    = getNodesNo();
         const auto  MASTERS    = getMastersNo();
-        static auto SMALLSPLIT = CConfigValue<Config::INTEGER>("master:allow_small_split");
+        static auto SMALLSPLIT = CConfigValue<Config::BOOL>("master:allow_small_split");
 
-        if (MASTERS + 2 > WINDOWS && *SMALLSPLIT == 0)
+        if (MASTERS + 2 > WINDOWS && !(*SMALLSPLIT))
             return stateErr("nothing to do");
 
         Fullscreen::controller()->setFullscreenMode(PWINDOW, Fullscreen::FSMODE_NONE);
@@ -1031,7 +1040,7 @@ void CMasterAlgorithm::calculateWorkspace() {
         return;
 
     Hyprutils::Utils::CScopeGuard x([this] {
-        g_pHyprRenderer->damageMonitor(m_parent->space()->workspace()->m_monitor.lock());
+        Monitor::Damage::monitor(m_parent->space()->workspace()->m_monitor.lock());
 
         if (!m_forceWarps)
             return;
@@ -1045,8 +1054,8 @@ void CMasterAlgorithm::calculateWorkspace() {
     bool                          centerMasterWindow  = false;
     static auto                   SLAVECOUNTFORCENTER = CConfigValue<Config::INTEGER>("master:slave_count_for_center_master");
     static auto                   CMFALLBACK          = CConfigValue<std::string>("master:center_master_fallback");
-    static auto                   PIGNORERESERVED     = CConfigValue<Config::INTEGER>("master:center_ignores_reserved");
-    static auto                   PSMARTRESIZING      = CConfigValue<Config::INTEGER>("master:smart_resizing");
+    static auto                   PIGNORERESERVED     = CConfigValue<Config::BOOL>("master:center_ignores_reserved");
+    static auto                   PSMARTRESIZING      = CConfigValue<Config::BOOL>("master:smart_resizing");
 
     const auto                    MASTERS          = getMastersNo();
     const auto                    WINDOWS          = getNodesNo();
@@ -1093,7 +1102,7 @@ void CMasterAlgorithm::calculateWorkspace() {
 
     // compute placement of master window(s)
     if (WINDOWS == 1 && !centerMasterWindow) {
-        static auto PALWAYSKEEPPOSITION = CConfigValue<Config::INTEGER>("master:always_keep_position");
+        static auto PALWAYSKEEPPOSITION = CConfigValue<Config::BOOL>("master:always_keep_position");
         if (*PALWAYSKEEPPOSITION) {
             const float WIDTH = WORKAREA.w * PMASTERNODE->percMaster;
             float       nextX = 0;

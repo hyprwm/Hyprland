@@ -1,17 +1,18 @@
 #include "WobbleTransformer.hpp"
 
-#include "../../Compositor.hpp"
 #include "../../config/ConfigValue.hpp"
 #include "../../desktop/view/window/Window.hpp"
 #include "../../desktop/view/window/WindowEffectsController.hpp"
+#include "../../desktop/view/window/WindowPresentation.hpp"
 #include "../../desktop/state/WindowState.hpp"
 #include "../../event/EventBus.hpp"
+#include "../../fullscreen/FullscreenController.hpp"
 #include "../../output/Monitor.hpp"
 #include "../../animation/AnimationManager.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
 #include "../OpenGL.hpp"
 #include "../Renderer.hpp"
 #include "../pass/ClearPassElement.hpp"
+#include "../../output/Damage.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,7 +43,7 @@ CWobbleTransformer::CWobbleTransformer(PHLWINDOWREF window) : m_window(window), 
 }
 
 bool CWobbleTransformer::shouldEnable(PHLWINDOW window) {
-    static auto PENABLED = CConfigValue<Config::INTEGER>("decoration:wobble:enabled");
+    static auto PENABLED = CConfigValue<Config::BOOL>("decoration:wobble:enabled");
 
     if (!window)
         return false;
@@ -50,7 +51,7 @@ bool CWobbleTransformer::shouldEnable(PHLWINDOW window) {
     if (window->m_ruleApplicator->noWobble().valueOrDefault())
         return false;
 
-    return *PENABLED && !Fullscreen::controller()->isFullscreen(window);
+    return *PENABLED && !Fullscreen::controller()->isPresentedFullscreen(window);
 }
 
 void CWobbleTransformer::ensureTickListener() {
@@ -73,7 +74,7 @@ SWindowTransformBuffer CWobbleTransformer::transform(CRenderContext& ctx, const 
     if (OUTPUTCANVAS.empty())
         return in;
 
-    const auto OUT = g_pHyprRenderer->getWorkBuffer(ctx, OUTPUTCANVAS.size());
+    const auto OUT = Render::renderer()->getWorkBuffer(ctx, OUTPUTCANVAS.size());
     if (!OUT)
         return {
             .framebuffer = in.framebuffer,
@@ -97,21 +98,21 @@ SWindowTransformBuffer CWobbleTransformer::transform(CRenderContext& ctx, const 
             .success     = false,
         };
 
-    GL::CFramebufferBindingGuard bindings{g_pHyprRenderer->glBackend()};
+    GL::CFramebufferBindingGuard bindings{Render::renderer()->glBackend()};
     auto                         state      = ctx.saveDrawState();
     auto&                        renderData = ctx.m_data;
-    g_pHyprRenderer->bindFB(ctx, OUT);
+    Render::renderer()->bindFB(ctx, OUT);
     renderData.damage = CRegion{0, 0, sc<int>(OUTPUTCANVAS.w), sc<int>(OUTPUTCANVAS.h)};
     renderData.fbSize = OUTPUTCANVAS.size();
-    g_pHyprRenderer->setProjectionType(ctx, RPT_EXPORT);
+    Render::renderer()->setProjectionType(ctx, RPT_EXPORT);
 
-    g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
-    GL::g_pHyprOpenGL->renderTextureMesh(ctx, in.framebuffer->getTexture(), LOCALOUTPUTBOX, VERTICES,
-                                         GL::CHyprOpenGLImpl::STextureRenderData{
-                                             .damage        = &renderData.damage,
-                                             .a             = 1.F,
-                                             .allowCustomUV = true,
-                                         });
+    Render::renderer()->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
+    Render::GL::gl()->renderTextureMesh(ctx, in.framebuffer->getTexture(), LOCALOUTPUTBOX, VERTICES,
+                                        GL::CHyprOpenGLImpl::STextureRenderData{
+                                            .damage        = &renderData.damage,
+                                            .a             = 1.F,
+                                            .allowCustomUV = true,
+                                        });
     return {
         .framebuffer = OUT,
         .box         = OUTPUTCANVAS,
@@ -226,7 +227,7 @@ bool CWobbleTransformer::tick() {
 void CWobbleTransformer::damageCurrent() const {
     const auto PWINDOW = m_window.lock();
     if (PWINDOW)
-        g_pHyprRenderer->damageWindow(PWINDOW);
+        Monitor::Damage::window(PWINDOW);
 }
 
 void CWobbleTransformer::scheduleFrame() const {
@@ -234,7 +235,7 @@ void CWobbleTransformer::scheduleFrame() const {
     if (!PWINDOW)
         return;
 
-    if (const auto PMONITOR = PWINDOW->m_monitor.lock())
+    if (const auto PMONITOR = PWINDOW->presentation().monitor())
         PMONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_ANIMATION);
 }
 

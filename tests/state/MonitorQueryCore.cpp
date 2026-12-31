@@ -182,6 +182,15 @@ TEST(MonitorQueryCore, directionLookupChoosesLongestIntersection) {
     EXPECT_EQ(std::move(State::CMonitorQueryCore{monitors}).relativeTo(queryable(reference)).inDirection(Math::DIRECTION_RIGHT).run(), queryable(large));
 }
 
+TEST(MonitorQueryCore, directionLookupComparesFractionalIntersections) {
+    const auto reference = testMonitor(0, "reference", {0, 0}, {100, 100});
+    const auto longer    = testMonitor(1, "longer", {100, 0}, {100.0, 60.9});
+    const auto shorter   = testMonitor(2, "shorter", {100, 0}, {100.0, 60.4});
+    auto       monitors  = queryables({reference, longer, shorter});
+
+    EXPECT_EQ(std::move(State::CMonitorQueryCore{monitors}).relativeTo(queryable(reference)).inDirection(Math::DIRECTION_RIGHT).run(), queryable(longer));
+}
+
 TEST(MonitorQueryCore, configCurrentReturnsRelativeMonitor) {
     const auto first    = testMonitor(0, "DP-1", {0, 0});
     const auto second   = testMonitor(1, "DP-2", {100, 0});

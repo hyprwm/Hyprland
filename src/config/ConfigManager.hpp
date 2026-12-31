@@ -8,6 +8,50 @@
 #include "../helpers/memory/Memory.hpp"
 
 #include "values/types/IValue.hpp"
+#include "../helpers/memory/ManagerRegistry.hpp"
+
+namespace Config {
+    class CConfigWatcher;
+    class CWorkspaceRuleManager;
+    class CMonitorRuleManager;
+    class CAnimationTreeController;
+}
+namespace Event {
+    class CEventBus;
+}
+namespace EventLoop {
+    class CEventLoopManager;
+}
+namespace Toolkit {
+    class CHost;
+    class CDecorationController;
+}
+namespace Layout::Supplementary {
+    class CWorkspaceAlgoMatcher;
+}
+namespace State::Workspace {
+    class CState;
+}
+namespace Input::Trackpad {
+    class CTrackpadGestures;
+}
+namespace Keybinds {
+    class CKeybindManager;
+}
+namespace Desktop {
+    class CWindowState;
+}
+namespace ErrorOverlay {
+    class COverlay;
+}
+namespace Config::Supplementary {
+    class CPropRefresher;
+    class CExecutor;
+}
+namespace Desktop::History {
+    class CWindowHistoryTracker;
+    class CWorkspaceHistoryTracker;
+}
 
 extern "C" {
 struct lua_State;
@@ -30,12 +74,20 @@ namespace Config {
 
     const char* typeToString(eConfigManagerType t);
 
-    class IConfigManager {
+    // the history trackers have to listen before lua does, so lua handlers see up-to-date history
+    class IConfigManager : public Core::Manager<Config::CConfigWatcher, Event::CEventBus, EventLoop::CEventLoopManager, Toolkit::CHost, Toolkit::CDecorationController,
+                                                Layout::Supplementary::CWorkspaceAlgoMatcher, State::Workspace::CState, Config::CWorkspaceRuleManager, Config::CMonitorRuleManager,
+                                                Config::CAnimationTreeController, Input::Trackpad::CTrackpadGestures, Keybinds::CKeybindManager, Desktop::CWindowState,
+                                                ErrorOverlay::COverlay, Config::Supplementary::CPropRefresher, Config::Supplementary::CExecutor,
+                                                Desktop::History::CWindowHistoryTracker, Desktop::History::CWorkspaceHistoryTracker> {
       protected:
         IConfigManager() = default;
 
       public:
         virtual ~IConfigManager() = default;
+
+        // prepares the config and loads it
+        void                                     postInit();
 
         virtual eConfigManagerType               type() = 0;
 
@@ -74,6 +126,8 @@ namespace Config {
         virtual std::vector<std::string>         deprecationNotices() const                        = 0;
     };
 
+    // returns nullptr if there is no usable config path
+    UP<IConfigManager>  createConfigManager();
     bool                initConfigManager();
 
     UP<IConfigManager>& mgr();

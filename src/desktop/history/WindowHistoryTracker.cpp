@@ -6,21 +6,26 @@
 using namespace Desktop;
 using namespace Desktop::History;
 
-SP<CWindowHistoryTracker> History::windowTracker() {
-    static SP<CWindowHistoryTracker> tracker = makeShared<CWindowHistoryTracker>();
+UP<CWindowHistoryTracker>& History::windowTracker() {
+    static UP<CWindowHistoryTracker> tracker;
     return tracker;
 }
 
 CWindowHistoryTracker::CWindowHistoryTracker() {
-    static auto P = Event::bus()->m_events.window.openEarly.listen([this](PHLWINDOW pWindow) {
+    m_listeners.windowOpenEarly = Event::bus()->m_events.window.openEarly.listen([this](PHLWINDOW pWindow) {
         // add a last track
         m_history.insert(m_history.begin(), pWindow);
     });
 
-    static auto P1 = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, uint8_t reason) { track(window); });
+    m_listeners.windowActive = Event::bus()->m_events.window.active.listen([this](PHLWINDOW window, uint8_t reason) { track(window); });
+
+    m_listeners.windowClose = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) { std::erase(m_history, window); });
 }
 
 void CWindowHistoryTracker::track(PHLWINDOW w) {
+    if (!w)
+        return;
+
     std::erase(m_history, w);
     m_history.emplace_back(w);
 }

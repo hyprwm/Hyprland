@@ -6,9 +6,14 @@
 #include "../DesktopTypes.hpp"
 
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
+
+namespace Event {
+    class CEventBus;
+}
 
 namespace Desktop {
-    class CFadingOutState {
+    class CFadingOutState : public Core::Manager<Event::CEventBus> {
       public:
         CFadingOutState();
         ~CFadingOutState() = default;

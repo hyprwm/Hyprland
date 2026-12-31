@@ -5,7 +5,9 @@
 #include "WaylandProtocol.hpp"
 #include "ext-idle-notify-v1.hpp"
 
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 
 class CExtIdleNotification {
   public:
@@ -18,16 +20,16 @@ class CExtIdleNotification {
     bool inhibitorsAreObeyed() const;
 
   private:
-    SP<CExtIdleNotificationV1> m_resource;
-    uint32_t                   m_timeoutMs = 0;
-    SP<CEventLoopTimer>        m_timer;
+    SP<CExtIdleNotificationV1>     m_resource;
+    uint32_t                       m_timeoutMs = 0;
+    SP<EventLoop::CEventLoopTimer> m_timer;
 
-    bool                       m_idled          = false;
-    bool                       m_obeyInhibitors = false;
+    bool                           m_idled          = false;
+    bool                           m_obeyInhibitors = false;
 
-    void                       reset();
-    void                       update();
-    void                       update(uint32_t elapsedMs);
+    void                           reset();
+    void                           update();
+    void                           update(uint32_t elapsedMs);
 
     friend class CIdleNotifyProtocol;
 };

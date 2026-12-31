@@ -11,7 +11,9 @@
 #include <string>
 #include <vector>
 
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 
 namespace IPC::Socket1 {
     class CUnixImpl;
@@ -51,7 +53,7 @@ namespace IPC::Socket1 {
         pid_t                          m_pid = 0;
         CUnixImpl&                     m_parent;
         wl_event_source*               m_eventSource = nullptr;
-        SP<CEventLoopTimer>            m_requestTimer;
+        SP<EventLoop::CEventLoopTimer> m_requestTimer;
         WP<CUnixPeer>                  m_self;
 
         std::string                    m_input;
@@ -85,6 +87,6 @@ namespace IPC::Socket1 {
         std::string                    m_socketPath;
         FRequestHandler                m_requestHandler;
         std::vector<SP<CUnixPeer>>     m_peers;
-        SP<CEventLoopTimer>            m_followTimer;
+        SP<EventLoop::CEventLoopTimer> m_followTimer;
     };
 }

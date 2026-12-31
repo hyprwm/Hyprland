@@ -1,5 +1,4 @@
 #include "GlobalViewMethods.hpp"
-#include "../../Compositor.hpp"
 
 #include "LayerSurface.hpp"
 #include "window/Window.hpp"
@@ -10,6 +9,9 @@
 #include "../../protocols/core/Compositor.hpp"
 #include "../../protocols/core/Subcompositor.hpp"
 #include "../../protocols/SessionLock.hpp"
+#include "../state/WindowState.hpp"
+#include "../state/LayerState.hpp"
+#include "../state/OtherViewState.hpp"
 
 using namespace Desktop;
 using namespace Desktop::View;

@@ -59,6 +59,10 @@ class CFifoProtocol : public IWaylandProtocol {
     std::vector<UP<CFifoManagerResource>> m_managers;
     std::vector<UP<CFifoResource>>        m_fifos;
 
+    struct {
+        CHyprSignalListener newMonitor;
+    } m_listeners;
+
     friend class CFifoManagerResource;
     friend class CFifoResource;
 };

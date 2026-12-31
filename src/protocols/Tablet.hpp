@@ -10,7 +10,9 @@
 class CTablet;
 class CTabletTool;
 class CTabletPad;
-class CEventLoopTimer;
+namespace EventLoop {
+    class CEventLoopTimer;
+}
 class CTabletSeat;
 class CWLSurfaceResource;
 

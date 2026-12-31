@@ -9,7 +9,7 @@
 #include "../desktop/view/WLSurface.hpp"
 #include "../helpers/math/Math.hpp"
 #include "../helpers/signal/Signal.hpp"
-#include "../managers/input/PointerConstraintState.hpp"
+#include "../input/PointerConstraintState.hpp"
 
 class CWLSurfaceResource;
 

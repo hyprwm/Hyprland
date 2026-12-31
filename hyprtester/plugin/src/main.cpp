@@ -12,19 +12,26 @@
 #define private   public
 #define protected public
 #include <src/render/Renderer.hpp>
+#include <src/output/Damage.hpp>
 #include <src/render/SceneResources.hpp>
 #include <src/output/MonitorResources.hpp>
-#include <src/managers/input/InputManager.hpp>
+#include <src/input/InputManager.hpp>
 #include <src/pointer/PointerManager.hpp>
 #include <src/pointer/cursor/CursorManager.hpp>
 #include <src/render/pass/TexPassElement.hpp>
 #include <src/render/Texture.hpp>
 #include <src/pointer/PointerController.hpp>
-#include <src/managers/SeatManager.hpp>
-#include <src/managers/input/trackpad/TrackpadGestures.hpp>
+#include <src/seat/SeatManager.hpp>
+#include <src/input/trackpad/TrackpadGestures.hpp>
 #include <src/output/Monitor.hpp>
+#include <src/desktop/rule/Engine.hpp>
+#include <src/desktop/rule/windowRule/WindowRule.hpp>
 #include <src/desktop/rule/windowRule/WindowRuleEffectContainer.hpp>
+#include <src/desktop/rule/layerRule/LayerRule.hpp>
 #include <src/desktop/rule/layerRule/LayerRuleEffectContainer.hpp>
+#include <src/config/lua/types/LuaConfigCssGap.hpp>
+#include <src/config/lua/types/LuaConfigString.hpp>
+#include <src/config/values/types/StringValue.hpp>
 #include <src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
 #include <src/desktop/view/LayerSurface.hpp>
 #include <src/desktop/view/window/WindowFullscreenPolicy.hpp>
@@ -36,6 +43,7 @@
 #include <src/layout/target/WindowTarget.hpp>
 #include <src/keybinds/Key.hpp>
 #include <src/Compositor.hpp>
+#include <src/desktop/view/window/Window.hpp>
 #include <src/desktop/state/FocusState.hpp>
 #include <src/state/MonitorState.hpp>
 #include <src/state/workspace/State.hpp>
@@ -45,6 +53,7 @@
 #undef protected
 
 #include <src/config/ConfigValue.hpp>
+#include <src/config/values/types/CssGapValue.hpp>
 #include <src/config/shared/animation/AnimationTree.hpp>
 #include <src/animation/AnimationManager.hpp>
 #include <src/render/WindowRenderPresentation.hpp>
@@ -64,6 +73,10 @@ extern "C" {
 #include "WorkspaceGestures.hpp"
 #include "SpecialWorkspaceGestures.hpp"
 #include "XWaylandSelection.hpp"
+#include "XWaylandPointer.hpp"
+#include "XWaylandMotifHints.hpp"
+#include "FractionalSubsurface.hpp"
+#include "PrimarySelection.hpp"
 
 // Do NOT change this function.
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
@@ -83,7 +96,7 @@ static SDispatchResult snapMove(std::string in) {
     Vector2D pos  = PLASTWINDOW->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
     Vector2D size = PLASTWINDOW->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
 
-    g_layoutManager->performSnap(pos, size, PLASTWINDOW->layoutTarget(), MBIND_MOVE, -1, size);
+    Layout::mgr()->performSnap(pos, size, PLASTWINDOW->layoutTarget(), MBIND_MOVE, -1, size);
 
     PLASTWINDOW->layoutTarget()->setPositionGlobal(CBox{pos, size});
 
@@ -208,7 +221,7 @@ static SDispatchResult startCursorFixture(const std::string& theme) {
 
 static SDispatchResult probeCursorRender(Render::CRenderContext& ctx, PHLMONITOR monitor, int pixels) {
     auto&       pointer = *Pointer::mgr();
-    auto&       entries = g_pHyprRenderer->currentPass(ctx).m_passElements;
+    auto&       entries = Render::renderer()->currentPass(ctx).m_passElements;
     const auto  BEGIN   = entries.size();
     CScopeGuard restore([&] { entries.resize(BEGIN); });
     CRegion     damage{CBox{{}, monitor->m_transformedSize}};
@@ -278,7 +291,7 @@ static SDispatchResult armCursorRender(const std::string& name, int pixels) {
         RECORDING->complete = true;
         RECORDING->result   = probeCursorRender(event.context->get(), MONITOR, pixels);
     });
-    g_pHyprRenderer->damageMonitor(MONITOR);
+    Monitor::Damage::monitor(MONITOR);
     MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
     return {};
 }
@@ -349,7 +362,7 @@ static std::string describeRenderStages(const std::vector<eRenderStage>& stages)
 
 static SDispatchResult probeSceneResources(Render::CRenderContext& ctx, PHLMONITOR monitor) {
     using namespace Render;
-    auto&                        renderer  = *g_pHyprRenderer;
+    auto&                        renderer  = *Render::renderer();
     const auto                   resources = monitor->resources();
     GL::CFramebufferBindingGuard bindings{renderer.glBackend()}; // Outlive every allocation and release below.
     if (!monitor->m_mirrors.empty() && !resources->hasMirrorFB())
@@ -436,7 +449,7 @@ static SDispatchResult probeWorkspaceBackground(Render::CRenderContext& ctx, PHL
     if (const auto RESULT = probeSceneResources(ctx, monitor); !RESULT.success)
         return RESULT;
 
-    auto&                     renderer  = *g_pHyprRenderer;
+    auto&                     renderer  = *Render::renderer();
     auto&                     entries   = ctx.m_pass.m_passElements;
     const auto                BEGIN     = entries.size();
     const auto                OLD_DATA  = ctx.m_data;
@@ -456,7 +469,7 @@ static SDispatchResult probeWorkspaceBackground(Render::CRenderContext& ctx, PHL
     });
     renderer.renderAllClientsForWorkspace(ctx, monitor, withWorkspace ? monitor->m_activeWorkspace : nullptr, Time::steadyNow());
 
-    const bool                WALLPAPER = !withWorkspace || !*CConfigValue<Config::INTEGER>("render:xp_mode");
+    const bool                WALLPAPER = !withWorkspace || !*CConfigValue<Config::BOOL>("render:xp_mode");
     std::vector<eRenderStage> expected;
     if (WALLPAPER)
         expected.emplace_back(RENDER_POST_WALLPAPER);
@@ -581,7 +594,7 @@ static SDispatchResult           probePopupOpacity(Render::CRenderContext& ctx, 
     const auto          OLD_OFFSET          = workspaceOffset.value();
     const bool          OLD_OFFSET_ANIMATED = workspaceOffset.isBeingAnimated();
 
-    auto&               renderer    = *g_pHyprRenderer;
+    auto&               renderer    = *Render::renderer();
     auto&               rootEntries = ctx.m_pass.m_passElements;
     const auto          BEGIN       = rootEntries.size();
     const auto          OLD_DATA    = ctx.m_data;
@@ -734,11 +747,11 @@ static SDispatchResult armPopupOpacity(const std::string& cls, float parentFade,
                 probePopupOpacity(event.context->get(), WINDOW, parentFade, popupOnly ? Render::RENDER_PASS_POPUP : Render::RENDER_PASS_ALL, redirected, presentationMode, ready);
             RECORDING->complete = ready;
             if (const auto MONITOR = WINDOW->m_monitor.lock(); !ready && MONITOR) {
-                g_pHyprRenderer->damageMonitor(MONITOR);
+                Monitor::Damage::monitor(MONITOR);
                 MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
             }
         });
-    g_pHyprRenderer->damageMonitor(WINDOW->m_monitor.lock());
+    Monitor::Damage::monitor(WINDOW->m_monitor.lock());
     return {};
 }
 
@@ -751,7 +764,7 @@ static SDispatchResult testDragLifecycle(const std::string& cls) {
     if (!TARGET)
         return {.success = false, .error = "Window has no layout target"};
 
-    const auto& CONTROLLER = g_layoutManager->dragController();
+    const auto& CONTROLLER = Layout::mgr()->dragController();
     if (CONTROLLER->target())
         return {.success = false, .error = "A drag is already active"};
 
@@ -769,10 +782,10 @@ static SDispatchResult testDragLifecycle(const std::string& cls) {
 
     const auto               START = TARGET->position().middle();
     Pointer::pointerController()->warpTo(START, true);
-    g_layoutManager->beginDragTarget(TARGET, MBIND_MOVE);
-    g_layoutManager->moveMouse(START + Vector2D{100, 100});
-    const bool ENDED       = g_layoutManager->endDragTarget();
-    const bool ENDED_AGAIN = g_layoutManager->endDragTarget();
+    Layout::mgr()->beginDragTarget(TARGET, MBIND_MOVE);
+    Layout::mgr()->moveMouse(START + Vector2D{100, 100});
+    const bool ENDED       = Layout::mgr()->endDragTarget();
+    const bool ENDED_AGAIN = Layout::mgr()->endDragTarget();
 
     if (!ENDED || ENDED_AGAIN)
         return {.success = false, .error = std::format("Unexpected drag end results: first {}, second {}", ENDED, ENDED_AGAIN)};
@@ -811,8 +824,8 @@ static SDispatchResult dragWindow(std::string in) {
             return {.success = false, .error = "Window has no layout target"};
 
         Pointer::pointerController()->warpTo({x, y}, true);
-        g_layoutManager->beginDragTarget(target, MBIND_MOVE);
-        g_layoutManager->endDragTarget();
+        Layout::mgr()->beginDragTarget(target, MBIND_MOVE);
+        Layout::mgr()->endDragTarget();
 
         return {};
     }
@@ -889,7 +902,7 @@ class CTestMouse : public IPointer {
     bool m_isVirtual = false;
 };
 
-class CKeyboardEventRecorder : public IKeyboardEventHandler {
+class CKeyboardEventRecorder : public Seat::IKeyboardEventHandler {
   public:
     struct SEvent {
         uint32_t              keycode = 0;
@@ -948,10 +961,10 @@ static SDispatchResult     registerKeyboardEventRecorder(std::string in) {
     if (!g_keyboardEventRecorder)
         g_keyboardEventRecorder = makeShared<CKeyboardEventRecorder>();
     else
-        g_pSeatManager->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
+        Seat::mgr()->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
 
     g_keyboardEventRecorder->m_events.clear();
-    g_pSeatManager->m_keyboardEventHandlers.push(g_keyboardEventRecorder);
+    Seat::mgr()->m_keyboardEventHandlers.push(g_keyboardEventRecorder);
     return {};
 }
 
@@ -960,24 +973,24 @@ static SDispatchResult testPinchDeltaScale(float scale) {
     constexpr eTrackpadGestureDirection DIRECTION       = TRACKPAD_GESTURE_DIR_PINCH;
     constexpr bool                      DISABLE_INHIBIT = true;
 
-    if (g_pTrackpadGestures->m_activeGesture)
+    if (Input::Trackpad::gestures()->m_activeGesture)
         return {.success = false, .error = "A trackpad gesture is already active"};
 
-    const auto  OLD_MODS = g_pInputManager->m_lastMods;
-    CScopeGuard RESTORE_MODS([OLD_MODS] { g_pInputManager->m_lastMods = OLD_MODS; });
-    g_pInputManager->m_lastMods = Input::HL_MODIFIER_NONE;
+    const auto  OLD_MODS = Input::mgr()->m_lastMods;
+    CScopeGuard RESTORE_MODS([OLD_MODS] { Input::mgr()->m_lastMods = OLD_MODS; });
+    Input::mgr()->m_lastMods = Input::HL_MODIFIER_NONE;
 
     const auto EVENTS = makeShared<SPinchScaleEvents>();
-    const auto ADDED  = g_pTrackpadGestures->addGesture(makeUnique<CPinchScaleRecorder>(EVENTS), FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
+    const auto ADDED  = Input::Trackpad::gestures()->addGesture(makeUnique<CPinchScaleRecorder>(EVENTS), FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
     if (!ADDED)
         return {.success = false, .error = ADDED.error()};
 
-    g_pTrackpadGestures->gestureBegin(IPointer::SPinchBeginEvent{.fingers = FINGERS});
-    g_pTrackpadGestures->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.2});
-    g_pTrackpadGestures->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.4});
-    g_pTrackpadGestures->gestureEnd(IPointer::SPinchEndEvent{.cancelled = true});
+    Input::Trackpad::gestures()->gestureBegin(IPointer::SPinchBeginEvent{.fingers = FINGERS});
+    Input::Trackpad::gestures()->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.2});
+    Input::Trackpad::gestures()->gestureUpdate(IPointer::SPinchUpdateEvent{.fingers = FINGERS, .scale = 1.4});
+    Input::Trackpad::gestures()->gestureEnd(IPointer::SPinchEndEvent{.cancelled = true});
 
-    const auto REMOVED = g_pTrackpadGestures->removeGesture(FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
+    const auto REMOVED = Input::Trackpad::gestures()->removeGesture(FINGERS, DIRECTION, Input::HL_MODIFIER_NONE, scale, DISABLE_INHIBIT);
     if (!REMOVED)
         return {.success = false, .error = REMOVED.error()};
 
@@ -993,7 +1006,7 @@ static SDispatchResult testPinchDeltaScale(float scale) {
 
 static SDispatchResult removeKeyboardEventRecorder(std::string in) {
     if (g_keyboardEventRecorder)
-        g_pSeatManager->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
+        Seat::mgr()->m_keyboardEventHandlers.remove(g_keyboardEventRecorder);
 
     return {};
 }
@@ -1019,7 +1032,7 @@ static SDispatchResult expectKeyboardEvents(const std::vector<CKeyboardEventReco
 }
 
 static SDispatchResult pressAlt(std::string in) {
-    g_pInputManager->m_lastMods = in == "1" ? Input::HL_MODIFIER_ALT : Input::HL_MODIFIER_NONE;
+    Input::mgr()->m_lastMods = in == "1" ? Input::HL_MODIFIER_ALT : Input::HL_MODIFIER_NONE;
 
     return {.success = true};
 }
@@ -1033,21 +1046,21 @@ static SDispatchResult simulateGesture(std::string in) {
     } catch (...) { return {.success = false}; }
 
     if (data[0] == "down") {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, 300}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, 300}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     } else if (data[0] == "up") {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, -300}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {0, -300}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     } else if (data[0] == "left") {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {-300, 0}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {-300, 0}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     } else {
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{});
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {300, 0}});
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = fingers, .delta = {300, 0}});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{});
     }
 
     return {.success = true};
@@ -1094,7 +1107,7 @@ static SDispatchResult pinchUpdate(std::string in) {
             return {.success = false, .error = "invalid input"};
     }
 
-    g_pTrackpadGestures->gestureUpdate(IPointer::SPinchUpdateEvent{
+    Input::Trackpad::gestures()->gestureUpdate(IPointer::SPinchUpdateEvent{
         .fingers  = fingers,
         .delta    = delta,
         .scale    = scale,
@@ -1105,7 +1118,7 @@ static SDispatchResult pinchUpdate(std::string in) {
 }
 
 static SDispatchResult pinchEnd(std::string in) {
-    g_pTrackpadGestures->gestureEnd(IPointer::SPinchEndEvent{});
+    Input::Trackpad::gestures()->gestureEnd(IPointer::SPinchEndEvent{});
 
     return {};
 }
@@ -1148,9 +1161,9 @@ static SDispatchResult vkb(std::string in) {
     auto tkb1 = CTestKeyboard::create(false);
     auto vkb0 = CTestKeyboard::create(true);
 
-    g_pInputManager->newKeyboard(tkb0);
-    g_pInputManager->newKeyboard(tkb1);
-    g_pInputManager->newKeyboard(vkb0);
+    Input::mgr()->newKeyboard(tkb0);
+    Input::mgr()->newKeyboard(tkb1);
+    Input::mgr()->newKeyboard(vkb0);
 
     CScopeGuard    x([&] {
         tkb0->destroy();
@@ -1158,7 +1171,7 @@ static SDispatchResult vkb(std::string in) {
         vkb0->destroy();
     });
 
-    const auto&    PRESSED = g_pInputManager->getKeysFromAllKBs();
+    const auto&    PRESSED = Input::mgr()->getKeysFromAllKBs();
     const uint32_t TESTKEY = 1;
 
     tkb0->sendKey(TESTKEY, true);
@@ -1247,7 +1260,7 @@ static SDispatchResult keybind(std::string in) {
     Input::ModifierMask modifierMask = Input::HL_MODIFIER_NONE;
     if (modifier > 0)
         modifierMask = sc<Input::ModifierMask>(1 << (modifier - 1));
-    g_pInputManager->m_lastMods = modifierMask;
+    Input::mgr()->m_lastMods = modifierMask;
     g_keyboard->sendKey(key, press);
 
     return {};
@@ -1267,7 +1280,7 @@ static SDispatchResult keybind2(std::string in) {
     Input::ModifierMask modifierMask = Input::HL_MODIFIER_NONE;
     if (modifier > 0)
         modifierMask = sc<Input::ModifierMask>(1 << (modifier - 1));
-    g_pInputManager->m_lastMods = modifierMask;
+    Input::mgr()->m_lastMods = modifierMask;
     g_keyboard2->sendKey(key, press);
 
     return {};
@@ -1288,7 +1301,7 @@ static SDispatchResult keybindModmask(std::string in) {
         key          = std::stoul(std::string{data[2]}) - 8; // xkb offset
     } catch (...) { return {.success = false, .error = "invalid input"}; }
 
-    g_pInputManager->m_lastMods = g_pInputManager->xkbModsToHyprland(g_keyboard, modifierMask);
+    Input::mgr()->m_lastMods = Input::mgr()->xkbModsToHyprland(g_keyboard, modifierMask);
     g_keyboard->setMods(modifierMask, 0, 0, 0);
     g_keyboard->sendKey(key, press);
 
@@ -1312,7 +1325,7 @@ static SDispatchResult setMods(std::string in) {
 }
 
 static SDispatchResult nullfocus(std::string in) {
-    g_pSeatManager->setKeyboardFocus(nullptr);
+    Seat::mgr()->setKeyboardFocus(nullptr);
     return {};
 }
 
@@ -1322,7 +1335,7 @@ static SDispatchResult clearSurfaceFocus(std::string in) {
 }
 
 static SDispatchResult checkKeyboardFocusWindow(std::string in) {
-    const auto KBSURF = g_pSeatManager->m_state.keyboardFocus.lock();
+    const auto KBSURF = Seat::mgr()->state().keyboardFocus.lock();
     if (!KBSURF)
         return {.success = false, .error = "No keyboard focus"};
 
@@ -1337,7 +1350,7 @@ static SDispatchResult checkKeyboardFocusWindow(std::string in) {
 }
 
 static SDispatchResult checkKeyboardFocusLayer(std::string in) {
-    const auto KBSURF = g_pSeatManager->m_state.keyboardFocus.lock();
+    const auto KBSURF = Seat::mgr()->state().keyboardFocus.lock();
     if (!KBSURF)
         return {.success = false, .error = "No keyboard focus"};
 
@@ -1352,14 +1365,148 @@ static SDispatchResult checkKeyboardFocusLayer(std::string in) {
     return {};
 }
 
-static Desktop::Rule::CWindowRuleEffectContainer::storageType windowRuleIDX = 0;
+static Desktop::Rule::CWindowRuleEffectContainer::storageType windowRuleIDX             = 0;
+static Desktop::Rule::CWindowRuleEffectContainer::storageType typedWindowRuleIDX        = 0;
+static Desktop::Rule::CWindowRuleEffectContainer::storageType removedTypedWindowRuleIDX = 0;
+
+static SP<Config::Values::IValue>                             luaCssGapValue() {
+    return makeShared<Config::Values::CCssGapValue>("plugin_typed_rule", "", 0);
+}
 
 //
 static SDispatchResult addWindowRule(std::string in) {
-    windowRuleIDX = Desktop::Rule::windowEffects()->registerEffect("plugin_rule");
+    windowRuleIDX = Desktop::Rule::windowEffects()->registerEffect("plugin_rule", makeShared<Config::Values::CStringValue>("plugin_rule", "", ""));
 
-    if (Desktop::Rule::windowEffects()->registerEffect("plugin_rule") != windowRuleIDX)
+    if (Desktop::Rule::windowEffects()->registerEffect("plugin_rule", makeShared<Config::Values::CStringValue>("plugin_rule", "", "")) != windowRuleIDX)
         return {.success = false, .error = "re-registering returned a different id?"};
+    return {};
+}
+
+static SDispatchResult addTypedWindowRule(std::string in) {
+    const auto IDX = HyprlandAPI::addWindowEffect(PHANDLE, "plugin_typed_rule", ::luaCssGapValue());
+    if (!IDX)
+        return {.success = false, .error = "failed to register typed window rule"};
+
+    if (HyprlandAPI::addWindowEffect(PHANDLE, "plugin_typed_rule", ::luaCssGapValue()) != IDX)
+        return {.success = false, .error = "re-registering typed rule returned a different id?"};
+
+    typedWindowRuleIDX = IDX;
+    return {};
+}
+
+static SDispatchResult removeTypedWindowRule(std::string in) {
+    if (!typedWindowRuleIDX)
+        return {.success = false, .error = "add a typed window rule first"};
+
+    removedTypedWindowRuleIDX = typedWindowRuleIDX;
+    if (!HyprlandAPI::removeWindowEffect(PHANDLE, removedTypedWindowRuleIDX))
+        return {.success = false, .error = "removeWindowEffect failed"};
+
+    if (HyprlandAPI::removeWindowEffect(PHANDLE, removedTypedWindowRuleIDX))
+        return {.success = false, .error = "removeWindowEffect accepted an already removed effect"};
+
+    return {};
+}
+
+static SDispatchResult checkTypedWindowRuleRemoved(std::string in) {
+    if (!removedTypedWindowRuleIDX)
+        return {.success = false, .error = "no removed typed window rule"};
+
+    const auto IDX = removedTypedWindowRuleIDX;
+    if (Desktop::Rule::windowEffects()->get("plugin_typed_rule").has_value())
+        return {.success = false, .error = "typed window rule is still registered by name"};
+
+    if (!Desktop::Rule::windowEffects()->get(IDX).empty())
+        return {.success = false, .error = "typed window rule is still registered by index"};
+
+    for (const auto& RULE : Desktop::Rule::ruleEngine()->rules()) {
+        if (RULE->type() != Desktop::Rule::RULE_TYPE_WINDOW)
+            continue;
+
+        const auto WINDOWRULE = dynamicPointerCast<Desktop::Rule::CWindowRule>(RULE);
+        if (WINDOWRULE && WINDOWRULE->effectsSet().contains(IDX))
+            return {.success = false, .error = "a window rule still contains the removed effect"};
+    }
+
+    for (const auto& WINDOW : Desktop::windowState()->windows()) {
+        if (WINDOW && WINDOW->m_ruleApplicator && WINDOW->m_ruleApplicator->m_otherProps.props.contains(IDX))
+            return {.success = false, .error = "a window applicator still contains the removed effect"};
+    }
+
+    return {};
+}
+
+static SDispatchResult checkTypedWindowRuleReregistered(std::string in) {
+    if (!typedWindowRuleIDX)
+        return {.success = false, .error = "typed window rule is not registered"};
+
+    if (typedWindowRuleIDX == removedTypedWindowRuleIDX)
+        return {.success = false, .error = "re-registering reused the removed index"};
+
+    const auto EFFECT = Desktop::Rule::windowEffects()->get("plugin_typed_rule");
+    if (!EFFECT.has_value() || *EFFECT != typedWindowRuleIDX)
+        return {.success = false, .error = "typed window rule did not get a new registry index"};
+
+    return {};
+}
+
+static SDispatchResult rejectForeignWindowRule(std::string in) {
+    static const std::string NAME = "plugin_foreign_rule";
+
+    if (Desktop::Rule::windowEffects()->get(NAME).has_value())
+        return {.success = false, .error = "foreign window rule name is already registered"};
+
+    const auto FOREIGN_IDX = Desktop::Rule::windowEffects()->registerEffect(std::string{NAME}, ::luaCssGapValue());
+    if (!FOREIGN_IDX)
+        return {.success = false, .error = "failed to directly register a foreign window effect"};
+
+    CScopeGuard CLEANUP([FOREIGN_IDX] { Desktop::Rule::windowEffects()->unregisterEffect(FOREIGN_IDX); });
+
+    if (HyprlandAPI::addWindowEffect(PHANDLE, NAME, ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addWindowEffect accepted another registrant's name"};
+
+    if (HyprlandAPI::removeWindowEffect(PHANDLE, FOREIGN_IDX))
+        return {.success = false, .error = "removeWindowEffect removed a non-owned effect"};
+
+    if (HyprlandAPI::removeWindowEffect(nullptr, FOREIGN_IDX))
+        return {.success = false, .error = "removeWindowEffect accepted a null handle"};
+
+    if (HyprlandAPI::removeWindowEffect(reinterpret_cast<HANDLE>(0x1), FOREIGN_IDX))
+        return {.success = false, .error = "removeWindowEffect accepted an invalid handle"};
+
+    if (HyprlandAPI::addWindowEffect(nullptr, "plugin_invalid_handle_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addWindowEffect accepted a null handle"};
+
+    if (HyprlandAPI::addWindowEffect(reinterpret_cast<HANDLE>(0x1), "plugin_invalid_handle_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addWindowEffect accepted an invalid handle"};
+
+    if (!Desktop::Rule::windowEffects()->get(NAME).has_value())
+        return {.success = false, .error = "failed removal unregistered the foreign effect"};
+
+    return {};
+}
+
+static SDispatchResult checkTypedWindowRule(std::string in) {
+    const auto PLASTWINDOW = Desktop::focusState()->window();
+
+    if (!PLASTWINDOW)
+        return {.success = false, .error = "No window"};
+
+    const auto IDX = Desktop::Rule::windowEffects()->get("plugin_typed_rule");
+    if (!IDX.has_value())
+        return {.success = false, .error = "Typed rule is not registered"};
+
+    if (!PLASTWINDOW->m_ruleApplicator->m_otherProps.props.contains(*IDX))
+        return {.success = false, .error = "No typed rule"};
+
+    const auto& PROPS = PLASTWINDOW->m_ruleApplicator->m_otherProps.props[*IDX];
+    const auto  GAP   = dynamicPointerCast<Config::Lua::CLuaConfigCssGap>(PROPS->value.parsed);
+    if (!GAP)
+        return {.success = false, .error = "Typed effect has no css_gap value"};
+
+    if (GAP->parsed().m_top != 1 || GAP->parsed().m_right != 2 || GAP->parsed().m_bottom != 3 || GAP->parsed().m_left != 4)
+        return {.success = false, .error = std::format("Typed effect is '{}', expected '1 2 3 4'", GAP->toString())};
+
     return {};
 }
 
@@ -1372,18 +1519,22 @@ static SDispatchResult checkWindowRule(std::string in) {
     if (!PLASTWINDOW->m_ruleApplicator->m_otherProps.props.contains(windowRuleIDX))
         return {.success = false, .error = "No rule"};
 
-    if (PLASTWINDOW->m_ruleApplicator->m_otherProps.props[windowRuleIDX]->effect != "effect")
+    const auto& PROPS = PLASTWINDOW->m_ruleApplicator->m_otherProps.props[windowRuleIDX];
+    const auto  STR   = dynamicPointerCast<Config::Lua::CLuaConfigString>(PROPS->value.parsed);
+    if (!STR || STR->parsed() != "effect")
         return {.success = false, .error = "Effect isn't \"effect\""};
 
     return {};
 }
 
-static Desktop::Rule::CLayerRuleEffectContainer::storageType layerRuleIDX = 0;
+static Desktop::Rule::CLayerRuleEffectContainer::storageType layerRuleIDX             = 0;
+static Desktop::Rule::CLayerRuleEffectContainer::storageType typedLayerRuleIDX        = 0;
+static Desktop::Rule::CLayerRuleEffectContainer::storageType removedTypedLayerRuleIDX = 0;
 
 static SDispatchResult                                       addLayerRule(std::string in) {
-    layerRuleIDX = Desktop::Rule::layerEffects()->registerEffect("plugin_rule");
+    layerRuleIDX = Desktop::Rule::layerEffects()->registerEffect("plugin_rule", makeShared<Config::Values::CStringValue>("plugin_rule", "", ""));
 
-    if (Desktop::Rule::layerEffects()->registerEffect("plugin_rule") != layerRuleIDX)
+    if (Desktop::Rule::layerEffects()->registerEffect("plugin_rule", makeShared<Config::Values::CStringValue>("plugin_rule", "", "")) != layerRuleIDX)
         return {.success = false, .error = "re-registering returned a different id?"};
     return {};
 }
@@ -1398,7 +1549,9 @@ static SDispatchResult checkLayerRule(std::string in) {
             if (!layer->m_ruleApplicator->m_otherProps.props.contains(layerRuleIDX))
                 return {.success = false, .error = "No rule"};
 
-            if (layer->m_ruleApplicator->m_otherProps.props[layerRuleIDX]->effect != "effect")
+            const auto& PROPS = layer->m_ruleApplicator->m_otherProps.props[layerRuleIDX];
+            const auto  STR   = dynamicPointerCast<Config::Lua::CLuaConfigString>(PROPS->value.parsed);
+            if (!STR || STR->parsed() != "effect")
                 return {.success = false, .error = "Effect isn't \"effect\""};
 
         } else if (layer->m_namespace == "norule-layer") {
@@ -1413,8 +1566,141 @@ static SDispatchResult checkLayerRule(std::string in) {
     return {};
 }
 
+static SDispatchResult addTypedLayerRule(std::string in) {
+    const auto IDX = HyprlandAPI::addLayerEffect(PHANDLE, "plugin_typed_rule", ::luaCssGapValue());
+    if (!IDX)
+        return {.success = false, .error = "failed to register typed layer rule"};
+
+    if (HyprlandAPI::addLayerEffect(PHANDLE, "plugin_typed_rule", ::luaCssGapValue()) != IDX)
+        return {.success = false, .error = "re-registering typed layer rule returned a different id?"};
+
+    typedLayerRuleIDX = IDX;
+    return {};
+}
+
+static SDispatchResult removeTypedLayerRule(std::string in) {
+    if (!typedLayerRuleIDX)
+        return {.success = false, .error = "add a typed layer rule first"};
+
+    removedTypedLayerRuleIDX = typedLayerRuleIDX;
+    if (!HyprlandAPI::removeLayerEffect(PHANDLE, removedTypedLayerRuleIDX))
+        return {.success = false, .error = "removeLayerEffect failed"};
+
+    if (HyprlandAPI::removeLayerEffect(PHANDLE, removedTypedLayerRuleIDX))
+        return {.success = false, .error = "removeLayerEffect accepted an already removed effect"};
+
+    return {};
+}
+
+static SDispatchResult checkTypedLayerRuleRemoved(std::string in) {
+    if (!removedTypedLayerRuleIDX)
+        return {.success = false, .error = "no removed typed layer rule"};
+
+    const auto IDX = removedTypedLayerRuleIDX;
+    if (Desktop::Rule::layerEffects()->get("plugin_typed_rule").has_value())
+        return {.success = false, .error = "typed layer rule is still registered by name"};
+
+    if (!Desktop::Rule::layerEffects()->get(IDX).empty())
+        return {.success = false, .error = "typed layer rule is still registered by index"};
+
+    for (const auto& RULE : Desktop::Rule::ruleEngine()->rules()) {
+        if (RULE->type() != Desktop::Rule::RULE_TYPE_LAYER)
+            continue;
+
+        const auto LAYERRULE = dynamicPointerCast<Desktop::Rule::CLayerRule>(RULE);
+        if (LAYERRULE && LAYERRULE->effectsSet().contains(IDX))
+            return {.success = false, .error = "a layer rule still contains the removed effect"};
+    }
+
+    for (const auto& LAYER : Desktop::layerState()->layers()) {
+        if (LAYER && LAYER->m_ruleApplicator && LAYER->m_ruleApplicator->m_otherProps.props.contains(IDX))
+            return {.success = false, .error = "a layer applicator still contains the removed effect"};
+    }
+
+    return {};
+}
+
+static SDispatchResult checkTypedLayerRuleReregistered(std::string in) {
+    if (!typedLayerRuleIDX)
+        return {.success = false, .error = "typed layer rule is not registered"};
+
+    if (typedLayerRuleIDX == removedTypedLayerRuleIDX)
+        return {.success = false, .error = "re-registering reused the removed index"};
+
+    const auto EFFECT = Desktop::Rule::layerEffects()->get("plugin_typed_rule");
+    if (!EFFECT.has_value() || *EFFECT != typedLayerRuleIDX)
+        return {.success = false, .error = "typed layer rule did not get a new registry index"};
+
+    return {};
+}
+
+static SDispatchResult rejectForeignLayerRule(std::string in) {
+    static const std::string NAME = "plugin_foreign_layer_rule";
+
+    if (Desktop::Rule::layerEffects()->get(NAME).has_value())
+        return {.success = false, .error = "foreign layer rule name is already registered"};
+
+    const auto FOREIGN_IDX = Desktop::Rule::layerEffects()->registerEffect(std::string{NAME}, ::luaCssGapValue());
+    if (!FOREIGN_IDX)
+        return {.success = false, .error = "failed to directly register a foreign layer effect"};
+
+    CScopeGuard CLEANUP([FOREIGN_IDX] { Desktop::Rule::layerEffects()->unregisterEffect(FOREIGN_IDX); });
+
+    if (HyprlandAPI::addLayerEffect(PHANDLE, NAME, ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addLayerEffect accepted another registrant's name"};
+
+    if (HyprlandAPI::removeLayerEffect(PHANDLE, FOREIGN_IDX))
+        return {.success = false, .error = "removeLayerEffect removed a non-owned effect"};
+
+    if (HyprlandAPI::removeLayerEffect(nullptr, FOREIGN_IDX))
+        return {.success = false, .error = "removeLayerEffect accepted a null handle"};
+
+    if (HyprlandAPI::removeLayerEffect(reinterpret_cast<HANDLE>(0x1), FOREIGN_IDX))
+        return {.success = false, .error = "removeLayerEffect accepted an invalid handle"};
+
+    if (HyprlandAPI::addLayerEffect(nullptr, "plugin_invalid_handle_layer_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addLayerEffect accepted a null handle"};
+
+    if (HyprlandAPI::addLayerEffect(reinterpret_cast<HANDLE>(0x1), "plugin_invalid_handle_layer_rule", ::luaCssGapValue()) != 0)
+        return {.success = false, .error = "addLayerEffect accepted an invalid handle"};
+
+    if (!Desktop::Rule::layerEffects()->get(NAME).has_value())
+        return {.success = false, .error = "failed removal unregistered the foreign effect"};
+
+    return {};
+}
+
+static SDispatchResult checkTypedLayerRule(std::string in) {
+    const auto IDX = Desktop::Rule::layerEffects()->get("plugin_typed_rule");
+    if (!IDX.has_value())
+        return {.success = false, .error = "Typed layer rule is not registered"};
+
+    bool found = false;
+    for (const auto& layer : Desktop::layerState()->layers()) {
+        if (layer->m_namespace != "rule-layer")
+            continue;
+
+        found = true;
+        if (!layer->m_ruleApplicator->m_otherProps.props.contains(*IDX))
+            return {.success = false, .error = "No typed layer rule"};
+
+        const auto& PROPS = layer->m_ruleApplicator->m_otherProps.props[*IDX];
+        const auto  GAP   = dynamicPointerCast<Config::Lua::CLuaConfigCssGap>(PROPS->value.parsed);
+        if (!GAP)
+            return {.success = false, .error = "Typed layer effect has no css_gap value"};
+
+        if (GAP->parsed().m_top != 1 || GAP->parsed().m_right != 2 || GAP->parsed().m_bottom != 3 || GAP->parsed().m_left != 4)
+            return {.success = false, .error = std::format("Typed layer effect is '{}', expected '1 2 3 4'", GAP->toString())};
+    }
+
+    if (!found)
+        return {.success = false, .error = "Layers under test not here"};
+
+    return {};
+}
+
 static SDispatchResult checkPointerFocusWindow(std::string in) {
-    const auto POINTERSURF = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto POINTERSURF = Seat::mgr()->state().pointerFocus.lock();
     if (!POINTERSURF)
         return {.success = false, .error = "No pointer focus"};
 
@@ -1429,7 +1715,7 @@ static SDispatchResult checkPointerFocusWindow(std::string in) {
 }
 
 static SDispatchResult checkPointerFocusLayer(std::string in) {
-    const auto POINTERSURF = g_pSeatManager->m_state.pointerFocus.lock();
+    const auto POINTERSURF = Seat::mgr()->state().pointerFocus.lock();
 
     if (!POINTERSURF)
         return {.success = false, .error = "No pointer focus"};
@@ -1463,8 +1749,8 @@ static SDispatchResult setPointerFocusLayer(std::string in) {
 
         const auto LOCAL = layer->m_geometry.size() / 2.0;
 
-        g_pSeatManager->setPointerFocus(SURFACE, LOCAL);
-        g_pSeatManager->sendPointerMotion(Time::millis(Time::steadyNow()), LOCAL);
+        Seat::mgr()->setPointerFocus(SURFACE, LOCAL);
+        Seat::mgr()->sendPointerMotion(Time::millis(Time::steadyNow()), LOCAL);
         return {};
     }
 
@@ -1654,7 +1940,7 @@ static int luaExpectDragState(lua_State* L) {
     luaL_checktype(L, 2, LUA_TBOOLEAN);
     const bool  ACTIVE     = lua_toboolean(L, 1);
     const bool  REACHED    = lua_toboolean(L, 2);
-    const auto& CONTROLLER = g_layoutManager->dragController();
+    const auto& CONTROLLER = Layout::mgr()->dragController();
     return luaResult(
         L,
         {
@@ -1789,11 +2075,11 @@ static int luaCheckKeyboardFocusLayer(lua_State* L) {
 }
 
 static int luaCheckKeyboardFocusNone(lua_State* L) {
-    return luaResult(L, {.success = g_pSeatManager->m_state.keyboardFocus.expired(), .error = "Expected no keyboard focus"});
+    return luaResult(L, {.success = Seat::mgr()->state().keyboardFocus.expired(), .error = "Expected no keyboard focus"});
 }
 
 static int luaCheckPointerFocusNone(lua_State* L) {
-    return luaResult(L, {.success = g_pSeatManager->m_state.pointerFocus.expired(), .error = "Expected no pointer focus"});
+    return luaResult(L, {.success = Seat::mgr()->state().pointerFocus.expired(), .error = "Expected no pointer focus"});
 }
 
 static int luaAddWindowRule(lua_State* L) {
@@ -1804,12 +2090,60 @@ static int luaCheckWindowRule(lua_State* L) {
     return luaResult(L, ::checkWindowRule(""));
 }
 
+static int luaAddTypedWindowRule(lua_State* L) {
+    return luaResult(L, ::addTypedWindowRule(""));
+}
+
+static int luaCheckTypedWindowRule(lua_State* L) {
+    return luaResult(L, ::checkTypedWindowRule(""));
+}
+
+static int luaRemoveTypedWindowRule(lua_State* L) {
+    return luaResult(L, ::removeTypedWindowRule(""));
+}
+
+static int luaCheckTypedWindowRuleRemoved(lua_State* L) {
+    return luaResult(L, ::checkTypedWindowRuleRemoved(""));
+}
+
+static int luaCheckTypedWindowRuleReregistered(lua_State* L) {
+    return luaResult(L, ::checkTypedWindowRuleReregistered(""));
+}
+
+static int luaRejectForeignWindowRule(lua_State* L) {
+    return luaResult(L, ::rejectForeignWindowRule(""));
+}
+
 static int luaAddLayerRule(lua_State* L) {
     return luaResult(L, ::addLayerRule(""));
 }
 
 static int luaCheckLayerRule(lua_State* L) {
     return luaResult(L, ::checkLayerRule(""));
+}
+
+static int luaAddTypedLayerRule(lua_State* L) {
+    return luaResult(L, ::addTypedLayerRule(""));
+}
+
+static int luaCheckTypedLayerRule(lua_State* L) {
+    return luaResult(L, ::checkTypedLayerRule(""));
+}
+
+static int luaRemoveTypedLayerRule(lua_State* L) {
+    return luaResult(L, ::removeTypedLayerRule(""));
+}
+
+static int luaCheckTypedLayerRuleRemoved(lua_State* L) {
+    return luaResult(L, ::checkTypedLayerRuleRemoved(""));
+}
+
+static int luaCheckTypedLayerRuleReregistered(lua_State* L) {
+    return luaResult(L, ::checkTypedLayerRuleReregistered(""));
+}
+
+static int luaRejectForeignLayerRule(lua_State* L) {
+    return luaResult(L, ::rejectForeignLayerRule(""));
 }
 
 static int luaCheckPointerFocusWindow(lua_State* L) {
@@ -1889,8 +2223,20 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     addLuaFn("check_keyboard_focus_none", ::luaCheckKeyboardFocusNone);
     addLuaFn("add_window_rule", ::luaAddWindowRule);
     addLuaFn("check_window_rule", ::luaCheckWindowRule);
+    addLuaFn("add_typed_window_rule", ::luaAddTypedWindowRule);
+    addLuaFn("check_typed_window_rule", ::luaCheckTypedWindowRule);
+    addLuaFn("remove_typed_window_rule", ::luaRemoveTypedWindowRule);
+    addLuaFn("check_typed_window_rule_removed", ::luaCheckTypedWindowRuleRemoved);
+    addLuaFn("check_typed_window_rule_reregistered", ::luaCheckTypedWindowRuleReregistered);
+    addLuaFn("reject_foreign_window_rule", ::luaRejectForeignWindowRule);
     addLuaFn("add_layer_rule", ::luaAddLayerRule);
     addLuaFn("check_layer_rule", ::luaCheckLayerRule);
+    addLuaFn("add_typed_layer_rule", ::luaAddTypedLayerRule);
+    addLuaFn("check_typed_layer_rule", ::luaCheckTypedLayerRule);
+    addLuaFn("remove_typed_layer_rule", ::luaRemoveTypedLayerRule);
+    addLuaFn("check_typed_layer_rule_removed", ::luaCheckTypedLayerRuleRemoved);
+    addLuaFn("check_typed_layer_rule_reregistered", ::luaCheckTypedLayerRuleReregistered);
+    addLuaFn("reject_foreign_layer_rule", ::luaRejectForeignLayerRule);
     addLuaFn("check_pointer_focus_window", ::luaCheckPointerFocusWindow);
     addLuaFn("check_pointer_focus_layer", ::luaCheckPointerFocusLayer);
     addLuaFn("check_pointer_focus_none", ::luaCheckPointerFocusNone);
@@ -1902,23 +2248,29 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     WorkspaceGestures::registerFunctions();
     SpecialWorkspaceGestures::registerFunctions();
     XWaylandSelection::registerFunctions();
+    XWaylandPointer::registerFunctions();
+    XWaylandMotifHints::registerFunctions();
+    FractionalSubsurface::registerFunctions();
+    PrimarySelection::registerFunctions();
 
     // init mouse
     g_mouse = CTestMouse::create(false);
-    g_pInputManager->newMouse(g_mouse);
+    Input::mgr()->newMouse(g_mouse);
 
     // init keyboard
     g_keyboard = CTestKeyboard::create(false);
-    g_pInputManager->newKeyboard(g_keyboard);
+    Input::mgr()->newKeyboard(g_keyboard);
 
     // init keyboard2
     g_keyboard2 = CTestKeyboard::create(false);
-    g_pInputManager->newKeyboard(g_keyboard2);
+    Input::mgr()->newKeyboard(g_keyboard2);
+    Input::mgr()->updateCapabilities();
 
     return {"hyprtestplugin", "hyprtestplugin", "Vaxry", "1.0"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    FractionalSubsurface::reset();
     WorkspaceGestures::reset();
     SpecialWorkspaceGestures::reset();
     restoreCursorFixture();

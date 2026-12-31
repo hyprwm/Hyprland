@@ -1,10 +1,10 @@
 #include "Screencopy.hpp"
-#include "../managers/screenshare/ScreenshareManager.hpp"
+#include "../screenshare/ScreenshareManager.hpp"
 #include "core/Output.hpp"
-#include "../render/Renderer.hpp"
 #include "types/Buffer.hpp"
 #include "../helpers/Format.hpp"
 #include "../helpers/time/Time.hpp"
+#include "../output/Damage.hpp"
 #include <hyprgraphics/egl/Egl.hpp>
 
 using namespace Hyprgraphics::Egl;
@@ -130,7 +130,7 @@ void CScreencopyFrame::shareFrame(CZwlrScreencopyFrameV1* pFrame, wl_resource* b
     const auto& PBUFFER = PBUFFERRES->m_buffer.lock();
 
     if (!withDamage)
-        g_pHyprRenderer->damageMonitor(m_session->monitor());
+        Monitor::Damage::monitor(m_session->monitor());
 
     auto error = m_frame->share(PBUFFER, {}, [this, withDamage, self = m_self](eScreenshareResult result) {
         if (self.expired() || !good())

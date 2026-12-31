@@ -8,6 +8,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+#include "../../helpers/memory/ManagerRegistry.hpp"
 
 namespace State::Workspace {
     struct SWorkspaceIdentity {
@@ -48,7 +49,7 @@ namespace State::Workspace {
         virtual void                                    activateWorkspace(const SWorkspaceIdentity& identity, std::string_view monitorAddress)                  = 0;
     };
 
-    class CMonitorLifecyclePolicy {
+    class CMonitorLifecyclePolicy : public Core::Manager<> {
       public:
         // The event monitor must be present in context.monitors() for both calls.
         void                                     monitorConnected(const SMonitorSnapshot& monitor, IPolicyContext& context);

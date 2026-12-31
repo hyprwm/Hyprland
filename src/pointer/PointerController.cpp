@@ -9,12 +9,12 @@
 using namespace Pointer;
 
 UP<CPointerController>& Pointer::pointerController() {
-    static UP<CPointerController> p = makeUnique<CPointerController>();
+    static UP<CPointerController> p;
     return p;
 }
 
 void CPointerController::warpTo(const Vector2D& pos, bool force) const {
-    static auto PNOWARPS = CConfigValue<Config::INTEGER>("cursor:no_warps");
+    static auto PNOWARPS = CConfigValue<Config::BOOL>("cursor:no_warps");
 
     if (*PNOWARPS && !force) {
         const auto PMONITORNEW = State::monitorState()->query().vec(pos).run();

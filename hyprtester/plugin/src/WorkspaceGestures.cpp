@@ -6,11 +6,11 @@
 #include <src/desktop/state/FocusState.hpp>
 #include <src/devices/ITouch.hpp>
 #include <src/event/EventBus.hpp>
-#include <src/managers/input/InputManager.hpp>
-#include <src/managers/input/UnifiedWorkspaceSwipeGesture.hpp>
-#include <src/managers/input/trackpad/gestures/WorkspaceSwipeGesture.hpp>
-#include <src/managers/input/trackpad/TrackpadGestures.hpp>
-#include <src/managers/SeatManager.hpp>
+#include <src/input/InputManager.hpp>
+#include <src/input/UnifiedWorkspaceSwipeGesture.hpp>
+#include <src/input/trackpad/gestures/WorkspaceSwipeGesture.hpp>
+#include <src/input/trackpad/TrackpadGestures.hpp>
+#include <src/seat/SeatManager.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/pointer/PointerManager.hpp>
 #include <src/state/MonitorState.hpp>
@@ -71,8 +71,8 @@ namespace WorkspaceGestures {
             for (const auto ID : g_contacts[i])
                 TOUCH->m_touchEvents.up.emit(ITouch::SUpEvent{.touchID = ID});
             TOUCH->m_events.destroy.emit();
-            Pointer::mgr()->detachTouch(TOUCH);
-            std::erase_if(g_pInputManager->m_touchData.consumedTouches, [&](const auto& contact) { return contact.device == TOUCH; });
+            Input::mgr()->deviceEventRouter().detachTouch(TOUCH);
+            std::erase_if(Input::mgr()->m_touchData.consumedTouches, [&](const auto& contact) { return contact.device == TOUCH; });
         }
         g_contacts = {};
         g_touches  = {};
@@ -82,10 +82,10 @@ namespace WorkspaceGestures {
 
     void reset() {
         if (g_previous) {
-            g_pUnifiedWorkspaceSwipe->cancel();
+            Input::workspaceSwipe()->cancel();
             resetTouches();
             if (g_swiping)
-                g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{.cancelled = true});
+                Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{.cancelled = true});
 
             restorePrevious(g_peerPrevious);
             restorePrevious(g_previous);
@@ -112,9 +112,9 @@ namespace WorkspaceGestures {
     static std::string prepareFixture(bool bounds, bool forced) {
         reset();
         const auto MONITOR = Desktop::focusState()->monitor();
-        if (!MONITOR || !MONITOR->m_activeWorkspace || g_pUnifiedWorkspaceSwipe->isGestureInProgress())
+        if (!MONITOR || !MONITOR->m_activeWorkspace || Input::workspaceSwipe()->isGestureInProgress())
             return "Workspace swipe fixture requires an idle active monitor";
-        if (*CConfigValue<Config::INTEGER>("animations:enabled"))
+        if (*CConfigValue<Config::BOOL>("animations:enabled"))
             return "Disable animations before preparing the workspace swipe fixture";
 
         g_monitor                           = MONITOR;
@@ -183,7 +183,7 @@ namespace WorkspaceGestures {
             return luaL_error(L, "Prepare a fixture and end the previous swipe before beginning");
         g_fingers = sc<uint32_t>(FINGERS);
         g_swiping = true;
-        g_pTrackpadGestures->gestureBegin(IPointer::SSwipeBeginEvent{.fingers = g_fingers});
+        Input::Trackpad::gestures()->gestureBegin(IPointer::SSwipeBeginEvent{.fingers = g_fingers});
         return 0;
     }
 
@@ -192,7 +192,7 @@ namespace WorkspaceGestures {
         if (!g_swiping || !std::isfinite(DELTA))
             return luaL_error(L, "Expected an active staged swipe and a finite delta");
         // Backend deltas are incremental; the real workspace gesture accumulates them.
-        g_pTrackpadGestures->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = g_fingers, .delta = {DELTA, 0.0}});
+        Input::Trackpad::gestures()->gestureUpdate(IPointer::SSwipeUpdateEvent{.fingers = g_fingers, .delta = {DELTA, 0.0}});
         return 0;
     }
 
@@ -200,13 +200,13 @@ namespace WorkspaceGestures {
         luaL_checktype(L, 1, LUA_TBOOLEAN);
         if (!g_swiping)
             return luaL_error(L, "No staged swipe to end");
-        g_pTrackpadGestures->gestureEnd(IPointer::SSwipeEndEvent{.cancelled = sc<bool>(lua_toboolean(L, 1))});
+        Input::Trackpad::gestures()->gestureEnd(IPointer::SSwipeEndEvent{.cancelled = sc<bool>(lua_toboolean(L, 1))});
         g_swiping = false;
         return 0;
     }
 
     static int luaCancel(lua_State* L) {
-        g_pUnifiedWorkspaceSwipe->cancel();
+        Input::workspaceSwipe()->cancel();
         return 0;
     }
 
@@ -240,32 +240,32 @@ namespace WorkspaceGestures {
     static std::string probeAdapter(bool stale) {
         auto       adapter = makeUnique<CWorkspaceSwipeGesture>();
         const auto MONITOR = Desktop::focusState()->monitor();
-        if (!g_previous || !MONITOR || g_pUnifiedWorkspaceSwipe->isGestureInProgress())
+        if (!g_previous || !MONITOR || Input::workspaceSwipe()->isGestureInProgress())
             return "Adapter probe requires an idle fixture";
-        Hyprutils::Utils::CScopeGuard                 cleanup([] { g_pUnifiedWorkspaceSwipe->cancel(); });
+        Hyprutils::Utils::CScopeGuard                 cleanup([] { Input::workspaceSwipe()->cancel(); });
         const IPointer::SSwipeUpdateEvent             UPDATE{.fingers = 9, .delta = {180, 0}};
         const ITrackpadGesture::STrackpadGestureBegin BEGIN{.swipe = &UPDATE, .direction = TRACKPAD_GESTURE_DIR_HORIZONTAL};
         if (stale) {
             adapter->begin(BEGIN);
-            if (!g_pUnifiedWorkspaceSwipe->sessionID())
+            if (!Input::workspaceSwipe()->sessionID())
                 return "Adapter did not start its original session";
-            g_pUnifiedWorkspaceSwipe->cancel();
+            Input::workspaceSwipe()->cancel();
         }
-        if (!g_pUnifiedWorkspaceSwipe->begin(MONITOR))
+        if (!Input::workspaceSwipe()->begin(MONITOR))
             return "Could not start the independent session";
-        g_pUnifiedWorkspaceSwipe->update(-90);
-        const auto SESSION = g_pUnifiedWorkspaceSwipe->sessionID();
+        Input::workspaceSwipe()->update(-90);
+        const auto SESSION = Input::workspaceSwipe()->sessionID();
         const auto OFFSET  = MONITOR->m_activeWorkspace->m_renderOffset->goal();
         if (!stale)
             adapter->begin(BEGIN); // Refused: another owner already has the unified gesture.
         adapter->update({.swipe = &UPDATE, .direction = TRACKPAD_GESTURE_DIR_HORIZONTAL});
-        if (g_pUnifiedWorkspaceSwipe->sessionID() != SESSION || MONITOR->m_activeWorkspace->m_renderOffset->goal() != OFFSET)
+        if (Input::workspaceSwipe()->sessionID() != SESSION || MONITOR->m_activeWorkspace->m_renderOffset->goal() != OFFSET)
             return "Rejected/stale adapter updated another owner's session";
         adapter->end({});
-        if (g_pUnifiedWorkspaceSwipe->sessionID() != SESSION)
+        if (Input::workspaceSwipe()->sessionID() != SESSION)
             return "Rejected/stale adapter ended another owner's session";
         adapter.reset();
-        if (g_pUnifiedWorkspaceSwipe->sessionID() != SESSION)
+        if (Input::workspaceSwipe()->sessionID() != SESSION)
             return "Rejected/stale adapter destructor cancelled another owner's session";
         return {};
     }
@@ -284,12 +284,12 @@ namespace WorkspaceGestures {
 
     static std::string probeReentrantEnd(int direction, bool redirect) {
         const auto MONITOR = g_monitor.lock();
-        if (!g_previous || !MONITOR || MONITOR->m_activeWorkspace != g_workspaces[1] || g_pUnifiedWorkspaceSwipe->isGestureInProgress())
+        if (!g_previous || !MONITOR || MONITOR->m_activeWorkspace != g_workspaces[1] || Input::workspaceSwipe()->isGestureInProgress())
             return "Reentrant end probe requires an idle origin fixture";
-        if (!g_pUnifiedWorkspaceSwipe->begin(MONITOR))
+        if (!Input::workspaceSwipe()->begin(MONITOR))
             return "Could not start the original session";
 
-        const auto ORIGINAL_SESSION   = g_pUnifiedWorkspaceSwipe->sessionID();
+        const auto ORIGINAL_SESSION   = Input::workspaceSwipe()->sessionID();
         const auto DESTINATION        = g_workspaces[direction < 0 ? 0 : 2];
         const auto REPLACEMENT        = redirect ? g_workspaces[1] : DESTINATION;
         const auto NEIGHBOR           = redirect ? DESTINATION : g_workspaces[1];
@@ -300,25 +300,25 @@ namespace WorkspaceGestures {
             if (called || workspace != DESTINATION)
                 return;
             called = true;
-            g_pUnifiedWorkspaceSwipe->cancel();
+            Input::workspaceSwipe()->cancel();
             if (redirect)
                 MONITOR->changeWorkspace(REPLACEMENT);
-            if (!g_pUnifiedWorkspaceSwipe->begin(MONITOR))
+            if (!Input::workspaceSwipe()->begin(MONITOR))
                 return;
-            g_pUnifiedWorkspaceSwipe->update((redirect ? direction : -direction) * 90);
-            replacementSession = g_pUnifiedWorkspaceSwipe->sessionID();
+            Input::workspaceSwipe()->update((redirect ? direction : -direction) * 90);
+            replacementSession = Input::workspaceSwipe()->sessionID();
             replacementOffset  = REPLACEMENT->m_renderOffset->goal();
             neighborOffset     = NEIGHBOR->m_renderOffset->goal();
         });
 
-        const bool FOREVER = *CConfigValue<Config::INTEGER>("gestures:workspace_swipe_forever");
-        g_pUnifiedWorkspaceSwipe->update(direction * (FOREVER ? 300 : 180));
+        const bool FOREVER = *CConfigValue<Config::BOOL>("gestures:workspace_swipe_forever");
+        Input::workspaceSwipe()->update(direction * (FOREVER ? 300 : 180));
         if (!FOREVER)
-            g_pUnifiedWorkspaceSwipe->end();
+            Input::workspaceSwipe()->end();
 
         if (!called || !replacementSession || replacementSession == ORIGINAL_SESSION)
             return "Activation callback did not establish a replacement session";
-        if (g_pUnifiedWorkspaceSwipe->sessionID() != replacementSession)
+        if (Input::workspaceSwipe()->sessionID() != replacementSession)
             return "Outer end replaced or cancelled the reentrant session";
         if (REPLACEMENT->m_renderOffset->value() != replacementOffset || REPLACEMENT->m_renderOffset->goal() != replacementOffset ||
             NEIGHBOR->m_renderOffset->value() != neighborOffset || NEIGHBOR->m_renderOffset->goal() != neighborOffset)
@@ -344,17 +344,17 @@ namespace WorkspaceGestures {
     }
 
     static int luaTouchSetup(lua_State* L) {
-        if (!g_previous || !g_monitor || g_touches[0] || !g_pInputManager->m_touchData.consumedTouches.empty() || g_pInputManager->m_touchData.workspaceSwipe)
+        if (!g_previous || !g_monitor || g_touches[0] || !Input::mgr()->m_touchData.consumedTouches.empty() || Input::mgr()->m_touchData.workspaceSwipe)
             return luaL_error(L, "Touch setup requires an idle fixture and no outstanding gesture contacts");
         g_touchFocusEvents   = 0;
-        g_touchFocusListener = g_pSeatManager->m_events.touchFocusChange.listen([] { ++g_touchFocusEvents; });
+        g_touchFocusListener = Seat::mgr()->m_events.touchFocusChange.listen([] { ++g_touchFocusEvents; });
         for (size_t i = 0; i < g_touches.size(); ++i) {
             auto& touch          = g_touches[i];
             touch                = makeShared<CTestTouch>();
             touch->m_self        = touch;
             touch->m_hlName      = std::format("hyprtester-swipe-touch-{}", i);
             touch->m_boundOutput = g_monitor->m_name;
-            Pointer::mgr()->attachTouch(touch);
+            Input::mgr()->deviceEventRouter().attachTouch(touch);
         }
         return 0;
     }
@@ -378,7 +378,7 @@ namespace WorkspaceGestures {
             std::erase(g_contacts[DEVICE], CONTACT);
         } else if (ACTION == "cancel") {
             const bool CONSUMED =
-                std::ranges::any_of(g_pInputManager->m_touchData.consumedTouches, [&](const auto& contact) { return contact.device == touch && contact.id == CONTACT; });
+                std::ranges::any_of(Input::mgr()->m_touchData.consumedTouches, [&](const auto& contact) { return contact.device == touch && contact.id == CONTACT; });
             touch->m_touchEvents.cancel.emit(ITouch::SCancelEvent{.touchID = CONTACT});
             // This adapter only handles gesture cancellation. Keep ordinary client contacts
             // in the fixture's teardown list until their explicit up.
@@ -390,10 +390,10 @@ namespace WorkspaceGestures {
     }
 
     static int luaInvalidEnd(lua_State* L) {
-        if (!g_swiping || !g_pUnifiedWorkspaceSwipe->isGestureInProgress() || !*CConfigValue<Config::INTEGER>("gestures:workspace_swipe_use_r") ||
+        if (!g_swiping || !Input::workspaceSwipe()->isGestureInProgress() || !*CConfigValue<Config::BOOL>("gestures:workspace_swipe_use_r") ||
             State::Workspace::resolver()->getWorkspaceTargetFromString("r+1").valid())
             return luaL_error(L, "Invalid-end probe requires a live preview and an invalid real r+1 target");
-        g_pUnifiedWorkspaceSwipe->end();
+        Input::workspaceSwipe()->end();
         return 0;
     }
 
@@ -412,11 +412,11 @@ namespace WorkspaceGestures {
         const auto ID     = luaL_checkinteger(L, 2);
         if (DEVICE < 0 || DEVICE >= sc<lua_Integer>(g_touches.size()) || !g_touches[DEVICE])
             return luaL_error(L, "No such synthetic touch device");
-        const auto& DATA = g_pInputManager->m_touchData;
+        const auto& DATA = Input::mgr()->m_touchData;
         lua_newtable(L);
         boolField(L, "consumed", std::ranges::any_of(DATA.consumedTouches, [&](const auto& contact) { return contact.device == g_touches[DEVICE] && contact.id == ID; }));
         boolField(L, "owner", DATA.workspaceSwipe && DATA.workspaceSwipe->device == g_touches[DEVICE] && DATA.workspaceSwipe->id == ID);
-        boolField(L, "client_focus", !g_pSeatManager->m_state.touchFocus.expired());
+        boolField(L, "client_focus", !Seat::mgr()->state().touchFocus.expired());
         numberField(L, "focus_events", g_touchFocusEvents);
         return 1;
     }
@@ -429,8 +429,8 @@ namespace WorkspaceGestures {
         const auto WORKSPACE = State::Workspace::state()->find(State::Workspace::resolver()->getWorkspaceTargetFromString(SELECTOR));
         lua_newtable(L);
         boolField(L, "exists", !!WORKSPACE);
-        boolField(L, "swiping", g_pUnifiedWorkspaceSwipe->isGestureInProgress());
-        lua_pushinteger(L, g_pUnifiedWorkspaceSwipe->sessionID());
+        boolField(L, "swiping", Input::workspaceSwipe()->isGestureInProgress());
+        lua_pushinteger(L, Input::workspaceSwipe()->sessionID());
         lua_setfield(L, -2, "session_id");
         if (!WORKSPACE)
             return 1;

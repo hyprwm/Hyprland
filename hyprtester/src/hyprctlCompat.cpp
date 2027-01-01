@@ -78,7 +78,7 @@ std::vector<SInstanceData> instances() {
     return result;
 }
 
-std::string getFromSocket(const std::string& cmd) {
+int connectSocket() {
     const auto SERVERSOCKET = socket(AF_UNIX, SOCK_STREAM, 0);
 
     auto       t = timeval{.tv_sec = 5, .tv_usec = 0};
@@ -86,7 +86,7 @@ std::string getFromSocket(const std::string& cmd) {
 
     if (SERVERSOCKET < 0) {
         std::println("socket: Couldn't open a socket (1)");
-        return "";
+        return -1;
     }
 
     sockaddr_un serverAddress = {0};
@@ -98,38 +98,65 @@ std::string getFromSocket(const std::string& cmd) {
 
     if (connect(SERVERSOCKET, rc<sockaddr*>(&serverAddress), SUN_LEN(&serverAddress)) < 0) {
         std::println("Couldn't connect to {}. (3)", socketPath);
-        return "";
+        return -1;
     }
 
-    auto sizeWritten = write(SERVERSOCKET, cmd.c_str(), cmd.length());
+    return SERVERSOCKET;
+}
 
-    if (sizeWritten < 0) {
-        std::println("Couldn't write (4)");
-        return "";
-    }
+bool sendSocketCommand(const std::string& cmd, const int socket) {
+    ssize_t    sizeWritten = 0, chunkSize = 0;
+    const auto CMD = cmd.c_str();
 
-    std::string reply        = "";
-    char        buffer[8192] = {0};
+    do {
+        auto remaining = &CMD[sizeWritten];
+        chunkSize      = write(socket, remaining, cmd.length() - sizeWritten);
 
-    sizeWritten = read(SERVERSOCKET, buffer, 8192);
+        if (chunkSize < 0) {
+            if (errno == EWOULDBLOCK)
+                std::println("Unable to finish write in time");
+            std::println("Couldn't write (4)");
+            return false;
+        }
 
-    if (sizeWritten < 0) {
-        if (errno == EWOULDBLOCK)
-            std::println("Hyprland IPC didn't respond in time");
-        std::println("Couldn't read (5)");
-        return "";
-    }
+        sizeWritten += chunkSize;
+    } while (chunkSize > 0);
 
-    reply += std::string(buffer, sizeWritten);
+    return sizeWritten == cmd.size();
+}
 
-    while (sizeWritten == 8192) {
-        sizeWritten = read(SERVERSOCKET, buffer, 8192);
-        if (sizeWritten < 0) {
+std::string getSocketResponse(const int socket) {
+    constexpr auto BUFLEN         = 8192;
+    std::string    reply          = "";
+    char           buffer[BUFLEN] = {0};
+    ssize_t        sizeRead       = 0;
+
+    do {
+        sizeRead = read(socket, buffer, BUFLEN);
+
+        if (sizeRead < 0) {
+            if (errno == EWOULDBLOCK)
+                std::println("Hyprland IPC didn't respond in time");
             std::println("Couldn't read (5)");
             return "";
         }
-        reply += std::string(buffer, sizeWritten);
-    }
+
+        reply += std::string(buffer, sizeRead);
+    } while (sizeRead == BUFLEN);
+
+    return reply;
+}
+
+std::string getFromSocket(const std::string& cmd) {
+    const auto SERVERSOCKET = connectSocket();
+    if (SERVERSOCKET < 0)
+        return "";
+
+    const auto SUCCESS = sendSocketCommand(cmd, SERVERSOCKET);
+    if (!SUCCESS)
+        return "";
+
+    const auto reply = getSocketResponse(SERVERSOCKET);
 
     close(SERVERSOCKET);
 

@@ -802,7 +802,7 @@ void CScrollingAlgorithm::removeTarget(SP<ITarget> target) {
         const auto   USABLE         = usableArea();
         const bool   isPrimaryHoriz = m_scrollingData->controller->isPrimaryHorizontal();
         const double usablePrimary  = isPrimaryHoriz ? USABLE.w : USABLE.h;
-        const double newOffset      = std::clamp(m_scrollingData->controller->getOffset(), 0.0, std::max(m_scrollingData->maxWidth() - usablePrimary, 1.0));
+        const double newOffset      = std::clamp(m_scrollingData->controller->getOffset(), 0.0, std::max(m_scrollingData->maxWidth() - usablePrimary, 0.0));
         m_scrollingData->controller->setOffset(newOffset);
     }
 
@@ -1028,8 +1028,8 @@ void CScrollingAlgorithm::moveTargetTo(SP<ITarget> t, Math::eDirection dir, bool
     if (!DATA)
         return;
 
-    const auto CURRENT_COL = DATA->column.lock();
-    const auto current_idx = m_scrollingData->idx(CURRENT_COL);
+    // must not keep a ref to column as it will prevent the destruction of the col when it's moved to another monitor
+    const auto current_idx = m_scrollingData->idx(DATA->column.lock());
 
     auto       rotateDir = [this](Math::eDirection dir) -> Math::eDirection {
         switch (m_scrollingData->controller->getDirection()) {

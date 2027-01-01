@@ -33,7 +33,7 @@ void CWorkspaceSwipeGesture::begin(const ITrackpadGesture::STrackpadGestureBegin
 
     int onMonitor = 0;
     for (auto const& w : State::Workspace::state()->workspaces()) {
-        if (w->m_monitor == MONITOR && w->type() != Workspace::eWorkspaceType::SPECIAL)
+        if (w->monitorRef() == MONITOR && w->type() != Workspace::eWorkspaceType::SPECIAL)
             onMonitor++;
     }
 

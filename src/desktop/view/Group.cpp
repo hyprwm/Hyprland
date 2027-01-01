@@ -137,7 +137,7 @@ void CGroup::add(PHLWINDOW w, std::optional<size_t> index) {
 
     // a window in a group lives on the group's monitor/workspace
     if (const auto WS = m_target->workspace(); WS && w->m_workspace != WS) {
-        w->m_monitor = WS->m_monitor;
+        w->m_monitor = WS->monitorRef();
         w->moveToWorkspace(WS);
     }
 
@@ -216,7 +216,7 @@ void CGroup::replaceMember(PHLWINDOW oldWindow, PHLWINDOW newWindow, std::option
     newWindow->windowTarget()->setSpaceGhost(GROUP_SPACE);
 
     if (GROUP_WORKSPACE && newWindow->m_workspace != GROUP_WORKSPACE) {
-        newWindow->m_monitor = GROUP_WORKSPACE->m_monitor;
+        newWindow->m_monitor = GROUP_WORKSPACE->monitorRef();
         newWindow->moveToWorkspace(GROUP_WORKSPACE);
     }
 
@@ -462,7 +462,7 @@ void CGroup::updateWorkspace(PHLWORKSPACE ws) {
         return;
 
     for (const auto& w : windows()) {
-        w->m_monitor = ws->m_monitor;
+        w->m_monitor = ws->monitorRef();
         w->moveToWorkspace(ws);
         w->updateToplevel();
         w->presentation().updateDecorations();

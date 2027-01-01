@@ -27,7 +27,6 @@
 #include "../workspace/SpecialWorkspace.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/state/WindowState.hpp"
-#include "desktop/DesktopTypes.hpp"
 
 #include <hyprutils/animation/AnimatedVariable.hpp>
 #include <hyprutils/string/String.hpp>
@@ -53,15 +52,19 @@ const std::string& Workspace::CHLWorkspace::addressableName() const {
 }
 
 SP<Monitor::IMonitorAddressable> Workspace::CHLWorkspace::monitorAddressable() const {
-    return dynamicPointerCast<Monitor::IMonitorAddressable>(m_monitor.lock());
+    return dynamicPointerCast<Monitor::IMonitorAddressable>(monitor());
 }
 
 PHLMONITOR Workspace::CHLWorkspace::monitor() const {
     return m_monitor.lock();
 }
 
-PHLWINDOWREF Workspace::CHLWorkspace::monitorRef() {
+PHLMONITORREF Workspace::CHLWorkspace::monitorRef() const {
     return m_monitor;
+}
+
+void Workspace::CHLWorkspace::setMonitor(const PHLMONITORREF& monitor) {
+    m_monitor = monitor;
 }
 
 SP<Layout::CSpace> Workspace::CHLWorkspace::space() const {
@@ -173,11 +176,11 @@ bool Workspace::CHLWorkspace::matchesStaticSelector(const std::string& selector_
 }
 
 MONITORID Workspace::CHLWorkspace::monitorID() const {
-    return m_monitor ? m_monitor->m_id : MONITOR_INVALID;
+    return monitorRef() ? monitorRef()->m_id : MONITOR_INVALID;
 }
 
 bool Workspace::CHLWorkspace::isVisibleNotCovered() const {
-    const auto PMONITOR = m_monitor.lock();
+    const auto PMONITOR = monitor();
     if (!PMONITOR)
         return false;
 
@@ -243,7 +246,7 @@ PHLWINDOW Workspace::CHLWorkspace::getFirstWindow() const {
 }
 
 PHLWINDOW Workspace::CHLWorkspace::getTopLeftWindow() const {
-    const auto PMONITOR = m_monitor.lock();
+    const auto PMONITOR = monitor();
 
     for (auto const& w : Desktop::windowState()->windows()) {
         if (w->m_workspace != m_self || !w->mapped() || !w->acceptsInput())

@@ -27,8 +27,9 @@ namespace Workspace {
         const std::string&                  displayName() const override;
         const std::string&                  addressableName() const override;
         SP<Monitor::IMonitorAddressable>    monitorAddressable() const override;
-        PHLMONITOR                          monitor() const override;   
+        PHLMONITOR                          monitor() const override;
         PHLMONITORREF                       monitorRef() const override;
+        void                                setMonitor(const PHLMONITORREF& monitor);
 
         SP<Layout::CSpace>                  space() const;
         std::optional<WorkspaceIDContainer> numberedID() const;

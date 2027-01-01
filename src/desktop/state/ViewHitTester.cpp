@@ -36,7 +36,7 @@ PHLWINDOW CViewHitTester::windowAtWorkspace(const Vector2D& pos, PHLWORKSPACE wo
 }
 
 PHLWINDOW CViewHitTester::windowAtInternal(const Vector2D& pos, uint16_t properties, PHLWINDOW ignoreWindow, PHLWORKSPACE workspace) const {
-    const auto PMONITOR = workspace ? workspace->m_monitor.lock() : State::monitorState()->query().vec(pos).run();
+    const auto PMONITOR = workspace ? workspace->monitor() : State::monitorState()->query().vec(pos).run();
     if (!PMONITOR)
         return nullptr;
 

@@ -185,7 +185,7 @@ TEST_F(CWorkspaceCaptureSourceTest, MoveReplacesModeListenerAndIgnoresInvalidSiz
     auto                                 listener = source.m_changed.listen([&] { ++changes; });
 
     auto                                 next = makeMonitor({2560, 1440});
-    m_workspace->m_monitor                    = next;
+    m_workspace->setMonitor(next);
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_EQ(changes, 1);
     EXPECT_EQ(source.workspace(), m_workspace);
@@ -209,14 +209,14 @@ TEST_F(CWorkspaceCaptureSourceTest, MoveReplacesModeListenerAndIgnoresInvalidSiz
     }
     EXPECT_EQ(changes, 6);
 
-    m_workspace->m_monitor.reset();
+    m_workspace->setMonitor({});
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_FALSE(source.monitor());
     EXPECT_EQ(source.bufferSize(), Vector2D(3840, 2160));
     next->m_events.modeChanged.emit();
     EXPECT_EQ(changes, 7);
 
-    m_workspace->m_monitor = m_monitor;
+    m_workspace->setMonitor(m_monitor);
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_EQ(source.bufferSize(), Vector2D(800, 600));
     m_monitor->m_transformedSize = {1280, 720};
@@ -242,8 +242,8 @@ TEST_F(CWorkspaceCaptureSourceTest, RenameAndRemovalFreezeStateAndDetachListener
     m_monitor->m_transformedSize = {800, 600};
     m_monitor->m_events.modeChanged.emit();
     m_workspace->renameForCapture("too late");
-    auto other             = makeMonitor({640, 480});
-    m_workspace->m_monitor = other;
+    auto other = makeMonitor({640, 480});
+    m_workspace->setMonitor(other);
     m_workspace->m_events.monitorChanged.emit();
     m_workspace->m_events.destroy.emit();
     EXPECT_EQ(changes, 2);
@@ -303,13 +303,13 @@ TEST_F(CWorkspaceCaptureSourceTest, NullWorkspaceAndInitiallyMissingMonitor) {
     EXPECT_TRUE(removed.name().empty());
     EXPECT_EQ(removed.mode(), 1U);
 
-    m_workspace->m_monitor.reset();
+    m_workspace->setMonitor({});
     Screenshare::CWorkspaceCaptureSource source{m_workspace, 0};
     EXPECT_FALSE(source.removed());
     EXPECT_EQ(source.workspace(), m_workspace);
     EXPECT_FALSE(source.monitor());
     EXPECT_EQ(source.bufferSize(), Vector2D(0, 0));
-    m_workspace->m_monitor = m_monitor;
+    m_workspace->setMonitor(m_monitor);
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_EQ(source.monitor(), m_monitor);
     EXPECT_EQ(source.bufferSize(), Vector2D(1080, 1920));
@@ -471,9 +471,9 @@ TEST_F(CWorkspaceCaptureProtocolTest, ValidModesCreateIndependentSourcesAndManag
     EXPECT_EQ(source(5), first);
     EXPECT_EQ(source(6), second);
 
-    auto next              = makeMonitor({1280, 720});
-    next->m_position       = {300, 400};
-    m_workspace->m_monitor = next;
+    auto next        = makeMonitor({1280, 720});
+    next->m_position = {300, 400};
+    m_workspace->setMonitor(next);
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_EQ(first->logicalBox(), CBox(300, 400, 1280, 720));
     EXPECT_EQ(second->logicalBox(), CBox(300, 400, 1280, 720));

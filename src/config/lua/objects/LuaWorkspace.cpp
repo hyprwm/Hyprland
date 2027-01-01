@@ -121,7 +121,7 @@ static int workspaceIndex(lua_State* L) {
         else
             lua_pushnil(L);
     } else if (key == "monitor") {
-        const auto mon = ws->m_monitor.lock();
+        const auto mon = ws->monitor();
         if (mon)
             Objects::CLuaMonitor::push(L, mon);
         else
@@ -133,7 +133,7 @@ static int workspaceIndex(lua_State* L) {
     else if (key == "special")
         lua_pushboolean(L, ws->type() == Workspace::eWorkspaceType::SPECIAL);
     else if (key == "active") {
-        const auto mon = ws->m_monitor.lock();
+        const auto mon = ws->monitor();
         lua_pushboolean(L, mon && (mon->m_activeWorkspace == ws || mon->m_activeSpecialWorkspace == ws));
     } else if (key == "has_urgent")
         lua_pushboolean(L, ws->hasUrgentWindow());

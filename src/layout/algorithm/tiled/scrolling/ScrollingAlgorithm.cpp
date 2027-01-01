@@ -449,13 +449,13 @@ SP<SColumnData> SScrollingData::atCenter() {
 }
 
 void SScrollingData::recalculate(bool forceInstant) {
-    if (!algorithm->m_parent || !algorithm->m_parent->space() || !algorithm->m_parent->space()->workspace() || !algorithm->m_parent->space()->workspace()->m_monitor)
+    if (!algorithm->m_parent || !algorithm->m_parent->space() || !algorithm->m_parent->space()->workspace() || !algorithm->m_parent->space()->workspace()->monitorRef())
         return;
 
     static const auto PFSONONE = CConfigValue<Config::BOOL>("scrolling:fullscreen_on_one_column");
 
     const auto        WORKSPACE = algorithm->m_parent->space()->workspace();
-    const auto        MONITOR   = WORKSPACE->m_monitor.lock();
+    const auto        MONITOR   = WORKSPACE->monitor();
 
     const CBox        USABLE   = algorithm->usableArea();
     const auto        WORKAREA = algorithm->m_parent->space()->workArea();
@@ -692,7 +692,7 @@ void CScrollingAlgorithm::focusOnInput(SP<ITarget> target, eInputMode input) {
 
         const auto   IS_HORIZ = m_scrollingData->controller->isPrimaryHorizontal();
 
-        const auto   MON_BOX     = m_parent->space()->workspace()->m_monitor->logicalBox();
+        const auto   MON_BOX     = m_parent->space()->workspace()->monitorRef()->logicalBox();
         const auto   TARGET_POS  = target->position();
         const double VISIBLE_LEN = IS_HORIZ ?                                                                            //
             std::abs(std::min(MON_BOX.x + MON_BOX.w, TARGET_POS.x + TARGET_POS.w) - (std::max(MON_BOX.x, TARGET_POS.x))) //
@@ -941,7 +941,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
 void CScrollingAlgorithm::recalculate(eRecalculateReason reason) {
     // guard against recalculation during transitional monitor states
     // (e.g. monitor reconnecting after suspend where workspace/monitor may not be ready)
-    if (!m_parent || !m_parent->space() || !m_parent->space()->workspace() || !m_parent->space()->workspace()->m_monitor)
+    if (!m_parent || !m_parent->space() || !m_parent->space()->workspace() || !m_parent->space()->workspace()->monitorRef())
         return;
 
     if (Desktop::focusState()->window()) {
@@ -1132,8 +1132,8 @@ void CScrollingAlgorithm::moveTargetTo(SP<ITarget> t, Math::eDirection dir, bool
         if (!*PMONITORFALLBACK)
             return; // noop
 
-        const auto MONINDIR = State::monitorState()->query().relativeTo(m_parent->space()->workspace()->m_monitor.lock()).inDirection(dir).run();
-        if (MONINDIR && MONINDIR != m_parent->space()->workspace()->m_monitor && MONINDIR->m_activeWorkspace) {
+        const auto MONINDIR = State::monitorState()->query().relativeTo(m_parent->space()->workspace()->monitor()).inDirection(dir).run();
+        if (MONINDIR && MONINDIR != m_parent->space()->workspace()->monitorRef() && MONINDIR->m_activeWorkspace) {
             t->assignToSpace(MONINDIR->m_activeWorkspace->space(), focalPointForDir(t, dir));
 
             m_scrollingData->recalculate();
@@ -1991,10 +1991,10 @@ CBox CScrollingAlgorithm::usableArea() const {
     CBox box = m_parent->space()->workArea();
 
     // doesn't matter, this happens when this algo is about to be destroyed
-    if (!m_parent->space()->workspace() || !m_parent->space()->workspace()->m_monitor)
+    if (!m_parent->space()->workspace() || !m_parent->space()->workspace()->monitorRef())
         return box;
 
-    box.translate(-m_parent->space()->workspace()->m_monitor->m_position);
+    box.translate(-m_parent->space()->workspace()->monitorRef()->m_position);
 
     // ensure dimensions are never zero or negative, which can happen during
     // monitor transitions (e.g. reconnection after suspend with stale reserved areas)

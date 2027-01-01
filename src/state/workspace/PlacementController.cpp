@@ -95,7 +95,7 @@ void CPlacementController::ensurePersistentWorkspacesPresent(const std::vector<S
             persistentFound.emplace_back(PWORKSPACE);
 
         if (PWORKSPACE) {
-            if (PWORKSPACE->m_monitor == PMONITOR) {
+            if (PWORKSPACE->monitorRef() == PMONITOR) {
                 LOG(Log::DEBUG, "ensurePersistentWorkspacesPresent: workspace persistent {} already on {}", rule.m_workspaceString, PMONITOR->m_name);
 
                 continue;
@@ -142,7 +142,7 @@ void CPlacementController::ensureWorkspacesOnAssignedMonitors(const FMoveWorkspa
         if (!PMONITOR)
             continue;
 
-        if (ws->m_monitor == PMONITOR)
+        if (ws->monitorRef() == PMONITOR)
             continue;
 
         LOG(Log::DEBUG, "ensureWorkspacesOnAssignedMonitors: moving workspace {} to {}", ws->displayName(), PMONITOR->m_name);
@@ -154,7 +154,7 @@ void CPlacementController::swapActiveWorkspaces(PHLMONITOR pMonitorA, PHLMONITOR
     const auto PWORKSPACEA = pMonitorA->m_activeWorkspace;
     const auto PWORKSPACEB = pMonitorB->m_activeWorkspace;
 
-    PWORKSPACEA->m_monitor = pMonitorB;
+    PWORKSPACEA->setMonitor(pMonitorB);
     PWORKSPACEA->m_events.monitorChanged.emit();
 
     for (auto const& w : Desktop::windowState()->windows()) {
@@ -177,7 +177,7 @@ void CPlacementController::swapActiveWorkspaces(PHLMONITOR pMonitorA, PHLMONITOR
         }
     }
 
-    PWORKSPACEB->m_monitor = pMonitorA;
+    PWORKSPACEB->setMonitor(pMonitorA);
     PWORKSPACEB->m_events.monitorChanged.emit();
 
     for (auto const& w : Desktop::windowState()->windows()) {
@@ -244,12 +244,12 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
     if (!pWorkspace || !pMonitor)
         return;
 
-    if (pWorkspace->m_monitor == pMonitor)
+    if (pWorkspace->monitorRef() == pMonitor)
         return;
 
     LOG(Log::DEBUG, "moveWorkspaceToMonitor: Moving {} to monitor {}", pWorkspace->addressableName(), pMonitor->m_id);
 
-    const auto POLDMON = pWorkspace->m_monitor.lock();
+    const auto POLDMON = pWorkspace->monitor();
 
     if (pWorkspace->type() == ::Workspace::eWorkspaceType::SPECIAL && POLDMON && POLDMON->m_activeSpecialWorkspace == pWorkspace) {
         pMonitor->setSpecialWorkspace(pWorkspace);
@@ -269,7 +269,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
             PHLWORKSPACE newWorkspace; // for holding a ref to the new workspace that might be created
 
             for (auto const& w : state()->workspaces()) {
-                if (w->m_monitor == POLDMON && w.lock() != pWorkspace && w->type() != ::Workspace::eWorkspaceType::SPECIAL) {
+                if (w->monitorRef() == POLDMON && w.lock() != pWorkspace && w->type() != ::Workspace::eWorkspaceType::SPECIAL) {
                     nextWorkspaceOnMonitor = w.lock();
                     break;
                 }
@@ -301,7 +301,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
     }
 
     // move the workspace
-    pWorkspace->m_monitor = pMonitor;
+    pWorkspace->setMonitor(pMonitor);
     pWorkspace->space()->recheckWorkArea();
     pWorkspace->m_events.monitorChanged.emit();
 

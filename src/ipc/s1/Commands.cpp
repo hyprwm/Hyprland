@@ -660,7 +660,7 @@ static std::string clientsRequest(const SRequest& request) {
 
 std::string CCommandFormatter::getWorkspaceData(PHLWORKSPACE w, eHyprCtlOutputFormat format) {
     const auto  PLASTW     = w->getLastFocusedWindow();
-    const auto  PMONITOR   = w->m_monitor.lock();
+    const auto  PMONITOR   = w->monitor();
     const auto  REGULAR    = dynamicPointerCast<Workspace::CRegularWorkspace>(w);
     const bool  PERSISTENT = REGULAR && REGULAR->isPersistent();
 

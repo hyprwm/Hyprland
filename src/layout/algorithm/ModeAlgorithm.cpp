@@ -34,9 +34,9 @@ std::optional<Vector2D> IModeAlgorithm::focalPointForDir(SP<ITarget> t, Math::eD
         if (!SPACE)
             return std::nullopt;
         const auto WS = SPACE->workspace();
-        if (!WS || !WS->m_monitor)
+        if (!WS || !WS->monitorRef())
             return std::nullopt;
-        return WS->m_monitor->logicalBox();
+        return WS->monitorRef()->logicalBox();
     };
 
     const auto WINDOWIDEALBB = m_defaultFullscreenHandler->isFullscreen(t) ? getFullscreenBB().value_or(t->window()->getWindowIdealBoundingBoxIgnoreReserved()) :

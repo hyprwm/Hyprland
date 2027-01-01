@@ -427,7 +427,7 @@ ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optiona
 
         const auto FULLSCREENMODE = Fullscreen::controller()->getFullscreenModes(window).internal;
         Desktop::globalWindowController()->moveWindowToWorkspace(window, ws);
-        pMonitor = ws->m_monitor.lock();
+        pMonitor = ws->monitor();
         Desktop::focusState()->rawMonitorFocus(pMonitor);
         Fullscreen::controller()->setFullscreenMode(window, FULLSCREENMODE);
 
@@ -436,7 +436,7 @@ ActionResult Actions::moveToWorkspace(PHLWORKSPACE ws, bool silent, std::optiona
         if (ws->type() == Workspace::eWorkspaceType::SPECIAL)
             pMonitor->setSpecialWorkspace(ws);
         else if (POLDWS->type() == Workspace::eWorkspaceType::SPECIAL)
-            POLDWS->m_monitor.lock()->setSpecialWorkspace(nullptr);
+            POLDWS->monitor()->setSpecialWorkspace(nullptr);
 
         pMonitor->changeWorkspace(ws);
 
@@ -1077,7 +1077,7 @@ ActionResult Actions::changeWorkspace(PHLWORKSPACE ws, bool noFocus) {
         return {};
     }
 
-    const auto PMONITORWORKSPACEOWNER = PMONITOR == ws->m_monitor ? PMONITOR : ws->m_monitor.lock();
+    const auto PMONITORWORKSPACEOWNER = PMONITOR == ws->monitorRef() ? PMONITOR : ws->monitor();
     if (!PMONITORWORKSPACEOWNER)
         return actionError("Workspace has no monitor", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
@@ -1180,8 +1180,8 @@ ActionResult Actions::changeWorkspaceOnCurrentMonitor(PHLWORKSPACE ws) {
     if (!PCURRMONITOR)
         return actionError("No focused monitor", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 
-    if (ws->m_monitor != PCURRMONITOR) {
-        const auto POLDMONITOR = ws->m_monitor.lock();
+    if (ws->monitorRef() != PCURRMONITOR) {
+        const auto POLDMONITOR = ws->monitor();
         if (!POLDMONITOR)
             return actionError("Workspace has no monitor", eActionErrorLevel::WARNING, eActionErrorCode::INVALID_STATE);
 

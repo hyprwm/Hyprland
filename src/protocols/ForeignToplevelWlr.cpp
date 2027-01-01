@@ -368,7 +368,7 @@ CForeignToplevelWlrProtocol::CForeignToplevelWlrProtocol(const wl_interface* ifa
             return;
 
         for (auto const& m : m_managers) {
-            m->onMoveMonitor(window, ws->m_monitor.lock());
+            m->onMoveMonitor(window, ws->monitor());
         }
     });
 

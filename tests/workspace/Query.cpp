@@ -31,13 +31,13 @@ class CQueryTestWorkspace final : public IAbstractWorkspace {
         return {};
     }
 
-    PHLMONITOR                          monitor() const override {
+    PHLMONITOR monitor() const override {
         return {};
     }
 
-    PHLMONITORREF                       monitorRef() const override (
+    PHLMONITORREF monitorRef() const override {
         return {};
-    )
+    }
 
   private:
     WorkspaceID m_id;

@@ -63,7 +63,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
     if (!m_space || !m_space->workspace())
         return;
 
-    const auto PMONITOR         = m_space->workspace()->m_monitor;
+    const auto PMONITOR         = m_space->workspace()->monitorRef();
     const auto PWORKSPACE       = m_space->workspace();
     const auto MONITOR_WORKAREA = m_space->workArea();
 
@@ -249,7 +249,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
 }
 
 void CWindowTarget::updateWindowGeometry(const CBox& box, uint8_t flags) {
-    const auto MONITOR = m_space && m_space->workspace() ? m_space->workspace()->m_monitor.lock() : m_window->m_monitor.lock();
+    const auto MONITOR = m_space && m_space->workspace() ? m_space->workspace()->monitor() : m_window->m_monitor.lock();
     if (MONITOR && MONITOR->m_enabled && MONITOR->m_windowTransaction && m_window->canStageGeometry() && !(flags & TARGET_UPDATE_NO_CLIENT_CONFIGURE)) {
         if (!MONITOR->m_windowTransaction->queue(m_window.lock(), box))
             m_window->presentation().updateDecorations();
@@ -274,7 +274,7 @@ void CWindowTarget::assignToSpace(const SP<CSpace>& space, std::optional<Vector2
     // and assignToSpace doesn't think this is a new target because space wp is dead
     const auto WSREF = space->workspace();
 
-    m_window->m_monitor = space->workspace()->m_monitor;
+    m_window->m_monitor = space->workspace()->monitorRef();
     m_window->moveToWorkspace(space->workspace());
 
     // layout and various update fns want the target to already have m_workspace set
@@ -467,7 +467,7 @@ std::optional<Vector2D> CWindowTarget::calculateExpression(const Math::SExpressi
 }
 
 void CWindowTarget::sendWindowSize(bool force) {
-    const auto PMONITOR = m_space && m_space->workspace() ? m_space->workspace()->m_monitor.lock() : m_window->m_monitor.lock();
+    const auto PMONITOR = m_space && m_space->workspace() ? m_space->workspace()->monitor() : m_window->m_monitor.lock();
 
     LOG(Log::TRACE, "sendWindowSize: window:{:x},title:{} with real pos {}, real size {} (force: {})", rc<uintptr_t>(m_window.get()), m_window->metadata().title(),
         m_window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL), m_window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL), force);
@@ -488,7 +488,7 @@ void CWindowTarget::onUpdateSpace() {
     if (!space())
         return;
 
-    m_window->m_monitor = space()->workspace()->m_monitor;
+    m_window->m_monitor = space()->workspace()->monitorRef();
     m_window->moveToWorkspace(space()->workspace());
     m_window->updateToplevel();
     m_window->updateWindowData();

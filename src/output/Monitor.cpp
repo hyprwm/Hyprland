@@ -1238,7 +1238,7 @@ void CMonitor::setMirror(const std::string& mirrorOf) {
         // move all the WS
         std::vector<PHLWORKSPACE> wspToMove;
         for (auto const& w : State::Workspace::state()->workspaces()) {
-            if (w->m_monitor == m_self || !w->m_monitor)
+            if (w->monitorRef() == m_self || !w->monitorRef())
                 wspToMove.emplace_back(w.lock());
         }
 
@@ -1482,7 +1482,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
 
     bool wasActive = false;
     //close if open elsewhere
-    const auto PMONITOR = pWorkspace->m_monitor.lock();
+    const auto PMONITOR = pWorkspace->monitor();
 
     if (PMONITOR && PMONITOR->m_activeSpecialWorkspace == pWorkspace) {
         PMONITOR->setSpecialWorkspaceVisualState(false);
@@ -1511,7 +1511,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
     }
 
     // open special
-    pWorkspace->m_monitor    = m_self;
+    pWorkspace->setMonitor(m_self);
     m_activeSpecialWorkspace = pWorkspace;
     m_activeSpecialWorkspace->setVisible(true);
 
@@ -1780,7 +1780,7 @@ uint32_t CMonitor::isSolitaryBlocked(bool full) {
     }
 
     for (auto const& ws : State::Workspace::state()->workspaces()) {
-        if (ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != m_self)
+        if (ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->monitorRef() != m_self)
             continue;
 
         reasons |= SC_WORKSPACES;

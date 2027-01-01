@@ -20,7 +20,7 @@ constexpr const Vector2D DEFAULT_SIZE = {640, 400};
 void CDefaultFloatingAlgorithm::newTarget(SP<ITarget> target) {
     const auto WORK_AREA    = m_parent->space()->workArea(true);
     const auto DESIRED_GEOM = target->desiredGeometry();
-    const auto MONITOR_POS  = m_parent->space()->workspace()->m_monitor->logicalBox().pos();
+    const auto MONITOR_POS  = m_parent->space()->workspace()->monitorRef()->logicalBox().pos();
 
     CBox       windowGeometry;
 
@@ -123,10 +123,10 @@ void CDefaultFloatingAlgorithm::movedTarget(SP<ITarget> target, std::optional<Ve
 
         const auto BOX = target->position();
 
-        if (!m_parent->space() || !m_parent->space()->workspace() || !m_parent->space()->workspace()->m_monitor)
+        if (!m_parent->space() || !m_parent->space()->workspace() || !m_parent->space()->workspace()->monitorRef())
             return;
 
-        const auto THIS_BOX = m_parent->space()->workspace()->m_monitor->logicalBox();
+        const auto THIS_BOX = m_parent->space()->workspace()->monitorRef()->logicalBox();
 
         if (!THIS_BOX.intersection(BOX).empty()) {
             // Update the m_datas cache without repositioning
@@ -162,7 +162,7 @@ void CDefaultFloatingAlgorithm::movedTarget(SP<ITarget> target, std::optional<Ve
 
     } else {
         // calculate new position
-        const auto THIS_MON_POS = m_parent->space()->workspace()->m_monitor->m_position;
+        const auto THIS_MON_POS = m_parent->space()->workspace()->monitorRef()->m_position;
         const auto OLD_POS      = target->position().pos();
         const auto MON_FROM_OLD = State::monitorState()->query().vec(OLD_POS).run();
         const auto NEW_POS      = MON_FROM_OLD ? OLD_POS - MON_FROM_OLD->m_position + THIS_MON_POS : OLD_POS;

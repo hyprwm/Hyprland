@@ -52,10 +52,10 @@ void CGlobalWindowController::moveWindowToWorkspace(PHLWINDOW pWindow, PHLWORKSP
     const PHLWINDOW pFirstWindowOnWorkspace   = pWorkspace->getFirstWindow();
     const int       visibleWindowsOnWorkspace = pWorkspace->getWindowCount(true, std::nullopt, true);
     const auto      POSTOMON                  = pWindow->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - (pWindow->m_monitor ? pWindow->m_monitor->m_position : Vector2D{});
-    const auto      PWORKSPACEMONITOR         = pWorkspace->m_monitor.lock();
+    const auto      PWORKSPACEMONITOR         = pWorkspace->monitor();
 
     pWindow->moveToWorkspace(pWorkspace);
-    pWindow->m_monitor = pWorkspace->m_monitor;
+    pWindow->m_monitor = pWorkspace->monitorRef();
 
     static auto PGROUPONMOVETOWORKSPACE = CConfigValue<Config::BOOL>("group:group_on_movetoworkspace");
     if (*PGROUPONMOVETOWORKSPACE && visibleWindowsOnWorkspace == 1 && pFirstWindowOnWorkspace && pFirstWindowOnWorkspace != pWindow &&

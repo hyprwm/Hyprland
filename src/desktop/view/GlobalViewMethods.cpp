@@ -61,7 +61,7 @@ std::vector<SP<IView>> View::getViewsForWorkspace(PHLWORKSPACE ws) {
     }
 
     for (const auto& l : Desktop::layerState()->layers()) {
-        if (!l->mapped() || !l->acceptsInput() || !l->alphaNonZero() || l->m_monitor != ws->m_monitor)
+        if (!l->mapped() || !l->acceptsInput() || !l->alphaNonZero() || l->m_monitor != ws->monitorRef())
             continue;
 
         views.emplace_back(l);
@@ -92,7 +92,7 @@ std::vector<SP<IView>> View::getViewsForWorkspace(PHLWORKSPACE ws) {
 
         if (v->type() == VIEW_TYPE_LOCK_SCREEN) {
             const auto LOCK = Desktop::View::CSessionLock::fromView(v);
-            if (LOCK->monitor() != ws->m_monitor)
+            if (LOCK->monitor() != ws->monitorRef())
                 continue;
 
             views.emplace_back(LOCK);

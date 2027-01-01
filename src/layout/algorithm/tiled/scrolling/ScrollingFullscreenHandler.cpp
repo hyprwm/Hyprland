@@ -131,7 +131,7 @@ eFullscreenRequestResult CScrollingFullscreenHandler::requestFullscreen(const SF
     */
 
     if (!request.target || !getSpace() || request.target->space() != getSpace() || !m_scrollingAlgorithm->dataFor(request.target, true) || !request.target->window() ||
-        !request.target->window()->m_workspace || !request.target->window()->m_workspace->m_monitor)
+        !request.target->window()->m_workspace || !request.target->window()->m_workspace->monitorRef())
         return FULLSCREEN_REQUEST_FAILED;
 
     const auto TARGET = request.target;
@@ -139,7 +139,7 @@ eFullscreenRequestResult CScrollingFullscreenHandler::requestFullscreen(const SF
 
     const auto WINDOW    = TARGET->window();
     const auto WORKSPACE = WINDOW->m_workspace;
-    const auto MONITOR   = WORKSPACE->m_monitor.lock();
+    const auto MONITOR   = WORKSPACE->monitor();
 
     const auto REQUESTED_MODE = request.mode;
 
@@ -291,10 +291,10 @@ void CScrollingFullscreenHandler::setTargetFullscreenModeClient(const SP<Layout:
 }
 
 void CScrollingFullscreenHandler::updateTargetRulesAndDecos(const SP<Layout::ITarget> target) {
-    if (!target || !target->window() || !target->workspace() || !target->workspace()->m_monitor)
+    if (!target || !target->window() || !target->workspace() || !target->workspace()->monitorRef())
         return;
 
-    const auto MONITOR = target->workspace()->m_monitor.lock();
+    const auto MONITOR = target->workspace()->monitor();
     const auto WINDOW  = target->window();
 
     // If window is in a group, we need to update these values for ALL members of the group.
@@ -327,21 +327,21 @@ void CScrollingFullscreenHandler::syncTargetSizeAndPosition() {
 }
 
 void CScrollingFullscreenHandler::setNoMembersAboveFullscreen(const std::optional<SP<Layout::ITarget>> coveringFsTarget) {
-    if (!m_scrollingAlgorithm->m_parent || !getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->m_monitor)
+    if (!m_scrollingAlgorithm->m_parent || !getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->monitorRef())
         return;
 
     const auto WORKSPACE = getSpace()->workspace();
-    const auto MONITOR   = WORKSPACE->m_monitor;
+    const auto MONITOR   = WORKSPACE->monitorRef();
 
     // This should be in sync with default FS handling of setting all members below FS (IFullscreenHandler::setNoMembersAboveFullscreen())
     // For simply setting or unsetting no members above the FS window without scrolling specific logic
     const auto setNoMembersAboveFS_layoutUnaware = [&](const bool SET) {
-        if (!getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->m_monitor)
+        if (!getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->monitorRef())
             return;
 
         const auto SPACE     = getSpace();
         const auto WORKSPACE = SPACE->workspace();
-        const auto MONITOR   = WORKSPACE->m_monitor;
+        const auto MONITOR   = WORKSPACE->monitorRef();
 
         for (auto const& w : Desktop::windowState()->windows()) {
             if (w && w->m_workspace == getSpace()->workspace() && !isFullscreen(w->windowTarget()) && !(w->m_state & Desktop::View::WINDOW_STATE_PINNED)) {
@@ -724,12 +724,12 @@ void CScrollingFullscreenHandler::saveCurrentFsAndAllHiddenFloatingWindows(PHLWI
 }
 
 float CScrollingFullscreenHandler::fullscreenColumnWidth() const {
-    if (!getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->m_monitor || !m_scrollingAlgorithm->m_scrollingData ||
+    if (!getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->monitorRef() || !m_scrollingAlgorithm->m_scrollingData ||
         !m_scrollingAlgorithm->m_scrollingData->controller)
         return 1.F;
 
     const auto   USABLE         = m_scrollingAlgorithm->usableArea();
-    const auto   MONBOX         = getSpace()->workspace()->m_monitor->logicalBox();
+    const auto   MONBOX         = getSpace()->workspace()->monitorRef()->logicalBox();
     const bool   PRIMARY_HORIZ  = m_scrollingAlgorithm->m_scrollingData->controller->isPrimaryHorizontal();
     const double usablePrimary  = PRIMARY_HORIZ ? USABLE.w : USABLE.h;
     const double monitorPrimary = PRIMARY_HORIZ ? MONBOX.w : MONBOX.h;
@@ -744,7 +744,7 @@ bool CScrollingFullscreenHandler::columnCoversMonitor(SP<Layout::Tiled::SColumnD
 
     const auto SCROLLINGDATA = m_scrollingAlgorithm->m_scrollingData;
 
-    if (!col || !SCROLLINGDATA || !SCROLLINGDATA->controller || !getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->m_monitor)
+    if (!col || !SCROLLINGDATA || !SCROLLINGDATA->controller || !getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->monitorRef())
         return false;
 
     const int64_t COL_IDX = SCROLLINGDATA->idx(col);

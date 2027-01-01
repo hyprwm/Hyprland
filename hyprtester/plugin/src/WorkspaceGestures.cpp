@@ -58,7 +58,7 @@ namespace WorkspaceGestures {
     static void                                restorePrevious(PHLWORKSPACE previous) {
         // Output removal migrates workspaces; their current owner, not the captured output,
         // must receive the restoration. Never reactivate a workspace on a disabled monitor.
-        const auto MONITOR = previous ? previous->m_monitor.lock() : nullptr;
+        const auto MONITOR = previous ? previous->monitor() : nullptr;
         if (MONITOR && MONITOR->m_enabled)
             MONITOR->changeWorkspace(previous);
     }
@@ -131,7 +131,7 @@ namespace WorkspaceGestures {
         g_workspaces[2] = bounds ? State::Workspace::state()->createNamed("hyprtester-swipe-wrap", MONITOR) :
                                    State::Workspace::state()->createNumbered(Workspace::SWorkspaceNumberedID{9903}, MONITOR);
         for (const auto& workspace : g_workspaces) {
-            if (!workspace || workspace->m_monitor != MONITOR)
+            if (!workspace || workspace->monitorRef() != MONITOR)
                 return "Could not create workspace swipe fixture on the active monitor";
         }
 
@@ -218,7 +218,7 @@ namespace WorkspaceGestures {
             if (g_previous && !g_peerPrevious && MONITOR && MONITOR->m_enabled && MONITOR != g_monitor && MONITOR->m_activeWorkspace) {
                 g_peerPrevious  = MONITOR->m_activeWorkspace;
                 g_peerWorkspace = State::Workspace::state()->createNumbered(Workspace::SWorkspaceNumberedID{9910}, MONITOR);
-                if (g_peerWorkspace && g_peerWorkspace->m_monitor == MONITOR) {
+                if (g_peerWorkspace && g_peerWorkspace->monitorRef() == MONITOR) {
                     MONITOR->changeWorkspace(g_peerWorkspace);
                     ready = true;
                 }
@@ -443,7 +443,7 @@ namespace WorkspaceGestures {
         numberField(L, "offset_goal_y", WORKSPACE->m_renderOffset->goal().y);
         boolField(L, "forced", WORKSPACE->m_forceRendering);
         boolField(L, "mapped", WORKSPACE->visible());
-        const auto MONITOR = WORKSPACE->m_monitor.lock();
+        const auto MONITOR = WORKSPACE->monitor();
         boolField(L, "active", MONITOR && MONITOR->m_activeWorkspace == WORKSPACE);
         lua_pushstring(L, MONITOR ? MONITOR->m_name.c_str() : "");
         lua_setfield(L, -2, "monitor");

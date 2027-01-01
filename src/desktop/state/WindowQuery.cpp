@@ -74,7 +74,7 @@ PHLWINDOW CWindowQuery::inDirection(const SWindowDirectionQuery& query) const {
                 if (w->hasInputBlockedReasonsBesides(FOCUS_BLOCK_BELOW_FULLSCREEN))
                     continue;
 
-                if (query.workspace->m_monitor == w->m_monitor && query.workspace != w->m_workspace)
+                if (query.workspace->monitorRef() == w->m_monitor && query.workspace != w->m_workspace)
                     continue;
 
                 // Because we can't blanket ban finding window in direction if workspace has fullscreen, we need to only seek window if config options allow focus to wander away from FSed window
@@ -93,7 +93,7 @@ PHLWINDOW CWindowQuery::inDirection(const SWindowDirectionQuery& query) const {
                     !w->isAllowedOverFullscreen())
                     continue;
 
-                if (!*PMONITORFALLBACK && query.workspace->m_monitor != w->m_monitor)
+                if (!*PMONITORFALLBACK && query.workspace->monitorRef() != w->m_monitor)
                     continue;
 
                 if ((!Fullscreen::controller()->isFullscreen(w) && w->isFloating()) != floatingPreference)
@@ -171,13 +171,13 @@ PHLWINDOW CWindowQuery::inDirection(const SWindowDirectionQuery& query) const {
                 !w->m_workspace->visible())
                 continue;
 
-            if (query.workspace->m_monitor == w->m_monitor && query.workspace != w->m_workspace)
+            if (query.workspace->monitorRef() == w->m_monitor && query.workspace != w->m_workspace)
                 continue;
 
             if (Fullscreen::controller()->hasFullscreen(query.workspace) && !w->isAllowedOverFullscreen())
                 continue;
 
-            if (!*PMONITORFALLBACK && query.workspace->m_monitor != w->m_monitor)
+            if (!*PMONITORFALLBACK && query.workspace->monitorRef() != w->m_monitor)
                 continue;
 
             const auto DIST  = w->middle().distance(query.origin.middle());

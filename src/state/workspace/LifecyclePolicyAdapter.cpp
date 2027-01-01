@@ -70,7 +70,7 @@ class CHyprlandPolicyContext final : public IPolicyContext {
             if (!workspace)
                 continue;
 
-            const auto MONITOR = workspace->m_monitor.lock();
+            const auto MONITOR = workspace->monitor();
             snapshots.emplace_back(SWorkspaceSnapshot{
                 .identity       = workspaceIdentity(workspace.lock()),
                 .monitorAddress = MONITOR ? std::optional{MONITOR->m_name} : std::nullopt,

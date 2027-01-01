@@ -51,7 +51,7 @@ void CMasterAlgorithm::addTarget(SP<ITarget> target, bool firstMap) {
     static auto PSLAVECOUNTCENTER = CConfigValue<Config::INTEGER>("master:slave_count_for_center_master");
 
     const auto  PWORKSPACE = m_parent->space()->workspace();
-    const auto  PMONITOR   = PWORKSPACE->m_monitor;
+    const auto  PMONITOR   = PWORKSPACE->monitorRef();
 
     bool        dragOntoMaster = false;
 
@@ -321,7 +321,7 @@ void CMasterAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRec
     if (!PNODE)
         return;
 
-    const auto   PMONITOR            = m_parent->space()->workspace()->m_monitor;
+    const auto   PMONITOR            = m_parent->space()->workspace()->monitorRef();
     static auto  SLAVECOUNTFORCENTER = CConfigValue<Config::INTEGER>("master:slave_count_for_center_master");
     static auto  PSMARTRESIZING      = CConfigValue<Config::BOOL>("master:smart_resizing");
 
@@ -490,7 +490,7 @@ void CMasterAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection dir
 
     if (!PWINDOW2 && t->space() && t->space()->workspace()) {
         // try to find a monitor in dir
-        const auto PMONINDIR = State::monitorState()->query().relativeTo(t->space()->workspace()->m_monitor.lock()).inDirection(dir).run();
+        const auto PMONINDIR = State::monitorState()->query().relativeTo(t->space()->workspace()->monitor()).inDirection(dir).run();
         if (PMONINDIR)
             targetWs = PMONINDIR->m_activeWorkspace;
     } else if (PWINDOW2)
@@ -892,7 +892,7 @@ Config::ErrorResult CMasterAlgorithm::layoutMsg(const std::string_view& sv) {
 std::optional<Vector2D> CMasterAlgorithm::predictSizeForNewTarget() {
     static auto PNEWSTATUS = CConfigValue<std::string>("master:new_status");
 
-    const auto  MONITOR = m_parent->space()->workspace()->m_monitor;
+    const auto  MONITOR = m_parent->space()->workspace()->monitorRef();
 
     if (!MONITOR)
         return std::nullopt;
@@ -1040,7 +1040,7 @@ void CMasterAlgorithm::calculateWorkspace() {
         return;
 
     Hyprutils::Utils::CScopeGuard x([this] {
-        Monitor::Damage::monitor(m_parent->space()->workspace()->m_monitor.lock());
+        Monitor::Damage::monitor(m_parent->space()->workspace()->monitor());
 
         if (!m_forceWarps)
             return;
@@ -1061,7 +1061,7 @@ void CMasterAlgorithm::calculateWorkspace() {
     const auto                    WINDOWS          = getNodesNo();
     const auto                    STACKWINDOWS     = WINDOWS - MASTERS;
     const auto                    WORKAREA         = m_parent->space()->workArea();
-    const auto                    PMONITOR         = m_parent->space()->workspace()->m_monitor;
+    const auto                    PMONITOR         = m_parent->space()->workspace()->monitorRef();
     const auto                    reservedLeft     = PMONITOR ? PMONITOR->m_reservedArea.left() : 0;
     const auto                    reservedRight    = PMONITOR ? PMONITOR->m_reservedArea.right() : 0;
     const auto                    UNRESERVED_WIDTH = WORKAREA.width + reservedLeft + reservedRight;

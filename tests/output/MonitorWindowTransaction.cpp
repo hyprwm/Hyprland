@@ -414,7 +414,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
         window->m_monitor->m_enabled = true;
         window->presentation().stageWorkspace();
         window->m_workspace = workspace;
-        window->m_monitor   = workspace->m_monitor;
+        window->m_monitor   = workspace->monitorRef();
     }
 
     void commit(PHLWINDOW window, const Vector2D& geometry, const Vector2D& acknowledged, bool newBuffer = true, bool withBuffer = true, bool withTexture = true,

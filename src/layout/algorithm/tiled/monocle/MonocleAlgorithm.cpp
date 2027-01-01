@@ -234,7 +234,7 @@ void CMonocleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection di
     if (!t || !t->space() || !t->space()->workspace())
         return;
 
-    const auto PMONITOR  = t->space()->workspace()->m_monitor.lock();
+    const auto PMONITOR  = t->space()->workspace()->monitor();
     const auto PMONINDIR = State::monitorState()->query().relativeTo(PMONITOR).inDirection(dir).run();
 
     // if we found a monitor, move the window there

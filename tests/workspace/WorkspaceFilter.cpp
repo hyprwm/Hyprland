@@ -30,7 +30,15 @@ class CFilterTestWorkspace final : public IAbstractWorkspace {
         return m_addressableName;
     }
 
-    virtual SP<Monitor::IMonitorAddressable> monitor() const override {
+    virtual SP<Monitor::IMonitorAddressable> monitorAddressable() const override {
+        return {};
+    }
+
+    virtual PHLMONITOR monitor() const override {
+        return {};
+    }
+
+    virtual PHLMONITORREF monitorRef() const override {
         return {};
     }
 

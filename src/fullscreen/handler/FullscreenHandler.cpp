@@ -92,13 +92,13 @@ SFullscreenMode IFullscreenHandler::getFullscreenModes(SP<Layout::ITarget> targe
 }
 
 eFullscreenRequestResult IFullscreenHandler::requestFullscreen(const SFullscreenRequest& request) {
-    if (!request.target || !request.target->window() || !request.target->workspace() || !request.target->workspace()->m_monitor)
+    if (!request.target || !request.target->window() || !request.target->workspace() || !request.target->workspace()->monitorRef())
         return FULLSCREEN_REQUEST_FAILED;
 
     const auto TARGET    = request.target;
     const auto WINDOW    = TARGET->window();
     const auto WORKSPACE = TARGET->workspace();
-    const auto MONITOR   = WORKSPACE->m_monitor.lock();
+    const auto MONITOR   = WORKSPACE->monitor();
 
     setTargetFullscreenModeInternal(TARGET, request.mode);
 
@@ -164,10 +164,10 @@ void IFullscreenHandler::setTargetFullscreenModeClient(const SP<Layout::ITarget>
 }
 
 void IFullscreenHandler::updateTargetRulesAndDecos(const SP<Layout::ITarget> target) {
-    if (!target || !target->window() || !target->workspace() || !target->workspace()->m_monitor)
+    if (!target || !target->window() || !target->workspace() || !target->workspace()->monitorRef())
         return;
 
-    const auto MONITOR = target->workspace()->m_monitor.lock();
+    const auto MONITOR = target->workspace()->monitor();
     const auto WINDOW  = target->window();
 
     // Target must be a fullscreen window as considered by window/workspace rule matchers by now.
@@ -190,7 +190,7 @@ void IFullscreenHandler::updateTargetRulesAndDecos(const SP<Layout::ITarget> tar
 }
 
 void IFullscreenHandler::setTargetSizeAndPosition(const SP<Layout::ITarget> target) {
-    if (!target || !target->window() || !target->workspace() || !target->workspace()->m_monitor)
+    if (!target || !target->window() || !target->workspace() || !target->workspace()->monitorRef())
         return;
 
     const auto TARGET_INTERNAL_MODE = getFullscreenModes(target).internal;
@@ -200,7 +200,7 @@ void IFullscreenHandler::setTargetSizeAndPosition(const SP<Layout::ITarget> targ
         return;
 
     const auto WORKSPACE = target->workspace();
-    const auto MONITOR   = WORKSPACE->m_monitor.lock();
+    const auto MONITOR   = WORKSPACE->monitor();
 
     // must set pos of the highest level target (i.e. if target a part of a group, must set that group's pos which will set the pos of all member targets)
     const auto LAYOUT_TARGET = target->window()->layoutTarget();
@@ -221,11 +221,11 @@ void IFullscreenHandler::syncTargetSizeAndPosition() {
     const auto TARGET_INTERNAL_MODE = getFullscreenModes(FS_TARGET).internal;
 
     // If not FS, let the layout's recalculate() handle window pos/size
-    if (!FS_TARGET || !FS_TARGET->window() || !FS_TARGET->workspace() || !FS_TARGET->workspace()->m_monitor || TARGET_INTERNAL_MODE == FSMODE_NONE)
+    if (!FS_TARGET || !FS_TARGET->window() || !FS_TARGET->workspace() || !FS_TARGET->workspace()->monitorRef() || TARGET_INTERNAL_MODE == FSMODE_NONE)
         return;
 
     const auto WORKSPACE = FS_TARGET->workspace();
-    const auto MONITOR   = WORKSPACE->m_monitor.lock();
+    const auto MONITOR   = WORKSPACE->monitor();
     const auto WINDOW    = FS_TARGET->window();
 
     // must set pos of the highest level target (i.e. if target a part of a group, must set that group's pos which will set the pos of all member targets)
@@ -269,12 +269,12 @@ void IFullscreenHandler::syncTargetSizeAndPosition() {
 }
 
 void IFullscreenHandler::setNoMembersAboveFullscreen(const std::optional<SP<Layout::ITarget>> coveringFsTarget) {
-    if (!getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->m_monitor)
+    if (!getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->monitorRef())
         return;
 
     const auto SPACE     = getSpace();
     const auto WORKSPACE = SPACE->workspace();
-    const auto MONITOR   = WORKSPACE->m_monitor;
+    const auto MONITOR   = WORKSPACE->monitorRef();
 
     const bool SET = hasFullscreen(true);
 

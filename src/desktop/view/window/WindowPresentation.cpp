@@ -292,7 +292,7 @@ void CWindowPresentation::stageWorkspace() {
     holdFullscreenState();
     m_heldWorkspace = SHeldWorkspace{
         .workspace  = WORKSPACE,
-        .monitor    = WORKSPACE ? WORKSPACE->m_monitor : m_window.m_monitor,
+        .monitor    = WORKSPACE ? WORKSPACE->monitorRef() : m_window.m_monitor,
         .wasVisible = WORKSPACE && WORKSPACE->visible(),
     };
     MONITOR->m_windowTransaction->queue(m_window.m_self.lock(), m_window.geometricBox(IGeometric::GEOMETRIC_GOAL), true);
@@ -498,7 +498,7 @@ bool CWindowPresentation::visibleOn(PHLMONITOR pMonitor) const {
         pWindow->presentation().alphaValue(WINDOW_ALPHA_MOVE_TO_WORKSPACE) > 0.F && !PWINDOWWORKSPACE->visible())
         return true;
 
-    if (PWINDOWWORKSPACE && PWINDOWWORKSPACE->m_monitor == pMonitor) {
+    if (PWINDOWWORKSPACE && PWINDOWWORKSPACE->monitorRef() == pMonitor) {
         if (PWINDOWWORKSPACE->m_renderOffset->isBeingAnimated() || PWINDOWWORKSPACE->m_alpha->isBeingAnimated() || PWINDOWWORKSPACE->m_forceRendering)
             return true;
 
@@ -564,7 +564,7 @@ bool CWindowPresentation::visible() const {
         return true;
 
     for (auto const& m : State::monitorState()->monitors()) {
-        if (PWORKSPACE && PWORKSPACE->m_monitor == m && (PWORKSPACE->m_renderOffset->isBeingAnimated() || PWORKSPACE->m_alpha->isBeingAnimated()))
+        if (PWORKSPACE && PWORKSPACE->monitorRef() == m && (PWORKSPACE->m_renderOffset->isBeingAnimated() || PWORKSPACE->m_alpha->isBeingAnimated()))
             return true;
 
         if (m->m_activeSpecialWorkspace == PWORKSPACE)

@@ -38,7 +38,7 @@ namespace SpecialWorkspaceGestures {
     static void                         releaseWorkspace(PHLWORKSPACE workspace) {
         if (!workspace)
             return;
-        const auto MONITOR = workspace->m_monitor.lock();
+        const auto MONITOR = workspace->monitor();
         if (MONITOR && MONITOR->m_enabled && MONITOR->m_activeSpecialWorkspace == workspace) {
             MONITOR->setSpecialWorkspace(nullptr, Monitor::WORKSPACE_CHANGE_NO_FOCUS);
             MONITOR->m_specialFade->warp();
@@ -74,7 +74,7 @@ namespace SpecialWorkspaceGestures {
         g_monitor      = MONITOR;
         g_workspace    = State::Workspace::state()->createSpecial(NAME, MONITOR);
         g_workspaceRef = g_workspace;
-        if (!g_workspace || g_workspace->m_monitor != MONITOR)
+        if (!g_workspace || g_workspace->monitorRef() != MONITOR)
             return "Could not create the special swipe fixture";
 
         MONITOR->m_specialFade->warp();
@@ -130,7 +130,7 @@ namespace SpecialWorkspaceGestures {
             result.values[3]       = workspace->m_renderOffset->value().y;
             result.values[4]       = workspace->m_renderOffset->goal().x;
             result.values[5]       = workspace->m_renderOffset->goal().y;
-            result.owner           = workspace->m_monitor;
+            result.owner           = workspace->monitorRef();
             result.visible         = workspace->visible();
             result.forced          = workspace->m_forceRendering;
             result.alphaAnimating  = workspace->m_alpha->isBeingAnimated();
@@ -193,7 +193,7 @@ namespace SpecialWorkspaceGestures {
             destinationBefore = snapshot(nullptr, PEER);
         });
         PEER->setSpecialWorkspace(g_workspace);
-        if (!observed || g_workspace->m_monitor != PEER || PEER->m_activeSpecialWorkspace != g_workspace || !g_workspace->visible())
+        if (!observed || g_workspace->monitorRef() != PEER || PEER->m_activeSpecialWorkspace != g_workspace || !g_workspace->visible())
             return "Special workspace did not visibly replace the destination special";
         if (snapshot(nullptr, monitor) != sourceBefore || snapshot(nullptr, PEER) != destinationBefore)
             return "Move cleanup changed source or destination monitor fade/dim/blur";
@@ -263,7 +263,7 @@ namespace SpecialWorkspaceGestures {
         // This assertion precedes every late event: an end/update cannot hide a missing signal listener.
         if (!sessionReleased() || g_workspace->m_forceRendering != FORCED)
             return "Invalidation did not immediately release the session and its owned rendering hold";
-        const auto OWNER       = g_workspace->m_monitor.lock();
+        const auto OWNER       = g_workspace->monitor();
         const auto WORKSPACE   = snapshot(g_workspace, OWNER);
         const auto REPLACEMENT = snapshot(g_replacement, MONITOR);
         update(150);
@@ -385,7 +385,7 @@ namespace SpecialWorkspaceGestures {
 
     static int luaSnapshot(lua_State* L) {
         const auto WORKSPACE = g_workspaceRef.lock();
-        const auto MONITOR   = WORKSPACE ? WORKSPACE->m_monitor.lock() : g_monitor.lock();
+        const auto MONITOR   = WORKSPACE ? WORKSPACE->monitor() : g_monitor.lock();
         const auto SNAPSHOT  = snapshot(WORKSPACE, MONITOR);
         lua_newtable(L);
         boolField(L, "exists", !!WORKSPACE);

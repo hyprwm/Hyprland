@@ -71,7 +71,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
     const auto PNODE = m_dwindleNodesData.emplace_back(makeShared<SDwindleNodeData>());
     PNODE->self      = PNODE;
 
-    const auto  PMONITOR   = m_parent->space()->workspace()->m_monitor;
+    const auto  PMONITOR   = m_parent->space()->workspace()->monitorRef();
     const auto  PWORKSPACE = m_parent->space()->workspace();
 
     static auto PUSEACTIVE    = CConfigValue<Config::BOOL>("dwindle:use_active_for_splits");
@@ -323,7 +323,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
     static auto PSMARTRESIZING = CConfigValue<Config::BOOL>("dwindle:smart_resizing");
 
     // get some data about our window
-    const auto PMONITOR         = m_parent->space()->workspace()->m_monitor;
+    const auto PMONITOR         = m_parent->space()->workspace()->monitorRef();
     const auto MONITOR_WORKAREA = PMONITOR->logicalBoxMinusReserved();
     const auto BOX              = target->position();
     const bool DISPLAYLEFT      = STICKS(BOX.x, MONITOR_WORKAREA.x);
@@ -569,7 +569,7 @@ void CDwindleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection di
 
     const auto PMONITORFOCAL = State::monitorState()->query().vec(FOCAL_POINT.value_or(t->position().middle())).run();
 
-    if (PMONITORFOCAL != m_parent->space()->workspace()->m_monitor && !*PMONITORFALLBACK)
+    if (PMONITORFOCAL != m_parent->space()->workspace()->monitorRef() && !*PMONITORFALLBACK)
         return; // noop
 
     // if we're moving directly toward the most immediate split divider, and
@@ -590,7 +590,7 @@ void CDwindleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection di
 
     t->window()->presentation().setAnimationsToMove();
 
-    if (PMONITORFOCAL != m_parent->space()->workspace()->m_monitor) {
+    if (PMONITORFOCAL != m_parent->space()->workspace()->monitorRef()) {
         // move with a focal point
 
         if (PMONITORFOCAL->m_activeWorkspace)
@@ -614,7 +614,7 @@ void CDwindleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection di
 
 void CDwindleAlgorithm::calculateWorkspace() {
     const auto PWORKSPACE = m_parent->space()->workspace();
-    const auto PMONITOR   = PWORKSPACE->m_monitor;
+    const auto PMONITOR   = PWORKSPACE->monitorRef();
 
     if (!PMONITOR || Fullscreen::controller()->hasFullscreen(PWORKSPACE, true))
         return;

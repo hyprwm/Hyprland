@@ -27,7 +27,7 @@ CSpace::CSpace(PHLWORKSPACE parent) : m_parent(parent) {
         // During monitor disconnect/reconnect (e.g. sleep/wake), some workspaces
         // may have stale or null monitors. Guard against that to avoid crashing
         // when recalculating layout for workspaces mid-migration.
-        if (!m_parent || !m_parent->m_monitor)
+        if (!m_parent || !m_parent->monitorRef())
             return;
 
         recheckWorkArea();
@@ -76,14 +76,14 @@ void CSpace::setAlgorithmProvider(SP<CAlgorithm> algo) {
 }
 
 void CSpace::recheckWorkArea() {
-    if (!m_parent || !m_parent->m_monitor) {
+    if (!m_parent || !m_parent->monitorRef()) {
         LOG(Log::ERR, "CSpace: recheckWorkArea on no parent / mon?!");
         return;
     }
 
     const auto  WORKSPACERULE = Config::workspaceRuleMgr()->getWorkspaceRuleFor(m_parent.lock()).value_or(Config::CWorkspaceRule{});
 
-    auto        workArea = m_parent->m_monitor->logicalBoxMinusReserved();
+    auto        workArea = m_parent->monitorRef()->logicalBoxMinusReserved();
 
     static auto PGAPSOUTDATA   = CConfigValue<Config::IComplexConfigValue>("general:gaps_out");
     static auto PFLOATGAPSDATA = CConfigValue<Config::IComplexConfigValue>("general:float_gaps");
@@ -101,8 +101,8 @@ void CSpace::recheckWorkArea() {
     auto                   floatWorkArea = workArea;
 
     reservedFloatGaps.applyip(floatWorkArea);
-    const auto PIXEL_GAPS = gapExtentsInPixels({{reservedGaps.left(), reservedGaps.top()}, {reservedGaps.right(), reservedGaps.bottom()}}, m_parent->m_monitor->m_scale);
-    m_workArea            = boxWithPixelGaps(workArea, PIXEL_GAPS, m_parent->m_monitor->m_position, m_parent->m_monitor->m_scale);
+    const auto PIXEL_GAPS = gapExtentsInPixels({{reservedGaps.left(), reservedGaps.top()}, {reservedGaps.right(), reservedGaps.bottom()}}, m_parent->monitorRef()->m_scale);
+    m_workArea            = boxWithPixelGaps(workArea, PIXEL_GAPS, m_parent->monitorRef()->m_position, m_parent->monitorRef()->m_scale);
     m_floatingWorkArea    = floatWorkArea;
 }
 

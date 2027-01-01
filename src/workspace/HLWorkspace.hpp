@@ -26,7 +26,10 @@ namespace Workspace {
         WorkspaceID                         id() const override;
         const std::string&                  displayName() const override;
         const std::string&                  addressableName() const override;
-        SP<Monitor::IMonitorAddressable>    monitor() const override;
+        SP<Monitor::IMonitorAddressable>    monitorAddressable() const override;
+        PHLMONITOR                          monitor() const override;
+        PHLMONITORREF                       monitorRef() const override;
+        void                                setMonitor(const PHLMONITORREF& monitor);
 
         SP<Layout::CSpace>                  space() const;
         std::optional<WorkspaceIDContainer> numberedID() const;
@@ -35,7 +38,6 @@ namespace Workspace {
 
         WP<CHLWorkspace>                    m_self;
 
-        PHLMONITORREF                       m_monitor;
         bool                                m_forceRendering  = false;
         bool                                m_wasCreatedEmpty = true;
 
@@ -81,6 +83,7 @@ namespace Workspace {
         virtual void applyTypeSpecificRules(const Config::CWorkspaceRule&);
 
       private:
+        PHLMONITORREF                m_monitor;
         SP<Layout::CSpace>           m_space;
         CWorkspaceWindowFocusTracker m_focusTracker;
         std::string                  m_name       = "";

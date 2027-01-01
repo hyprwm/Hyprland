@@ -31,7 +31,7 @@ void Animation::Workspace::startAnimation(PHLWORKSPACE ws, eAnimationType type, 
     }
 
     static auto PWORKSPACEGAP = CConfigValue<Config::INTEGER>("general:gaps_workspaces");
-    const auto  PMONITOR      = ws->m_monitor.lock();
+    const auto  PMONITOR      = ws->monitor();
     const auto  ANIMSTYLE     = style.value_or(ws->m_alpha->getStyle());
 
     if (!PMONITOR)
@@ -187,7 +187,7 @@ static void applyFullscreenFadeState(PHLWORKSPACE ws, bool fullscreen, bool upda
             w->presentation().setFullscreenAlpha(Fullscreen::controller()->isAllowedOverPresentedFullscreen(w) ? 1.F : 0.F);
     }
 
-    const auto PMONITOR = ws->m_monitor.lock();
+    const auto PMONITOR = ws->monitor();
     if (!PMONITOR || ws->m_fullscreenPresentation)
         return;
 
@@ -243,7 +243,7 @@ void Animation::Workspace::overrideFullscreenFadeAmount(PHLWORKSPACE ws, float f
         w->updateFullscreenInputState();
     }
 
-    const auto PMONITOR = ws->m_monitor.lock();
+    const auto PMONITOR = ws->monitor();
     if (!PMONITOR || ws->m_fullscreenPresentation)
         return;
 

@@ -45,7 +45,7 @@ PHLMONITOR CWorkspaceCaptureSource::monitor() const {
         return m_lastMonitor.lock();
 
     const auto WORKSPACE = m_workspace.lock();
-    return WORKSPACE ? WORKSPACE->m_monitor.lock() : nullptr;
+    return WORKSPACE ? WORKSPACE->monitor() : nullptr;
 }
 
 Vector2D CWorkspaceCaptureSource::bufferSize() const {

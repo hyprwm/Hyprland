@@ -33,7 +33,7 @@ uint64_t CUnifiedWorkspaceSwipeGesture::sessionID() const {
 
 bool CUnifiedWorkspaceSwipeGesture::validOrigin() const {
     const auto MONITOR = m_monitor.lock();
-    return MONITOR && MONITOR->m_enabled && m_workspaceBegin && m_workspaceBegin->m_monitor == MONITOR && MONITOR->m_activeWorkspace == m_workspaceBegin;
+    return MONITOR && MONITOR->m_enabled && m_workspaceBegin && m_workspaceBegin->monitorRef() == MONITOR && MONITOR->m_activeWorkspace == m_workspaceBegin;
 }
 
 void CUnifiedWorkspaceSwipeGesture::resetListeners() {
@@ -72,7 +72,7 @@ void CUnifiedWorkspaceSwipeGesture::setPreviewAlpha(PHLWORKSPACE workspace, floa
 
 void CUnifiedWorkspaceSwipeGesture::restore(const SParticipant& participant) {
     const auto WORKSPACE = participant.workspace.lock();
-    const auto MONITOR   = WORKSPACE ? WORKSPACE->m_monitor.lock() : nullptr;
+    const auto MONITOR   = WORKSPACE ? WORKSPACE->monitor() : nullptr;
     if (!WORKSPACE || !MONITOR)
         return;
     if (WORKSPACE != m_workspaceBegin && (WORKSPACE->visible() || MONITOR->m_activeWorkspace == WORKSPACE))
@@ -458,7 +458,7 @@ bool CUnifiedWorkspaceSwipeGesture::endSegment() {
         if (!OWNS_SESSION())
             return false;
 
-        if (!MONITOR->m_enabled || ORIGIN->m_monitor != MONITOR || MONITOR->m_activeWorkspace != PWORKSPACEL) {
+        if (!MONITOR->m_enabled || ORIGIN->monitorRef() != MONITOR || MONITOR->m_activeWorkspace != PWORKSPACEL) {
             cancel();
             return false;
         }
@@ -496,7 +496,7 @@ bool CUnifiedWorkspaceSwipeGesture::endSegment() {
         if (!OWNS_SESSION())
             return false;
 
-        if (!MONITOR->m_enabled || ORIGIN->m_monitor != MONITOR || MONITOR->m_activeWorkspace != PWORKSPACER) {
+        if (!MONITOR->m_enabled || ORIGIN->monitorRef() != MONITOR || MONITOR->m_activeWorkspace != PWORKSPACER) {
             cancel();
             return false;
         }

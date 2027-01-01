@@ -27,7 +27,15 @@ class CQueryTestWorkspace final : public IAbstractWorkspace {
         return m_address;
     }
 
-    SP<Monitor::IMonitorAddressable> monitor() const override {
+    SP<Monitor::IMonitorAddressable> monitorAddressable() const override {
+        return {};
+    }
+
+    PHLMONITOR monitor() const override {
+        return {};
+    }
+
+    PHLMONITORREF monitorRef() const override {
         return {};
     }
 

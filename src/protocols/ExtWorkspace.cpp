@@ -106,7 +106,7 @@ CExtWorkspaceResource::CExtWorkspaceResource(WP<CExtWorkspaceManagerResource> ma
         sendGroup();
         if (m_manager) {
             m_manager->sendCoordinatesForGroup(OLD_MONITOR);
-            m_manager->sendCoordinatesForGroup(m_workspace->m_monitor);
+            m_manager->sendCoordinatesForGroup(m_workspace->monitorRef());
         }
     });
 
@@ -121,7 +121,7 @@ CExtWorkspaceResource::CExtWorkspaceResource(WP<CExtWorkspaceManagerResource> ma
         m_resource->sendName(m_workspace->displayName().c_str());
 
         if (m_manager) {
-            m_manager->sendCoordinatesForGroup(m_workspace->m_monitor);
+            m_manager->sendCoordinatesForGroup(m_workspace->monitorRef());
             m_manager->scheduleDone();
         }
     });
@@ -170,7 +170,7 @@ bool CExtWorkspaceResource::isActive() const {
     if (!m_workspace)
         return false;
 
-    auto const& monitor = m_workspace->m_monitor;
+    auto const& monitor = m_workspace->monitorRef();
     if (!monitor)
         return false;
 
@@ -217,7 +217,7 @@ void CExtWorkspaceResource::sendGroup() {
         m_group->workspaceLeave(m_resource);
 
     if (m_manager) {
-        m_group = m_manager->findGroup(m_workspace->m_monitor);
+        m_group = m_manager->findGroup(m_workspace->monitorRef());
 
         if (m_group)
             m_group->workspaceEnter(m_resource);
@@ -230,13 +230,13 @@ void CExtWorkspaceResource::commit() {
     // order is important
 
     if (m_pendingState.deactivate && isActive() && m_workspace->type() == Workspace::eWorkspaceType::SPECIAL)
-        m_workspace->m_monitor->setSpecialWorkspace(nullptr);
+        m_workspace->monitorRef()->setSpecialWorkspace(nullptr);
 
-    if (m_pendingState.targetMonitor && m_workspace && m_workspace->m_monitor != m_pendingState.targetMonitor)
+    if (m_pendingState.targetMonitor && m_workspace && m_workspace->monitorRef() != m_pendingState.targetMonitor)
         State::Workspace::placementController()->moveWorkspaceToMonitor(m_workspace.lock(), m_pendingState.targetMonitor.lock(), true);
 
     if (m_pendingState.activate && !isActive() && m_workspace)
-        m_workspace->m_monitor->changeWorkspace(m_workspace.lock());
+        m_workspace->monitorRef()->changeWorkspace(m_workspace.lock());
 
     m_pendingState.activate   = false;
     m_pendingState.deactivate = false;
@@ -312,7 +312,7 @@ WP<CExtWorkspaceGroupResource> CExtWorkspaceManagerResource::findGroup(const PHL
 
 void CExtWorkspaceManagerResource::sendGroupToWorkspaces(const WP<CExtWorkspaceGroupResource>& group) {
     for (auto& workspace : PROTO::extWorkspace->m_workspaces) {
-        if (workspace->m_manager == m_self && workspace->m_workspace && workspace->m_workspace->m_monitor == group->m_monitor)
+        if (workspace->m_manager == m_self && workspace->m_workspace && workspace->m_workspace->monitorRef() == group->m_monitor)
             workspace->sendGroup();
     }
 }
@@ -322,7 +322,7 @@ void CExtWorkspaceManagerResource::sendCoordinatesForGroup(const PHLMONITORREF& 
         return;
 
     const auto IN_GROUP = [&](const auto& resource) {
-        return resource != excluded && resource->m_manager == m_self && resource->m_workspace && resource->m_workspace->m_monitor == monitor;
+        return resource != excluded && resource->m_manager == m_self && resource->m_workspace && resource->m_workspace->monitorRef() == monitor;
     };
     const bool NUMBERED = std::ranges::all_of(PROTO::extWorkspace->m_workspaces, [&](const auto& resource) {
         if (!IN_GROUP(resource))
@@ -364,7 +364,7 @@ void CExtWorkspaceManagerResource::onWorkspaceCreated(const PHLWORKSPACE& worksp
         return;
     }
 
-    sendCoordinatesForGroup(workspace->m_monitor);
+    sendCoordinatesForGroup(workspace->monitorRef());
 }
 
 CExtWorkspaceProtocol::CExtWorkspaceProtocol(const wl_interface* iface, const int& ver, const std::string& name) : IWaylandProtocol(iface, ver, name) {

@@ -590,10 +590,10 @@ TEST_F(CWorkspaceCaptureSessionTest, MoveReplacesDisconnectListenerEvenWhenSizeI
     auto session = Screenshare::mgr()->newSession(nullptr, source());
     ASSERT_TRUE(session);
     int  changes = 0, stops = 0;
-    auto changed           = session->m_events.constraintsChanged.listen([&] { ++changes; });
-    auto stopped           = session->m_events.stopped.listen([&] { ++stops; });
-    auto next              = makeMonitor({1080, 1920});
-    m_workspace->m_monitor = next;
+    auto changed = session->m_events.constraintsChanged.listen([&] { ++changes; });
+    auto stopped = session->m_events.stopped.listen([&] { ++stops; });
+    auto next    = makeMonitor({1080, 1920});
+    m_workspace->setMonitor(next);
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_EQ(session->monitor(), next);
     EXPECT_EQ(changes, 0);
@@ -650,13 +650,13 @@ TEST_F(CWorkspaceCaptureSessionTest, MissingMonitorStopsOnceAndDoesNotResumeOnRe
     int  stops = 0, changes = 0;
     auto stopped = session->m_events.stopped.listen([&] { ++stops; });
     auto changed = session->m_events.constraintsChanged.listen([&] { ++changes; });
-    m_workspace->m_monitor.reset();
+    m_workspace->setMonitor({});
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_FALSE(session->isActive());
     EXPECT_TRUE(frame->done());
     EXPECT_EQ(stops, 1);
     m_monitor->m_transformedSize = {800, 600};
-    m_workspace->m_monitor       = m_monitor;
+    m_workspace->setMonitor(m_monitor);
     m_workspace->m_events.monitorChanged.emit();
     session->stop();
     EXPECT_FALSE(session->isActive());
@@ -667,7 +667,7 @@ TEST_F(CWorkspaceCaptureSessionTest, MissingMonitorStopsOnceAndDoesNotResumeOnRe
 
 TEST_F(CWorkspaceCaptureSessionTest, FactoryRejectsNullStateButReturnsStoppedSessionForUnavailableSource) {
     EXPECT_FALSE(Screenshare::mgr()->newSession(nullptr, SP<Screenshare::CWorkspaceCaptureSource>{}));
-    m_workspace->m_monitor.reset();
+    m_workspace->setMonitor({});
     auto session = Screenshare::mgr()->newSession(nullptr, source());
     ASSERT_TRUE(session);
     EXPECT_FALSE(session->isActive());
@@ -1537,7 +1537,7 @@ static PHLWINDOW makeSnapshotTestWindow(PHLWORKSPACE workspace) {
     // Query tests need window metadata, not a window in the rendered scene.
     Desktop::windowState()->removeSafe(window);
     window->m_workspace        = workspace;
-    window->m_monitor          = workspace->m_monitor;
+    window->m_monitor          = workspace->monitorRef();
     snapshotTestMapped(window) = true;
     return window;
 }
@@ -1677,8 +1677,8 @@ TEST_F(CWorkspaceCaptureFrameTest, SnapshotDemandRequiresLiveSourceAndMatchingWo
     window->m_workspace = m_workspace;
     EXPECT_TRUE(Screenshare::mgr()->needsWorkspaceCaptureSnapshot(window));
 
-    auto otherMonitor      = makeMonitor({1080, 1920});
-    m_workspace->m_monitor = otherMonitor;
+    auto otherMonitor = makeMonitor({1080, 1920});
+    m_workspace->setMonitor(otherMonitor);
     m_workspace->m_events.monitorChanged.emit();
     EXPECT_FALSE(Screenshare::mgr()->needsWorkspaceCaptureSnapshot(window));
     window->m_monitor = otherMonitor;

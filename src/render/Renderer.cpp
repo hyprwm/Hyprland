@@ -266,7 +266,7 @@ void IHyprRenderer::renderWorkspaceWindowsFullscreen(CRenderContext& ctx, PHLMON
         if (!w->isFloating())
             continue;
 
-        if (w->presentation().monitor() == pWorkspace->m_monitor && SPECIAL != w->presentation().onSpecialWorkspace())
+        if (w->presentation().monitor() == pWorkspace->monitorRef() && SPECIAL != w->presentation().onSpecialWorkspace())
             continue;
 
         if (w->presentation().isFadingOutUnderFullscreen())
@@ -297,7 +297,7 @@ void IHyprRenderer::renderWorkspaceWindowsFullscreen(CRenderContext& ctx, PHLMON
         if (!Fullscreen::controller()->isPresentedFullscreen(w))
             continue;
 
-        if (w->presentation().monitor() == pWorkspace->m_monitor && SPECIAL != w->presentation().onSpecialWorkspace())
+        if (w->presentation().monitor() == pWorkspace->monitorRef() && SPECIAL != w->presentation().onSpecialWorkspace())
             continue;
 
         if (shouldRenderWindowInScene(w, pMonitor, pWorkspace, mode))
@@ -327,7 +327,7 @@ void IHyprRenderer::renderWorkspaceWindowsFullscreen(CRenderContext& ctx, PHLMON
         if (mode != eSceneMode::MONITOR && !shouldRenderWindowInScene(w, pMonitor, pWorkspace, mode))
             continue;
 
-        const bool mismatchedSpecialWorkspace = w->presentation().monitor() == pWorkspace->m_monitor && SPECIAL != w->presentation().onSpecialWorkspace();
+        const bool mismatchedSpecialWorkspace = w->presentation().monitor() == pWorkspace->monitorRef() && SPECIAL != w->presentation().onSpecialWorkspace();
 
         if (mismatchedSpecialWorkspace)
             continue;
@@ -425,7 +425,7 @@ void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMoni
         const auto PWORKSPACE           = w->presentation().workspace();
         const bool IGNORE_SPECIAL_CHECK = (w->presentation().movingFromMonitor() && (PWORKSPACE && !PWORKSPACE->visible()))
             // If the window is currently on a special workspace but is visible on this normal workspace, we should render it in this workspace as well
-            || (!SPECIAL && PWORKSPACE->m_monitor != pMonitor && w->presentation().onSpecialWorkspace() && w->presentation().visibleOn(pMonitor));
+            || (!SPECIAL && PWORKSPACE->monitorRef() != pMonitor && w->presentation().onSpecialWorkspace() && w->presentation().visibleOn(pMonitor));
 
         if (!IGNORE_SPECIAL_CHECK && SPECIAL != w->presentation().onSpecialWorkspace())
             continue;
@@ -1125,7 +1125,7 @@ void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR
     // special
     if (mode == eSceneMode::MONITOR) {
         for (auto const& ws : State::Workspace::state()->workspaces()) {
-            if (!ws || ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->m_monitor != pMonitor)
+            if (!ws || ws->m_alpha->value() <= 0.F || ws->type() != Workspace::eWorkspaceType::SPECIAL || ws->monitorRef() != pMonitor)
                 continue;
 
             if (Fullscreen::controller()->getPresentedFullscreenWindow(ws.lock()))
@@ -2419,7 +2419,7 @@ void IHyprRenderer::renderWorkspace(CRenderContext& ctx, PHLWORKSPACE workspace,
     if (mode == eSceneMode::MONITOR || !workspace)
         return;
 
-    const auto MONITOR = workspace->m_monitor.lock();
+    const auto MONITOR = workspace->monitor();
     if (!MONITOR)
         return;
 

@@ -32,7 +32,7 @@ CWorkspaceHistoryTracker::CWorkspaceHistoryTracker() {
 }
 
 void CWorkspaceHistoryTracker::track(PHLWORKSPACE ws) {
-    if (!ws || !ws->m_monitor)
+    if (!ws || !ws->monitorRef())
         return;
 
     static auto PALLOWWORKSPACECYCLES = CConfigValue<Config::BOOL>("binds:allow_workspace_cycles");
@@ -46,7 +46,7 @@ void CWorkspaceHistoryTracker::track(PHLWORKSPACE ws) {
     // Push the newly focused workspace to the top of our MRU list
     m_history.push_front(SHistoryEntry{
         .workspace = ws,
-        .monitor   = ws->m_monitor,
+        .monitor   = ws->monitorRef(),
         .target    = {.id = ws->id(), .address = ws->addressableName(), .displayName = ws->displayName(), .type = ws->type()},
     });
 }

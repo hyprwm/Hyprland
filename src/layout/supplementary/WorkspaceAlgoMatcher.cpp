@@ -119,7 +119,7 @@ void CWorkspaceAlgoMatcher::updateWorkspaceLayouts() {
     for (const auto& WORKSPACE : WORKSPACES) {
         // Workspaces can briefly outlive usable layout state while monitor
         // changes move or destroy them.
-        if (!WORKSPACE || !WORKSPACE->m_monitor || !WORKSPACE->space())
+        if (!WORKSPACE || !WORKSPACE->monitorRef() || !WORKSPACE->space())
             continue;
 
         const auto& SPACE     = WORKSPACE->space();

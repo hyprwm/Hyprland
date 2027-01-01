@@ -477,7 +477,7 @@ void CWindow::moveToWorkspace(PHLWORKSPACE pWorkspace) {
     m_swallowing->moveToWorkspace(pWorkspace);
 
     if (OLDWORKSPACE && OLDWORKSPACE->type() == Workspace::eWorkspaceType::SPECIAL && OLDWORKSPACE->getWindowCount() == 0 && *PCLOSEONLASTSPECIAL) {
-        if (const auto PMONITOR = OLDWORKSPACE->m_monitor.lock(); PMONITOR)
+        if (const auto PMONITOR = OLDWORKSPACE->monitor(); PMONITOR)
             PMONITOR->setSpecialWorkspace(nullptr);
     }
 }
@@ -995,7 +995,7 @@ void CWindow::onConfigureRequest(const CBox& box) {
         return; // further things are only for visible windows
 
     const auto monitorByRequestedPosition = State::monitorState()->query().vec(middle()).run();
-    const auto currentMonitor             = m_workspace->m_monitor.lock();
+    const auto currentMonitor             = m_workspace->monitor();
 
     LOG(Log::DEBUG,
         "onX11ConfigureRequest: window '{}' ({:#x}) - workspace '{}' (special={}), currentMonitor='{}', monitorByRequestedPosition='{}', pos={:.0f},{:.0f}, size={:.0f},{:.0f}",
@@ -1394,14 +1394,14 @@ void CWindow::mapWindow() {
                 PWORKSPACE = pWorkspace;
 
                 m_workspace = pWorkspace;
-                m_monitor   = pWorkspace->m_monitor;
+                m_monitor   = pWorkspace->monitorRef();
 
                 if (m_monitor && m_monitor->m_activeSpecialWorkspace && pWorkspace->type() != Workspace::eWorkspaceType::SPECIAL)
                     workspaceSilent = true;
 
                 if (!workspaceSilent) {
-                    if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL && pWorkspace->m_monitor)
-                        pWorkspace->m_monitor->setSpecialWorkspace(pWorkspace);
+                    if (pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL && pWorkspace->monitorRef())
+                        pWorkspace->monitorRef()->setSpecialWorkspace(pWorkspace);
                     else if (PMONITOR->m_activeWorkspace != pWorkspace && !(m_state & WINDOW_STATE_NO_INITIAL_FOCUS)) // NOLINTNEXTLINE
                         Actions::changeWorkspace(pWorkspace);
 

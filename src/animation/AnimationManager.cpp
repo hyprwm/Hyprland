@@ -138,7 +138,7 @@ static void handleUpdate(CAnimatedVariable<VarType>& av, bool warp) {
             return;
         animationsDisabled = w->m_ruleApplicator->noAnim().valueOr(animationsDisabled);
     } else if (auto ws = av.m_Context.pWorkspace.lock()) {
-        if (!ws->m_monitor.lock())
+        if (!ws->monitor())
             return;
     } else if (auto ls = av.m_Context.pLayer.lock()) {
         if (!State::monitorState()->query().vec(ls->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) + ls->size(Desktop::View::IGeometric::GEOMETRIC_GOAL) / 2.F).run())
@@ -222,7 +222,7 @@ void CHyprAnimationManager::tick() {
                 }
             }
             if (!owner) {
-                auto monitor = ws->m_monitor.lock();
+                auto monitor = ws->monitor();
                 if (!monitor)
                     continue;
                 owners.emplace_back(SDamageOwner{.workspace = ws, .monitor = monitor});

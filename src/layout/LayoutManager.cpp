@@ -366,7 +366,7 @@ void CLayoutManager::recalculateMonitor(PHLMONITOR m, eRecalculateMonitorReason 
 
 void CLayoutManager::invalidateMonitorGeometries(PHLMONITOR m) {
     for (const auto& ws : State::Workspace::state()->workspaces()) {
-        if (ws && ws->m_monitor == m) {
+        if (ws && ws->monitorRef() == m) {
             const auto& SPACE = ws->space();
             SPACE->recheckWorkArea();
             SPACE->recalculate(RECALCULATE_REASON_INVALIDATE_MONITOR_GEOMETRIES);

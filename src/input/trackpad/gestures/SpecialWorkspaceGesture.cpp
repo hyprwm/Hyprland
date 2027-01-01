@@ -32,7 +32,7 @@ CSpecialWorkspaceGesture::~CSpecialWorkspaceGesture() {
 }
 
 static bool isActiveSpecialOnMonitor(const PHLWORKSPACE& workspace, const PHLMONITOR& monitor) {
-    return monitor && monitor->m_enabled && workspace && workspace->m_monitor == monitor && monitor->m_activeSpecialWorkspace == workspace && workspace->visible();
+    return monitor && monitor->m_enabled && workspace && workspace->monitorRef() == monitor && monitor->m_activeSpecialWorkspace == workspace && workspace->visible();
 }
 
 bool CSpecialWorkspaceGesture::ownsActiveSpecial() const {
@@ -70,7 +70,7 @@ void CSpecialWorkspaceGesture::begin(const ITrackpadGesture::STrackpadGestureBeg
     const auto SPECIAL_WORKSPACE_ADDRESS = Workspace::specialWorkspaceAddressFromName(m_specialWorkspaceName);
     auto       workspace                 = State::Workspace::state()->query().address(SPECIAL_WORKSPACE_ADDRESS).run();
     const bool ANIMATING_OUT             = workspace && workspace->visible();
-    const auto MONITOR                   = ANIMATING_OUT ? workspace->m_monitor.lock() : Desktop::focusState()->monitor();
+    const auto MONITOR                   = ANIMATING_OUT ? workspace->monitor() : Desktop::focusState()->monitor();
 
     if (!MONITOR || !MONITOR->m_enabled)
         return;
@@ -89,7 +89,7 @@ void CSpecialWorkspaceGesture::begin(const ITrackpadGesture::STrackpadGestureBeg
 
     workspace->ready();
 
-    if (!MONITOR->m_enabled || workspace->m_monitor != MONITOR || MONITOR->m_activeSpecialWorkspace != workspace || !workspace->visible())
+    if (!MONITOR->m_enabled || workspace->monitorRef() != MONITOR || MONITOR->m_activeSpecialWorkspace != workspace || !workspace->visible())
         return;
 
     m_specialWorkspace = workspace;
@@ -165,7 +165,7 @@ void CSpecialWorkspaceGesture::finish(bool close) {
     const auto BLUR_TO        = m_monitorBlurTo;
     const auto OFFSET_TO      = m_workspaceOffsetTo;
     const auto ALPHA_TO       = m_workspaceAlphaTo;
-    const auto OWNER          = WORKSPACE ? WORKSPACE->m_monitor.lock() : nullptr;
+    const auto OWNER          = WORKSPACE ? WORKSPACE->monitor() : nullptr;
     const bool MOVED_PREVIEW  = m_sessionActive && m_hasPreview && OWNER != MONITOR && isActiveSpecialOnMonitor(WORKSPACE, OWNER);
     const auto PREVIEW_ALPHA  = m_lastPreviewAlpha;
     const auto PREVIEW_OFFSET = m_lastPreviewOffset;
@@ -205,7 +205,7 @@ void CSpecialWorkspaceGesture::finish(bool close) {
         MONITOR->setSpecialWorkspace(nullptr);
 
         // A synchronous listener may have installed new external state while we closed ours.
-        if (!MONITOR->m_enabled || MONITOR->m_activeSpecialWorkspace || WORKSPACE->m_monitor != MONITOR || WORKSPACE->visible())
+        if (!MONITOR->m_enabled || MONITOR->m_activeSpecialWorkspace || WORKSPACE->monitorRef() != MONITOR || WORKSPACE->visible())
             return;
 
         const auto GOAL_WS_ALPHA  = WORKSPACE->m_alpha->goal();

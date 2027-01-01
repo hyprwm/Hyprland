@@ -216,9 +216,9 @@ State::Workspace::STarget CWorkspaceResolver::getWorkspaceTargetFromString(const
         for (const auto& weak : State::Workspace::state()->workspaces()) {
             const auto workspace = weak.lock();
             const auto numbered  = workspace->numberedID();
-            if (numbered && (workspace->type() == ::Workspace::eWorkspaceType::SPECIAL || workspace->m_monitor != BASEMONITOR))
+            if (numbered && (workspace->type() == ::Workspace::eWorkspaceType::SPECIAL || workspace->monitorRef() != BASEMONITOR))
                 unavailable.insert(*numbered);
-            else if (!numbered && workspace->type() != ::Workspace::eWorkspaceType::SPECIAL && workspace->m_monitor == BASEMONITOR)
+            else if (!numbered && workspace->type() != ::Workspace::eWorkspaceType::SPECIAL && workspace->monitorRef() == BASEMONITOR)
                 named.emplace_back(workspace);
         }
         std::ranges::reverse(named);
@@ -286,7 +286,7 @@ State::Workspace::STarget CWorkspaceResolver::getWorkspaceTargetFromString(const
         std::vector<PHLWORKSPACE> named, numbered;
         for (const auto& weak : State::Workspace::state()->workspaces()) {
             const auto workspace = weak.lock();
-            if (workspace->type() == ::Workspace::eWorkspaceType::SPECIAL || (workspace->m_monitor != BASEMONITOR && !ALL_MONITORS))
+            if (workspace->type() == ::Workspace::eWorkspaceType::SPECIAL || (workspace->monitorRef() != BASEMONITOR && !ALL_MONITORS))
                 continue;
             (workspace->numberedID() ? numbered : named).emplace_back(workspace);
         }

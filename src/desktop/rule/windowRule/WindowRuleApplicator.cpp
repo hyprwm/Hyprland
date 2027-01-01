@@ -78,6 +78,7 @@ std::unordered_set<CWindowRuleEffectContainer::storageType> CWindowRuleApplicato
                                std::pair{std::ref(m_noScreenShare), [this] { return noScreenShareEffect(); }},
                                std::pair{std::ref(m_noVRR), [this] { return noVRREffect(); }},
                                std::pair{std::ref(m_noAutoHDR), [this] { return noAutoHDREffect(); }},
+                               std::pair{std::ref(m_preferHDR), [this] { return preferHDREffect(); }},
                                std::pair{std::ref(m_tonemap), [this] { return tonemapEffect(); }},
                                std::pair{std::ref(m_persistentSize), [this] { return persistentSizeEffect(); }},
                                std::pair{std::ref(m_stayFocused), [this] { return stayFocusedEffect(); }},
@@ -419,6 +420,11 @@ CWindowRuleApplicator::SRuleResult CWindowRuleApplicator::applyDynamicRule(const
             case WINDOW_RULE_EFFECT_NO_AUTO_HDR: {
                 m_noAutoHDR.first.set(std::get<bool>(value), Types::PRIORITY_WINDOW_RULE);
                 m_noAutoHDR.second |= rule->getPropertiesMask();
+                break;
+            }
+            case WINDOW_RULE_EFFECT_PREFER_HDR: {
+                m_preferHDR.first.set(std::get<bool>(value), Types::PRIORITY_WINDOW_RULE);
+                m_preferHDR.second |= rule->getPropertiesMask();
                 break;
             }
             case WINDOW_RULE_EFFECT_TONEMAP: {

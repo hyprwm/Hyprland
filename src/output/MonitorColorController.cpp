@@ -115,7 +115,7 @@ void CMonitorColorController::applyAutoHDR(bool wantHDR, bool configuredHDR) {
     if (!*PAUTOHDR || DESC_IS_HDR == wantHDR || (DESC_IS_HDR && configuredHDR))
         return;
 
-    const auto targetCM = wantHDR ? pMonitor->getAutoHDRType() : pMonitor->m_cmType;
+    const auto targetCM = wantHDR ? NCMType::CM_HDR : pMonitor->m_cmType;
     LOG(Log::INFO, "[CM] Auto HDR: changing monitor cm to {}", sc<uint8_t>(targetCM));
     pMonitor->applyCMType(targetCM, pMonitor->m_sdrEotf);
     m_previousFSWindow.reset(); // trigger CTM update
@@ -129,7 +129,7 @@ void CMonitorColorController::apply() {
     static auto PNONSHADER = CConfigValue<Config::INTEGER>("render:non_shader_cm");
     static auto PNSINTEROP = CConfigValue<Config::INTEGER>("render:non_shader_cm_interop");
 
-    const bool  configuredHDR = (pMonitor->m_cmType == NCMType::CM_HDR_EDID || pMonitor->m_cmType == NCMType::CM_HDR);
+    const bool  configuredHDR = pMonitor->m_cmType == NCMType::CM_HDR;
     const bool  canAutoHDR    = *PAUTOHDR && pMonitor->m_activeMonitorRule.m_iccFile.empty();
     bool        wantHDR       = configuredHDR;
 

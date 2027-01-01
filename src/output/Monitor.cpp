@@ -488,7 +488,7 @@ void CMonitor::applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdr
     m_activeCMType = cmType;
 
     // SDR presets must not carry EDID HDR metadata, or clients see headroom an SDR transfer function can't encode
-    const bool                                                        hdrPreset           = cmType == NCMType::CM_HDR || cmType == NCMType::CM_HDR_EDID;
+    const bool                                                        hdrPreset           = cmType == NCMType::CM_HDR;
     auto                                                              oldImageDescription = m_imageDescription;
     const auto                                                        chosenSdrEotf       = chooseTF(cmSdrEotf);
 
@@ -555,8 +555,7 @@ void CMonitor::applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdr
                                                           .maxCLL              = maxCLL,
                                                           .maxFALL             = maxFALL});
             break;
-        case NCMType::CM_HDR:
-        case NCMType::CM_HDR_EDID: m_imageDescription = getHDRImageDescription(cmType); break;
+        case NCMType::CM_HDR: m_imageDescription = getHDRImageDescription(); break;
         default: UNREACHABLE();
     }
 
@@ -587,8 +586,7 @@ bool CMonitor::applyMonitorRuleSoft(Config::CMonitorRule&& pMonitorRule) {
         switch (m_cmType) {
             case NCMType::CM_AUTO: m_cmType = m_enabled10bit && supportsWideColor() ? NCMType::CM_WIDE : NCMType::CM_SRGB; break;
             case NCMType::CM_EDID: m_cmType = m_output->parsedEDID.chromaticityCoords.has_value() ? NCMType::CM_EDID : NCMType::CM_SRGB; break;
-            case NCMType::CM_HDR:
-            case NCMType::CM_HDR_EDID: m_cmType = supportsHDR() ? m_cmType : NCMType::CM_SRGB; break;
+            case NCMType::CM_HDR: m_cmType = supportsHDR() ? m_cmType : NCMType::CM_SRGB; break;
             default: break;
         }
 
@@ -2379,24 +2377,20 @@ std::optional<NColorManagement::PImageDescription> CMonitor::getAutoHDRImageDesc
     if (!FS_WINDOW || FS_WINDOW->wlSurface()->resource() != surface || !prefersHDRFor(FS_WINDOW))
         return {};
 
-    return getHDRImageDescription(getAutoHDRType());
+    return getHDRImageDescription();
 }
 
-// true when cm_auto_hdr is prefer_hdr or prefer_hdredid and the auto HDR description may be the window's preferred one. window is this monitor's fullscreen window
+// whether the window should be told HDR is preferred, either by cm_auto_hdr (3 or 4) or by the prefer_hdr window rule. window is this monitor's fullscreen window
 bool CMonitor::prefersHDRFor(PHLWINDOW window) {
     static const auto PAUTOHDR = CConfigValue<Config::INTEGER>("render:cm_auto_hdr");
 
-    if (!window || *PAUTOHDR < 3 || !supportsHDR() || !m_activeMonitorRule.m_iccFile.empty() || m_cmType == NCMType::CM_HDR || m_cmType == NCMType::CM_HDR_EDID)
+    if (!window || !*PAUTOHDR || !supportsHDR() || !m_activeMonitorRule.m_iccFile.empty() || m_cmType == NCMType::CM_HDR)
         return false;
 
-    return !window->m_ruleApplicator->noAutoHDR().valueOrDefault();
-}
+    if (window->m_ruleApplicator->noAutoHDR().valueOrDefault())
+        return false;
 
-// CM type auto HDR switches to, EDID primaries for hdredid and prefer_hdredid
-NCMType::eCMType CMonitor::getAutoHDRType() {
-    static const auto PAUTOHDR = CConfigValue<Config::INTEGER>("render:cm_auto_hdr");
-
-    return *PAUTOHDR == 2 || *PAUTOHDR == 4 ? NCMType::CM_HDR_EDID : NCMType::CM_HDR;
+    return *PAUTOHDR >= 3 || window->m_ruleApplicator->preferHDR().valueOrDefault();
 }
 
 NColorManagement::SPCPRimaries CMonitor::getMasteringPrimaries() {
@@ -2417,18 +2411,15 @@ NColorManagement::SImageDescription::SPCMasteringLuminances CMonitor::getMasteri
     };
 }
 
-NColorManagement::PImageDescription CMonitor::getHDRImageDescription(NCMType::eCMType cmType) {
+NColorManagement::PImageDescription CMonitor::getHDRImageDescription() {
     const auto  masteringPrimaries = getMasteringPrimaries();
     const auto& defaultHDR         = DEFAULT_HDR_IMAGE_DESCRIPTION->value();
-    const bool  edidPrimaries      = cmType == NCMType::CM_HDR_EDID;
-    const auto  primaries =
-        edidPrimaries && m_output->parsedEDID.chromaticityCoords.has_value() ? masteringPrimaries : NColorManagement::getPrimaries(NColorManagement::CM_PRIMARIES_BT2020);
 
     return CImageDescription::from({
         .transferFunction    = NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ,
-        .primariesNameSet    = !edidPrimaries,
+        .primariesNameSet    = true,
         .primariesNamed      = NColorManagement::CM_PRIMARIES_BT2020,
-        .primaries           = primaries,
+        .primaries           = NColorManagement::getPrimaries(NColorManagement::CM_PRIMARIES_BT2020),
         .masteringPrimaries  = masteringPrimaries,
         .luminances          = {.min       = minLuminance() >= 0 ? minLuminance() : defaultHDR.getTFMinLuminance(),
                                 .max       = maxLuminance() > 0 ? sc<uint32_t>(maxLuminance()) : sc<uint32_t>(defaultHDR.getTFMaxLuminance()),

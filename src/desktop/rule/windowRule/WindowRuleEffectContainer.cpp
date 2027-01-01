@@ -75,6 +75,7 @@ static const std::vector<std::string> EFFECT_STRINGS = {
     "no_screen_share",        //
     "no_vrr",                 //
     "no_auto_hdr",            //
+    "prefer_hdr",             //
     "tonemap",                //
     "scroll_mouse",           //
     "scroll_touchpad",        //
@@ -87,7 +88,7 @@ static const std::vector<std::string> EFFECT_STRINGS = {
 
 // This is here so that if we change the rules, we get reminded to update
 // the strings.
-static_assert(WINDOW_RULE_EFFECT_LAST_STATIC == 63);
+static_assert(WINDOW_RULE_EFFECT_LAST_STATIC == 64);
 
 static SP<Config::Values::IValue> boolValue(const char* name, Config::BOOL def = false) {
     return makeShared<CBoolValue>(name, "", def);
@@ -173,6 +174,7 @@ CWindowRuleEffectContainer::CWindowRuleEffectContainer() : IEffectContainer<eWin
     registerStaticEffect(WINDOW_RULE_EFFECT_NO_SCREEN_SHARE, boolValue("no_screen_share"));
     registerStaticEffect(WINDOW_RULE_EFFECT_NO_VRR, boolValue("no_vrr"));
     registerStaticEffect(WINDOW_RULE_EFFECT_NO_AUTO_HDR, boolValue("no_auto_hdr"));
+    registerStaticEffect(WINDOW_RULE_EFFECT_PREFER_HDR, boolValue("prefer_hdr"));
     registerStaticEffect(WINDOW_RULE_EFFECT_TONEMAP, stringValue("tonemap"));
     registerStaticEffect(WINDOW_RULE_EFFECT_SCROLL_MOUSE, floatValue("scroll_mouse", 1.F, 0.01F, 10.F));
     registerStaticEffect(WINDOW_RULE_EFFECT_SCROLL_TOUCHPAD, floatValue("scroll_touchpad", 1.F, 0.01F, 10.F));

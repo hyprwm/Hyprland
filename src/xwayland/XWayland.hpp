@@ -135,6 +135,7 @@ namespace XWayland {
         HYPRATOM("DELETE"),
         HYPRATOM("TEXT"),
         HYPRATOM("INCR"),
+        HYPRATOM("_XWAYLAND_GLOBAL_OUTPUT_SCALE"),
 #endif
     };
 }

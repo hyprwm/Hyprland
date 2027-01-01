@@ -106,7 +106,7 @@ class CImageCopyCaptureCursorSession {
     void sendCursorEvents();
 
     void createFrame(SP<CExtImageCopyCaptureFrameV1> resource);
-    void destroyCaptureSession();
+    void destroyCaptureSession(bool sendStopped = true, bool resetResource = true);
     void sendConstraints();
 };
 

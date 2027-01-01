@@ -46,25 +46,53 @@ void CCursorshareSession::calculateConstraints() {
     const auto& cursorImage = Pointer::mgr()->currentCursorImage();
     m_constraintsChanged    = true;
 
-    // cursor is hidden, keep the previous constraints and render 0 alpha
-    if (!cursorImage.pBuffer)
-        return;
+    if (cursorImage.pBuffer) {
+        // TODO: should cursor share have a format bit flip for RGBA?
+        if (auto attrs = cursorImage.pBuffer->shm(); attrs.success && cursorImage.size.x > 0 && cursorImage.size.y > 0) {
+            m_format     = attrs.format;
+            m_hotspot    = cursorImage.hotspot;
+            m_bufferSize = cursorImage.size;
+            return;
+        }
+    } else if (const auto SURF = cursorImage.surface.lock(); SURF && SURF->resource()) {
+        const auto& current = SURF->resource()->m_current;
+        DRMFormat   fmt     = DRM_FORMAT_INVALID;
 
-    // TODO: should cursor share have a format bit flip for RGBA?
-    if (auto attrs = cursorImage.pBuffer->shm(); attrs.success) {
-        m_format = attrs.format;
-    } else {
-        // we only have shm cursors
-        return;
+        if (current.buffer) {
+            if (const auto attrs = current.buffer->dmabuf(); attrs.success)
+                fmt = attrs.format;
+            else if (const auto attrs = current.buffer->shm(); attrs.success)
+                fmt = attrs.format;
+        } else if (current.texture && current.texture->m_drmFormat != DRM_FORMAT_INVALID)
+            // SHM cursor buffers are released on commit; use the uploaded texture's format.
+            fmt = current.texture->m_drmFormat;
+
+        if (fmt == DRM_FORMAT_INVALID || !getPixelFormatFromDRM(fmt))
+            fmt = DRM_FORMAT_ARGB8888;
+        else if (const auto alphaFmt = NFormatUtils::alphaFormat(fmt); alphaFmt != DRM_FORMAT_INVALID)
+            fmt = alphaFmt;
+
+        if (current.texture && cursorImage.size.x > 0 && cursorImage.size.y > 0) {
+            m_format     = fmt;
+            m_hotspot    = cursorImage.hotspot;
+            m_bufferSize = cursorImage.size;
+            return;
+        }
     }
 
-    m_hotspot    = cursorImage.hotspot;
-    m_bufferSize = cursorImage.size;
+    // Cursor is hidden (or has no valid committed image): keep previous constraints,
+    // or fall back to a 1x1 ARGB8888 placeholder so the session never advertises
+    // DRM_FORMAT_INVALID / 0x0 and can render 0 alpha until a cursor is available.
+    if (m_format == DRM_FORMAT_INVALID || m_bufferSize.x <= 0 || m_bufferSize.y <= 0) {
+        m_format     = DRM_FORMAT_ARGB8888;
+        m_bufferSize = {1, 1};
+        m_hotspot    = {0, 0};
+    }
 }
 
 // TODO: allow render to buffer without monitor and remove monitor param
 eScreenshareError CCursorshareSession::share(PHLMONITOR monitor, SP<IHLBuffer> buffer, FSourceBoxCallback sourceBoxCallback, FScreenshareCallback callback) {
-    if (m_stopped || m_pointer.expired() || m_bufferSize == Vector2D(0, 0))
+    if (m_stopped || m_pointer.expired() || m_format == DRM_FORMAT_INVALID || m_bufferSize.x <= 0 || m_bufferSize.y <= 0)
         return ERROR_STOPPED;
 
     if UNLIKELY (!buffer || !buffer->m_resource || !buffer->m_resource->good()) {
@@ -113,9 +141,8 @@ eScreenshareError CCursorshareSession::share(PHLMONITOR monitor, SP<IHLBuffer> b
 }
 
 void CCursorshareSession::render(Render::CRenderContext& ctx) {
-    const auto  PERM = Permissions::mgr()->clientPermissionMode(m_client, PERMISSION_TYPE_CURSOR_POS);
-
-    const auto& cursorImage = Pointer::mgr()->currentCursorImage();
+    const auto PERM = Permissions::mgr()->clientPermissionMode(m_client, PERMISSION_TYPE_CURSOR_POS);
+    const auto tex  = Pointer::mgr()->getCurrentCursorTexture();
 
     // TODO: implement a monitor independent render mode to buffer that does this in CHyprRenderer::begin() or something like that
     ctx.m_data.transformDamage = false;
@@ -126,15 +153,16 @@ void CCursorshareSession::render(Render::CRenderContext& ctx) {
     if (PERM != PERMISSION_RULE_ALLOW_MODE_ALLOW || !overlaps) {
         // render black when not allowed
         Render::renderer()->draw(ctx, CClearPassElement::SClearData{Colors::BLACK});
-    } else if (!cursorImage.pBuffer || !cursorImage.surface || !cursorImage.bufferTex) {
+    } else if (!tex) {
         // render clear when cursor is probably hidden
         Render::renderer()->draw(ctx, CClearPassElement::SClearData{{0, 0, 0, 0}});
     } else {
+        Render::renderer()->draw(ctx, CClearPassElement::SClearData{{0, 0, 0, 0}});
         // render cursor
         Render::renderer()->draw(ctx,
                                  CTexPassElement::SRenderData{
-                                     .tex = cursorImage.bufferTex,
-                                     .box = {{}, cursorImage.bufferTex->m_size},
+                                     .tex = tex,
+                                     .box = {{}, m_bufferSize},
                                  });
     }
 

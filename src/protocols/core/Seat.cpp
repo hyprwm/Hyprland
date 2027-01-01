@@ -380,6 +380,12 @@ void CWLKeyboardResource::sendKeymap(SP<IKeyboard> keyboard) {
     if (keymap == m_lastKeymap)
         return;
 
+    // sending an invalid fd disconnects the client
+    if UNLIKELY (!fd.isValid()) {
+        LOG(Log::ERR, "sendKeymap: keyboard {} has no valid keymap fd, not sending", keyboard->m_hlName);
+        return;
+    }
+
     m_lastKeymap = keymap;
 
     const wl_keyboard_keymap_format format = keyboard ? WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1 : WL_KEYBOARD_KEYMAP_FORMAT_NO_KEYMAP;

@@ -38,10 +38,9 @@ TEST_CASE(followMouseShrink) {
     getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:follow_mouse_shrink' })");
 
     // follow_mouse 2 so cursor position determines focus (mode 1's delta threshold
-    // is unreliable with movecursor/simulateMouseMovement). float_switch_override_focus 2
+    // is unreliable with movecursor/simulateMouseMovement).
     // enables focus switching between floating windows.
     OK(getFromSocket("/eval hl.config({ input = { follow_mouse = 2 } })"));
-    OK(getFromSocket("/eval hl.config({ input = { float_switch_override_focus = 2 } })"));
 
     // Spawn two floating windows with a 20px gap
     // fms_a: position (100,100), size 400x400 -> hitbox [100,499] x [100,499]

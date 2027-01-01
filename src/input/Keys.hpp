@@ -19,5 +19,5 @@ namespace Input {
 
     using enum eKeyboardModifiers;
 
-    EXPOSE_ENUM_AS_MASK(eKeyboardModifiers, ModifierMask)
+    EXPOSE_ENUM_AS_MASK_WRAPPER(eKeyboardModifiers, ModifierMask)
 };

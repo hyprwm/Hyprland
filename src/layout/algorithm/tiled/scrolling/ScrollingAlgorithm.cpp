@@ -640,7 +640,7 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
 
         // click-down shouldn't cause viewport moves
         // only move viewport of clicked on a window, not a layer above a window
-        if (*PFOLLOW_FOCUS && e.state == WL_POINTER_BUTTON_STATE_RELEASED && (Desktop::focusState()->window() && !Input::mgr()->m_lastFocusOnLS))
+        if (*PFOLLOW_FOCUS && e.state == WL_POINTER_BUTTON_STATE_RELEASED && (Desktop::focusState()->window() && !Input::mgr()->m_lastPointerHitOnLS))
             focusOnInput(Desktop::focusState()->window()->layoutTarget(), (*PFOLLOW_FOCUS == 1) ? INPUT_MODE_CLICK : INPUT_MODE_SOFT);
     });
 

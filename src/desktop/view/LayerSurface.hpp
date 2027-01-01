@@ -31,7 +31,7 @@ namespace Desktop::View {
     };
 
     using enum eLayerFlags;
-    EXPOSE_ENUM_AS_MASK(eLayerFlags, LayerFlags);
+    EXPOSE_ENUM_AS_MASK_WRAPPER(eLayerFlags, LayerFlags);
 
     class CLayerSurface : public virtual IView,
                           public virtual CGeometricMovableAnimated,

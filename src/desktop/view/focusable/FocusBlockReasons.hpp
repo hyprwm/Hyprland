@@ -18,5 +18,5 @@ namespace Desktop::View {
     };
 
     using enum eFocusBlockReason;
-    EXPOSE_ENUM_AS_MASK(eFocusBlockReason, FocusBlockReasons)
+    EXPOSE_ENUM_AS_MASK_WRAPPER(eFocusBlockReason, FocusBlockReasons)
 }

@@ -372,7 +372,7 @@ def parse_descriptor_fields(root: Path) -> dict[str, dict[str, str]]:
     out["HL.MonitorSpec"]["output"] = "string"
     out["HL.MonitorSpec"]["scale"] = "string|number"
     out["HL.DeviceSpec"]["name"] = "string"
-    out["HL.WorkspaceRuleSpec"]["workspace"] = "string"
+    out["HL.WorkspaceRuleSpec"]["workspace"] = "string|number"
     out["HL.WorkspaceRuleSpec"]["enabled"] = "boolean"
     out["HL.WorkspaceRuleSpec"]["layout_opts"] = "table<string, string|number|boolean>"
     out["HL.WindowRuleSpec"]["name"] = "string"
@@ -914,6 +914,11 @@ def generate_stub(root: Path) -> str:
 
     lines.append("---@type HL.API")
     lines.append("hl = {}")
+    lines.append("")
+
+    lines.append("---The original Lua `require`, without Hyprland's error-handling behavior.")
+    lines.append("---@see require")
+    lines.append("__require = require")
     lines.append("")
 
     # include a tiny map of config key value types for users who query values dynamically

@@ -1,5 +1,6 @@
 #include "SystemInfo.hpp"
 #include "../../helpers/MiscFunctions.hpp"
+#include "../../helpers/string/StringUtils.hpp"
 
 #include "../../Compositor.hpp"
 #include "../../version.h"
@@ -31,14 +32,6 @@ std::string SystemInfo::getStatus(eOutputFormat fmt) {
         break;
     }
 
-    std::string backendStr;
-
-    switch (backendType) {
-        case Aquamarine::AQ_BACKEND_DRM: backendStr = "drm"; break;
-        case Aquamarine::AQ_BACKEND_WAYLAND: backendStr = "wayland"; break;
-        default: backendStr = "error"; break;
-    }
-
     if (fmt == IPC::Socket1::FORMAT_JSON) {
 
         return std::format(R"#(
@@ -47,14 +40,14 @@ std::string SystemInfo::getStatus(eOutputFormat fmt) {
     "backend": "{}"
 }}
 )#",
-                           Config::typeToString(Config::mgr()->type()), backendStr);
+                           Config::typeToString(Config::mgr()->type()), StringUtils::backendStr(backendType));
     }
 
     return std::format(R"#(
 configProvider: {}
 backend: {}
 )#",
-                       Config::typeToString(Config::mgr()->type()), backendStr);
+                       Config::typeToString(Config::mgr()->type()), StringUtils::backendStr(backendType));
 }
 
 std::string SystemInfo::getVersion(eOutputFormat fmt) {

@@ -202,7 +202,8 @@ bool CPointerConstraintController::apply(uint32_t time, const Vector2D& position
         return false;
 
     const auto REGION  = RULEWINDOW ? CRegion(*RULEBOX) : NATIVE->logicConstraintRegion();
-    const auto CLOSEST = REGION.closestPoint(position);
+    const auto FLOORED = position.floor();
+    const auto CLOSEST = REGION.containsPoint(FLOORED) ? position : REGION.closestPoint(FLOORED);
 
     // A window rule confines to the window, not to whichever child currently
     // has pointer focus. Native constraints still take precedence on entry.

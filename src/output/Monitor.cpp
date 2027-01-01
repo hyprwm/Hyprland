@@ -2311,7 +2311,8 @@ void CMonitor::onCursorMovedOnMonitor() {
 bool CMonitor::supportsWideColor() {
     switch (m_supportsWideColor) {
         case -1: return false;
-        case 1: return true;
+        case 1:
+        case 2: return true;
         default: return m_output->parsedEDID.supportsBT2020;
     }
 }
@@ -2349,6 +2350,13 @@ float CMonitor::maxCLL() {
 }
 
 bool CMonitor::wantsWideColor() {
+    // some monitors claim BT2020 support but ignore it in SDR, so wide CM looks washed out.
+    // they can still blank whenever BT2020 gets toggled though, e.g. when switching to HDR.
+    // always sending it avoids that, which may let certain monitor / gpu combos switch
+    // between SDR and HDR without a full blank.
+    if (m_supportsWideColor == 2)
+        return true;
+
     const auto& DESC = m_imageDescription->value();
     return supportsWideColor() && (wantsHDR() || (DESC.primariesNameSet && DESC.primariesNamed == CM_PRIMARIES_BT2020));
 }

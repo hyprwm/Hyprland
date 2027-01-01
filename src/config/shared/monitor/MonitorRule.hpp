@@ -55,7 +55,7 @@ namespace Config {
         Desktop::CReservedArea       m_reservedArea;
         std::string                  m_iccFile;
 
-        int                          m_supportsWideColor = 0;    // 0 - auto, 1 - force enable, -1 - force disable
+        int                          m_supportsWideColor = 0;    // 0 - auto, 1 - force enable, 2 - force enable and always signal BT2020, -1 - force disable
         int                          m_supportsHDR       = 0;    // 0 - auto, 1 - force enable, -1 - force disable
         float                        m_sdrMinLuminance   = 0.2F; // SDR -> HDR
         int                          m_sdrMaxLuminance   = 80;   // SDR -> HDR

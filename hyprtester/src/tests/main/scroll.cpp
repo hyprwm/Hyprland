@@ -4144,3 +4144,34 @@ TEST_CASE(scrollClosingUnfocusedLastColumnKeepsFocusedVisible) {
     ASSERT_CONTAINS(ACTIVE_AFTER, "class: c");
     ASSERT(Tests::getAttribute(ACTIVE_AFTER, "at"), AT_C);
 }
+
+
+TEST_CASE(scrollingSolitaryTiledWindowInWorkspaceMustCentre) {
+
+    // other test case must handle focus_fit_method tests since it's not applicable to newly solitary windows. Same with fullscreen_on_one_column since it makes no diff if it's centred or not in that case
+
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling', gaps_in = 0, gaps_out = 0, border_size = 0 }, scrolling = { column_width = 0.5, fullscreen_on_one_column = false } })"));
+
+    const auto tiledAttr = [](const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), "tiled"), attr); };
+
+    // test with no floating
+    SPAWN_KITTY("tiled");
+
+    EXPECT(tiledAttr("at"), "480,0");
+    EXPECT(tiledAttr("size"), "960,1080");
+
+    //test with floating
+    Tests::killAllWindows();
+    Tests::waitUntilWindowsN(0);
+
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'floater' }, float = true })"));
+
+    SPAWN_KITTY("floater");
+    ASSERT_CONTAINS(getClientBlock(getFromSocket("/clients"), "floater"), "floating: 1");
+
+    SPAWN_KITTY("tiled");
+
+    EXPECT(tiledAttr("floating"), "0");
+    EXPECT(tiledAttr("at"), "480,0");
+    EXPECT(tiledAttr("size"), "960,1080");
+}

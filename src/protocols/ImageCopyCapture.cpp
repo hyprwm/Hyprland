@@ -121,8 +121,8 @@ CImageCopyCaptureCursorSession::CImageCopyCaptureCursorSession(SP<CExtImageCopyC
 
         m_sessionResource = makeShared<CExtImageCopyCaptureSessionV1>(pMgr->client(), pMgr->version(), id);
 
-        m_sessionResource->setDestroy([this](CExtImageCopyCaptureSessionV1* pMgr) { destroyCaptureSession(); });
-        m_sessionResource->setOnDestroy([this](CExtImageCopyCaptureSessionV1* pMgr) { destroyCaptureSession(); });
+        m_sessionResource->setDestroy([this](CExtImageCopyCaptureSessionV1* pMgr) { destroyCaptureSession(false, true); });
+        m_sessionResource->setOnDestroy([this](CExtImageCopyCaptureSessionV1* pMgr) { destroyCaptureSession(false, true); });
 
         m_sessionResource->setCreateFrame([this](CExtImageCopyCaptureSessionV1* pMgr, uint32_t id) {
             if UNLIKELY (!m_sessionResource)
@@ -149,10 +149,10 @@ CImageCopyCaptureCursorSession::CImageCopyCaptureCursorSession(SP<CExtImageCopyC
             return;
         }
 
-        sendConstraints();
-
         m_listeners.constraintsChanged = m_session->m_events.constraintsChanged.listen([this]() { sendConstraints(); });
-        m_listeners.stopped            = m_session->m_events.stopped.listen([this]() { destroyCaptureSession(); });
+        m_listeners.stopped            = m_session->m_events.stopped.listen([this]() { destroyCaptureSession(true, false); });
+
+        sendConstraints();
     });
 
     if (!m_source || m_source->m_workspace || (!m_source->m_monitor && !m_source->m_window))
@@ -175,7 +175,7 @@ bool CImageCopyCaptureCursorSession::good() {
     return m_resource && m_resource->resource();
 }
 
-void CImageCopyCaptureCursorSession::destroyCaptureSession() {
+void CImageCopyCaptureCursorSession::destroyCaptureSession(bool sendStopped, bool resetResource) {
     m_listeners.constraintsChanged.reset();
     m_listeners.stopped.reset();
 
@@ -183,7 +183,11 @@ void CImageCopyCaptureCursorSession::destroyCaptureSession() {
         m_frameResource->sendFailed(EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_STOPPED);
     m_frameResource.reset();
 
-    m_sessionResource.reset();
+    if (sendStopped && m_session && m_sessionResource && m_sessionResource->resource())
+        m_sessionResource->sendStopped();
+
+    if (resetResource)
+        m_sessionResource.reset();
     m_session.reset();
 }
 
@@ -312,7 +316,9 @@ void CImageCopyCaptureCursorSession::sendConstraints() {
 
     auto format = m_session->format();
     if UNLIKELY (format == DRM_FORMAT_INVALID) {
+        m_listeners.stopped.reset();
         m_session->stop();
+        destroyCaptureSession(true, false);
         return;
     }
 

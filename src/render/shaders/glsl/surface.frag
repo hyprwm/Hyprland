@@ -107,7 +107,7 @@ void main() {
 #else
     pixColor =
 #endif
-        doColorManagement(pixColor, alpha, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange, 0.0
+        doColorManagement(pixColor, alpha, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange
 #if USE_ICC
                           ,
                           iccLut3D, iccLutSize

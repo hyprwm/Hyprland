@@ -61,6 +61,7 @@ void CMonitorResources::setImageDescription(NColorManagement::PImageDescription 
     if (m_mirrorTex)
         m_mirrorTex->m_imageDescription = getMirrorTexImageDescription();
     invalidateMirrorFB();
+    m_monitor->m_blurFBDirty = true;
 }
 
 SP<Render::IFramebuffer> CMonitorResources::getUnusedWorkBuffer() {

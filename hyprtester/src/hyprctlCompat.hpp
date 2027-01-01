@@ -13,4 +13,7 @@ struct SInstanceData {
 };
 
 std::vector<SInstanceData> instances();
+int                        connectSocket();
+bool                       sendSocketCommand(const std::string& cmd, const int socket);
+std::string                getSocketResponse(const int socket);
 std::string                getFromSocket(const std::string& cmd);

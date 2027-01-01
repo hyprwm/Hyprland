@@ -3972,26 +3972,49 @@ TEST_CASE(getSetOffsetLuaHelpers) {
     ASSERT_CONTAINS(getFromSocket("/repl hl.get_scrolling_offset()"), "200.0");
 }
 
+TEST_CASE(scrollingSolitaryTiledWindowInWorkspaceMustCentre) {
+
+    // other test case must handle focus_fit_method tests since it's not applicable to newly solitary windows. Same with fullscreen_on_one_column since it makes no diff if it's centred or not in that case
+
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling', gaps_in = 0, gaps_out = 0, border_size = 0 }, scrolling = { column_width = 0.5, fullscreen_on_one_column = false } })"));
+
+    const auto tiledAttr = [](const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), "tiled"), attr); };
+
+    // test with no floating
+    SPAWN_KITTY("tiled");
+
+    EXPECT(tiledAttr("at"), "480,0");
+    EXPECT(tiledAttr("size"), "960,1080");
+
+    //test with floating
+    Tests::killAllWindows();
+    Tests::waitUntilWindowsN(0);
+
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'floater' }, float = true })"));
+
+    SPAWN_KITTY("floater");
+    ASSERT_CONTAINS(getClientBlock(getFromSocket("/clients"), "floater"), "floating: 1");
+
+    SPAWN_KITTY("tiled");
+
+    EXPECT(tiledAttr("floating"), "0");
+    EXPECT(tiledAttr("at"), "480,0");
+    EXPECT(tiledAttr("size"), "960,1080");
+}
+
 TEST_CASE(scrollMoveWindowToOtherMonitorRetilesSource) {
     /*
-     Moving a window from monitor A to monitor B with a directional move (window_direction_monitor_fallback)
-     must re-tile the scrolling workspace it left on A.
-
-     The assertions are on the window that STAYS on A: once its neighbour is gone, its geometry must be the
-     same as it had as the first of two columns (viewport at the start of the tape).
-
-     The reference geometry is deliberately taken while TWO columns are open. A lone column is placed by the
-     same viewport code this test exercises (CScrollTapeController::calculateCameraOffset), so a reference
-     taken from a lone column would shift together with it.
-
-     A = HEADLESS-2 (left), B = HEADLESS-3 (created here, placed to the right of A by `auto-right`)
+     A directional move to the monitor on the right must re-tile both tapes, for every focus_fit_method.
+     A = HEADLESS-2 (x = 0), B = HEADLESS-3 (x = 1920). No gaps, so a column is 960 wide.
+     1: [b c d] | []   ->  [b c] | [d]
+     2: [b a]   | [c]  ->  [b]   | [c a]
+     3: [a]     | []   ->  []    | [a]
     */
-
     static constexpr const char* MON_A = "HEADLESS-2";
     static constexpr const char* MON_B = "HEADLESS-3";
 
-    OK(getFromSocket(
-        "r/eval hl.config({ general = { layout = 'scrolling' }, scrolling = { fullscreen_on_one_column = false }, binds = { window_direction_monitor_fallback = true } })"));
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling', gaps_in = 0, gaps_out = 0, border_size = 0 }, "
+                     "scrolling = { column_width = 0.5, fullscreen_on_one_column = false }, binds = { window_direction_monitor_fallback = true } })"));
 
     if (getFromSocket("/monitors all").contains(MON_B))
         OK(getFromSocket(std::format("/output remove {}", MON_B)));
@@ -4002,41 +4025,61 @@ TEST_CASE(scrollMoveWindowToOtherMonitorRetilesSource) {
             OK(getFromSocket(std::format("/output remove {}", MON_B)));
     });
 
-    const auto  clientAttr = [&](const std::string& cls, const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), cls), attr); };
+    const auto clientAttr = [](const std::string& cls, const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), cls), attr); };
 
-    // a window is on a monitor if its `monitor:` ID in /clients is the ID /monitors lists for that monitor ("Monitor <name> (ID <id>):")
     const auto isOnMonitor = [&](const std::string& cls, const std::string& monitor) -> bool {
         return getFromSocket("/monitors").contains(std::format("Monitor {} (ID {}):", monitor, clientAttr(cls, "monitor")));
     };
 
-    OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ monitor = '{}' }})", MON_A)));
+    const auto open = [&](const std::string& cls, const std::string& monitor) {
+        OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ monitor = '{}' }})", monitor)));
+        SPAWN_KITTY(cls);
+        ASSERT(isOnMonitor(cls, monitor), true);
+    };
 
-    // two columns on A
-    SPAWN_KITTY("col_moved");
-    ASSERT(isOnMonitor("col_moved", MON_A), true);
+    const auto moveToB = [&](const std::string& cls) {
+        OK(getFromSocket(std::format("/dispatch hl.dsp.focus({{ window = 'class:{}' }})", cls)));
+        OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'right' })"));
+        ASSERT(isOnMonitor(cls, MON_B), true);
+    };
 
-    SPAWN_KITTY("col_stays");
-    ASSERT(isOnMonitor("col_stays", MON_A), true);
+    const auto closeAll = [] {
+        Tests::killAllWindows();
+        Tests::waitUntilWindowsN(0);
+    };
 
-    // the first column is the leftmost one on A
-    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:col_moved' })"));
+    for (const int fitMethod : {0, 1, 2}) {
+        NLog::yellow("focus_fit_method = {}", fitMethod);
+        OK(getFromSocket(std::format("/eval hl.config({{ scrolling = {{ focus_fit_method = {} }} }})", fitMethod)));
 
-    const auto REF_AT   = clientAttr("col_moved", "at");
-    const auto REF_SIZE = clientAttr("col_moved", "size");
+        // 1: the two left behind fill A
+        closeAll();
+        for (const auto* cls : {"b", "c", "d"}) {
+            open(cls, MON_A);
+        }
+        moveToB("d");
+        EXPECT(clientAttr("b", "at"), "0,0");
+        EXPECT(clientAttr("c", "at"), "960,0");
+        EXPECT(clientAttr("d", "at"), "2400,0");
 
-    // 1: into the column of the second window
-    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'right' })"));
-    // 2: out of that column, into a new one on its right
-    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'right' })"));
-    // 3: nothing further right on A, so the monitor fallback moves it to B
-    OK(getFromSocket("/dispatch hl.dsp.window.move({ direction = 'right' })"));
+        // 2: B is occupied, and the one left behind on A is centred
+        closeAll();
+        open("c", MON_B);
+        EXPECT(clientAttr("c", "at"), "2400,0");
+        open("b", MON_A);
+        open("a", MON_A);
+        moveToB("a");
+        EXPECT(clientAttr("b", "at"), "480,0");
+        EXPECT(clientAttr("c", "at"), "1920,0");
+        EXPECT(clientAttr("a", "at"), "2880,0");
 
-    ASSERT(isOnMonitor("col_moved", MON_B), true);
-
-    // A must have re-tiled around the remaining window
-    ASSERT(isOnMonitor("col_stays", MON_A), true);
-    ASSERT(clientAttr("col_stays", "at"), REF_AT);
-    ASSERT(clientAttr("col_stays", "size"), REF_SIZE);
+        // 3: a lone window is centred, both before and after moving to an empty monitor
+        closeAll();
+        open("a", MON_A);
+        EXPECT(clientAttr("a", "at"), "480,0");
+        moveToB("a");
+        EXPECT(clientAttr("a", "at"), "2400,0");
+    }
 }
 
 TEST_CASE(scrollTapeOnClickOnLayerOverWindow) {
@@ -4145,33 +4188,3 @@ TEST_CASE(scrollClosingUnfocusedLastColumnKeepsFocusedVisible) {
     ASSERT(Tests::getAttribute(ACTIVE_AFTER, "at"), AT_C);
 }
 
-
-TEST_CASE(scrollingSolitaryTiledWindowInWorkspaceMustCentre) {
-
-    // other test case must handle focus_fit_method tests since it's not applicable to newly solitary windows. Same with fullscreen_on_one_column since it makes no diff if it's centred or not in that case
-
-    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling', gaps_in = 0, gaps_out = 0, border_size = 0 }, scrolling = { column_width = 0.5, fullscreen_on_one_column = false } })"));
-
-    const auto tiledAttr = [](const std::string& attr) { return Tests::getAttribute(getClientBlock(getFromSocket("/clients"), "tiled"), attr); };
-
-    // test with no floating
-    SPAWN_KITTY("tiled");
-
-    EXPECT(tiledAttr("at"), "480,0");
-    EXPECT(tiledAttr("size"), "960,1080");
-
-    //test with floating
-    Tests::killAllWindows();
-    Tests::waitUntilWindowsN(0);
-
-    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'floater' }, float = true })"));
-
-    SPAWN_KITTY("floater");
-    ASSERT_CONTAINS(getClientBlock(getFromSocket("/clients"), "floater"), "floating: 1");
-
-    SPAWN_KITTY("tiled");
-
-    EXPECT(tiledAttr("floating"), "0");
-    EXPECT(tiledAttr("at"), "480,0");
-    EXPECT(tiledAttr("size"), "960,1080");
-}

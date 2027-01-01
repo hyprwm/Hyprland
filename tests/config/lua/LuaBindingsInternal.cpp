@@ -263,6 +263,46 @@ TEST_F(CConfigLuaDispatchers, expiredKeybindHandlesAreInert) {
     }
 }
 
+TEST_F(CConfigLuaDispatchers, getBindsReturnsLiveKeybindObjects) {
+    const auto result = m_manager->eval(R"-(
+        local defaultBind = hl.bind('SUPER + Q', hl.dsp.no_op())
+        local submapBind
+        hl.define_submap('get-binds-test', function()
+            submapBind = hl.bind('SUPER + Q', hl.dsp.no_op())
+        end)
+
+        local binds = hl.get_binds()
+        assert(#binds == 2)
+
+        local foundDefault = false
+        local foundSubmap = false
+        for _, bind in ipairs(binds) do
+            if bind == defaultBind then
+                foundDefault = true
+            end
+            if bind == submapBind then
+                foundSubmap = true
+            end
+        end
+        assert(foundDefault)
+        assert(foundSubmap)
+        assert(defaultBind.display_key == submapBind.display_key)
+        assert(defaultBind.submap ~= submapBind.submap)
+
+        for _, bind in ipairs(binds) do
+            if bind.submap == 'get-binds-test' then
+                bind:unbind()
+            end
+        end
+
+        local remaining = hl.get_binds()
+        assert(#remaining == 1)
+        assert(remaining[1] == defaultBind)
+    )-");
+    ASSERT_FALSE(result.has_value()) << result.value_or("");
+    EXPECT_EQ(Keybinds::mgr()->registry().size(), 1);
+}
+
 TEST_F(CConfigLuaDispatchers, dispatchInsideCoroutineRunsTheDispatcher) {
     const auto result = m_manager->eval(R"-(
         ran = false

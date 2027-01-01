@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../protocols/types/DataDevice.hpp"
+#include "../protocols/platform/types/DataDevice.hpp"
 #include "../seat/SeatManager.hpp"
 #include "../input/InputManager.hpp"
 #include <wayland-server-protocol.h>

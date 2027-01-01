@@ -23,11 +23,11 @@
 #include <output/Monitor.hpp>
 #include <output/MonitorResources.hpp>
 #include <pointer/PointerManager.hpp>
-#include <protocols/LayerShell.hpp>
-#include <protocols/LockNotify.hpp>
-#include <protocols/PresentationTime.hpp>
-#include <protocols/SessionLock.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/shell/LayerShell.hpp>
+#include <protocols/frontend/management/LockNotify.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
+#include <protocols/platform/shell/SessionLock.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <render/ElementRenderer.hpp>
 #include <render/Renderbuffer.hpp>
 #include <render/SceneResources.hpp>
@@ -43,6 +43,7 @@
 #include <sys/socket.h>
 #include <thread>
 #include <utility>
+#include <core/Display.hpp>
 
 // Like the source fixture, omit CHLWorkspace::init and drive public lifecycle
 // signals directly, without layouts, workspace rules, or a compositor session.
@@ -112,7 +113,7 @@ class CSessionTestBuffer : public IHLBuffer {
     }
 };
 
-class CSessionTestTexture : public Render::ITexture {
+class CSessionTestTexture : public GPU::ITexture {
   public:
     explicit CSessionTestTexture(const Vector2D& size) {
         m_size             = size;
@@ -149,7 +150,7 @@ class CSessionTestFramebuffer : public Render::IFramebuffer {
     void bind() override {
         ;
     }
-    void addStencil(SP<Render::ITexture>) override {
+    void addStencil(SP<GPU::ITexture>) override {
         ;
     }
 
@@ -179,7 +180,7 @@ class CSessionTestElements : public Render::IElementRenderer {
     };
     std::vector<SClear> m_clears;
     struct STexture {
-        WP<Render::ITexture>   texture;
+        WP<GPU::ITexture>      texture;
         WP<CWLSurfaceResource> surface;
         CBox                   box;
     };
@@ -284,7 +285,7 @@ class CSessionTestRenderer : public Render::IHyprRenderer {
         expectCapture(ctx);
         ++m_passStarts;
     }
-    SP<Render::ITexture> renderText(const std::string&, CHyprColor, int, bool, const std::string&, int, int) override {
+    SP<GPU::ITexture> renderText(const std::string&, CHyprColor, int, bool, const std::string&, int, int) override {
         return nullptr; // initAssets must not load fonts in this fixture.
     }
     void submitImplicitSync() override {
@@ -296,32 +297,29 @@ class CSessionTestRenderer : public Render::IHyprRenderer {
     WP<Render::IElementRenderer> elementRenderer() override {
         return m_elements;
     }
-    SP<Render::ITexture> createStencilTexture(int, int) override {
+    SP<GPU::ITexture> createStencilTexture(int, int) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(bool) override {
+    SP<GPU::ITexture> createTexture(bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
+    SP<GPU::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
+    SP<GPU::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(int, int, unsigned char*) override {
+    SP<GPU::ITexture> createTexture(int, int, unsigned char*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(cairo_surface_t*) override {
+    SP<GPU::ITexture> createTexture(cairo_surface_t*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(std::span<const float>, size_t) override {
+    SP<GPU::ITexture> createTexture(std::span<const float>, size_t) override {
         return nullptr;
     }
-    bool explicitSyncSupported() override {
-        return false;
-    }
-    bool fp16Supported() override {
-        return false;
+    GPU::GPUFeatures backendFeatures() override {
+        return GPU::eGPUFeature::NONE;
     }
     std::vector<SDRMFormat> getDRMFormats() override {
         return {};
@@ -457,24 +455,21 @@ class CWorkspaceCaptureSessionTest : public ::testing::Test {
         m_previousTree        = std::move(Config::animationTree());
         m_installedGlobals    = true;
 
-        Event::bus()                           = makeUnique<Event::CEventBus>();
-        Desktop::windowState()                 = makeUnique<Desktop::CWindowState>();
-        Core::compositor()                     = makeUnique<Core::CCompositor>(true);
-        Core::compositor()->m_wlDisplay        = m_display.get();
-        Core::compositor()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
-        Core::compositor()->m_drm.fd           = -1;
-        Core::compositor()->m_drmRenderNode.fd = -1;
+        Event::bus()           = makeUnique<Event::CEventBus>();
+        Desktop::windowState() = makeUnique<Desktop::CWindowState>();
+        Core::compositor()     = makeUnique<Core::CCompositor>(true);
+        Core::display()        = makeUnique<Core::CDisplay>(m_display.get());
         // Socket2 is lazy and workspace destruction/successful copies use it.
         // An overlong UNIX path prevents binding any socket on the filesystem.
         Core::compositor()->m_instancePath = std::string(128, 'x');
         m_previousSocket2                  = std::move(IPC::Socket2::sock());
         IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
         Aquamarine::SBackendImplementationOptions backend;
-        backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
-        Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-        ASSERT_TRUE(Core::compositor()->m_aqBackend);
+        backend.backendType = Aquamarine::AQ_BACKEND_NULL;
+        Core::display()->setBackend(Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{}));
+        ASSERT_TRUE(Core::display()->backend());
         Core::compositor()->m_sessionActive = false;
-        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->loop());
         Config::watcher()                   = makeUnique<Config::CConfigWatcher>();
         Config::mgr()                       = makeUnique<Config::Lua::CConfigManager>();
         CConfigValueBase::flushCaches();

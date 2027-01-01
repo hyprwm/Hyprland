@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../desktop/DesktopTypes.hpp"
-#include "FullscreenTypes.hpp"
+#include "../desktop/types/FullscreenTypes.hpp"
 
 namespace Fullscreen {
     struct SWindowFullscreenPresentation {

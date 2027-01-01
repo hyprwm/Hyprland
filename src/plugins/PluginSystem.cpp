@@ -157,11 +157,6 @@ void CPluginSystem::unloadPlugin(const CPlugin* plugin, bool eject) {
             exitFunc();
     }
 
-    // for (auto const& [k, v] : plugin->m_registeredCallbacks) {
-    //     if (const auto SHP = v.lock())
-    //         g_pHookSystem->unhook(SHP);
-    // }
-
     for (const auto& l : plugin->m_registeredAlgos) {
         Layout::Supplementary::algoMatcher()->unregisterAlgo(l);
     }

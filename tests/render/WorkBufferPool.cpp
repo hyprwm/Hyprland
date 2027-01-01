@@ -1,6 +1,6 @@
 #include <output/WorkBufferPool.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 #include <render/Framebuffer.hpp>
 
 #include <gtest/gtest.h>
@@ -19,7 +19,7 @@ namespace Monitor {
         bool failCreation   = false;
     };
 
-    class CWorkBufferTexture : public Render::ITexture {
+    class CWorkBufferTexture : public GPU::ITexture {
       public:
         int  m_allocations = 0;
 
@@ -55,7 +55,7 @@ namespace Monitor {
         void bind() override {
             ;
         }
-        void addStencil(SP<Render::ITexture> texture) override {
+        void addStencil(SP<GPU::ITexture> texture) override {
             m_stencilTex = texture;
         }
 

@@ -5,7 +5,7 @@
 #include "../desktop/view/WLSurface.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 
 #include <cmath>
 #include <optional>

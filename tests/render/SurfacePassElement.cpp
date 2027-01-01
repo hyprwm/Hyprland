@@ -9,8 +9,8 @@
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
-#include <protocols/PresentationTime.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <render/Context.hpp>
 #include <render/Renderer.hpp>
 #include <render/pass/SurfacePassElement.hpp>
@@ -20,6 +20,7 @@
 #include <array>
 #include <memory>
 #include <sys/socket.h>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 
@@ -47,7 +48,7 @@ class CSurfacePassTestOutput : public Aquamarine::IOutput {
     }
 };
 
-class CSurfacePassTestTexture : public Render::ITexture {
+class CSurfacePassTestTexture : public GPU::ITexture {
   public:
     void setTexParameter(GLenum, GLint) override {
         ADD_FAILURE();
@@ -87,7 +88,7 @@ class CSurfacePassElementTest : public ::testing::Test {
 
         Event::bus()                             = makeUnique<Event::CEventBus>();
         Core::compositor()                       = makeUnique<Core::CCompositor>(true);
-        Core::compositor()->m_wlDisplay          = m_display.get();
+        Core::display()                          = makeUnique<Core::CDisplay>(m_display.get());
         Core::compositor()->m_explicitConfigPath = "surface-pass-element-test.lua";
         Config::Supplementary::Jeremy::flushCachedCfgPath();
         Config::watcher() = makeUnique<Config::CConfigWatcher>();

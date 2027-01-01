@@ -7,12 +7,12 @@
 #include <seat/SeatManager.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <pointer/PointerManager.hpp>
-#include <protocols/InputMethodV2.hpp>
-#include <protocols/PresentationTime.hpp>
-#include <protocols/Viewporter.hpp>
-#include <protocols/core/Compositor.hpp>
-#include <protocols/core/Seat.hpp>
-#include <protocols/core/Subcompositor.hpp>
+#include <protocols/platform/input/InputMethodV2.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
+#include <protocols/platform/surface/Viewporter.hpp>
+#include <protocols/platform/core/Compositor.hpp>
+#include <protocols/platform/core/Seat.hpp>
+#include <protocols/platform/core/Subcompositor.hpp>
 #include <state/MonitorState.hpp>
 
 #include <gtest/gtest.h>
@@ -20,10 +20,11 @@
 #include <initializer_list>
 #include <memory>
 #include <sys/socket.h>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 
-class CCommitTestTexture : public Render::ITexture {
+class CCommitTestTexture : public GPU::ITexture {
   public:
     void setTexParameter(GLenum, GLint) override {
         ADD_FAILURE();
@@ -57,12 +58,12 @@ class CCommitTestBuffer : public IHLBuffer {
         ++m_releases;
         IHLBuffer::sendRelease();
     }
-    SP<Render::ITexture> textureFor(const NColorManagement::SColorRepresentation& representation) override {
+    SP<GPU::ITexture> textureFor(const NColorManagement::SColorRepresentation& representation) override {
         return representation == NColorManagement::SColorRepresentation{} ? m_texture : m_representedTexture;
     }
 
-    int                  m_releases           = 0;
-    SP<Render::ITexture> m_representedTexture = makeShared<CCommitTestTexture>();
+    int               m_releases           = 0;
+    SP<GPU::ITexture> m_representedTexture = makeShared<CCommitTestTexture>();
 };
 
 // Dispatch real surface requests on an isolated server, without a renderer or GPU.
@@ -92,15 +93,15 @@ class CSurfaceCommitTest : public ::testing::Test {
         m_previousViewporter     = std::move(PROTO::viewport);
         m_installedGlobals       = true;
 
-        Event::bus()                    = makeUnique<Event::CEventBus>();
-        State::monitorState()           = makeUnique<State::CMonitorStateTracker>();
-        Core::compositor()              = makeUnique<Core::CCompositor>(true);
-        Core::compositor()->m_wlDisplay = m_display.get();
-        EventLoop::mgr()                = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
-        PROTO::presentation             = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "surface-commit-test");
-        PROTO::compositor               = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "surface-commit-test-compositor");
-        PROTO::subcompositor            = makeUnique<CWLSubcompositorProtocol>(&wl_subcompositor_interface, 1, "surface-commit-test-subcompositor");
-        PROTO::viewport                 = makeUnique<CViewporterProtocol>(&wp_viewporter_interface, 1, "surface-commit-test-viewporter");
+        Event::bus()          = makeUnique<Event::CEventBus>();
+        State::monitorState() = makeUnique<State::CMonitorStateTracker>();
+        Core::compositor()    = makeUnique<Core::CCompositor>(true);
+        Core::display()       = makeUnique<Core::CDisplay>(m_display.get());
+        EventLoop::mgr()      = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+        PROTO::presentation   = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "surface-commit-test");
+        PROTO::compositor     = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "surface-commit-test-compositor");
+        PROTO::subcompositor  = makeUnique<CWLSubcompositorProtocol>(&wl_subcompositor_interface, 1, "surface-commit-test-subcompositor");
+        PROTO::viewport       = makeUnique<CViewporterProtocol>(&wp_viewporter_interface, 1, "surface-commit-test-viewporter");
     }
 
     void TearDown() override {

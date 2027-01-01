@@ -1,5 +1,5 @@
-#include <protocols/LinuxDMABUF.hpp>
-#include <protocols/MesaDRM.hpp>
+#include <protocols/platform/surface/LinuxDMABUF.hpp>
+#include <protocols/platform/surface/MesaDRM.hpp>
 #include <Compositor.hpp>
 #include <animation/AnimationManager.hpp>
 #include <config/ConfigValue.hpp>
@@ -27,6 +27,7 @@
 #include <tuple>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 
@@ -262,7 +263,7 @@ TEST_F(CDMABUFParamsTest, UnsupportedFlagsCloseFDOnDestruction) {
     expectClosed(reader);
 }
 
-class CDMABUFTestTexture : public Render::ITexture {
+class CDMABUFTestTexture : public GPU::ITexture {
   public:
     explicit CDMABUFTestTexture(bool valid) : m_valid(valid) {
         ;
@@ -295,7 +296,7 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     bool                                  m_validTexture  = true;
     std::vector<Aquamarine::SDMABUFAttrs> m_imports;
 
-    SP<Render::ITexture>                  createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool, const NColorManagement::SColorRepresentation&) override {
+    SP<GPU::ITexture>                     createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool, const NColorManagement::SColorRepresentation&) override {
         m_imports.push_back(attrs);
         for (int i = 0; i < attrs.planes; ++i)
             EXPECT_NE(fcntl(attrs.fds[i], F_GETFD), -1);
@@ -323,29 +324,26 @@ class CDMABUFTestRenderer : public Render::IHyprRenderer {
     WP<Render::IElementRenderer> elementRenderer() override {
         return {};
     }
-    SP<Render::ITexture> createStencilTexture(int, int) override {
+    SP<GPU::ITexture> createStencilTexture(int, int) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(bool) override {
+    SP<GPU::ITexture> createTexture(bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
+    SP<GPU::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(int, int, unsigned char*) override {
+    SP<GPU::ITexture> createTexture(int, int, unsigned char*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(cairo_surface_t*) override {
+    SP<GPU::ITexture> createTexture(cairo_surface_t*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(std::span<const float>, size_t) override {
+    SP<GPU::ITexture> createTexture(std::span<const float>, size_t) override {
         return nullptr;
     }
-    bool explicitSyncSupported() override {
-        return false;
-    }
-    bool fp16Supported() override {
-        return false;
+    GPU::GPUFeatures backendFeatures() override {
+        return GPU::eGPUFeature::NONE;
     }
     std::vector<uint64_t> getDRMFormatModifiers(DRMFormat) override {
         return {};
@@ -438,16 +436,13 @@ void CDMABUFBufferTest::SetUp() {
 
     Event::bus() = makeUnique<Event::CEventBus>();
     // Config-only construction avoids compositor startup and all session setup.
-    Core::compositor()                     = makeUnique<Core::CCompositor>(true);
-    Core::compositor()->m_wlDisplay        = m_display.get();
-    Core::compositor()->m_wlEventLoop      = wl_display_get_event_loop(m_display.get());
-    Core::compositor()->m_drm.fd           = -1;
-    Core::compositor()->m_drmRenderNode.fd = -1;
+    Core::compositor() = makeUnique<Core::CCompositor>(true);
+    Core::display()    = makeUnique<Core::CDisplay>(m_display.get());
     Aquamarine::SBackendImplementationOptions backend;
-    backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
-    Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-    ASSERT_TRUE(Core::compositor()->m_aqBackend);
-    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+    backend.backendType = Aquamarine::AQ_BACKEND_NULL;
+    Core::display()->setBackend(Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{}));
+    ASSERT_TRUE(Core::display()->backend());
+    EventLoop::mgr()   = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->loop());
     Render::renderer() = makeRenderer();
 
     // Do not emit ready: it would initialize real DRM format tables/devices.
@@ -505,8 +500,8 @@ TEST_F(CDMABUFBufferTest, NestedRenderBeginDoesNotTouchActiveSession) {
 TEST_F(CDMABUFBufferTest, AbortRenderReleasesPassAndAllowsReuse) {
     auto& context = renderer().context();
     ASSERT_TRUE(context.begin());
-    auto                 texture  = makeShared<CDMABUFTestTexture>(true);
-    WP<Render::ITexture> retained = texture;
+    auto              texture  = makeShared<CDMABUFTestTexture>(true);
+    WP<GPU::ITexture> retained = texture;
     context.m_pass.add(makeUnique<CTexPassElement>(CTexPassElement::SRenderData{.tex = texture}));
     texture.reset();
     ASSERT_FALSE(retained.expired());
@@ -535,7 +530,7 @@ class CLifecycleFramebuffer : public Render::IFramebuffer {
     void bind() override {
         ;
     }
-    void addStencil(SP<Render::ITexture> tex) override {
+    void addStencil(SP<GPU::ITexture> tex) override {
         m_stencilTex = tex;
     }
 
@@ -602,7 +597,7 @@ class CLifecycleAllocator : public Aquamarine::IAllocator {
         return m_buffers.emplace_back(makeShared<CLifecycleBuffer>());
     }
     SP<Aquamarine::CBackend> getBackend() override {
-        return Core::compositor()->m_aqBackend;
+        return Core::display()->backend();
     }
     int drmFD() override {
         return -1;
@@ -646,13 +641,13 @@ class CLifecycleRenderer : public CDMABUFTestRenderer {
     int                                     m_framebuffers = 0;
     WP<Render::IRenderbuffer>               m_renderbuffer;
     std::array<WP<Render::IFramebuffer>, 3> m_targets;
-    WP<Render::ITexture>                    m_passTexture;
+    WP<GPU::ITexture>                       m_passTexture;
 
     SP<Render::IFramebuffer>                createFB(const std::string&) override {
         ++m_framebuffers;
         return makeShared<CLifecycleFramebuffer>();
     }
-    SP<Render::ITexture> createStencilTexture(int w, int h) override {
+    SP<GPU::ITexture> createStencilTexture(int w, int h) override {
         auto texture    = makeShared<CDMABUFTestTexture>(true);
         texture->m_size = {w, h};
         return texture;

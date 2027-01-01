@@ -4,7 +4,7 @@
 #include "../event/EventBus.hpp"
 #include "../output/Monitor.hpp"
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
-#include "../protocols/ColorManagement.hpp"
+#include "../protocols/platform/surface/ColorManagement.hpp"
 #include "../output/MonitorFrameScheduler.hpp"
 #include "../Compositor.hpp"
 #include "../input/InputManager.hpp"

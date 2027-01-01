@@ -5,6 +5,7 @@
 #include "../helpers/math/Math.hpp"
 #include <algorithm>
 #include <aquamarine/output/Output.hpp>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <drm_mode.h>
@@ -24,13 +25,13 @@
 #include "../desktop/view/GlobalViewMethods.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/FadingOutState.hpp"
-#include "../protocols/SessionLock.hpp"
-#include "../protocols/LayerShell.hpp"
-#include "../protocols/PresentationTime.hpp"
-#include "../protocols/core/DataDevice.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/DRMSyncobj.hpp"
-#include "../protocols/LinuxDMABUF.hpp"
+#include "../protocols/platform/shell/SessionLock.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
+#include "../protocols/platform/surface/PresentationTime.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/surface/DRMSyncobj.hpp"
+#include "../protocols/platform/surface/LinuxDMABUF.hpp"
 #include "../errorOverlay/Overlay.hpp"
 #include "../debug/Overlay.hpp"
 #include "../notification/NotificationOverlay.hpp"
@@ -59,12 +60,14 @@
 #include "ElementRenderer.hpp"
 #include "Framebuffer.hpp"
 #include "OpenGL.hpp"
-#include "Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "./pass/PreBlurElement.hpp"
-#include "../protocols/types/SurfaceState.hpp"
+#include "../protocols/platform/types/SurfaceState.hpp"
 #include "types.hpp"
 #include "../output/MonitorColorController.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../core/Display.hpp"
+#include "../output/MonitorScanoutController.hpp"
 #include <hyprgraphics/color/Color.hpp>
 #include <hyprutils/math/Mat3x3.hpp>
 #include <hyprutils/math/Region.hpp>
@@ -73,6 +76,7 @@
 #include <hyprutils/memory/UniquePtr.hpp>
 #include <optional>
 #include <pango/pangocairo.h>
+#include <string_view>
 #include <type_traits>
 #include <unordered_map>
 
@@ -89,16 +93,37 @@ UP<IHyprRenderer>& Render::renderer() {
     return p;
 }
 
+WP<GPU::IGPUDevice> GPU::device() {
+    return Render::renderer();
+}
+
 extern "C" {
 #include <xf86drm.h>
+}
+
+static GPU::eGPUVendor vendorFromDRMDriver(std::string_view name) {
+    static constexpr std::array VIRTUAL_DRIVERS = {"virtio_gpu", "vmwgfx", "qxl", "bochs", "cirrus", "vboxvideo", "hyperv_drm"};
+
+    if (name.contains("nvidia"))
+        return GPU::eGPUVendor::NVIDIA;
+    if (name.contains("i915"))
+        return GPU::eGPUVendor::INTEL;
+    if (name == "xe")
+        return GPU::eGPUVendor::INTEL_XE;
+    if (name.contains("amdgpu"))
+        return GPU::eGPUVendor::AMD;
+    if (std::ranges::any_of(VIRTUAL_DRIVERS, [&name](const auto& driver) { return name.contains(driver); }))
+        return GPU::eGPUVendor::VIRTUAL;
+
+    return GPU::eGPUVendor::NONE;
 }
 
 IHyprRenderer::IHyprRenderer() {
     m_globalTimer.reset();
 
-    if (Core::compositor()->m_aqBackend->hasSession()) {
+    if (Core::display()->backend()->hasSession()) {
         size_t drmDevices = 0;
-        for (auto const& dev : Core::compositor()->m_aqBackend->session->sessionDevices) {
+        for (auto const& dev : Core::display()->backend()->session->sessionDevices) {
             const auto DRMV = drmGetVersion(dev->fd);
             if (!DRMV)
                 continue;
@@ -106,10 +131,7 @@ IHyprRenderer::IHyprRenderer() {
             std::string name = std::string{DRMV->name, DRMV->name_len};
             std::ranges::transform(name, name.begin(), tolower);
 
-            if (name.contains("nvidia"))
-                m_nvidia = true;
-            else if (name.contains("i915"))
-                m_intel = true;
+            m_vendors |= vendorFromDRMDriver(name);
 
             LOG(Log::DEBUG, "DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});
@@ -120,16 +142,13 @@ IHyprRenderer::IHyprRenderer() {
     } else {
         LOG(Log::DEBUG, "Aq backend has no session, omitting full DRM node checks");
 
-        const auto DRMV = drmGetVersion(Core::compositor()->m_drm.fd);
+        const auto DRMV = drmGetVersion(Core::display()->drmData().primary.fd);
 
         if (DRMV) {
             std::string name = std::string{DRMV->name, DRMV->name_len};
             std::ranges::transform(name, name.begin(), tolower);
 
-            if (name.contains("nvidia"))
-                m_nvidia = true;
-            else if (name.contains("i915"))
-                m_intel = true;
+            m_vendors |= vendorFromDRMDriver(name);
 
             LOG(Log::DEBUG, "Primary DRM driver information: {} v{}.{}.{} from {} description {}", name, DRMV->version_major, DRMV->version_minor, DRMV->version_patchlevel,
                 std::string{DRMV->date, DRMV->date_len}, std::string{DRMV->desc, DRMV->desc_len});
@@ -140,7 +159,7 @@ IHyprRenderer::IHyprRenderer() {
         drmFreeVersion(DRMV);
     }
 
-    if (m_nvidia)
+    if (m_vendors & GPU::eGPUVendor::NVIDIA)
         LOG(Log::WARN, "NVIDIA detected, please remember to follow nvidia instructions on the wiki");
 
     m_listeners.windowUpdateRules = Event::bus()->m_events.window.updateRules.listen([this](PHLWINDOW window) {
@@ -855,7 +874,7 @@ bool IHyprRenderer::preBlurQueued(CRenderContext& ctx) {
     return *PBLUR && resources->blurDirty() && resources->canPrecomputeBlur();
 }
 
-SP<ITexture> IHyprRenderer::createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy) {
+SP<GPU::ITexture> IHyprRenderer::createTexture(const SP<Aquamarine::IBuffer> buffer, bool keepDataCopy) {
     if (!buffer)
         return createTexture();
 
@@ -1216,7 +1235,7 @@ void IHyprRenderer::renderIME(CRenderContext& ctx, PHLMONITOR pMonitor, const Ti
     }
 }
 
-SP<ITexture> IHyprRenderer::getBackground(CRenderContext& ctx, PHLMONITOR pMonitor) {
+SP<GPU::ITexture> IHyprRenderer::getBackground(CRenderContext& ctx, PHLMONITOR pMonitor) {
 
     if (m_backgroundResourceFailed)
         return nullptr;
@@ -1231,7 +1250,7 @@ SP<ITexture> IHyprRenderer::getBackground(CRenderContext& ctx, PHLMONITOR pMonit
         return nullptr;
 
     LOG(Log::DEBUG, "Creating a texture for BGTex");
-    SP<ITexture> backgroundTexture = createTexture(m_backgroundResource->m_asset.cairoSurface->cairo());
+    SP<GPU::ITexture> backgroundTexture = createTexture(m_backgroundResource->m_asset.cairoSurface->cairo());
 
     if (!backgroundTexture || !backgroundTexture->ok())
         return nullptr;
@@ -1417,7 +1436,7 @@ std::string IHyprRenderer::resolveAssetPath(const std::string& filename) {
     return fullPath;
 }
 
-SP<ITexture> IHyprRenderer::loadAsset(const std::string& filename) {
+SP<GPU::ITexture> IHyprRenderer::loadAsset(const std::string& filename) {
 
     const std::string fullPath = resolveAssetPath(filename);
 
@@ -1439,11 +1458,11 @@ SP<ITexture> IHyprRenderer::loadAsset(const std::string& filename) {
     return tex;
 }
 
-SP<ITexture> IHyprRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
+SP<GPU::ITexture> IHyprRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
     return pMonitor->resources()->m_blurFB->getTexture();
 }
 
-SP<ITexture> IHyprRenderer::getBlurTexture(CRenderContext& ctx) {
+SP<GPU::ITexture> IHyprRenderer::getBlurTexture(CRenderContext& ctx) {
     if (ctx.sceneResources())
         return ctx.sceneResources()->blurTexture();
     return ctx.m_data.pMonitor ? getBlurTexture(ctx.m_data.pMonitor) : nullptr;
@@ -1518,7 +1537,7 @@ void IHyprRenderer::initAssets() {
     m_screencopyDeniedTexture = renderText("Permission denied to share screen", Colors::WHITE, 20);
 }
 
-SP<ITexture> IHyprRenderer::renderText(const std::string& text, CHyprColor col, int pt, bool italic, const std::string& fontFamily, int maxWidth, int weight) {
+SP<GPU::ITexture> IHyprRenderer::renderText(const std::string& text, CHyprColor col, int pt, bool italic, const std::string& fontFamily, int maxWidth, int weight) {
     static auto           FONT = CConfigValue<std::string>("misc:font_family");
 
     const auto            FONTFAMILY = fontFamily.empty() ? *FONT : fontFamily;
@@ -1567,7 +1586,7 @@ SP<ITexture> IHyprRenderer::renderText(const std::string& text, CHyprColor col, 
     return tex;
 }
 
-SP<ITexture> IHyprRenderer::renderText(Hyprgraphics::CTextResource::STextResourceData&& data) {
+SP<GPU::ITexture> IHyprRenderer::renderText(Hyprgraphics::CTextResource::STextResourceData&& data) {
     auto res = makeAtomicShared<Hyprgraphics::CTextResource>(std::move(data));
     Render::asyncResourceGatherer()->enqueue(res);
     Render::asyncResourceGatherer()->await(res);
@@ -2167,8 +2186,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
         Debug::overlay()->frameData(pMonitor);
 
     // tearing and DS first
-    bool       shouldTear              = pMonitor->updateTearing();
-    const bool canAttemptDirectScanout = pMonitor->canAttemptDirectScanoutFast();
+    bool       shouldTear              = pMonitor->scanout().updateTearing();
+    const bool canAttemptDirectScanout = pMonitor->scanout().canAttemptDirectScanoutFast();
     const auto presentationMode =
         shouldTear ? Aquamarine::eOutputPresentationMode::AQ_OUTPUT_PRESENTATION_IMMEDIATE : Aquamarine::eOutputPresentationMode::AQ_OUTPUT_PRESENTATION_VSYNC;
     if (pMonitor->m_output->state->state().presentationMode != presentationMode)
@@ -2176,10 +2195,10 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     if (canAttemptDirectScanout) {
         pMonitor->m_colorController->apply();
-        if (pMonitor->attemptDirectScanout()) {
+        if (pMonitor->scanout().attemptDirectScanout()) {
             return;
-        } else if (!pMonitor->m_lastScanout.expired() || pMonitor->m_directScanoutIsActive)
-            pMonitor->handleDSleave();
+        } else if (pMonitor->scanout().scanoutWindow() || pMonitor->scanout().directScanoutActive())
+            pMonitor->scanout().handleDSleave();
     }
 
     Event::bus()->m_events.render.pre.emit(pMonitor);
@@ -2265,9 +2284,8 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     bool renderCursor = true;
 
-    if (pMonitor->m_solitaryClient && (!finalDamage.empty() || *PSOLDAMAGE))
-        renderWindow(ctx, pMonitor->m_solitaryClient.lock(), pMonitor, pMonitor->m_solitaryClient->presentation().renderPresentation(), NOW, false,
-                     RENDER_PASS_MAIN /* solitary = no popups */);
+    if (const auto SOLITARY = pMonitor->scanout().solitaryWindow(); SOLITARY && (!finalDamage.empty() || *PSOLDAMAGE))
+        renderWindow(ctx, SOLITARY, pMonitor, SOLITARY->presentation().renderPresentation(), NOW, false, RENDER_PASS_MAIN /* solitary = no popups */);
     else if (!finalDamage.empty()) {
         const bool    IS_MIRROR = pMonitor->isMirror();
         CMonitorScene scene(pMonitor);
@@ -2353,7 +2371,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
     }
 
     if (shouldTear && submitted)
-        pMonitor->m_tearingState.busy = true;
+        pMonitor->scanout().onTornFrameSubmitted();
 
     if (*PDAMAGEBLINK || *PVFR == 0 || pMonitor->m_pendingFrame)
         pMonitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_RENDER_MONITOR);
@@ -2445,10 +2463,30 @@ void IHyprRenderer::setSurfaceScanoutMode(SP<CWLSurfaceResource> surface, PHLMON
 // taken from Sway.
 // this is just too much of a spaghetti for me to understand
 void IHyprRenderer::renderDragIcon(CRenderContext& ctx, PHLMONITOR pMonitor, const Time::steady_tp& time) {
-    PROTO::data->renderDND(ctx, pMonitor, time);
+    const auto ICON = PROTO::data->dndIcon().lock();
+    if (!ICON || !ICON->m_current.texture)
+        return;
+
+    const auto POS = PROTO::data->dndTouchPos().value_or(Pointer::mgr()->position());
+
+    Vector2D   surfacePos = POS;
+
+    surfacePos += ICON->m_current.offset;
+
+    CBox                         box = CBox{surfacePos, ICON->m_current.size}.translate(-pMonitor->m_position).scale(pMonitor->m_scale).round();
+
+    CTexPassElement::SRenderData data;
+    data.tex = ICON->m_current.texture;
+    data.box = box;
+    addPassElement(ctx, makeUnique<CTexPassElement>(std::move(data)));
+
+    CBox damageBox = CBox{surfacePos, ICON->m_current.size}.expand(5);
+    Monitor::Damage::box(damageBox);
+
+    ICON->frame(time);
 }
 
-SP<ITexture> IHyprRenderer::screencopyDeniedTexture() const {
+SP<GPU::ITexture> IHyprRenderer::screencopyDeniedTexture() const {
     return m_screencopyDeniedTexture;
 }
 
@@ -2481,7 +2519,7 @@ static int handleCrashLoop(void* data) {
 void IHyprRenderer::initiateManualCrash() {
     Notification::overlay()->addNotification("Manual crash initiated. Farewell...", CHyprColor(0), 5000, ICON_INFO);
 
-    m_crashingLoop = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, handleCrashLoop, nullptr);
+    m_crashingLoop = wl_event_loop_add_timer(Core::display()->loop(), handleCrashLoop, nullptr);
     wl_event_source_timer_update(m_crashingLoop, 1000);
 
     m_crashingInProgress = true;
@@ -2519,20 +2557,17 @@ void IHyprRenderer::onRenderbufferDestroy(IRenderbuffer* rb) {
     std::erase_if(m_renderbuffers, [&](const auto& rbo) { return rbo.get() == rb; });
 }
 
-bool IHyprRenderer::isNvidia() {
-    return m_nvidia;
+GPU::GPUVendors IHyprRenderer::vendors() {
+    return m_vendors;
 }
 
-bool IHyprRenderer::isIntel() {
-    return m_intel;
-}
+GPU::GPUFeatures IHyprRenderer::features() {
+    auto features = backendFeatures();
 
-bool IHyprRenderer::isSoftware() {
-    return m_software;
-}
+    if (m_mgpu)
+        features |= GPU::eGPUFeature::MULTI_GPU;
 
-bool IHyprRenderer::isMgpu() {
-    return m_mgpu;
+    return features;
 }
 
 void IHyprRenderer::addWindowToRenderUnfocused(PHLWINDOW window) {
@@ -2841,8 +2876,8 @@ NColorManagement::PImageDescription IHyprRenderer::workBufferImageDescription(CR
     return ctx.m_data.pMonitor->workBufferImageDescription();
 }
 
-SP<ITexture> IHyprRenderer::renderSplash(const std::function<SP<ITexture>(const int, const int, unsigned char* const)>& handleData, const int fontSize, const int maxWidth,
-                                         const int maxHeight) {
+SP<GPU::ITexture> IHyprRenderer::renderSplash(const std::function<SP<GPU::ITexture>(const int, const int, unsigned char* const)>& handleData, const int fontSize,
+                                              const int maxWidth, const int maxHeight) {
     static auto PSPLASHCOLOR = CConfigValue<Config::INTEGER>("misc:col.splash");
     static auto PSPLASHFONT  = CConfigValue<std::string>("misc:splash_font_family");
     static auto FALLBACKFONT = CConfigValue<std::string>("misc:font_family");

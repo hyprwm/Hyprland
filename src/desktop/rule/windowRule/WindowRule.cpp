@@ -6,7 +6,7 @@
 #include "../../../token/TokenManager.hpp"
 #include "../../../fullscreen/FullscreenController.hpp"
 #include "../../../desktop/state/FocusState.hpp"
-#include "../../../protocols/types/ContentType.hpp"
+#include "../../../protocols/platform/types/ContentType.hpp"
 #include "../../../config/shared/parserUtils/ParserUtils.hpp"
 #include "../../../config/shared/rounding/Rounding.hpp"
 #include "../../../desktop/view/Group.hpp"

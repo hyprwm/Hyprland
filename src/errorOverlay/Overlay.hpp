@@ -7,7 +7,7 @@ namespace Render {
 #include <vector>
 
 #include "../defines.hpp"
-#include "../render/Texture.hpp"
+#include "../gpu/Texture.hpp"
 #include "../helpers/AnimatedVariable.hpp"
 #include "../config/shared/complex/ComplexDataTypes.hpp"
 #include "../helpers/signal/Signal.hpp"
@@ -54,7 +54,7 @@ namespace ErrorOverlay {
         Config::CGradientValueData m_borderGradient;
         bool                       m_queuedDestroy = false;
         bool                       m_isCreated     = false;
-        SP<Render::ITexture>       m_textTexture;
+        SP<GPU::ITexture>          m_textTexture;
         Vector2D                   m_textSize    = {};
         float                      m_outerPad    = 0.F;
         float                      m_radius      = 0.F;

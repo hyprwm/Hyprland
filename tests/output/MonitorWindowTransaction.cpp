@@ -22,7 +22,7 @@
 #include <layout/target/WindowGeometry.hpp>
 #include <layout/target/WindowGroupTarget.hpp>
 #include <layout/target/WindowTarget.hpp>
-#include <protocols/FractionalScale.hpp>
+#include <protocols/platform/surface/FractionalScale.hpp>
 #include <fullscreen/FullscreenController.hpp>
 #include <fullscreen/handler/FullscreenHandler.hpp>
 #include <animation/WorkspaceAnimationController.hpp>
@@ -30,9 +30,9 @@
 #include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
 #include <output/MonitorWindowTransaction.hpp>
-#include <protocols/PresentationTime.hpp>
-#include <protocols/XDGShell.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
+#include <protocols/platform/shell/XDGShell.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 #include <render/ElementRenderer.hpp>
 #include <render/Framebuffer.hpp>
 #include <render/Renderer.hpp>
@@ -54,6 +54,7 @@
 #include <memory>
 #include <sys/socket.h>
 #include <utility>
+#include <core/Display.hpp>
 
 using namespace Desktop::View;
 using namespace std::chrono_literals;
@@ -108,32 +109,29 @@ class CTransactionTestRenderer : public Render::IHyprRenderer {
     WP<Render::IElementRenderer> elementRenderer() override {
         return nullptr;
     }
-    SP<Render::ITexture> createStencilTexture(int, int) override {
+    SP<GPU::ITexture> createStencilTexture(int, int) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(bool) override {
+    SP<GPU::ITexture> createTexture(bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
+    SP<GPU::ITexture> createTexture(uint32_t, uint8_t*, uint32_t, const Vector2D&, bool, bool) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
+    SP<GPU::ITexture> createTexture(const Aquamarine::SDMABUFAttrs&, bool, const NColorManagement::SColorRepresentation&) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(int, int, unsigned char*) override {
+    SP<GPU::ITexture> createTexture(int, int, unsigned char*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(cairo_surface_t*) override {
+    SP<GPU::ITexture> createTexture(cairo_surface_t*) override {
         return nullptr;
     }
-    SP<Render::ITexture> createTexture(std::span<const float>, size_t) override {
+    SP<GPU::ITexture> createTexture(std::span<const float>, size_t) override {
         return nullptr;
     }
-    bool explicitSyncSupported() override {
-        return false;
-    }
-    bool fp16Supported() override {
-        return false;
+    GPU::GPUFeatures backendFeatures() override {
+        return GPU::eGPUFeature::NONE;
     }
     std::vector<SDRMFormat> getDRMFormats() override {
         return {};
@@ -200,7 +198,7 @@ class CTransactionTestRenderer : public Render::IHyprRenderer {
     }
 };
 
-class CTransactionTestTexture : public Render::ITexture {
+class CTransactionTestTexture : public GPU::ITexture {
   public:
     explicit CTransactionTestTexture(const Vector2D& size) {
         m_size = size;
@@ -257,7 +255,7 @@ class CTransactionTestFramebuffer : public Render::IFramebuffer {
     void bind() override {
         ADD_FAILURE() << "Unexpected snapshot bind";
     }
-    void addStencil(SP<Render::ITexture>) override {
+    void addStencil(SP<GPU::ITexture>) override {
         ADD_FAILURE() << "Unexpected stencil allocation";
     }
 
@@ -318,18 +316,16 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
 
         m_display.reset(wl_display_create());
         ASSERT_TRUE(m_display);
-        Core::compositor()->m_wlDisplay    = m_display.get();
-        Core::compositor()->m_wlEventLoop  = wl_display_get_event_loop(m_display.get());
-        Core::compositor()->m_drm.fd       = -1;
+        Core::display()                    = makeUnique<Core::CDisplay>(m_display.get());
         Core::compositor()->m_instancePath = std::string(128, 'x');
         m_previousSocket2                  = std::move(IPC::Socket2::sock());
         IPC::Socket2::sock()               = makeUnique<IPC::Socket2::CSocket2>();
         Aquamarine::SBackendImplementationOptions backend;
-        backend.backendType             = Aquamarine::AQ_BACKEND_NULL;
-        Core::compositor()->m_aqBackend = Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{});
-        ASSERT_TRUE(Core::compositor()->m_aqBackend);
+        backend.backendType = Aquamarine::AQ_BACKEND_NULL;
+        Core::display()->setBackend(Aquamarine::CBackend::create({backend}, Aquamarine::SBackendOptions{}));
+        ASSERT_TRUE(Core::display()->backend());
         Core::compositor()->m_sessionActive = false;
-        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::compositor()->m_wlEventLoop);
+        EventLoop::mgr()                    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), Core::display()->loop());
         Render::renderer()                  = makeUnique<CTransactionTestRenderer>();
 
         std::array<int, 2> sockets{-1, -1};
@@ -483,7 +479,7 @@ class CMonitorWindowTransactionTest : public ::testing::Test {
     void prepareNullBufferUnmap(PHLWINDOW window) {
         // Exercise the actual surface/XDG/backend ordering without desktop focus
         // and layout teardown, which the remaining transaction tests drive directly.
-        window->m_backendListeners.unmap.reset();
+        // No window lifecycle runs here, so unmapping the backend doesn't unmap the window.
         const auto client = std::ranges::find_if(m_clients, [&](const auto& client) { return client.surface == window->backend().surface(); });
         ASSERT_NE(client, m_clients.end());
         client->xdg->m_mapped = true;

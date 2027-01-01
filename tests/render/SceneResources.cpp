@@ -1,7 +1,7 @@
 #include <render/Context.hpp>
 #include <render/Framebuffer.hpp>
 #include <render/SceneResources.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 
 #include <gtest/gtest.h>
 #include <chrono>
@@ -17,7 +17,7 @@ namespace Render {
         bool failAllocation = false;
     };
 
-    class CSceneResourceTexture : public ITexture {
+    class CSceneResourceTexture : public GPU::ITexture {
       public:
         void setTexParameter(GLenum, GLint) override {
             ;
@@ -50,7 +50,7 @@ namespace Render {
         void bind() override {
             ADD_FAILURE() << "Unexpected framebuffer bind";
         }
-        void addStencil(SP<ITexture> texture) override {
+        void addStencil(SP<GPU::ITexture> texture) override {
             m_stencilTex = texture;
         }
 

@@ -49,7 +49,7 @@
 #include "../pointer/PointerManager.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
 #include "../pointer/cursor/CursorShapeOverrideController.hpp"
-#include "../protocols/ProtocolManager.hpp"
+#include "../protocols/frontend/ProtocolManager.hpp"
 #include "../render/AsyncResourceGatherer.hpp"
 #include "../render/GLRenderer.hpp"
 #include "../render/OpenGL.hpp"
@@ -69,6 +69,10 @@
 #include "../token/TokenManager.hpp"
 #include "../xwayland/XWayland.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
+#include "../core/Display.hpp"
+#include "../lifecycle/WindowLifecycle.hpp"
+#include "../lifecycle/LayerLifecycle.hpp"
+#include "../lifecycle/PopupLifecycle.hpp"
 
 #include <cstdlib>
 
@@ -82,10 +86,10 @@ struct Core::SManagerDependencies<Hyprgraphics::CAsyncResourceGatherer> {
 struct SEventLoopFactory {
     static UP<EventLoop::CEventLoopManager> create() {
         // config verification runs without a wayland display
-        if (!compositor()->m_wlEventLoop)
+        if (!Core::display())
             return nullptr;
 
-        return makeUnique<EventLoop::CEventLoopManager>(compositor()->m_wlDisplay, compositor()->m_wlEventLoop);
+        return makeUnique<EventLoop::CEventLoopManager>(Core::display()->display(), Core::display()->loop());
     }
 };
 
@@ -115,6 +119,7 @@ struct SXWaylandFactory {
 // it when a declared dependency requires that.
 using PriorityStage = CManagerStage<SEmptyManagerStage,                               //
                                     SManaged<&Event::bus>,                            //
+                                    SManaged<&IPC::Socket2::sock>,                    // first to listen on the bus, so events go out before anything reacts to them
                                     SManaged<&EventLoop::mgr, SEventLoopFactory>,     //
                                     SManaged<&Keybinds::mgr>,                         //
                                     SManaged<&Keybinds::resolver>,                    //
@@ -135,7 +140,6 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
                                     SManaged<&Layout::Supplementary::algoMatcher>,    //
                                     SManaged<&Layout::mgr>,                           //
                                     SManaged<&Token::mgr>,                            //
-                                    SManaged<&IPC::Socket2::sock>,                    //
                                     SManaged<&Config::Supplementary::executor>,       //
                                     SManaged<&Desktop::History::windowTracker>,       //
                                     SManaged<&Desktop::History::workspaceTracker>,    //
@@ -147,6 +151,9 @@ using PriorityStage = CManagerStage<SEmptyManagerStage,                         
                                     SManaged<&Desktop::floatState>,                   //
                                     SManaged<&Desktop::globalWindowController>,       //
                                     SManaged<&Fullscreen::controller>,                //
+                                    SManaged<&Lifecycle::windowLifecycle>,            //
+                                    SManaged<&Lifecycle::layerLifecycle>,             //
+                                    SManaged<&Lifecycle::popupLifecycle>,             //
                                     SManaged<&Input::Trackpad::gestures>,             //
                                     SManaged<&Input::workspaceSwipe>,                 //
                                     SManaged<&Hotkeys::mgr>,                          //

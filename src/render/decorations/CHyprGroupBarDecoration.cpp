@@ -22,12 +22,12 @@
 using namespace Render;
 
 // shared things to conserve VRAM
-static SP<ITexture> m_tGradientActive;
-static SP<ITexture> m_tGradientInactive;
-static SP<ITexture> m_tGradientLockedActive;
-static SP<ITexture> m_tGradientLockedInactive;
+static SP<GPU::ITexture> m_tGradientActive;
+static SP<GPU::ITexture> m_tGradientInactive;
+static SP<GPU::ITexture> m_tGradientLockedActive;
+static SP<GPU::ITexture> m_tGradientLockedInactive;
 
-constexpr int       BAR_TEXT_PAD = 2;
+constexpr int            BAR_TEXT_PAD = 2;
 
 CHyprGroupBarDecoration::CHyprGroupBarDecoration(PHLWINDOW pWindow) : IHyprWindowDecoration(pWindow), m_window(pWindow) {
     static auto PENABLED   = CConfigValue<Config::BOOL>("group:groupbar:enabled");
@@ -247,7 +247,7 @@ void CHyprGroupBarDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMoni
                                 Vector2D{(m_barWidth - (*PTEXTPADDING * 2)) * pMonitor->m_scale, (*PTITLEFONTSIZE + (2L * BAR_TEXT_PAD)) * pMonitor->m_scale}, pMonitor->m_scale))
                             .get();
 
-                SP<ITexture> titleTex;
+                SP<GPU::ITexture> titleTex;
                 if (m_dwGroupMembers[WINDOWINDEX] == Desktop::focusState()->window())
                     titleTex = GROUPLOCKED ? pTitleTex->m_texLockedActive : pTitleTex->m_texActive;
                 else
@@ -321,7 +321,7 @@ CTitleTex::CTitleTex(PHLWINDOW pWindow, const Vector2D& bufferSize, const float 
 #undef RENDER_TEXT
 }
 
-static SP<ITexture> renderGradient(Config::CGradientValueData* grad) {
+static SP<GPU::ITexture> renderGradient(Config::CGradientValueData* grad) {
 
     if (!Desktop::focusState()->monitor())
         return nullptr;

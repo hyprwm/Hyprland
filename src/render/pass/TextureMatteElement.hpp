@@ -2,7 +2,7 @@
 #include "PassElement.hpp"
 #include "../Framebuffer.hpp"
 
-namespace Render {
+namespace GPU {
     class ITexture;
 }
 
@@ -10,7 +10,7 @@ class CTextureMatteElement : public IPassElement {
   public:
     struct STextureMatteData {
         CBox                     box;
-        SP<Render::ITexture>     tex;
+        SP<GPU::ITexture>        tex;
         SP<Render::IFramebuffer> fb;
         bool                     disableTransformAndModify = false;
     };

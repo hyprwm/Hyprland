@@ -1,5 +1,5 @@
 #include <desktop/state/Fadeout.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 #include <render/Context.hpp>
 #include <render/Framebuffer.hpp>
 #include <render/WindowRenderPresentation.hpp>
@@ -22,7 +22,7 @@ class CWorkspaceFadeoutTestFramebuffer : public IFramebuffer {
     void bind() override {
         ADD_FAILURE() << "Unexpected snapshot bind";
     }
-    void addStencil(SP<ITexture>) override {
+    void addStencil(SP<GPU::ITexture>) override {
         ADD_FAILURE() << "Unexpected stencil allocation";
     }
 

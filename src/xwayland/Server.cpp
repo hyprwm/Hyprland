@@ -23,8 +23,8 @@
 #include "config/ConfigValue.hpp"
 #include "debug/log/Logger.hpp"
 #include "../defines.hpp"
-#include "../Compositor.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
+#include "../core/Display.hpp"
 using namespace Hyprutils::OS;
 using namespace XWayland;
 
@@ -324,7 +324,7 @@ bool CXWaylandServer::create() {
 
     // TODO: lazy mode
 
-    m_idleSource = wl_event_loop_add_idle(Core::compositor()->m_wlEventLoop, ::startServer, nullptr);
+    m_idleSource = wl_event_loop_add_idle(Core::display()->loop(), ::startServer, nullptr);
 
     return true;
 }
@@ -383,7 +383,7 @@ bool CXWaylandServer::start() {
         return false;
     }
 
-    m_xwaylandClient = wl_client_create(Core::compositor()->m_wlDisplay, m_waylandFDs[0].get());
+    m_xwaylandClient = wl_client_create(Core::display()->display(), m_waylandFDs[0].get());
     if (!m_xwaylandClient) {
         LOG(Log::ERR, "wl_client_create failed");
         die();
@@ -407,7 +407,7 @@ bool CXWaylandServer::start() {
         return false;
     }
 
-    m_pipeSource = wl_event_loop_add_fd(Core::compositor()->m_wlEventLoop, notifyFds[0].get(), WL_EVENT_READABLE, ::xwaylandReady, nullptr);
+    m_pipeSource = wl_event_loop_add_fd(Core::display()->loop(), notifyFds[0].get(), WL_EVENT_READABLE, ::xwaylandReady, nullptr);
     m_pipeFd     = std::move(notifyFds[0]);
 
     auto serverPID = fork();

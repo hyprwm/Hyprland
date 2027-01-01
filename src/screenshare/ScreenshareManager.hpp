@@ -7,7 +7,7 @@ namespace Render {
 
 #include <vector>
 #include "../helpers/memory/Memory.hpp"
-#include "../protocols/types/Buffer.hpp"
+#include "../protocols/platform/types/Buffer.hpp"
 #include "../render/Framebuffer.hpp"
 #include "../eventLoop/EventLoopTimer.hpp"
 #include "../render/Renderer.hpp"

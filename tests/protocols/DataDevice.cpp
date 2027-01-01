@@ -1,12 +1,12 @@
-#include <protocols/core/DataDevice.hpp>
-#include <protocols/core/Seat.hpp>
-#include <protocols/CursorShape.hpp>
-#include <protocols/IdleInhibit.hpp>
-#include <protocols/VirtualKeyboard.hpp>
-#include <protocols/VirtualPointer.hpp>
-#include <protocols/TextInputV1.hpp>
-#include <protocols/TextInputV3.hpp>
-#include <protocols/InputMethodV2.hpp>
+#include <protocols/platform/core/DataDevice.hpp>
+#include <protocols/platform/core/Seat.hpp>
+#include <protocols/platform/input/CursorShape.hpp>
+#include <protocols/platform/input/IdleInhibit.hpp>
+#include <protocols/platform/input/VirtualKeyboard.hpp>
+#include <protocols/platform/input/VirtualPointer.hpp>
+#include <protocols/platform/input/TextInputV1.hpp>
+#include <protocols/platform/input/TextInputV3.hpp>
+#include <protocols/platform/input/InputMethodV2.hpp>
 #include <Compositor.hpp>
 #include <event/EventBus.hpp>
 #include <seat/SeatManager.hpp>
@@ -20,6 +20,7 @@
 #include <initializer_list>
 #include <memory>
 #include <sys/socket.h>
+#include <core/Display.hpp>
 
 using namespace Hyprutils::OS;
 
@@ -404,7 +405,7 @@ class CDataDeviceDragTest : public CDataDeviceTest {
         m_installedGlobals                   = true;
         Event::bus()                         = makeUnique<Event::CEventBus>();
         Core::compositor()                   = makeUnique<Core::CCompositor>(true);
-        Core::compositor()->m_wlDisplay      = display();
+        Core::display()                      = makeUnique<Core::CDisplay>(display());
         Core::compositor()->m_isShuttingDown = true; // skip input hit testing
         EventLoop::mgr()                     = makeUnique<EventLoop::CEventLoopManager>(display(), wl_display_get_event_loop(display()));
         PROTO::seat                          = makeUnique<CWLSeatProtocol>(&wl_seat_interface, 9, "dnd-test-seat");

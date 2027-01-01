@@ -13,7 +13,7 @@
 #include "../../types/MultiAnimatedVariable.hpp"
 #include "../../../workspace/HLWorkspace.hpp"
 #include "../../rule/windowRule/WindowRuleApplicator.hpp"
-#include "../../../protocols/types/ContentType.hpp"
+#include "../../../protocols/platform/types/ContentType.hpp"
 #include "../types/GeometricMovableAnimated.hpp"
 #include "../types/AlphaModifiable.hpp"
 #include "../focusable/Focusable.hpp"
@@ -39,6 +39,10 @@ namespace Layout {
 
 namespace Monitor {
     class CMonitorWindowTransaction;
+}
+
+namespace Lifecycle {
+    class CWindowLifecycle;
 }
 
 namespace Desktop {
@@ -254,7 +258,6 @@ namespace Desktop::View {
         bool                       isNotResponding();
         bool                       priorityFocus();
         SP<CWLSurfaceResource>     getSolitaryResource() const;
-        void                       tearOnSurfaceCommit(SP<CWLSurfaceResource> surface, bool hadDamage);
         std::optional<Vector2D>    calculateExpression(const Math::SExpressionVec2& expr);
         std::optional<Vector2D>    minSize();
         std::optional<Vector2D>    maxSize();
@@ -265,6 +268,7 @@ namespace Desktop::View {
         SP<Layout::ITarget> layoutTarget() const;
         bool                isFloating() const;
         bool                isBeingInteractiveResized() const;
+
         void                sendClose();
         void                requestClientFullscreen(const SClientFullscreenRequest& request);
 
@@ -310,13 +314,12 @@ namespace Desktop::View {
 
         friend class Monitor::CMonitorWindowTransaction;
         friend class ::CMonitorWindowTransactionTest;
+        friend class Lifecycle::CWindowLifecycle;
 
         void         initialize();
         void         attachBackendListeners();
-        void         mapWindow();
-        void         unmapWindow();
+
         void         commitWindow(bool initialCommit);
-        void         destroyWindow();
         void         onUpdateState(const SBackendStateRequest& request);
         void         onUpdateMeta(const SBackendMetadata& metadata);
         void         onUpdateTraits();
@@ -352,11 +355,8 @@ namespace Desktop::View {
         UP<CWindowStateEventTracker> m_stateTracker;
         SP<Layout::CWindowTarget>    m_target;
         struct {
-            CHyprSignalListener map;
-            CHyprSignalListener unmap;
             CHyprSignalListener preUnmap;
             CHyprSignalListener commit;
-            CHyprSignalListener destroy;
             CHyprSignalListener surfaceChanged;
             CHyprSignalListener metadataChanged;
             CHyprSignalListener traitsChanged;

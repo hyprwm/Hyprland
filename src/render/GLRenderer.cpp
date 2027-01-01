@@ -4,11 +4,11 @@
 #include "../config/ConfigValue.hpp"
 #include "../pointer/cursor/CursorManager.hpp"
 #include "../pointer/PointerManager.hpp"
-#include "../protocols/SessionLock.hpp"
-#include "../protocols/LayerShell.hpp"
-#include "../protocols/PresentationTime.hpp"
-#include "../protocols/core/DataDevice.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "../protocols/platform/shell/SessionLock.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
+#include "../protocols/platform/surface/PresentationTime.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
 #include "../debug/Overlay.hpp"
 #include "../desktop/state/WindowState.hpp"
 #include "../desktop/view/window/Window.hpp"
@@ -18,7 +18,7 @@
 #include "pass/TexPassElement.hpp"
 #include "pass/SurfacePassElement.hpp"
 #include "../debug/log/Logger.hpp"
-#include "../protocols/types/ContentType.hpp"
+#include "../protocols/platform/types/ContentType.hpp"
 #include "../state/MonitorState.hpp"
 #include "../helpers/string/StringUtils.hpp"
 #include "OpenGL.hpp"
@@ -30,6 +30,7 @@
 #include "./gl/blur/Factory.hpp"
 #include "./gl/blur/Provider.hpp"
 #include "../output/Damage.hpp"
+#include "../output/MonitorScanoutController.hpp"
 
 #include <cstdint>
 #include <ranges>
@@ -52,8 +53,9 @@ CHyprGLRenderer::CHyprGLRenderer() : IHyprRenderer(), m_elementRenderer(makeUniq
     Render::GL::gl()->makeEGLCurrent();
     if (const auto* renderer = rc<const char*>(glGetString(GL_RENDERER))) {
         const std::string_view name{renderer};
-        m_software = StringUtils::containsCaseInsensitive(name, "llvmpipe") || StringUtils::containsCaseInsensitive(name, "softpipe") ||
-            StringUtils::containsCaseInsensitive(name, "Software Rasterizer");
+        if (StringUtils::containsCaseInsensitive(name, "llvmpipe") || StringUtils::containsCaseInsensitive(name, "softpipe") ||
+            StringUtils::containsCaseInsensitive(name, "Software Rasterizer"))
+            m_vendors |= GPU::eGPUVendor::SOFTWARE;
     }
 
     refreshBlurProvider();
@@ -165,7 +167,7 @@ void CHyprGLRenderer::syncPendingBufferUses() {
 }
 
 void CHyprGLRenderer::submitBufferUses(std::vector<SSurfaceBufferUse> uses, PHLMONITOR inFenceMonitor, const std::function<void()>& renderingDoneCallback) {
-    if (!explicitSyncSupported()) {
+    if (!(features() & GPU::eGPUFeature::EXPLICIT_SYNC)) {
         LOG(Log::TRACE, "renderer: Explicit sync unsupported, falling back to implicit in endRender");
 
         submitImplicitSync();
@@ -224,7 +226,7 @@ void CHyprGLRenderer::submitImplicitSync() {
     static auto PNVIDIAANTIFLICKER = CConfigValue<Config::BOOL>("opengl:nvidia_anti_flicker");
 
     // nvidia doesn't have implicit sync, so we have to explicitly wait here, llvmpipe and other software renderer seems to bug out as well.
-    if ((isNvidia() && *PNVIDIAANTIFLICKER) || isSoftware())
+    if (((m_vendors & GPU::eGPUVendor::NVIDIA) && *PNVIDIAANTIFLICKER) || (m_vendors & GPU::eGPUVendor::SOFTWARE))
         glFinish();
     else
         glFlush(); // mark an implicit sync point
@@ -250,7 +252,7 @@ UP<ISyncFDManager> CHyprGLRenderer::createSyncFDManager() {
     return CEGLSync::create();
 }
 
-SP<ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int height) {
+SP<GPU::ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int height) {
     Render::GL::gl()->makeEGLCurrent();
     auto tex = makeShared<CGLTexture>();
     tex->allocate({width, height});
@@ -258,17 +260,17 @@ SP<ITexture> CHyprGLRenderer::createStencilTexture(const int width, const int he
     return tex;
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(bool opaque) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(bool opaque) {
     Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(opaque);
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy, bool opaque) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(uint32_t drmFormat, uint8_t* pixels, uint32_t stride, const Vector2D& size, bool keepDataCopy, bool opaque) {
     Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(drmFormat, pixels, stride, size, keepDataCopy, opaque);
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool opaque, const NColorManagement::SColorRepresentation& representation) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attrs, bool opaque, const NColorManagement::SColorRepresentation& representation) {
     Render::GL::gl()->makeEGLCurrent();
     const auto image = Render::GL::gl()->createEGLImage(attrs, representation);
     if (!image)
@@ -276,9 +278,9 @@ SP<ITexture> CHyprGLRenderer::createTexture(const Aquamarine::SDMABUFAttrs& attr
     return makeShared<CGLTexture>(attrs, image, opaque);
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(const int width, const int height, unsigned char* const data) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(const int width, const int height, unsigned char* const data) {
     Render::GL::gl()->makeEGLCurrent();
-    SP<ITexture> tex = makeShared<CGLTexture>();
+    SP<GPU::ITexture> tex = makeShared<CGLTexture>();
 
     tex->allocate({width, height}, DRM_FORMAT_ARGB8888); // FIXME assume DRM_FORMAT_ARGB8888
 
@@ -299,7 +301,7 @@ SP<ITexture> CHyprGLRenderer::createTexture(const int width, const int height, u
     return tex;
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
     Render::GL::gl()->makeEGLCurrent();
     const auto CAIROFORMAT = cairo_image_surface_get_format(cairo);
     auto       tex         = makeShared<CGLTexture>();
@@ -326,17 +328,20 @@ SP<ITexture> CHyprGLRenderer::createTexture(cairo_surface_t* cairo) {
     return tex;
 }
 
-SP<ITexture> CHyprGLRenderer::createTexture(std::span<const float> lut3D, size_t N) {
+SP<GPU::ITexture> CHyprGLRenderer::createTexture(std::span<const float> lut3D, size_t N) {
     Render::GL::gl()->makeEGLCurrent();
     return makeShared<CGLTexture>(lut3D, N);
 }
 
-bool CHyprGLRenderer::explicitSyncSupported() {
-    return Render::GL::gl()->explicitSyncSupported();
-}
+GPU::GPUFeatures CHyprGLRenderer::backendFeatures() {
+    GPU::GPUFeatures features = GPU::eGPUFeature::NONE;
 
-bool CHyprGLRenderer::fp16Supported() {
-    return Render::GL::gl()->fp16Supported();
+    if (Render::GL::gl()->explicitSyncSupported())
+        features |= GPU::eGPUFeature::EXPLICIT_SYNC;
+    if (Render::GL::gl()->fp16Supported())
+        features |= GPU::eGPUFeature::FP16;
+
+    return features;
 }
 
 std::vector<SDRMFormat> CHyprGLRenderer::getDRMFormats() {
@@ -418,7 +423,7 @@ void CHyprGLRenderer::preRender(PHLMONITOR pMonitor) {
     if (!*PBLURNEWOPTIMIZE || !pMonitor->m_blurFBDirty || !*PBLUR)
         return;
 
-    if (!pMonitor->m_solitaryClient.expired())
+    if (pMonitor->scanout().solitaryWindow())
         return;
 
     auto windowShouldBeBlurred = [](PHLWINDOW pWindow) -> bool {
@@ -487,7 +492,7 @@ bool CHyprGLRenderer::reloadShaders(const std::string& path) {
     return Render::GL::gl()->initShaders(path);
 }
 
-SP<ITexture> CHyprGLRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
+SP<GPU::ITexture> CHyprGLRenderer::getBlurTexture(PHLMONITORREF pMonitor) {
     return pMonitor->resources()->m_blurFB->getTexture();
 }
 

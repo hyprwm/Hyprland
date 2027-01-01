@@ -3,6 +3,7 @@
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/signal/Signal.hpp"
 #include "../helpers/math/Math.hpp"
+#include "../helpers/time/Time.hpp"
 
 #include "../devices/DeviceEvents.hpp"
 #include "../desktop/DesktopTypes.hpp"
@@ -25,6 +26,10 @@ namespace Render {
 
 namespace Desktop {
     enum eFocusReason : uint32_t;
+}
+
+namespace Fullscreen {
+    enum eFullscreenMode : int8_t;
 }
 
 namespace Desktop::View {
@@ -78,14 +83,19 @@ namespace Event {
                 Event<PHLWINDOW>                                           title;
                 Event<PHLWINDOW>                                           class_;
                 Event<PHLWINDOW>                                           pin;
-                Event<PHLWINDOW>                                           fullscreen;
+                Event<PHLWINDOW, Fullscreen::eFullscreenMode>              fullscreen;
                 Event<PHLWINDOW, bool>                                     minimize;
-                Event<PHLWINDOW>                                           floating;
+                Event<PHLWINDOW, bool /* floating */>                      floating;
                 Event<PHLWINDOW, const Desktop::View::SWindowStateUpdate&> updateState;
                 Event<PHLWINDOW>                                           updateRules;
                 Event<PHLWINDOW, PHLWORKSPACE>                             moveToWorkspace;
                 Cancellable<PHLWINDOW>                                     bell;
             } window;
+
+            struct {
+                // the group's head window, whether the group was created or destroyed
+                Event<PHLWINDOW, bool> toggled;
+            } group;
 
             struct {
                 // window, decoration name, position local to the decoration
@@ -158,17 +168,21 @@ namespace Event {
             } gesture;
 
             struct {
-                Event<PHLMONITOR> newMon;     // new monitor
-                Event<PHLMONITOR> destroyMon; // monitor hard removed
+                Event<PHLMONITOR>                         newMon;     // new monitor
+                Event<PHLMONITOR>                         destroyMon; // monitor hard removed
 
-                Event<PHLMONITOR> preAdded;
-                Event<PHLMONITOR> added; // connected (enabled)
-                Event<PHLMONITOR> preRemoved;
-                Event<PHLMONITOR> removed; // disconnected (disabled)
-                Event<PHLMONITOR> preCommit;
-                Event<PHLMONITOR> focused;
+                Event<PHLMONITOR>                         preAdded;
+                Event<PHLMONITOR>                         added; // connected (enabled)
+                Event<PHLMONITOR>                         preRemoved;
+                Event<PHLMONITOR>                         removed; // disconnected (disabled)
+                Event<PHLMONITOR>                         preCommit;
+                Event<PHLMONITOR>                         focused;
+                Event<PHLMONITOR>                         cursorMoved;           // the cursor moved while on the monitor
+                Event<PHLMONITOR>                         hardwareCursorChanged; // the monitor's hardware cursor plane moved or got a new image
+                Event<PHLMONITOR>                         imageDescriptionChanged;
+                Event<PHLMONITOR, const Time::steady_tp&> presented;
 
-                Event<>           layoutChanged;
+                Event<>                                   layoutChanged;
             } monitor;
 
             struct {
@@ -179,6 +193,7 @@ namespace Event {
                 Event<PHLWORKSPACEREF>          createdLate;
                 Event<PHLWORKSPACEREF>          removed;
                 Event<PHLWORKSPACEREF>          renamed;
+                Event<PHLWORKSPACE, uint32_t>   idChanged; // with the old numbered id
             } workspace;
 
             struct {

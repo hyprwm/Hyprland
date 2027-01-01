@@ -4,6 +4,7 @@
 #include "../../desktop/DesktopTypes.hpp"
 #include "../../config/shared/workspace/WorkspaceRule.hpp"
 #include "../../helpers/memory/Memory.hpp"
+#include "../../output/MonitorTypes.hpp"
 
 #include <functional>
 #include <vector>
@@ -19,6 +20,10 @@ namespace State::Workspace {
         void ensureWorkspacesOnAssignedMonitors(const FMoveWorkspace& moveWorkspace) const;
         void moveWorkspaceToMonitor(PHLWORKSPACE, PHLMONITOR, bool noWarpCursor = false, bool carryFocus = true, bool replace = true) const;
         void swapActiveWorkspaces(PHLMONITOR, PHLMONITOR) const;
+
+        // switches the monitor's active (or special) workspace
+        void changeWorkspace(PHLMONITOR monitor, const PHLWORKSPACE& pWorkspace, Monitor::eWorkspaceChangeProps flag = Monitor::WORKSPACE_CHANGE_UNKNOWN) const;
+        void setSpecialWorkspace(PHLMONITOR monitor, const PHLWORKSPACE& pWorkspace, Monitor::eWorkspaceChangeProps flag = Monitor::WORKSPACE_CHANGE_UNKNOWN) const;
     };
 
     UP<CPlacementController>& placementController();

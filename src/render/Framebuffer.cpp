@@ -28,19 +28,19 @@ bool IFramebuffer::isAllocated() {
     return m_fbAllocated && m_tex;
 }
 
-SP<ITexture> IFramebuffer::getTexture() {
+SP<GPU::ITexture> IFramebuffer::getTexture() {
     return m_tex;
 }
 
-SP<ITexture> IFramebuffer::getMirrorTexture() {
+SP<GPU::ITexture> IFramebuffer::getMirrorTexture() {
     return m_mirrorTex;
 }
 
-SP<ITexture> IFramebuffer::getStencilTex() {
+SP<GPU::ITexture> IFramebuffer::getStencilTex() {
     return m_stencilTex;
 }
 
-void IFramebuffer::enableMirror(SP<ITexture> tex) {
+void IFramebuffer::enableMirror(SP<GPU::ITexture> tex) {
     if (!tex || tex == m_mirrorTex)
         return;
     m_mirrorTex   = tex;

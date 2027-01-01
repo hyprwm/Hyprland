@@ -2,7 +2,7 @@
 
 #include "../helpers/memory/Memory.hpp"
 #include "../helpers/signal/Signal.hpp"
-#include "PointerConstraintState.hpp"
+#include "../protocols/platform/input/PointerConstraintState.hpp"
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <hyprutils/math/Vector2D.hpp>
 #include <cstddef>
@@ -46,5 +46,8 @@ class CPointerConstraintController {
         CHyprSignalListener pointerFocus;
         CHyprSignalListener keyboardFocus;
         CHyprSignalListener rules;
+        CHyprSignalListener newConstraint;
+        CHyprSignalListener constraintDestroyed;
+        CHyprSignalListener activeConstraintChanged;
     } m_listeners;
 };

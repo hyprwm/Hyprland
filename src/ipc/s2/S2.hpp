@@ -6,6 +6,10 @@
 #include "../../helpers/memory/ManagerRegistry.hpp"
 #include "../../helpers/signal/Signal.hpp"
 
+namespace Event {
+    class CEventBus;
+}
+
 namespace IPC::Socket2 {
     struct SEvent {
         std::string event;
@@ -13,8 +17,9 @@ namespace IPC::Socket2 {
     };
 
     class IImplementation;
+    class CEventForwarder;
 
-    class CSocket2 : public Core::Manager<> {
+    class CSocket2 : public Core::Manager<Event::CEventBus> {
       public:
         CSocket2();
         ~CSocket2() = default;
@@ -23,7 +28,7 @@ namespace IPC::Socket2 {
 
       private:
         UP<IImplementation> m_impl;
-        CHyprSignalListener m_submapListener;
+        UP<CEventForwarder> m_forwarder;
     };
 
     UP<CSocket2>& sock();

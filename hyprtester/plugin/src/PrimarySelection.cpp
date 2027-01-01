@@ -2,11 +2,11 @@
 #include "globals.hpp"
 
 #include <src/seat/SeatManager.hpp>
-#include <src/protocols/core/Seat.hpp>
+#include <src/protocols/platform/core/Seat.hpp>
 #include <hyprutils/utils/ScopeGuard.hpp>
 
 #define private public
-#include <src/protocols/PrimarySelection.hpp>
+#include <src/protocols/platform/selection/PrimarySelection.hpp>
 #undef private
 
 extern "C" {

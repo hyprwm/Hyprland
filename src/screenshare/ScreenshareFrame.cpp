@@ -4,7 +4,7 @@
 #include "../seat/SeatManager.hpp"
 #include "../sessionLock/SessionLockManager.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
-#include "../protocols/ColorManagement.hpp"
+#include "../protocols/platform/surface/ColorManagement.hpp"
 #include "../render/Renderer.hpp"
 #include "../render/SceneResources.hpp"
 #include "../render/scene/SceneSelection.hpp"
@@ -22,6 +22,7 @@
 #include "../desktop/state/WindowState.hpp"
 #include "../desktop/state/LayerState.hpp"
 #include "../output/Damage.hpp"
+#include "../output/MonitorScanoutController.hpp"
 #include <hyprutils/math/Region.hpp>
 #include <hyprgraphics/egl/Egl.hpp>
 #include <hyprland-workspace-image-capture-source-v1.hpp>
@@ -202,11 +203,11 @@ void CScreenshareFrame::renderMonitor(Render::CRenderContext& ctx) {
     if ((m_session->m_type != SHARE_MONITOR && m_session->m_type != SHARE_REGION) || done())
         return;
 
-    const auto           PMONITOR = m_session->monitor();
+    const auto        PMONITOR = m_session->monitor();
 
-    const auto           SCANOUT = scanoutSource();
+    const auto        SCANOUT = scanoutSource();
 
-    SP<Render::ITexture> TEXTURE;
+    SP<GPU::ITexture> TEXTURE;
     if (!SCANOUT) {
         TEXTURE = ctx.m_data.pMonitor->resources()->getMirrorTexture();
         if (!TEXTURE) {
@@ -622,10 +623,10 @@ PHLWINDOW CScreenshareFrame::scanoutSource() const {
         return nullptr;
 
     const auto PMONITOR = m_session->monitor();
-    if (!PMONITOR || !PMONITOR->m_directScanoutIsActive)
+    if (!PMONITOR || !PMONITOR->scanout().directScanoutActive())
         return nullptr;
 
-    const auto PWINDOW = PMONITOR->m_lastScanout.lock();
+    const auto PWINDOW = PMONITOR->scanout().scanoutWindow();
     if (!PWINDOW || PWINDOW->m_ruleApplicator->noScreenShare().valueOrDefault())
         return nullptr;
 

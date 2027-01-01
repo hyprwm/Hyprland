@@ -49,7 +49,7 @@ using namespace Hyprutils::String;
 #include "../../devices/IKeyboard.hpp"
 #include "../../devices/ITouch.hpp"
 #include "../../devices/Tablet.hpp"
-#include "../../protocols/GlobalShortcuts.hpp"
+#include "../../protocols/platform/input/GlobalShortcuts.hpp"
 #include "../../hotkeys/Manager.hpp"
 #include "../../debug/log/RollingLogFollow.hpp"
 #include "../../config/ConfigManager.hpp"
@@ -83,6 +83,8 @@ using namespace Hyprutils::String;
 #include "../../layout/supplementary/WorkspaceAlgoMatcher.hpp"
 #include "../../desktop/view/window/Window.hpp"
 #include "../../output/Damage.hpp"
+#include "../../core/Display.hpp"
+#include "../../output/MonitorScanoutController.hpp"
 
 using namespace Render::GL;
 using namespace IPC::Socket1;
@@ -136,26 +138,26 @@ static std::string availableScalesForOutput(const Vector2D& pixelSize, eHyprCtlO
     return result;
 }
 
-const std::array<const char*, Monitor::CMonitor::SC_CHECKS_COUNT> SOLITARY_REASONS_JSON = {
+const std::array<const char*, Monitor::CMonitorScanoutController::SC_CHECKS_COUNT> SOLITARY_REASONS_JSON = {
     "\"UNKNOWN\"",   "\"NOTIFICATION\"", "\"LOCK\"",      "\"WORKSPACE\"", "\"WINDOWED\"", "\"DND\"",        "\"SPECIAL\"",  "\"ALPHA\"",       "\"OFFSET\"",
     "\"CANDIDATE\"", "\"OPAQUE\"",       "\"TRANSFORM\"", "\"OVERLAYS\"",  "\"FLOAT\"",    "\"WORKSPACES\"", "\"SURFACES\"", "\"CONFIGERROR\"", "\"FADEOUT\"",
 };
 
-const std::array<const char*, Monitor::CMonitor::SC_CHECKS_COUNT> SOLITARY_REASONS_TEXT = {
+const std::array<const char*, Monitor::CMonitorScanoutController::SC_CHECKS_COUNT> SOLITARY_REASONS_TEXT = {
     "unknown reason",    "notification",     "session lock",     "invalid workspace", "windowed mode", "dnd active",
     "special workspace", "alpha channel",    "workspace offset", "missing candidate", "not opaque",    "surface transformations",
     "other overlays",    "floating windows", "other workspaces", "subsurfaces",       "config error",  "fadeout in progress",
 };
 
 std::string CCommandFormatter::getSolitaryBlockedReason(PHLMONITOR m, eHyprCtlOutputFormat format) {
-    const auto reasons = m->isSolitaryBlocked(true);
+    const auto reasons = m->scanout().isSolitaryBlocked(true);
     if (!reasons)
         return "null";
 
     std::string reasonStr = "";
     const auto  TEXTS     = format == eHyprCtlOutputFormat::FORMAT_JSON ? SOLITARY_REASONS_JSON : SOLITARY_REASONS_TEXT;
 
-    for (uint32_t i = 0; i < Monitor::CMonitor::SC_CHECKS_COUNT; i++) {
+    for (uint32_t i = 0; i < Monitor::CMonitorScanoutController::SC_CHECKS_COUNT; i++) {
         if (reasons & (1 << i)) {
             if (reasonStr != "")
                 reasonStr += ",";
@@ -166,25 +168,25 @@ std::string CCommandFormatter::getSolitaryBlockedReason(PHLMONITOR m, eHyprCtlOu
     return format == eHyprCtlOutputFormat::FORMAT_JSON ? std::format("[{}]", reasonStr) : reasonStr;
 }
 
-const std::array<const char*, Monitor::CMonitor::DS_CHECKS_COUNT> DS_REASONS_JSON = {
+const std::array<const char*, Monitor::CMonitorScanoutController::DS_CHECKS_COUNT> DS_REASONS_JSON = {
     "\"UNKNOWN\"",   "\"USER\"",    "\"WINDOWED\"",  "\"CONTENT\"", "\"MIRROR\"", "\"RECORD\"", "\"SW\"",
     "\"CANDIDATE\"", "\"SURFACE\"", "\"TRANSFORM\"", "\"DMA\"",     "\"FAILED\"", "\"CM\"",     "\"NO_SCREEN_SHARE\"",
 };
 
-const std::array<const char*, Monitor::CMonitor::DS_CHECKS_COUNT> DS_REASONS_TEXT = {
+const std::array<const char*, Monitor::CMonitorScanoutController::DS_CHECKS_COUNT> DS_REASONS_TEXT = {
     "unknown reason",    "user settings",   "windowed mode",           "content type",   "monitor mirrors",   "screen record/screenshot", "software renders/cursors",
     "missing candidate", "invalid surface", "surface transformations", "invalid buffer", "activation failed", "color management",         "no_screen_share active",
 };
 
 std::string CCommandFormatter::getDSBlockedReason(PHLMONITOR m, eHyprCtlOutputFormat format) {
-    const auto reasons = m->isDSBlocked(true);
+    const auto reasons = m->scanout().isDSBlocked(true);
     if (!reasons)
         return "null";
 
     std::string reasonStr = "";
     const auto  TEXTS     = format == eHyprCtlOutputFormat::FORMAT_JSON ? DS_REASONS_JSON : DS_REASONS_TEXT;
 
-    for (int i = 0; i < Monitor::CMonitor::DS_CHECKS_COUNT; i++) {
+    for (int i = 0; i < Monitor::CMonitorScanoutController::DS_CHECKS_COUNT; i++) {
         if (reasons & (1 << i)) {
             if (reasonStr != "")
                 reasonStr += ",";
@@ -195,22 +197,22 @@ std::string CCommandFormatter::getDSBlockedReason(PHLMONITOR m, eHyprCtlOutputFo
     return format == eHyprCtlOutputFormat::FORMAT_JSON ? std::format("[{}]", reasonStr) : reasonStr;
 }
 
-const std::array<const char*, Monitor::CMonitor::TC_CHECKS_COUNT> TEARING_REASONS_JSON = {
+const std::array<const char*, Monitor::CMonitorScanoutController::TC_CHECKS_COUNT> TEARING_REASONS_JSON = {
     "\"UNKNOWN\"", "\"NOT_TORN\"", "\"USER\"", "\"ZOOM\"", "\"SUPPORT\"", "\"CANDIDATE\"", "\"WINDOW\"", "\"HW_CURSOR\"",
 };
 
-const std::array<const char*, Monitor::CMonitor::TC_CHECKS_COUNT> TEARING_REASONS_TEXT = {"unknown reason",           "next frame is not torn", "user settings",   "zoom",
-                                                                                          "not supported by monitor", "missing candidate",      "window settings", "hw cursor"};
+const std::array<const char*, Monitor::CMonitorScanoutController::TC_CHECKS_COUNT> TEARING_REASONS_TEXT = {
+    "unknown reason", "next frame is not torn", "user settings", "zoom", "not supported by monitor", "missing candidate", "window settings", "hw cursor"};
 
-std::string                                                       CCommandFormatter::getTearingBlockedReason(PHLMONITOR m, eHyprCtlOutputFormat format) {
-    const auto reasons = m->isTearingBlocked(true);
-    if (!reasons || (reasons == Monitor::CMonitor::TC_NOT_TORN && m->m_tearingState.activelyTearing))
+std::string CCommandFormatter::getTearingBlockedReason(PHLMONITOR m, eHyprCtlOutputFormat format) {
+    const auto reasons = m->scanout().isTearingBlocked(true);
+    if (!reasons || (reasons == Monitor::CMonitorScanoutController::TC_NOT_TORN && m->scanout().activelyTearing()))
         return "null";
 
     std::string reasonStr = "";
     const auto  TEXTS     = format == eHyprCtlOutputFormat::FORMAT_JSON ? TEARING_REASONS_JSON : TEARING_REASONS_TEXT;
 
-    for (int i = 0; i < Monitor::CMonitor::TC_CHECKS_COUNT; i++) {
+    for (int i = 0; i < Monitor::CMonitorScanoutController::TC_CHECKS_COUNT; i++) {
         if (reasons & (1 << i)) {
             if (reasonStr != "")
                 reasonStr += ",";
@@ -321,11 +323,11 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             tf(m == Desktop::focusState()->monitor()),
             tf(m->m_dpmsStatus),
             tf(m->m_output->state->state().adaptiveSync),
-            rc<uint64_t>(m->m_solitaryClient.get()),
+            rc<uint64_t>(m->scanout().solitaryWindow().get()),
             getSolitaryBlockedReason(m, format),
-            tf(m->m_tearingState.activelyTearing),
+            tf(m->scanout().activelyTearing()),
             getTearingBlockedReason(m, format),
-            rc<uint64_t>(m->m_lastScanout.get()),
+            rc<uint64_t>(m->scanout().scanoutWindow().get()),
             getDSBlockedReason(m, format),
             tf(!m->m_enabled),
             NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),
@@ -371,11 +373,11 @@ std::string CCommandFormatter::getMonitorData(PHLMONITOR m, eHyprCtlOutputFormat
             yn(m == Desktop::focusState()->monitor()),
             sc<int>(m->m_dpmsStatus),
             m->m_output->state->state().adaptiveSync,
-            rc<uint64_t>(m->m_solitaryClient.get()),
+            rc<uint64_t>(m->scanout().solitaryWindow().get()),
             getSolitaryBlockedReason(m, format),
-            m->m_tearingState.activelyTearing,
+            m->scanout().activelyTearing(),
             getTearingBlockedReason(m, format),
-            rc<uint64_t>(m->m_lastScanout.get()),
+            rc<uint64_t>(m->scanout().scanoutWindow().get()),
             getDSBlockedReason(m, format),
             !m->m_enabled,
             NFormatUtils::drmFormatToString(m->m_output->state->state().drmFormat),
@@ -1889,7 +1891,7 @@ static std::string dispatchOutput(eHyprCtlOutputFormat format, std::string reque
         if (State::monitorState()->query().name(vars[3]).run())
             return "A real monitor already uses that name.";
 
-        for (auto const& impl : Core::compositor()->m_aqBackend->getImplementations() | std::views::reverse) {
+        for (auto const& impl : Core::display()->backend()->getImplementations() | std::views::reverse) {
             auto type = impl->type();
 
             if (type == Aquamarine::AQ_BACKEND_HEADLESS && (vars[2] == "headless" || vars[2] == "auto")) {

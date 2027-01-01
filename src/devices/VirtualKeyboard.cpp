@@ -1,6 +1,6 @@
 #include "VirtualKeyboard.hpp"
 #include "../defines.hpp"
-#include "../protocols/VirtualKeyboard.hpp"
+#include "../protocols/platform/input/VirtualKeyboard.hpp"
 #include "../config/ConfigManager.hpp"
 #include <wayland-server-protocol.h>
 

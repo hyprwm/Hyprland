@@ -1,10 +1,10 @@
 #include "Eis.hpp"
 
-#include "Compositor.hpp"
 #include "devices/IKeyboard.hpp"
 #include "seat/SeatManager.hpp"
 #include "state/MonitorState.hpp"
 #include "output/Monitor.hpp"
+#include "../core/Display.hpp"
 
 #if defined(__OpenBSD__) || defined(__FreeBSD__)
 #include <stdlib.h>
@@ -49,8 +49,8 @@ CEis::CEis(std::string socketName) {
     }
     LOG(Log::INFO, "[EIS] Listening on {}", m_socketPath);
 
-    m_eventSource = wl_event_loop_add_fd(
-        Core::compositor()->m_wlEventLoop, eis_get_fd(m_eisCtx), WL_EVENT_READABLE, [](int fd, uint32_t mask, void* data) { return ((CEis*)data)->pollEvents(); }, this);
+    m_eventSource =
+        wl_event_loop_add_fd(Core::display()->loop(), eis_get_fd(m_eisCtx), WL_EVENT_READABLE, [](int fd, uint32_t mask, void* data) { return ((CEis*)data)->pollEvents(); }, this);
 }
 
 CEis::~CEis() {

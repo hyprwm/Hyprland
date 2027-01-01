@@ -1,5 +1,5 @@
 #include "VirtualPointer.hpp"
-#include "../protocols/VirtualPointer.hpp"
+#include "../protocols/platform/input/VirtualPointer.hpp"
 #include <aquamarine/input/Input.hpp>
 
 SP<CVirtualPointer> CVirtualPointer::create(SP<CVirtualPointerV1Resource> resource) {

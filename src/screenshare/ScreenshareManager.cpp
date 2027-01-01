@@ -1,7 +1,7 @@
 #include "ScreenshareManager.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/view/window/WindowPresentation.hpp"
-#include "../protocols/core/Seat.hpp"
+#include "../protocols/platform/core/Seat.hpp"
 #include "../state/MonitorState.hpp"
 #include "WorkspaceCaptureSource.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"

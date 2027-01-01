@@ -2,10 +2,10 @@
 #include "PointerTransformer.hpp"
 #include "../Compositor.hpp"
 #include "../config/ConfigValue.hpp"
-#include "../protocols/RelativePointer.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/core/Seat.hpp"
-#include "../protocols/InputCapture.hpp"
+#include "../protocols/platform/input/RelativePointer.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/core/Seat.hpp"
+#include "../protocols/platform/input/InputCapture.hpp"
 #include "debug/log/Logger.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "../render/pass/ClearPassElement.hpp"
@@ -20,6 +20,7 @@
 #include "../state/MonitorState.hpp"
 #include "../output/Damage.hpp"
 #include "cursor/CursorVisibilityController.hpp"
+#include "../gpu/Device.hpp"
 #include <climits>
 #include <cstring>
 #include <gbm.h>
@@ -471,7 +472,7 @@ void CPointerManager::onCursorMoved() {
         if (!state->entered)
             continue;
 
-        CScopeGuard x([m] { m->onCursorMovedOnMonitor(); });
+        CScopeGuard x([m] { Event::bus()->m_events.monitor.cursorMoved.emit(m); });
 
         if (state->hardwareFailed)
             continue;
@@ -479,7 +480,7 @@ void CPointerManager::onCursorMoved() {
         const auto CURSORPOS = getCursorPosForMonitor(m);
         m->m_output->moveCursor(CURSORPOS, m->shouldSkipScheduleFrameOnMouseEvent());
 
-        state->monitor->m_scanoutNeedsCursorUpdate = true;
+        Event::bus()->m_events.monitor.hardwareCursorChanged.emit(m);
     }
 
     if (recalc)
@@ -539,12 +540,12 @@ bool CPointerManager::setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquam
     if (!state->monitor->shouldSkipScheduleFrameOnMouseEvent())
         state->monitor->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_SHAPE);
 
-    state->monitor->m_scanoutNeedsCursorUpdate = true;
+    Event::bus()->m_events.monitor.hardwareCursorChanged.emit(state->monitor.lock());
 
     return true;
 }
 
-SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager::SMonitorPointerState> state, SP<Render::ITexture> texture) {
+SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager::SMonitorPointerState> state, SP<GPU::ITexture> texture) {
     if (Render::renderer()->context().active())
         return nullptr;
 
@@ -554,7 +555,7 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
 
     static auto PCPUBUFFER = CConfigValue<Config::INTEGER>("cursor:use_cpu_buffer");
 
-    const bool  shouldUseCpuBuffer = *PCPUBUFFER == 1 || (*PCPUBUFFER != 0 && Render::renderer()->isNvidia());
+    const bool  shouldUseCpuBuffer = *PCPUBUFFER == 1 || (*PCPUBUFFER != 0 && (GPU::device()->vendors() & GPU::eGPUVendor::NVIDIA));
 
     // CPU buffers aren't color managed, and sRGB values are blinding on a PQ output
     if (shouldUseCpuBuffer && state->monitor->m_imageDescription->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ) {
@@ -1064,7 +1065,7 @@ const CPointerManager::SCursorImage& CPointerManager::currentCursorImage() {
     return m_currentCursorImage;
 }
 
-SP<Render::ITexture> CPointerManager::getCurrentCursorTexture() {
+SP<GPU::ITexture> CPointerManager::getCurrentCursorTexture() {
     return cursorTextureForImage(m_currentCursorImage);
 }
 
@@ -1073,7 +1074,7 @@ CPointerManager::SCursorImageData& CPointerManager::cursorImageForMonitor(PHLMON
     return IMAGE == m_cursorImages.end() ? m_currentCursorImage : *IMAGE;
 }
 
-SP<Render::ITexture> CPointerManager::cursorTextureForImage(SCursorImageData& image) {
+SP<GPU::ITexture> CPointerManager::cursorTextureForImage(SCursorImageData& image) {
     if (image.pBuffer) {
         if (!image.bufferTex)
             image.bufferTex = Render::renderer()->createTexture(image.pBuffer, true);

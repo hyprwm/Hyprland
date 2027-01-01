@@ -2,11 +2,11 @@
 #include <desktop/view/window/WaylandBackend.hpp>
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>
-#include <protocols/PresentationTime.hpp>
-#include <protocols/ServerDecorationKDE.hpp>
-#include <protocols/XDGDecoration.hpp>
-#include <protocols/XDGShell.hpp>
-#include <protocols/core/Compositor.hpp>
+#include <protocols/platform/surface/PresentationTime.hpp>
+#include <protocols/platform/shell/ServerDecorationKDE.hpp>
+#include <protocols/platform/shell/XDGDecoration.hpp>
+#include <protocols/platform/shell/XDGShell.hpp>
+#include <protocols/platform/core/Compositor.hpp>
 
 #include <gtest/gtest.h>
 #include <hyprutils/os/FileDescriptor.hpp>
@@ -17,6 +17,7 @@
 #include <memory>
 #include <vector>
 #include <sys/socket.h>
+#include <core/Display.hpp>
 
 using namespace Desktop::View;
 using namespace Hyprutils::OS;
@@ -72,13 +73,13 @@ void CWaylandBackendTest::SetUp() {
     m_previousXDGShell       = std::move(PROTO::xdgShell);
     m_installedGlobals       = true;
 
-    Event::bus()                    = makeUnique<Event::CEventBus>();
-    Core::compositor()              = makeUnique<Core::CCompositor>(true);
-    Core::compositor()->m_wlDisplay = m_display.get();
-    EventLoop::mgr()                = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
-    PROTO::presentation             = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "wayland-backend-test-presentation");
-    PROTO::compositor               = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "wayland-backend-test-compositor");
-    PROTO::xdgShell                 = makeUnique<CXDGShellProtocol>(&xdg_wm_base_interface, 1, "wayland-backend-test-xdg-shell");
+    Event::bus()        = makeUnique<Event::CEventBus>();
+    Core::compositor()  = makeUnique<Core::CCompositor>(true);
+    Core::display()     = makeUnique<Core::CDisplay>(m_display.get());
+    EventLoop::mgr()    = makeUnique<EventLoop::CEventLoopManager>(m_display.get(), wl_display_get_event_loop(m_display.get()));
+    PROTO::presentation = makeUnique<CPresentationProtocol>(&wp_presentation_interface, 2, "wayland-backend-test-presentation");
+    PROTO::compositor   = makeUnique<CWLCompositorProtocol>(&wl_compositor_interface, 6, "wayland-backend-test-compositor");
+    PROTO::xdgShell     = makeUnique<CXDGShellProtocol>(&xdg_wm_base_interface, 1, "wayland-backend-test-xdg-shell");
 
     // Construct the role directly to avoid creating a compositor window or renderer.
     m_surface                = makeShared<CWLSurfaceResource>(makeShared<CWlSurface>(m_client, 6, 2));

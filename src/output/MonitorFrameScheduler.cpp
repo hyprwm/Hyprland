@@ -4,6 +4,8 @@
 #include "../render/Renderer.hpp"
 #include "../eventLoop/EventLoopManager.hpp"
 #include "OutputCommitCoordinator.hpp"
+#include "MonitorScanoutController.hpp"
+#include "../gpu/Device.hpp"
 
 using namespace Render::GL;
 using namespace Monitor;
@@ -15,7 +17,8 @@ CMonitorFrameScheduler::CMonitorFrameScheduler(PHLMONITOR m) : m_monitor(m) {
 bool CMonitorFrameScheduler::newSchedulingEnabled() {
     static auto PENABLENEW = CConfigValue<Config::BOOL>("render:new_render_scheduling");
 
-    return *PENABLENEW && Render::renderer()->explicitSyncSupported() && m_monitor && !m_monitor->m_directScanoutIsActive && (!m_monitor->m_commitCoordinator->asyncEnabled());
+    return *PENABLENEW && (GPU::device()->features() & GPU::eGPUFeature::EXPLICIT_SYNC) && m_monitor && !m_monitor->scanout().directScanoutActive() &&
+        (!m_monitor->m_commitCoordinator->asyncEnabled());
 }
 
 void CMonitorFrameScheduler::onSyncFired() {
@@ -87,18 +90,8 @@ void CMonitorFrameScheduler::onFrame() {
     if (!PMONITOR || !canRender())
         return;
 
-    PMONITOR->recheckSolitary();
-
-    PMONITOR->m_tearingState.busy = false;
-
-    if (PMONITOR->m_tearingState.activelyTearing && PMONITOR->m_solitaryClient.lock() /* can be invalidated by a recheck */) {
-
-        if (!PMONITOR->m_tearingState.frameScheduledWhileBusy)
-            return; // we did not schedule a frame yet to be displayed, but we are tearing. Why render?
-
-        PMONITOR->m_tearingState.nextRenderTorn          = true;
-        PMONITOR->m_tearingState.frameScheduledWhileBusy = false;
-    }
+    if (!PMONITOR->scanout().onFrameEvent())
+        return;
 
     if (!newSchedulingEnabled()) {
         PMONITOR->m_lastPresentationTimer.reset();

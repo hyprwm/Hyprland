@@ -16,7 +16,6 @@
 #include "../../layout/target/Target.hpp"
 #include "../../layout/LayoutManager.hpp"
 #include "../../layout/space/Space.hpp"
-#include "../../ipc/s2/S2.hpp"
 #include "../../fullscreen/FullscreenController.hpp"
 #include "../../pointer/PointerManager.hpp"
 #include "../../event/EventBus.hpp"
@@ -24,10 +23,41 @@
 #include "../../workspace/RegularWorkspace.hpp"
 #include "../../workspace/query/Query.hpp"
 #include "../../output/Damage.hpp"
+#include "../../desktop/state/LayerState.hpp"
+#include "../../desktop/view/window/WindowPresentation.hpp"
+#include "../../config/ConfigValue.hpp"
+#include "../../config/shared/monitor/MonitorRuleManager.hpp"
+#include "../../input/InputManager.hpp"
+#include "../../ipc/s2/S2.hpp"
 
 #include <ranges>
 
 using namespace State::Workspace;
+
+static bool shouldWraparound(const Workspace::WorkspaceIDContainer id1, const Workspace::WorkspaceIDContainer id2) {
+    static auto PWORKSPACEWRAPAROUND = CConfigValue<Config::BOOL>("animations:workspace_wraparound");
+
+    if (!*PWORKSPACEWRAPAROUND)
+        return false;
+
+    int64_t lowestID  = INT64_MAX;
+    int64_t highestID = INT64_MIN;
+
+    for (auto const& w : State::Workspace::state()->workspaces()) {
+        const auto ID = w->numberedID();
+        if (!ID)
+            continue;
+        lowestID  = std::min(sc<int64_t>(*ID), lowestID);
+        highestID = std::max(sc<int64_t>(*ID), highestID);
+    }
+
+    return std::min(id1, id2) == lowestID && std::max(id1, id2) == highestID;
+}
+
+static bool isFocusedWindowPinnedOn(const PHLMONITORREF& monitor) {
+    const auto WINDOW = Desktop::focusState()->window();
+    return WINDOW && (WINDOW->m_state & Desktop::View::WINDOW_STATE_PINNED) && WINDOW->m_monitor == monitor;
+}
 
 UP<CPlacementController>& State::Workspace::placementController() {
     static UP<CPlacementController> p;
@@ -216,24 +246,17 @@ void CPlacementController::swapActiveWorkspaces(PHLMONITOR pMonitorA, PHLMONITOR
 
     if (pMonitorA->m_id == Desktop::focusState()->monitor()->m_id || pMonitorB->m_id == Desktop::focusState()->monitor()->m_id) {
         const auto LASTWIN = pMonitorA->m_id == Desktop::focusState()->monitor()->m_id ? PWORKSPACEB->getLastFocusedWindow() : PWORKSPACEA->getLastFocusedWindow();
-        Desktop::focusState()->fullWindowFocus(
-            LASTWIN ? LASTWIN :
-                      (Desktop::viewState()->hitTest().windowAt(Input::mgr()->getMouseCoordsInternal(),
-                                                                Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING)),
-            Desktop::FOCUS_REASON_DESKTOP_STATE_CHANGE);
+        Desktop::focusState()->fullWindowFocus(LASTWIN ?
+                                                   LASTWIN :
+                                                   (Desktop::viewState()->hitTest().windowAt(
+                                                       Pointer::mgr()->position(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING)),
+                                               Desktop::FOCUS_REASON_DESKTOP_STATE_CHANGE);
 
         const auto PNEWWORKSPACE = pMonitorA->m_id == Desktop::focusState()->monitor()->m_id ? PWORKSPACEB : PWORKSPACEA;
-        IPC::Socket2::sock()->postEvent({.event = "workspace", .data = PNEWWORKSPACE->addressableName()});
-        IPC::Socket2::sock()->postEvent({.event = "workspacev2", .data = std::format("{},{}", PNEWWORKSPACE->addressableName(), PNEWWORKSPACE->displayName())});
         Event::bus()->m_events.workspace.active.emit(PNEWWORKSPACE);
     }
 
     // events
-    IPC::Socket2::sock()->postEvent({.event = "moveworkspace", .data = std::format("{},{}", PWORKSPACEA->addressableName(), pMonitorB->m_name)});
-    IPC::Socket2::sock()->postEvent({.event = "moveworkspacev2", .data = std::format("{},{},{}", PWORKSPACEA->addressableName(), PWORKSPACEA->displayName(), pMonitorB->m_name)});
-    IPC::Socket2::sock()->postEvent({.event = "moveworkspace", .data = std::format("{},{}", PWORKSPACEB->addressableName(), pMonitorA->m_name)});
-    IPC::Socket2::sock()->postEvent({.event = "moveworkspacev2", .data = std::format("{},{},{}", PWORKSPACEB->addressableName(), PWORKSPACEB->displayName(), pMonitorA->m_name)});
-
     Event::bus()->m_events.workspace.moveToMonitor.emit(PWORKSPACEA, pMonitorB);
     Event::bus()->m_events.workspace.moveToMonitor.emit(PWORKSPACEB, pMonitorA);
 }
@@ -252,7 +275,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
     const auto POLDMON = pWorkspace->m_monitor.lock();
 
     if (pWorkspace->type() == ::Workspace::eWorkspaceType::SPECIAL && POLDMON && POLDMON->m_activeSpecialWorkspace == pWorkspace) {
-        pMonitor->setSpecialWorkspace(pWorkspace);
+        setSpecialWorkspace(pMonitor, pWorkspace);
         return;
     }
 
@@ -293,10 +316,10 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
 
             LOG(Log::DEBUG, "moveWorkspaceToMonitor: Plugging gap with existing {}", nextWorkspaceOnMonitor ? nextWorkspaceOnMonitor->addressableName() : "none");
             if (POLDMON)
-                POLDMON->changeWorkspace(nextWorkspaceOnMonitor,
-                                         (carryFocus || POLDMON != Desktop::focusState()->monitor()) ?
-                                             sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
-                                             Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
+                changeWorkspace(POLDMON, nextWorkspaceOnMonitor,
+                                (carryFocus || POLDMON != Desktop::focusState()->monitor()) ?
+                                    sc<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS) :
+                                    Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE);
         }
     }
 
@@ -345,7 +368,7 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
         }
 
         if (*PHIDESPECIALONWORKSPACECHANGE)
-            pMonitor->setSpecialWorkspace(nullptr);
+            setSpecialWorkspace(pMonitor, nullptr);
 
         Desktop::focusState()->rawMonitorFocus(pMonitor);
 
@@ -384,8 +407,266 @@ void CPlacementController::moveWorkspaceToMonitor(PHLWORKSPACE pWorkspace, PHLMO
     Desktop::globalWindowController()->updateSuspendedStates();
 
     // event
-    IPC::Socket2::sock()->postEvent({.event = "moveworkspace", .data = std::format("{},{}", pWorkspace->addressableName(), pMonitor->m_name)});
-    IPC::Socket2::sock()->postEvent({.event = "moveworkspacev2", .data = std::format("{},{},{}", pWorkspace->addressableName(), pWorkspace->displayName(), pMonitor->m_name)});
-
     Event::bus()->m_events.workspace.moveToMonitor.emit(pWorkspace, pMonitor);
+}
+
+void CPlacementController::changeWorkspace(PHLMONITOR monitor, const PHLWORKSPACE& pWorkspace, Monitor::eWorkspaceChangeProps flag) const {
+    if (!pWorkspace)
+        return;
+
+    if (pWorkspace->type() == ::Workspace::eWorkspaceType::SPECIAL) {
+        if (monitor->m_activeSpecialWorkspace != pWorkspace) {
+            LOG(Log::DEBUG, "changeworkspace on special, togglespecialworkspace to {}", pWorkspace->addressableName());
+            setSpecialWorkspace(monitor, pWorkspace, flag);
+        }
+        return;
+    }
+
+    if (pWorkspace == monitor->m_activeWorkspace)
+        return;
+
+    auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
+
+    if (!(flag & Monitor::WORKSPACE_CHANGE_INTERNAL)) {
+        Input::mgr()->resetEmptyFocusCursor();
+        Input::mgr()->releaseAllMouseButtons();
+    }
+
+    const auto POLDWORKSPACE   = monitor->m_activeWorkspace;
+    monitor->m_activeWorkspace = pWorkspace;
+
+    if (POLDWORKSPACE) {
+        POLDWORKSPACE->setVisible(false);
+        POLDWORKSPACE->m_events.activeChanged.emit();
+    }
+
+    pWorkspace->setVisible(true);
+
+    if (!(flag & Monitor::WORKSPACE_CHANGE_INTERNAL)) {
+        const auto NEW_ID     = pWorkspace->numberedID();
+        const auto OLD_ID     = POLDWORKSPACE ? POLDWORKSPACE->numberedID() : std::nullopt;
+        const auto ANIMTOLEFT = NEW_ID && OLD_ID && (shouldWraparound(*NEW_ID, *OLD_ID) ^ (*NEW_ID > *OLD_ID));
+        const auto ANIMSTYLE  = pWorkspace->m_animationStyle;
+        if (POLDWORKSPACE)
+            Animation::Workspace::startAnimation(POLDWORKSPACE, Animation::Workspace::ANIMATION_TYPE_OUT, ANIMTOLEFT, false, ANIMSTYLE);
+        Animation::Workspace::startAnimation(pWorkspace, Animation::Workspace::ANIMATION_TYPE_IN, ANIMTOLEFT, false, ANIMSTYLE);
+
+        // move pinned windows
+        for (auto const& w : Desktop::windowState()->windows()) {
+            if (w->m_workspace == POLDWORKSPACE && (w->m_state & Desktop::View::WINDOW_STATE_PINNED))
+                w->layoutTarget()->assignToSpace(pWorkspace->space());
+        }
+
+        if (!(flag & Monitor::WORKSPACE_CHANGE_NO_FOCUS) && !Desktop::focusState()->monitor()->m_activeSpecialWorkspace && !isFocusedWindowPinnedOn(monitor)) {
+            static auto PFOLLOWMOUSE = CConfigValue<Config::INTEGER>("input:follow_mouse");
+
+            auto        pWindow = pWorkspace->getLastFocusedWindow();
+
+            if (!pWindow) {
+                if (*PFOLLOWMOUSE == 1)
+                    pWindow = Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(),
+                                                                       Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
+
+                if (!pWindow)
+                    pWindow = pWorkspace->getFocusCandidate();
+            }
+
+            Desktop::focusState()->fullWindowFocus(pWindow,
+                                                   (flag & Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE) ?
+                                                       static_cast<Desktop::eFocusReason>(Desktop::FOCUS_REASON_WORKSPACE_CHANGE | Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_HARD) :
+                                                       Desktop::FOCUS_REASON_WORKSPACE_CHANGE);
+        }
+
+        if (!(flag & Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE))
+            Input::mgr()->simulateMouseMovement();
+
+        Layout::mgr()->recalculateMonitor(monitor, Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_WORKSPACE_CHANGE);
+
+        if (!(flag & Monitor::WORKSPACE_CHANGE_NO_FOCUS)) {
+            Event::bus()->m_events.workspace.active.emit(pWorkspace);
+        }
+    }
+
+    // Reset layer surfaces state on workspace change
+    Desktop::layerState()->clearAboveFullscreen(monitor);
+
+    pWorkspace->m_events.activeChanged.emit();
+
+    Monitor::Damage::monitor(monitor);
+
+    Animation::Workspace::setFullscreenFadeAnimation(
+        pWorkspace, Fullscreen::controller()->hasFullscreen(pWorkspace) ? Animation::Workspace::ANIMATION_TYPE_IN : Animation::Workspace::ANIMATION_TYPE_OUT);
+
+    Config::monitorRuleMgr()->ensureVRR(monitor);
+
+    Desktop::globalWindowController()->updateSuspendedStates();
+
+    if (monitor->m_activeSpecialWorkspace)
+        Animation::Workspace::setFullscreenFadeAnimation(monitor->m_activeSpecialWorkspace,
+                                                         Fullscreen::controller()->hasFullscreen(monitor->m_activeSpecialWorkspace) ? Animation::Workspace::ANIMATION_TYPE_IN :
+                                                                                                                                      Animation::Workspace::ANIMATION_TYPE_OUT);
+}
+
+void CPlacementController::setSpecialWorkspace(PHLMONITOR monitor, const PHLWORKSPACE& pWorkspace, Monitor::eWorkspaceChangeProps flag) const {
+    if (monitor->m_activeSpecialWorkspace == pWorkspace)
+        return;
+
+    const auto POLDSPECIAL = monitor->m_activeSpecialWorkspace;
+
+    monitor->setSpecialWorkspaceVisualState(!!pWorkspace);
+
+    Monitor::Damage::monitor(monitor);
+
+    auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
+
+    if (!pWorkspace) {
+        // remove special if exists
+        if (monitor->m_activeSpecialWorkspace) {
+            monitor->m_activeSpecialWorkspace->setVisible(false);
+            Animation::Workspace::startAnimation(monitor->m_activeSpecialWorkspace, Animation::Workspace::ANIMATION_TYPE_OUT, false, false,
+                                                 monitor->m_activeSpecialWorkspace->m_animationStyle);
+            IPC::Socket2::sock()->postEvent({"activespecial", std::format(",{}", monitor->m_name)});
+            IPC::Socket2::sock()->postEvent({"activespecialv2", std::format(",,{}", monitor->m_name)});
+
+            // Reset layer surface state when closing special workspace
+            Desktop::layerState()->clearAboveFullscreen(monitor);
+        }
+        monitor->m_activeSpecialWorkspace.reset();
+
+        if (POLDSPECIAL)
+            POLDSPECIAL->m_events.activeChanged.emit();
+
+        Layout::mgr()->recalculateMonitor(monitor, Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
+
+        if (!((flag & Monitor::WORKSPACE_CHANGE_NO_FOCUS) && Desktop::focusState()->monitor() != monitor) && !isFocusedWindowPinnedOn(monitor)) {
+            if (const auto PLAST = monitor->m_activeWorkspace->getLastFocusedWindow(); PLAST)
+                Desktop::focusState()->fullWindowFocus(
+                    PLAST,
+                    (flag & Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE) ?
+                        static_cast<Desktop::eFocusReason>(Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE | Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_HARD) :
+                        Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
+            else
+                Input::mgr()->refocus();
+        }
+
+        Animation::Workspace::setFullscreenFadeAnimation(monitor->m_activeWorkspace,
+                                                         Fullscreen::controller()->hasFullscreen(monitor->m_activeWorkspace) ? Animation::Workspace::ANIMATION_TYPE_IN :
+                                                                                                                               Animation::Workspace::ANIMATION_TYPE_OUT);
+
+        Config::monitorRuleMgr()->ensureVRR(monitor);
+
+        Desktop::globalWindowController()->updateSuspendedStates();
+
+        Event::bus()->m_events.workspace.specialActive.emit(nullptr, monitor);
+
+        return;
+    }
+
+    if (monitor->m_activeSpecialWorkspace) {
+        monitor->m_activeSpecialWorkspace->setVisible(false);
+        Animation::Workspace::startAnimation(monitor->m_activeSpecialWorkspace, Animation::Workspace::ANIMATION_TYPE_OUT, false, false, pWorkspace->m_animationStyle);
+    }
+
+    bool wasActive = false;
+    //close if open elsewhere
+    const auto PMONITOR = pWorkspace->m_monitor.lock();
+
+    if (PMONITOR && PMONITOR->m_activeSpecialWorkspace == pWorkspace) {
+        PMONITOR->setSpecialWorkspaceVisualState(false);
+        PMONITOR->m_activeSpecialWorkspace.reset();
+        Layout::mgr()->recalculateMonitor(PMONITOR, Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
+        Monitor::Damage::monitor(PMONITOR);
+        if ((flag & Monitor::WORKSPACE_CHANGE_NO_FOCUS) && (Desktop::focusState()->monitor() == PMONITOR && !isFocusedWindowPinnedOn(PMONITOR))) {
+            // leave focus behind
+            if (const auto PLAST = PMONITOR->m_activeWorkspace->getLastFocusedWindow(); PLAST)
+                Desktop::focusState()->fullWindowFocus(PLAST, Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
+            else
+                Input::mgr()->refocus();
+        }
+        IPC::Socket2::sock()->postEvent({"activespecial", std::format(",{}", PMONITOR->m_name)});
+        IPC::Socket2::sock()->postEvent({"activespecialv2", std::format(",,{}", PMONITOR->m_name)});
+
+        // Reset layer surfaces state on the old monitor when special workspace is stolen
+        Desktop::layerState()->clearAboveFullscreen(PMONITOR);
+
+        const auto PACTIVEWORKSPACE = PMONITOR->m_activeWorkspace;
+        Animation::Workspace::setFullscreenFadeAnimation(PACTIVEWORKSPACE,
+                                                         PACTIVEWORKSPACE && Fullscreen::controller()->hasFullscreen(PACTIVEWORKSPACE) ? Animation::Workspace::ANIMATION_TYPE_IN :
+                                                                                                                                         Animation::Workspace::ANIMATION_TYPE_OUT);
+
+        wasActive = true;
+    }
+
+    // open special
+    pWorkspace->m_monitor             = monitor;
+    monitor->m_activeSpecialWorkspace = pWorkspace;
+    monitor->m_activeSpecialWorkspace->setVisible(true);
+
+    // Reset layer surface state when opening special workspace
+    Desktop::layerState()->clearAboveFullscreen(monitor);
+
+    if (POLDSPECIAL)
+        POLDSPECIAL->m_events.activeChanged.emit();
+
+    if (PMONITOR != monitor)
+        pWorkspace->m_events.monitorChanged.emit();
+
+    if (!wasActive)
+        pWorkspace->m_events.activeChanged.emit();
+
+    if (!wasActive)
+        Animation::Workspace::startAnimation(pWorkspace, Animation::Workspace::ANIMATION_TYPE_IN, true, false, pWorkspace->m_animationStyle);
+
+    for (auto const& w : Desktop::windowState()->windows()) {
+        if (w->m_workspace == pWorkspace) {
+            w->m_monitor = monitor;
+            w->updateSurfaceScaleTransformDetails();
+            w->presentation().setAnimationsToMove();
+
+            const auto MIDDLE = w->middle();
+            if (w->isFloating() &&
+                VECNOTINRECT(MIDDLE, monitor->m_position.x, monitor->m_position.y, monitor->m_position.x + monitor->m_size.x, monitor->m_position.y + monitor->m_size.y) &&
+                !w->backend().traits().overrideRedirect) {
+                // if it's floating and the middle isn't on the current mon, move it to the center
+                const auto PMONFROMMIDDLE = State::monitorState()->query().vec(MIDDLE).run();
+                Vector2D   pos            = w->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+                if (VECNOTINRECT(MIDDLE, PMONFROMMIDDLE->m_position.x, PMONFROMMIDDLE->m_position.y, PMONFROMMIDDLE->m_position.x + PMONFROMMIDDLE->m_size.x,
+                                 PMONFROMMIDDLE->m_position.y + PMONFROMMIDDLE->m_size.y)) {
+                    // not on any monitor, center
+                    pos = monitor->middle() - w->size(Desktop::View::IGeometric::GEOMETRIC_GOAL) / 2.f;
+                } else
+                    pos = pos - PMONFROMMIDDLE->m_position + monitor->m_position;
+
+                w->layoutTarget()->setPositionGlobal(CBox{pos, w->layoutTarget()->position().size()});
+            }
+        }
+    }
+
+    Layout::mgr()->recalculateMonitor(monitor, Layout::CLayoutManager::RECALCULATE_MONITOR_REASON_TOGGLE_SPECIAL_WORKSPACE);
+
+    if (!(flag & Monitor::WORKSPACE_CHANGE_NO_FOCUS) || (Desktop::focusState()->monitor() == monitor && !isFocusedWindowPinnedOn(monitor))) {
+        // focus the workspace we just moved
+        if (const auto PLAST = pWorkspace->getLastFocusedWindow(); PLAST)
+            Desktop::focusState()->fullWindowFocus(
+                PLAST,
+                (flag & Monitor::WORKSPACE_CHANGE_WINDOW_FOCUS_CHANGE) ?
+                    static_cast<Desktop::eFocusReason>(Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE | Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_HARD) :
+                    Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
+        else
+            Input::mgr()->refocus();
+    }
+
+    IPC::Socket2::sock()->postEvent({"activespecial", std::format("{},{}", pWorkspace->addressableName(), monitor->m_name)});
+    IPC::Socket2::sock()->postEvent({"activespecialv2", std::format("{},{},{}", pWorkspace->addressableName(), pWorkspace->displayName(), monitor->m_name)});
+
+    Monitor::Damage::monitor(monitor);
+
+    Animation::Workspace::setFullscreenFadeAnimation(
+        pWorkspace, Fullscreen::controller()->hasFullscreen(pWorkspace) ? Animation::Workspace::ANIMATION_TYPE_IN : Animation::Workspace::ANIMATION_TYPE_OUT);
+
+    Config::monitorRuleMgr()->ensureVRR(monitor);
+
+    Desktop::globalWindowController()->updateSuspendedStates();
+
+    Event::bus()->m_events.workspace.specialActive.emit(pWorkspace, monitor);
 }

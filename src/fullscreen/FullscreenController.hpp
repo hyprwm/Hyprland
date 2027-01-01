@@ -2,7 +2,7 @@
 
 #include "../helpers/memory/Memory.hpp"
 #include "../desktop/DesktopTypes.hpp"
-#include "FullscreenTypes.hpp"
+#include "../desktop/types/FullscreenTypes.hpp"
 #include <optional>
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include "../helpers/memory/ManagerRegistry.hpp"

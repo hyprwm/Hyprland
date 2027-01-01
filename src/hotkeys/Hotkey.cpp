@@ -1,7 +1,7 @@
 #include "Hotkey.hpp"
 #include "Manager.hpp"
-#include "../Compositor.hpp"
 #include "../devices/IKeyboard.hpp"
+#include "../core/Display.hpp"
 
 #include <array>
 #include <format>
@@ -85,7 +85,7 @@ static std::string modsLabel(Input::ModifierMask mods) {
 }
 
 static uint32_t nextSerial() {
-    return wl_display_next_serial(Core::compositor()->m_wlDisplay);
+    return wl_display_next_serial(Core::display()->display());
 }
 
 bool STrigger::isTap() const {

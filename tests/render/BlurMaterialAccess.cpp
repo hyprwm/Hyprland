@@ -2,7 +2,7 @@
 #include <render/Framebuffer.hpp>
 #include <render/SceneResources.hpp>
 #include <render/gl/blur/Material.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 
 #include <gtest/gtest.h>
 
@@ -25,7 +25,7 @@ namespace Render::GL {
         float m_strength     = 0.F;
     };
 
-    class CAccessTestTexture : public ITexture {
+    class CAccessTestTexture : public GPU::ITexture {
       public:
         bool ok() override {
             return m_valid;
@@ -48,7 +48,7 @@ namespace Render::GL {
 
     class CAccessTestFramebuffer : public IFramebuffer {
       public:
-        explicit CAccessTestFramebuffer(SP<ITexture> texture) : m_attachment(texture) {
+        explicit CAccessTestFramebuffer(SP<GPU::ITexture> texture) : m_attachment(texture) {
             m_tex = texture;
         }
         void release() override {
@@ -63,7 +63,7 @@ namespace Render::GL {
         void bind() override {
             ADD_FAILURE() << "Texture lookup must not bind";
         }
-        void addStencil(SP<ITexture>) override {
+        void addStencil(SP<GPU::ITexture>) override {
             ADD_FAILURE() << "Texture lookup must not change attachments";
         }
 
@@ -73,7 +73,7 @@ namespace Render::GL {
             return true;
         }
 
-        SP<ITexture> m_attachment;
+        SP<GPU::ITexture> m_attachment;
     };
 
     TEST(BlurMaterialAccess, MonitorPreparationStillDispatchesVirtualPrepare) {

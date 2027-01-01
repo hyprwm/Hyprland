@@ -9,7 +9,7 @@
 #include <event/EventBus.hpp>
 #include <eventLoop/EventLoopManager.hpp>
 #include <output/Monitor.hpp>
-#include <protocols/types/Buffer.hpp>
+#include <protocols/platform/types/Buffer.hpp>
 #include <render/Framebuffer.hpp>
 #include <render/Renderer.hpp>
 #include <render/scene/SceneSelection.hpp>
@@ -61,7 +61,7 @@ class CFadingOutTestFramebuffer : public IFramebuffer {
     void bind() override {
         ADD_FAILURE() << "Unexpected snapshot bind";
     }
-    void addStencil(SP<ITexture>) override {
+    void addStencil(SP<GPU::ITexture>) override {
         ADD_FAILURE() << "Unexpected stencil allocation";
     }
 

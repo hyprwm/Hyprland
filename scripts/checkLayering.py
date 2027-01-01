@@ -25,14 +25,14 @@ LAYERS = [
         "debug/log", "debug/crash", "debug/TracyDefines.hpp", "i18n", "token",
     ]),
     ("runtime", [
-        "eventLoop", "event", "config/ConfigValue.hpp", "config/ConfigValue.cpp", "config/values", "config/shared/complex",
+        "core", "eventLoop", "event", "config/ConfigValue.hpp", "config/ConfigValue.cpp", "config/values", "config/shared/complex",
         "config/shared/Types.hpp", "config/shared/ConfigErrors.hpp", "config/shared/parserUtils", "config/shared/rounding",
     ]),
-    ("platform", ["devices", "protocols", "seat", "xwayland"]),
+    ("platform", ["devices", "gpu", "protocols", "seat", "xwayland"]),
     ("model", ["desktop", "workspace", "output", "state"]),
-    ("policy", ["layout", "fullscreen", "input", "keybinds", "hotkeys", "sessionLock", "permissions", "pointer", "animation"]),
+    ("policy", ["layout", "fullscreen", "lifecycle", "input", "keybinds", "hotkeys", "sessionLock", "permissions", "pointer", "animation"]),
     ("presentation", ["render", "errorOverlay", "notification", "debug", "screenshare", "hyprtoolkit", "anr", "bell"]),
-    ("frontend", ["actions", "config", "ipc", "plugins", "init", "nag", "Compositor.hpp", "Compositor.cpp", "main.cpp"]),
+    ("frontend", ["actions", "config", "ipc", "plugins", "init", "nag", "protocols/frontend", "Compositor.hpp", "Compositor.cpp", "main.cpp"]),
 ]
 
 SOURCE_EXTENSIONS = (".cpp", ".hpp")

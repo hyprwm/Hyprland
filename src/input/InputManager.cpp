@@ -14,21 +14,21 @@
 #include "../desktop/view/LayerSurface.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/state/WindowState.hpp"
-#include "../protocols/CursorShape.hpp"
-#include "../protocols/IdleInhibit.hpp"
-#include "../protocols/RelativePointer.hpp"
-#include "../protocols/PointerConstraints.hpp"
-#include "../protocols/PointerGestures.hpp"
-#include "../protocols/IdleNotify.hpp"
-#include "../protocols/SessionLock.hpp"
-#include "../protocols/InputMethodV2.hpp"
-#include "../protocols/VirtualKeyboard.hpp"
-#include "../protocols/VirtualPointer.hpp"
-#include "../protocols/LayerShell.hpp"
-#include "../protocols/core/Seat.hpp"
-#include "../protocols/core/DataDevice.hpp"
-#include "../protocols/core/Compositor.hpp"
-#include "../protocols/InputCapture.hpp"
+#include "../protocols/platform/input/CursorShape.hpp"
+#include "../protocols/platform/input/IdleInhibit.hpp"
+#include "../protocols/platform/input/RelativePointer.hpp"
+#include "../protocols/platform/input/PointerConstraints.hpp"
+#include "../protocols/platform/input/PointerGestures.hpp"
+#include "../protocols/platform/input/IdleNotify.hpp"
+#include "../protocols/platform/shell/SessionLock.hpp"
+#include "../protocols/platform/input/InputMethodV2.hpp"
+#include "../protocols/platform/input/VirtualKeyboard.hpp"
+#include "../protocols/platform/input/VirtualPointer.hpp"
+#include "../protocols/platform/shell/LayerShell.hpp"
+#include "../protocols/platform/core/Seat.hpp"
+#include "../protocols/platform/core/DataDevice.hpp"
+#include "../protocols/platform/core/Compositor.hpp"
+#include "../protocols/platform/input/InputCapture.hpp"
 #include "../hotkeys/Manager.hpp"
 
 #include "../devices/Mouse.hpp"
@@ -44,7 +44,6 @@
 #include "../keybinds/Resolver.hpp"
 #include "../fullscreen/FullscreenController.hpp"
 
-#include "../ipc/s2/S2.hpp"
 #include "../permissions/DynamicPermissionManager.hpp"
 #include "../state/MonitorState.hpp"
 #include "../state/MonitorLayoutController.hpp"
@@ -63,6 +62,7 @@
 #include "../output/Damage.hpp"
 #include "../pointer/cursor/CursorVisibilityController.hpp"
 #include "DeviceConfig.hpp"
+#include "../output/MonitorScanoutController.hpp"
 
 #include <aquamarine/input/Input.hpp>
 #include <hyprutils/string/VarList.hpp>
@@ -267,10 +267,10 @@ void CInputManager::sendMotionEventsToFocused() {
     m_emptyFocusCursorSet = false;
 
     auto surface = SURF;
-    auto local   = getMouseCoordsInternal().floor() - BOX->pos();
+    auto local   = Pointer::mgr()->position().floor() - BOX->pos();
     if (const auto WINDOW = Desktop::View::CWindow::fromView(VIEW); WINDOW && !WINDOW->backend().isX11()) {
         Vector2D childLocal;
-        if (const auto CHILD = Desktop::viewState()->hitTest().windowSurfaceAt(getMouseCoordsInternal().floor(), WINDOW, childLocal)) {
+        if (const auto CHILD = Desktop::viewState()->hitTest().windowSurfaceAt(Pointer::mgr()->position().floor(), WINDOW, childLocal)) {
             surface = CHILD;
             local   = childLocal;
         }
@@ -286,7 +286,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     if (Core::compositor()->m_isShuttingDown)
         return;
 
-    Vector2D const mouseCoords        = overridePos.value_or(getMouseCoordsInternal());
+    Vector2D const mouseCoords        = overridePos.value_or(Pointer::mgr()->position());
     auto const     MOUSECOORDSFLOORED = mouseCoords.floor();
 
     if (MOUSECOORDSFLOORED == m_lastCursorPosFloored && !refocus && !pointerOnly)
@@ -345,7 +345,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     if (CURSOR_MONITOR && CURSOR_MONITOR->m_cursorZoom->value() != 1.f)
         Monitor::Damage::monitor(CURSOR_MONITOR);
 
-    if (CURSOR_MONITOR && !CURSOR_MONITOR->m_solitaryClient.lock() && Pointer::Cursor::visibility()->shouldRender() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
+    if (CURSOR_MONITOR && !CURSOR_MONITOR->scanout().solitaryWindow() && Pointer::Cursor::visibility()->shouldRender() && Pointer::mgr()->softwareLockedFor(CURSOR_MONITOR_REF) &&
         !SKIP_CURSOR_FRAME_SCHEDULE)
         CURSOR_MONITOR->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_CURSOR_MOVE);
 
@@ -460,7 +460,7 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
     }
 
     if (!pointerOnly)
-        Layout::mgr()->moveMouse(getMouseCoordsInternal());
+        Layout::mgr()->moveMouse(Pointer::mgr()->position());
 
     if (Layout::mgr()->dragController()->exclusiveDeviceGrab()) {
         Seat::mgr()->setPointerFocus(nullptr, {});
@@ -838,7 +838,7 @@ void CInputManager::restoreCursorIcon() {
         return;
     }
 
-    restoreCursorIconFor(WINDOW, getMouseCoordsInternal());
+    restoreCursorIconFor(WINDOW, Pointer::mgr()->position());
 }
 
 void CInputManager::restoreCursorIconFor(PHLWINDOW window, const Vector2D& coords) {
@@ -910,7 +910,7 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
     if (!PASS && !*PPASSMOUSE)
         return;
 
-    const auto mouseCoords = Input::mgr()->getMouseCoordsInternal();
+    const auto mouseCoords = Pointer::mgr()->position();
     const auto w           = Desktop::viewState()->hitTest().windowAt(mouseCoords, Desktop::View::ALLOW_FLOATING | Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
 
     if (w && !m_lastFocusOnLS && !SessionLock::mgr()->isSessionLocked() && w->presentation().checkInputOnDecorations(INPUT_TYPE_BUTTON, mouseCoords, e))
@@ -995,15 +995,14 @@ void CInputManager::processMouseDownNormal(const IPointer::SButtonEvent& e, SP<I
 void CInputManager::processMouseDownKill(const IPointer::SButtonEvent& e) {
     switch (e.state) {
         case WL_POINTER_BUTTON_STATE_PRESSED: {
-            const auto PWINDOW =
-                Desktop::viewState()->hitTest().windowAt(getMouseCoordsInternal(), Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
+            const auto PWINDOW = Desktop::viewState()->hitTest().windowAt(Pointer::mgr()->position(),
+                                                                          Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
             if (!PWINDOW) {
                 LOG(Log::ERR, "Cannot kill invalid window!");
                 break;
             }
 
-            IPC::Socket2::sock()->postEvent({.event = "kill", .data = std::format("{:x}", rc<uintptr_t>(PWINDOW.m_data))});
             Event::bus()->m_events.window.kill.emit(PWINDOW);
 
             // kill the mf
@@ -1062,7 +1061,7 @@ void CInputManager::onMouseWheel(IPointer::SAxisEvent e, SP<IPointer> pointer) {
         return;
 
     if (!m_lastFocusOnLS) {
-        const auto MOUSECOORDS = Input::mgr()->getMouseCoordsInternal();
+        const auto MOUSECOORDS = Pointer::mgr()->position();
         const auto PWINDOW = Desktop::viewState()->hitTest().windowAt(MOUSECOORDS, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
         if (PWINDOW) {
@@ -1168,10 +1167,6 @@ void CInputManager::onPointerFrame() {
     Seat::mgr()->sendPointerFrame();
 }
 
-Vector2D CInputManager::getMouseCoordsInternal() {
-    return Pointer::mgr()->position();
-}
-
 void CInputManager::newKeyboard(SP<IKeyboard> keeb) {
     const auto PNEWKEYBOARD = m_keyboards.emplace_back(keeb);
 
@@ -1244,7 +1239,6 @@ void CInputManager::setupKeyboard(SP<IKeyboard> keeb) {
             Keybinds::resolver()->clearKeycodeCache();
         }
 
-        IPC::Socket2::sock()->postEvent({"activelayout", std::format("{},{}", PKEEB->m_hlName, LAYOUT)});
         Event::bus()->m_events.input.keyboard.layout.emit(PKEEB, LAYOUT);
     });
 
@@ -1620,7 +1614,6 @@ void CInputManager::onKeyboardMod(SP<IKeyboard> pKeyboard) {
 
         LOG(Log::DEBUG, "LAYOUT CHANGED TO {} GROUP {}", LAYOUT, MODS.group);
 
-        IPC::Socket2::sock()->postEvent({"activelayout", std::format("{},{}", pKeyboard->m_hlName, LAYOUT)});
         Event::bus()->m_events.input.keyboard.layout.emit(pKeyboard, LAYOUT);
     }
 }
@@ -1674,15 +1667,15 @@ bool CInputManager::refocusLastWindow(PHLMONITOR pMonitor) {
 
     // then any surfaces above windows on the same monitor
     if (!foundSurface) {
-        foundSurface = Desktop::viewState()->hitTest().layerSurfaceAt(Input::mgr()->getMouseCoordsInternal(), &pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY],
+        foundSurface = Desktop::viewState()->hitTest().layerSurfaceAt(Pointer::mgr()->position(), &pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY],
                                                                       &surfaceCoords, &pFoundLayerSurface);
         if (pFoundLayerSurface && pFoundLayerSurface->m_keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND)
             foundSurface = nullptr;
     }
 
     if (!foundSurface) {
-        foundSurface = Desktop::viewState()->hitTest().layerSurfaceAt(Input::mgr()->getMouseCoordsInternal(), &pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_TOP],
-                                                                      &surfaceCoords, &pFoundLayerSurface);
+        foundSurface = Desktop::viewState()->hitTest().layerSurfaceAt(Pointer::mgr()->position(), &pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_TOP], &surfaceCoords,
+                                                                      &pFoundLayerSurface);
         if (pFoundLayerSurface && pFoundLayerSurface->m_keyboardInteractivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND)
             foundSurface = nullptr;
     }
@@ -1928,7 +1921,7 @@ void CInputManager::setCursorIconOnBorder(PHLWINDOW w) {
     const int            BORDERSIZE        = w->presentation().borderSize();
     const auto           ROUNDING          = w->presentation().rounding();
 
-    const auto           mouseCoords      = getMouseCoordsInternal();
+    const auto           mouseCoords      = Pointer::mgr()->position();
     CBox                 box              = w->getWindowMainSurfaceBox();
     eBorderIconDirection direction        = BORDERICON_NONE;
     CBox                 boxFullGrabInput = {box.x - *PEXTENDBORDERGRAB - BORDERSIZE, box.y - *PEXTENDBORDERGRAB - BORDERSIZE, box.width + 2 * (*PEXTENDBORDERGRAB + BORDERSIZE),

@@ -24,8 +24,11 @@
 // keep in sync with constants.h
 #define ICC_LUT_GAMMA 2.2f
 
-namespace Render {
+namespace GPU {
     class ITexture;
+}
+
+namespace Render {
     struct SCMSettings;
 }
 
@@ -260,7 +263,7 @@ namespace NColorManagement {
             bool                        present = false;
             size_t                      lutSize = 33;
             std::vector<float>          lutDataPacked;
-            SP<Render::ITexture>        lutTexture;
+            SP<GPU::ITexture>           lutTexture;
             std::optional<SVCGTTable16> vcgt;
         } icc;
 

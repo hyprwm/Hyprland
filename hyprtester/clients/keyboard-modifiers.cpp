@@ -219,6 +219,8 @@ static bool setupSeat(SWlState& state) {
 static void parseRequest(SWlState& state, std::string req) {
     if (req.starts_with("get"))
         clientLog("{}", state.lastLocked);
+    else if (req.starts_with("sync"))
+        clientLog("{}", wl_display_roundtrip(state.display) == -1 ? "disconnected" : "connected");
     else if (req.starts_with("exit"))
         shouldExit = true;
 }

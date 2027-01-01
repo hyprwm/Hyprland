@@ -118,6 +118,9 @@ void IKeyboard::setKeymap(const SStringRuleNames& rules) {
 
     updateXKBTranslationState(m_xkbKeymap);
 
+    // has to be done before updateModifiers, as that can send the keymap to clients
+    updateKeymapFD();
+
     const auto NUMLOCKON = Config::mgr()->getDeviceInt(m_hlName, "numlock_by_default", "input:numlock_by_default");
 
     if (NUMLOCKON == 1) {
@@ -140,8 +143,6 @@ void IKeyboard::setKeymap(const SStringRuleNames& rules) {
         m_modIndexes[i] = xkb_map_mod_get_index(m_xkbKeymap, MODNAMES[i]);
         LOG(Log::DEBUG, "xkb: Mod index {} (name {}) got index {}", i, MODNAMES[i], m_modIndexes[i]);
     }
-
-    updateKeymapFD();
 
     xkb_context_unref(CONTEXT);
 

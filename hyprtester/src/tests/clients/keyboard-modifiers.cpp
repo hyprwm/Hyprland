@@ -29,6 +29,7 @@ namespace {
         CClient();
         ~CClient();
         uint32_t getLockedMods();
+        bool     connected();
         pid_t    pid();
     };
 }
@@ -130,6 +131,22 @@ uint32_t CClient::getLockedMods() {
     } catch (...) { return 0; }
 }
 
+bool CClient::connected() {
+    std::string cmd = "sync\n";
+    if ((size_t)write(this->writeFd.get(), cmd.c_str(), cmd.length()) != cmd.length())
+        return false;
+
+    if (poll(&this->fds, 1, 1500) != 1 || !(this->fds.revents & POLLIN))
+        return false;
+
+    ssize_t bytesRead = read(this->fds.fd, this->readBuf.data(), 1023);
+    if (bytesRead == -1)
+        return false;
+
+    this->readBuf[bytesRead] = 0;
+    return std::string{this->readBuf.data()} == "connected\n";
+}
+
 pid_t CClient::pid() {
     return this->proc->pid();
 }
@@ -160,4 +177,25 @@ TEST_CASE(keyboardModifiersMergedOnFocus) {
     const uint32_t locked = client->getLockedMods();
     NLog::log("{}Client reports locked mods: {}", Colors::BLUE, locked);
     EXPECT(locked, 18u);
+}
+
+// https://github.com/hyprwm/Hyprland/discussions/17343
+TEST_CASE(keyboardLayoutChangeWithNumlockKeepsClients) {
+    NLog::log("{}Testing that changing kb_layout with numlock on doesn't disconnect clients", Colors::GREEN);
+
+    OK(getFromSocket("r/eval hl.config({ input = { kb_layout = 'us,ru', numlock_by_default = true } })"));
+
+    std::optional<CClient> client;
+
+    try {
+        client.emplace();
+    } catch (...) { FAIL_TEST("Couldn't start the client"); }
+
+    ASSERT(client->connected(), true);
+
+    // the active group has to change on reload for modifiers to be emitted
+    OK(getFromSocket("/switchxkblayout all 1"));
+    OK(getFromSocket("r/eval hl.config({ input = { kb_layout = 'us' } })"));
+
+    EXPECT(client->connected(), true);
 }

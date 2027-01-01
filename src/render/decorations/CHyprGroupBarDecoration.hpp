@@ -7,20 +7,6 @@
 #include <string>
 #include "../../helpers/memory/Memory.hpp"
 
-class CTitleTex {
-  public:
-    CTitleTex(PHLWINDOW pWindow, const Vector2D& bufferSize, const float monitorScale);
-    ~CTitleTex() = default;
-
-    SP<Render::ITexture> m_texActive;
-    SP<Render::ITexture> m_texInactive;
-    SP<Render::ITexture> m_texLockedActive;
-    SP<Render::ITexture> m_texLockedInactive;
-    std::string          m_content;
-
-    PHLWINDOWREF         m_windowOwner;
-};
-
 void refreshGroupBarGradients();
 
 class CHyprGroupBarDecoration : public IHyprWindowDecoration {
@@ -60,8 +46,7 @@ class CHyprGroupBarDecoration : public IHyprWindowDecoration {
 
     std::optional<bool>       m_bLastVisibilityStatus;
 
-    CTitleTex*                textureFromTitle(const std::string&);
-    void                      invalidateTextures();
+    SP<Render::ITexture>      titleTexture(const std::string& title, bool active, bool locked, int maxWidth, float monitorScale);
 
     CBox                      assignedBoxGlobal();
     CBox                      assignedBoxGlobal(const Render::SWindowRenderPresentation& presentation);
@@ -72,8 +57,23 @@ class CHyprGroupBarDecoration : public IHyprWindowDecoration {
     bool                      onMouseButtonOnDeco(const Vector2D&, const IPointer::SButtonEvent&);
     bool                      onScrollOnDeco(const Vector2D&, const IPointer::SAxisEvent);
 
-    struct STitleTexs {
-        // STitleTexs*                            overriden = nullptr; // TODO: make shit shared in-group to decrease VRAM usage.
-        std::vector<UP<CTitleTex>> titleTexs;
-    } m_titleTexs;
+    // everything a rendered title depends on
+    struct STitleTexKey {
+        std::string title;
+        std::string fontFamily;
+        int         fontSize   = 0;
+        int         fontWeight = 0;
+        int         maxWidth   = 0;
+        int64_t     color      = 0;
+
+        bool        operator==(const STitleTexKey&) const = default;
+    };
+
+    struct STitleTex {
+        STitleTexKey         key;
+        SP<Render::ITexture> tex;
+        bool                 used = false;
+    };
+
+    std::vector<STitleTex> m_titleTexs;
 };

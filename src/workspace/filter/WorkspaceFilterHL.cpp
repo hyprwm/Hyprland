@@ -16,7 +16,7 @@ namespace {
       public:
         bool monitorMatches(const IAbstractWorkspace& workspace, std::string_view selector) const override {
             const auto MONITOR = State::monitorState()->query().relativeTo(Desktop::focusState()->monitor()).configString(selector).run();
-            return MONITOR && workspace.monitor() == dynamicPointerCast<Monitor::IMonitorAddressable>(MONITOR);
+            return MONITOR && workspace.monitorAddressable() == dynamicPointerCast<Monitor::IMonitorAddressable>(MONITOR);
         }
 
         int windowCount(const IAbstractWorkspace& workspace, const SWindowCountOptions& options) const override {

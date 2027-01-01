@@ -7,6 +7,7 @@
 
 #include "../helpers/memory/Memory.hpp"
 #include "../macros.hpp"
+#include "desktop/DesktopTypes.hpp"
 
 namespace Monitor {
     class IMonitorAddressable;
@@ -63,7 +64,9 @@ namespace Workspace {
         virtual WorkspaceID                      id() const              = 0;
         virtual const std::string&               displayName() const     = 0;
         virtual const std::string&               addressableName() const = 0;
-        virtual SP<Monitor::IMonitorAddressable> monitor() const         = 0;
+        virtual SP<Monitor::IMonitorAddressable> monitorAddressable() const         = 0;
+        virtual PHLMONITOR                       monitor() const                    = 0;
+        virtual PHLMONITORREF                    monitorRef() const                 = 0;
         virtual eWorkspaceType                   type() const;
 
       protected:

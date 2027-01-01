@@ -27,6 +27,7 @@
 #include "../workspace/SpecialWorkspace.hpp"
 #include "../desktop/view/window/Window.hpp"
 #include "../desktop/state/WindowState.hpp"
+#include "desktop/DesktopTypes.hpp"
 
 #include <hyprutils/animation/AnimatedVariable.hpp>
 #include <hyprutils/string/String.hpp>
@@ -34,7 +35,7 @@ using namespace Hyprutils::String;
 using namespace Desktop::View;
 
 Workspace::CHLWorkspace::CHLWorkspace(WorkspaceID id, PHLMONITOR monitor, std::string displayName, std::string addressableName, eWorkspaceType type, bool isEmpty) :
-    Workspace::IAbstractWorkspace(type), m_monitor(monitor), m_wasCreatedEmpty(isEmpty), m_focusTracker(this), m_name(std::move(displayName)), m_id(std::move(id)),
+    Workspace::IAbstractWorkspace(type), m_wasCreatedEmpty(isEmpty), m_monitor(monitor), m_focusTracker(this), m_name(std::move(displayName)), m_id(std::move(id)),
     m_addressableName(std::move(addressableName)) {
     ;
 }
@@ -51,8 +52,16 @@ const std::string& Workspace::CHLWorkspace::addressableName() const {
     return m_addressableName;
 }
 
-SP<Monitor::IMonitorAddressable> Workspace::CHLWorkspace::monitor() const {
+SP<Monitor::IMonitorAddressable> Workspace::CHLWorkspace::monitorAddressable() const {
     return dynamicPointerCast<Monitor::IMonitorAddressable>(m_monitor.lock());
+}
+
+PHLMONITOR Workspace::CHLWorkspace::monitor() const {
+    return m_monitor.lock();
+}
+
+PHLWINDOWREF Workspace::CHLWorkspace::monitorRef() {
+    return m_monitor;
 }
 
 SP<Layout::CSpace> Workspace::CHLWorkspace::space() const {

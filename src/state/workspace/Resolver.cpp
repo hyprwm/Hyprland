@@ -158,6 +158,15 @@ State::Workspace::STarget CWorkspaceResolver::getWorkspaceTargetFromString(const
 
         std::set<int64_t> unavailable;
         if (SAME_MONITOR) {
+            for (const auto& WEAK : State::Workspace::state()->workspaces()) {
+                const auto WORKSPACE = WEAK.lock();
+                if (WORKSPACE && WORKSPACE->monitor() != BASEMONITOR) {
+                    const auto OPT_ID = WORKSPACE->numberedID();
+                    if (OPT_ID)
+                        unavailable.insert(*OPT_ID);
+                }
+            }
+
             for (const auto& rule : Config::workspaceRuleMgr()->getAllWorkspaceRules()) {
                 const auto ID = strToNumber<::Workspace::WorkspaceIDContainer>(rule->m_workspaceString);
                 if (!rule->isEnabled() || !ID || *ID == 0)

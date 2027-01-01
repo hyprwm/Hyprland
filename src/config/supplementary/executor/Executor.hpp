@@ -41,13 +41,12 @@ namespace Config::Supplementary {
 
         std::optional<uint64_t> spawnRawProc(const std::string&, PHLWORKSPACE pInitialWorkspace = nullptr, const std::string& execRuleToken = "");
         bool                    spawnRawSync(const std::string& args, std::chrono::milliseconds timeout);
-        std::optional<uint64_t> spawnWithRules(std::string, PHLWORKSPACE pInitialWorkspace = nullptr);
+        std::optional<uint64_t> spawnWithRules(std::string, PHLWORKSPACE pInitialWorkspace = nullptr, SP<Desktop::Rule::CWindowRule> rule = nullptr);
 
       private:
         std::vector<SExecRequest>                        m_execOnce, m_execShutdown;
 
         void                                             applyRuleToProc(SP<Desktop::Rule::CWindowRule> rule, int64_t pid, const std::string& token);
-        std::optional<uint64_t>                          spawnWithRules(std::string, PHLWORKSPACE, SP<Desktop::Rule::CWindowRule> rule);
         std::vector<std::pair<std::string, std::string>> getHyprlandLaunchEnv(PHLWORKSPACE pInitialWorkspace);
 
         struct {

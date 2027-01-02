@@ -6,6 +6,10 @@
 #include "wayland.hpp"
 #include "../../helpers/signal/Signal.hpp"
 
+namespace EventLoop {
+    class CEventLoopTimer;
+}
+
 class CWLOutputProtocol;
 
 class CWLOutputResource {
@@ -45,6 +49,7 @@ class CWLOutputProtocol : public IWaylandProtocol {
     void remove();
     bool isDefunct();         // true if above was called
     bool hasBoundResources(); // true if any client still holds a wl_output resource of ours
+    void retireLater();       // drops us from defunctOutputs after a grace period, unless a client binds us meanwhile
 
     struct {
         CSignalT<SP<CWLOutputResource>> outputBound;
@@ -57,6 +62,7 @@ class CWLOutputProtocol : public IWaylandProtocol {
     std::vector<SP<CWLOutputResource>> m_outputs;
     bool                               m_defunct = false;
     std::string                        m_name    = "";
+    SP<EventLoop::CEventLoopTimer>     m_retireTimer;
 
     struct {
         CHyprSignalListener modeChanged;
@@ -70,6 +76,6 @@ namespace PROTO {
     // defunct globals that are gone but not yet unref'd by all clients. Destroying their
     // still-bound resources server-side would fatally error the clients ("invalid object"
     // on their in-flight wl_output.release); they are kept here until every client has
-    // released, then drop out via destroyResource.
+    // released, then drop out via destroyResource. Unbound ones drop out after a grace period.
     inline std::vector<SP<CWLOutputProtocol>> defunctOutputs;
 };

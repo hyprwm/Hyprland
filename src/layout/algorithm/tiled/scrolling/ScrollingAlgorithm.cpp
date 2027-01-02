@@ -648,8 +648,6 @@ CScrollingAlgorithm::CScrollingAlgorithm() : m_scrollingFullscreenHandler(makeUn
         if (!pWindow)
             return;
 
-        static const auto PFOLLOW_FOCUS = CConfigValue<Config::INTEGER>("scrolling:follow_focus");
-
         if (!Desktop::isHardInputFocusReason(reason))
             return;
 
@@ -690,14 +688,15 @@ void CScrollingAlgorithm::focusOnInput(SP<ITarget> target, eInputMode input) {
     if (*PFOLLOW_FOCUS_MIN_PERC > 0.F && input == INPUT_MODE_SOFT) {
         // check how much of the window is visible, unless hard input focus
 
-        const auto   IS_HORIZ = m_scrollingData->controller->isPrimaryHorizontal();
+        const auto IS_HORIZ = m_scrollingData->controller->isPrimaryHorizontal();
 
-        const auto   MON_BOX     = m_parent->space()->workspace()->m_monitor->logicalBox();
-        const auto   TARGET_POS  = target->position();
-        const double VISIBLE_LEN = IS_HORIZ ?                                                                            //
-            std::abs(std::min(MON_BOX.x + MON_BOX.w, TARGET_POS.x + TARGET_POS.w) - (std::max(MON_BOX.x, TARGET_POS.x))) //
+        const auto MON_BOX    = m_parent->space()->workspace()->m_monitor->logicalBox();
+        const auto TARGET_POS = target->position();
+        // negative overlap means the window is fully off-screen
+        const double VISIBLE_LEN = IS_HORIZ ?                                                                                 //
+            std::max(0.0, std::min(MON_BOX.x + MON_BOX.w, TARGET_POS.x + TARGET_POS.w) - (std::max(MON_BOX.x, TARGET_POS.x))) //
             :
-            std::abs(std::min(MON_BOX.y + MON_BOX.h, TARGET_POS.y + TARGET_POS.h) - (std::max(MON_BOX.y, TARGET_POS.y)));
+            std::max(0.0, std::min(MON_BOX.y + MON_BOX.h, TARGET_POS.y + TARGET_POS.h) - (std::max(MON_BOX.y, TARGET_POS.y)));
 
         // if the amount of visible X is below minimum, reject
         if (VISIBLE_LEN < (IS_HORIZ ? MON_BOX.w : MON_BOX.h) * std::clamp(*PFOLLOW_FOCUS_MIN_PERC, 0.F, 1.F))

@@ -206,6 +206,10 @@ eBindMatch CBind::matches(const SBindEventContext& ctx) const {
     const bool TRIGGER_MATCHES = ctx.trigger && !m_keys.empty() && m_keys.back().matches(*ctx.trigger);
     const bool TRIGGER_ONLY    = boundKeys.size() == 1 || ((m_flags & BIND_FLAG_RELEASE) && (boundKeys.empty() || !ctx.pressed));
 
+    // a held single-key bind must not claim presses of other, unbound keys
+    if (ctx.pressed && boundKeys.size() == 1 && KEY_MATCH == BIND_MATCH_PARTIAL && !TRIGGER_MATCHES)
+        return BIND_MATCH_NONE;
+
     if (KEY_MATCH == BIND_MATCH_NONE && ctx.trigger && std::ranges::any_of(boundSidedMods, [&ctx](const auto* key) { return key->matches(*ctx.trigger); }))
         return BIND_MATCH_PARTIAL;
 

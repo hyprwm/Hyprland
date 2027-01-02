@@ -356,6 +356,10 @@ bool Desktop::isHardInputFocusReason(eFocusReason r) {
 
     static const auto PFOLLOW_FOCUS = CConfigValue<Config::INTEGER>("scrolling:follow_focus");
 
+    // hover focus is soft, and subject to follow_min_visible
+    if (*PFOLLOW_FOCUS && r == Desktop::FOCUS_REASON_FFM)
+        return false;
+
     // clang-format off
     return r == FOCUS_REASON_NEW_WINDOW ||
            r == FOCUS_REASON_KEYBIND ||

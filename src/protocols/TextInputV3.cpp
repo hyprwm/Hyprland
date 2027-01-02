@@ -74,10 +74,17 @@ CTextInputV3::~CTextInputV3() {
 }
 
 void CTextInputV3::enter(SP<CWLSurfaceResource> surf) {
+    // a null surface arg is a protocol error that kills the client
+    if (!surf || !surf->getResource() || !surf->getResource()->resource())
+        return;
+
     m_resource->sendEnter(surf->getResource()->resource());
 }
 
 void CTextInputV3::leave(SP<CWLSurfaceResource> surf) {
+    if (!surf || !surf->getResource() || !surf->getResource()->resource())
+        return;
+
     m_resource->sendLeave(surf->getResource()->resource());
 }
 

@@ -56,6 +56,7 @@ class CEis {
     void             clearKeyboard();
 
     eis*             m_eisCtx = nullptr;
+    std::string      m_lastKeymap;
 
     wl_event_source* m_eventSource = nullptr;
 };

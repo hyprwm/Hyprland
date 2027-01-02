@@ -70,7 +70,7 @@ void CHyprBorderDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR pMonito
     if (windowBox.width < 1 || windowBox.height < 1)
         return;
 
-    const auto                      GRADIENT         = m_gradient.renderState();
+    const auto                      GRADIENT         = m_gradient.renderState(m_assignedGeometry.width, m_assignedGeometry.height);
     const auto                      ROUNDINGBASE     = Math::SCornerRadii{m_window->presentation().rounding()};
     const auto                      ROUNDING         = ROUNDINGBASE * pMonitor->m_scale;
     const auto                      ROUNDINGPOWER    = m_window->presentation().roundingPower();

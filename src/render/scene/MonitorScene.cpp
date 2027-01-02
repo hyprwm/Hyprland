@@ -6,7 +6,7 @@
 
 using namespace Render;
 
-CMonitorScene::CMonitorScene(PHLMONITORREF monitor) : m_monitor(monitor) {
+CMonitorScene::CMonitorScene(PHLMONITORREF monitor, IHyprRenderer::eRenderLayers layers) : m_monitor(monitor), m_layers(layers) {
     ;
 }
 
@@ -24,7 +24,7 @@ void CMonitorScene::draw(CRenderContext& ctx, const Time::steady_tp& now) {
     }
 
     const CBox GEOMETRY = {0, 0, sc<int>(MONITOR->m_transformedSize.x), sc<int>(MONITOR->m_transformedSize.y)};
-    Render::renderer()->renderWorkspace(ctx, MONITOR, MONITOR->m_activeWorkspace, now, GEOMETRY);
+    Render::renderer()->renderWorkspace(ctx, MONITOR, MONITOR->m_activeWorkspace, now, GEOMETRY, m_layers);
     Render::renderer()->renderLockscreen(ctx, MONITOR, now, GEOMETRY);
 
     // Render IME above the lockscreen so it can be used to unlock the session.

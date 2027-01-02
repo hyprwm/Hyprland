@@ -1,5 +1,6 @@
 #include <chrono>
 #include <cmath>
+#include <linux/input-event-codes.h>
 #include <format>
 #include <string>
 #include <thread>
@@ -269,6 +270,80 @@ TEST_CASE(dragLifecycleSignals) {
 
     Tests::killAllWindows();
     OK(getFromSocket("/reload"));
+}
+
+TEST_CASE(dragModifierRelease) {
+    SPAWN_KITTY("drag_modifier");
+    ASSERT(Tests::windowCount(), 1);
+    OK(getFromSocket("/dispatch hl.dsp.window.float({ action = 'set' })"));
+    Hyprutils::Utils::CScopeGuard cleanup([] {
+        Tests::killAllWindows();
+        getFromSocket("/reload");
+    });
+    OK(getFromSocket("/eval hl.config({ general = { snap = { enabled = false } }, binds = { drag_threshold = 0 } }); "
+                     "hl.bind('SUPER + SHIFT + mouse:272', hl.dsp.window.drag(), { mouse = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.resize({ x = 400, y = 300 })"));
+    OK(getFromSocket("/dispatch hl.dsp.window.move({ x = 200, y = 200 })"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    // Physical keyboards send the key event before publishing the new modifier mask.
+    constexpr int META = 1 << 6, SHIFT = 1;
+    const auto    key = [](int code, bool pressed, int before, int after) {
+        return getFromSocket(std::format("/eval hl.plugin.test.keybind_modmask({}, {}, {}); hl.plugin.test.set_mods(0, {}, 0, 0, 0)", pressed ? 1 : 0, before, code + 8, after));
+    };
+    for (const bool KEEP : {false, true}) {
+        if (KEEP)
+            OK(getFromSocket("/eval hl.config({ binds = { end_drag_on_mod_release = false } })"));
+
+        for (const auto& [BUTTON, EXTRA] : {std::pair{BTN_LEFT, 0}, std::pair{BTN_RIGHT, 0}, std::pair{BTN_LEFT, SHIFT}}) {
+            const auto [X, Y] = activeWindowAt();
+            const auto [W, H] = activeWindowSize();
+            const auto GRAB_X = X + W * 3 / 4;
+            const auto GRAB_Y = Y + H * 3 / 4;
+            OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", GRAB_X, GRAB_Y)));
+            OK(key(KEY_LEFTMETA, true, 0, META));
+            if (EXTRA)
+                OK(key(KEY_LEFTSHIFT, true, META, META | SHIFT));
+            OK(getFromSocket(std::format("/eval hl.plugin.test.click({}, 1)", BUTTON)));
+            EXPECT_OK(getFromSocket("/eval hl.plugin.test.expect_drag_state(true, true)"));
+            EXPECT_OK(key(KEY_LEFTMETA, false, META | EXTRA, EXTRA));
+            if (EXTRA)
+                EXPECT_OK(key(KEY_LEFTSHIFT, false, SHIFT, 0));
+            EXPECT_OK(getFromSocket(std::format("/eval hl.plugin.test.expect_drag_state({}, {})", KEEP, KEEP)));
+            // Resize motion is throttled to the monitor refresh rate, even across consecutive drags.
+            if (BUTTON == BTN_RIGHT)
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            EXPECT_OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", GRAB_X + 40, GRAB_Y)));
+            EXPECT_OK(getFromSocket(std::format("/eval hl.plugin.test.click({}, 0)", BUTTON)));
+            EXPECT_OK(getFromSocket("/eval hl.plugin.test.expect_drag_state(false, false)"));
+            EXPECT(nearly(activeWindowAt().first, X + (KEEP && BUTTON == BTN_LEFT ? 40 : 0)), true);
+            EXPECT(nearly(activeWindowSize().first, W + (KEEP && BUTTON == BTN_RIGHT ? 40 : 0)), true);
+        }
+    }
+
+    // Releasing a non-modifier must still end the drag while Super and the button are held.
+    OK(key(KEY_A, true, 0, 0));
+    OK(key(KEY_LEFTMETA, true, 0, META));
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+    EXPECT_OK(getFromSocket("/eval hl.plugin.test.expect_drag_state(true, true)"));
+    EXPECT_OK(key(KEY_A, false, META, META));
+    EXPECT_OK(getFromSocket("/eval hl.plugin.test.expect_drag_state(false, false)"));
+    EXPECT_OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+    EXPECT_OK(key(KEY_LEFTMETA, false, META, 0));
+
+    // The same key acts as Caps Lock in US and Eisu_toggle in Japanese. Its action is selected on press.
+    OK(getFromSocket("r/eval hl.config({ input = { kb_layout = 'us,jp', kb_options = '' }, binds = { end_drag_on_mod_release = false } })"));
+    constexpr int US = 0, JP = 1;
+    for (const auto& [PRESS_GROUP, RELEASE_GROUP] : {std::pair{JP, JP}, std::pair{JP, US}, std::pair{US, JP}}) {
+        OK(getFromSocket(std::format("/eval hl.plugin.test.set_mods(0, 0, 0, 0, {}); hl.plugin.test.keybind(1, 0, {})", PRESS_GROUP, KEY_CAPSLOCK + 8)));
+        OK(getFromSocket(std::format("/eval hl.plugin.test.keybind(1, 0, {}); hl.plugin.test.set_mods(0, {}, 0, 0, {})", KEY_LEFTMETA + 8, META, PRESS_GROUP)));
+        OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+        EXPECT_OK(getFromSocket("/eval hl.plugin.test.expect_drag_state(true, true)"));
+        EXPECT_OK(getFromSocket(std::format("/eval hl.plugin.test.set_mods(0, {}, 0, 0, {}); hl.plugin.test.keybind(0, 7, {})", META, RELEASE_GROUP, KEY_CAPSLOCK + 8)));
+        EXPECT_OK(getFromSocket(std::format("/eval hl.plugin.test.expect_drag_state({}, {})", PRESS_GROUP == US, PRESS_GROUP == US)));
+        EXPECT_OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+        EXPECT_OK(key(KEY_LEFTMETA, false, META, 0));
+    }
 }
 
 TEST_CASE(dragThresholdSurvivesScrollEvents) {

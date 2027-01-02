@@ -72,13 +72,8 @@ namespace Seat {
         bool m_includeSubsurfaces = false;
 
       private:
-        struct SGrabSurface {
-            WP<CWLSurfaceResource> surface;
-            CHyprSignalListener    map;
-        };
-
-        std::vector<SGrabSurface> m_surfs;
-        std::function<void()>     m_onEnd;
+        std::vector<WP<CWLSurfaceResource>> m_surfs;
+        std::function<void()>               m_onEnd;
         friend class CSeatManager;
     };
 

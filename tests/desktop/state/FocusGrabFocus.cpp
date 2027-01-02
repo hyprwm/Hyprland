@@ -26,6 +26,7 @@
 #include <hyprutils/os/FileDescriptor.hpp>
 #include <sys/socket.h>
 #include <array>
+#include <cerrno>
 #include <memory>
 
 using namespace Hyprutils::OS;
@@ -104,9 +105,14 @@ class CFocusGrabFocusTest : public ::testing::Test {
         m_keyboard = makeShared<CTestFocusGrabKeyboard>();
         Input::mgr()->m_hids.emplace_back(m_keyboard);
         Seat::mgr()->m_keyboard = m_keyboard;
+        Desktop::focusState()->resetWindowFocus();
     }
 
     void TearDown() override {
+        Desktop::focusState()->resetWindowFocus();
+        m_textInputs.clear();
+        m_imes.clear();
+
         if (m_display)
             wl_display_destroy_clients(m_display.get());
 
@@ -158,12 +164,47 @@ class CFocusGrabFocusTest : public ::testing::Test {
         return makeShared<CHyprlandFocusGrabV1>(m_client, 1, m_nextID++);
     }
 
+    SP<CInputMethodV2> bindIME() {
+        auto ime = makeShared<CInputMethodV2>(makeShared<CZwpInputMethodV2>(m_client, 1, m_nextID++));
+        m_imes.emplace_back(ime);
+        PROTO::ime->m_events.newIME.emit(ime);
+        return ime;
+    }
+
+    SP<CTextInputV3> bindTextInputV3() {
+        auto ti = makeShared<CTextInputV3>(makeShared<CZwpTextInputV3>(m_client, 1, m_nextID++));
+        m_textInputs.emplace_back(ti);
+        PROTO::textInputV3->m_events.newTextInput.emit(ti);
+        return ti;
+    }
+
+    void drainClientSocket() {
+        wl_display_flush_clients(m_display.get());
+        std::array<char, 256> buf = {};
+        while (recv(m_socket.get(), buf.data(), buf.size(), MSG_DONTWAIT) > 0) {
+            ;
+        }
+    }
+
+    bool hasPendingClientData() {
+        wl_display_flush_clients(m_display.get());
+        char          byte = 0;
+        const ssize_t N    = recv(m_socket.get(), &byte, 1, MSG_DONTWAIT | MSG_PEEK);
+        if (N > 0)
+            return true;
+        EXPECT_EQ(N, -1);
+        EXPECT_TRUE(errno == EAGAIN || errno == EWOULDBLOCK);
+        return false;
+    }
+
   private:
     std::unique_ptr<wl_display, decltype(&wl_display_destroy)> m_display{nullptr, wl_display_destroy};
     CFileDescriptor                                            m_socket;
     wl_client*                                                 m_client = nullptr;
     uint32_t                                                   m_nextID = 2;
     SP<CTestFocusGrabKeyboard>                                 m_keyboard;
+    std::vector<SP<CInputMethodV2>>                            m_imes;
+    std::vector<SP<CTextInputV3>>                              m_textInputs;
     bool                                                       m_installedGlobals = false;
 
     UP<Core::CCompositor>                                      m_previousCompositor;
@@ -187,7 +228,9 @@ class CFocusGrabFocusTest : public ::testing::Test {
     UP<Input::CInputManager>                                   m_previousInput;
 };
 
-TEST_F(CFocusGrabFocusTest, MappedGrabFocusNotifiesKeyboardFocusListeners) {
+TEST_F(CFocusGrabFocusTest, MappedGrabFocusNotifiesKeyboardFocusAndTextInput) {
+    bindIME();
+    bindTextInputV3();
     const auto                          SURFACE = mappedSurface();
 
     std::vector<SP<CWLSurfaceResource>> focusEvents;
@@ -199,55 +242,73 @@ TEST_F(CFocusGrabFocusTest, MappedGrabFocusNotifiesKeyboardFocusListeners) {
     EXPECT_EQ(focusEvents.front(), SURFACE);
     EXPECT_EQ(Desktop::focusState()->surface(), SURFACE);
     EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), SURFACE);
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), SURFACE);
 }
 
-TEST_F(CFocusGrabFocusTest, GrabSelectsMappedSurfaceOverUnmappedOne) {
-    const auto                          UNMAPPED = surface();
-    const auto                          MAPPED   = mappedSurface();
-
-    std::vector<SP<CWLSurfaceResource>> focusEvents;
-    auto listener = Event::bus()->m_events.input.keyboard.focus.listen([&focusEvents](SP<CWLSurfaceResource> surf) { focusEvents.emplace_back(surf); });
-
-    auto grab        = makeShared<Seat::CSeatGrab>();
-    grab->m_keyboard = true;
-    grab->add(UNMAPPED);
-    grab->add(MAPPED);
-    Seat::mgr()->setGrab(grab);
-
-    ASSERT_EQ(focusEvents.size(), 1u);
-    EXPECT_EQ(focusEvents.front(), MAPPED);
-    EXPECT_EQ(Desktop::focusState()->surface(), MAPPED);
-    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), MAPPED);
-}
-
-TEST_F(CFocusGrabFocusTest, UnmappedGrabSurfaceWaitsForMapBeforeTakingFocus) {
-    const auto                          PREVIOUS = mappedSurface();
-
-    std::vector<SP<CWLSurfaceResource>> focusEvents;
-    auto listener = Event::bus()->m_events.input.keyboard.focus.listen([&focusEvents](SP<CWLSurfaceResource> surf) { focusEvents.emplace_back(surf); });
+TEST_F(CFocusGrabFocusTest, UnmappedGrabSurfaceEntersTextInputOnMap) {
+    bindIME();
+    bindTextInputV3();
+    const auto PREVIOUS = mappedSurface();
 
     Desktop::focusState()->rawSurfaceFocus(PREVIOUS);
-    ASSERT_EQ(focusEvents.size(), 1u);
-    focusEvents.clear();
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), PREVIOUS);
 
     const auto PENDING = surface();
-    Seat::mgr()->setGrab(keyboardGrab(PENDING));
+    auto       grab    = keyboardGrab(PENDING);
+    grab->add(PREVIOUS);
+    Seat::mgr()->setGrab(grab);
 
-    ASSERT_EQ(focusEvents.size(), 1u);
-    EXPECT_EQ(focusEvents.front(), nullptr);
-    EXPECT_TRUE(Seat::mgr()->state().keyboardFocus.expired());
-    EXPECT_EQ(Desktop::focusState()->surface(), nullptr);
-    focusEvents.clear();
+    EXPECT_EQ(Desktop::focusState()->surface(), PENDING);
+    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PENDING);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
 
     PENDING->map();
 
-    ASSERT_EQ(focusEvents.size(), 1u);
-    EXPECT_EQ(focusEvents.front(), PENDING);
-    EXPECT_EQ(Desktop::focusState()->surface(), PENDING);
-    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PENDING);
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), PENDING);
+}
+
+TEST_F(CFocusGrabFocusTest, StaleUnmappedSurfaceDoesNotEnterTextInputAfterFocusChanges) {
+    bindIME();
+    bindTextInputV3();
+    const auto PENDING = surface();
+    const auto OTHER   = mappedSurface();
+
+    auto       grab = keyboardGrab(PENDING);
+    grab->add(OTHER);
+    Seat::mgr()->setGrab(grab);
+    ASSERT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PENDING);
+
+    Desktop::focusState()->rawSurfaceFocus(OTHER);
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    ASSERT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), OTHER);
+
+    PENDING->map();
+
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), OTHER);
+}
+
+TEST_F(CFocusGrabFocusTest, NewIMEEntersFocusedSurfaceOnceMapped) {
+    bindTextInputV3();
+    const auto PENDING = surface();
+    Seat::mgr()->setGrab(keyboardGrab(PENDING));
+    ASSERT_EQ(Desktop::focusState()->surface(), PENDING);
+
+    bindIME();
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+
+    PENDING->map();
+
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), PENDING);
 }
 
 TEST_F(CFocusGrabFocusTest, RejectedGrabPreservesLockedKeyboardFocus) {
+    bindIME();
+    bindTextInputV3();
     const auto LOCK = mappedSurface();
     Desktop::focusState()->rawSurfaceFocus(LOCK);
     PROTO::sessionLock->forceLock();
@@ -260,44 +321,40 @@ TEST_F(CFocusGrabFocusTest, RejectedGrabPreservesLockedKeyboardFocus) {
     EXPECT_FALSE(Seat::mgr()->m_seatGrab);
     EXPECT_EQ(Desktop::focusState()->surface(), LOCK);
     EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), LOCK);
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), LOCK);
 }
 
-TEST_F(CFocusGrabFocusTest, MappingAnotherGrabSurfacePreservesExistingFocus) {
-    const auto MAPPED  = mappedSurface();
+TEST_F(CFocusGrabFocusTest, ClearedFocusSurfaceDoesNotEnterTextInputOnMap) {
+    bindIME();
+    bindTextInputV3();
     const auto PENDING = surface();
-    auto       grab    = keyboardGrab(PENDING);
-    grab->add(MAPPED);
-    Seat::mgr()->setGrab(grab);
-    ASSERT_EQ(Seat::mgr()->state().keyboardFocus.lock(), MAPPED);
+    Seat::mgr()->setGrab(keyboardGrab(PENDING));
+    ASSERT_EQ(Desktop::focusState()->surface(), PENDING);
+
+    Desktop::focusState()->resetSurfaceFocus();
+    drainClientSocket();
 
     PENDING->map();
-    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), MAPPED);
+
+    EXPECT_FALSE(hasPendingClientData());
 }
 
-TEST_F(CFocusGrabFocusTest, MappingGrabSurfaceReplacesUnmappedFocus) {
-    const auto PREVIOUS = mappedSurface();
-    const auto PENDING  = surface();
-    auto       grab     = keyboardGrab(PREVIOUS);
-    grab->add(PENDING);
-    Seat::mgr()->setGrab(grab);
-    ASSERT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PREVIOUS);
+TEST_F(CFocusGrabFocusTest, IMEReconnectReentersFocusedSurfaceOnMap) {
+    bindTextInputV3();
+    auto       ime     = bindIME();
+    const auto PENDING = surface();
+    Seat::mgr()->setGrab(keyboardGrab(PENDING));
+    ASSERT_EQ(Desktop::focusState()->surface(), PENDING);
 
-    PREVIOUS->unmap();
+    ime->m_events.destroy.emit();
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+
+    bindIME();
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+
     PENDING->map();
-    EXPECT_EQ(Seat::mgr()->state().keyboardFocus.lock(), PENDING);
-    EXPECT_EQ(Desktop::focusState()->surface(), PENDING);
-}
 
-TEST_F(CFocusGrabFocusTest, RemovedSurfaceMappingDoesNotRefocusGrab) {
-    const auto REMOVED = surface();
-    const auto MAPPED  = mappedSurface();
-    auto       grab    = keyboardGrab(REMOVED);
-    grab->add(MAPPED);
-    Seat::mgr()->setGrab(grab);
-    grab->remove(REMOVED);
-    Desktop::focusState()->clearSurfaceFocus();
-
-    REMOVED->map();
-    EXPECT_TRUE(Seat::mgr()->state().keyboardFocus.expired());
-    EXPECT_EQ(Desktop::focusState()->surface(), nullptr);
+    ASSERT_NE(Input::mgr()->m_relay.getFocusedTextInput(), nullptr);
+    EXPECT_EQ(Input::mgr()->m_relay.getFocusedTextInput()->focusedSurface(), PENDING);
 }

@@ -45,6 +45,8 @@ void CInputMethodRelay::onNewIME(SP<CInputMethodV2> pIME) {
             PTI->leave();
 
         m_inputMethod.reset();
+        m_lastKbFocus.reset();
+        m_listeners.surfaceMap.reset();
     });
 
     m_listeners.newPopup = pIME->m_events.newPopup.listen([this](const SP<CInputMethodPopupV2>& popup) {
@@ -52,18 +54,13 @@ void CInputMethodRelay::onNewIME(SP<CInputMethodV2> pIME) {
         LOG(Log::DEBUG, "New input popup");
     });
 
-    if (!Desktop::focusState()->surface())
+    const auto FOCUSED = Desktop::focusState()->surface();
+    if (!FOCUSED)
         return;
 
-    for (auto const& ti : m_textInputs) {
-        if (ti->client() != Desktop::focusState()->surface()->client())
-            continue;
-
-        if (ti->isV3())
-            ti->enter(Desktop::focusState()->surface());
-        else
-            ti->onEnabled(Desktop::focusState()->surface());
-    }
+    m_lastKbFocus = FOCUSED;
+    watchSurfaceMap(FOCUSED);
+    enterTextInputsForSurface(FOCUSED);
 }
 
 void CInputMethodRelay::removePopup(CInputPopup* pPopup) {
@@ -136,6 +133,35 @@ void CInputMethodRelay::commitIMEState(CTextInput* pInput) {
     pInput->commitStateToIME(m_inputMethod.lock());
 }
 
+void CInputMethodRelay::enterTextInputsForSurface(SP<CWLSurfaceResource> pSurface) {
+    if (!pSurface || !pSurface->m_mapped || m_inputMethod.expired())
+        return;
+
+    for (auto const& ti : m_textInputs) {
+        if (ti->client() != pSurface->client())
+            continue;
+
+        if (ti->isV3())
+            ti->enter(pSurface);
+        else
+            ti->onEnabled(pSurface);
+    }
+}
+
+void CInputMethodRelay::watchSurfaceMap(SP<CWLSurfaceResource> pSurface) {
+    m_listeners.surfaceMap.reset();
+    if (!pSurface)
+        return;
+
+    m_listeners.surfaceMap = pSurface->m_events.map.listen([this, surface = WP<CWLSurfaceResource>{pSurface}] {
+        const auto SURF = surface.lock();
+        if (!SURF || SURF != m_lastKbFocus || SURF != Desktop::focusState()->surface() || m_inputMethod.expired())
+            return;
+
+        enterTextInputsForSurface(SURF);
+    });
+}
+
 void CInputMethodRelay::onKeyboardFocus(SP<CWLSurfaceResource> pSurface) {
     if (m_inputMethod.expired())
         return;
@@ -144,6 +170,7 @@ void CInputMethodRelay::onKeyboardFocus(SP<CWLSurfaceResource> pSurface) {
         return;
 
     m_lastKbFocus = pSurface;
+    m_listeners.surfaceMap.reset();
 
     for (auto const& ti : m_textInputs) {
         if (!ti->focusedSurface())
@@ -155,15 +182,8 @@ void CInputMethodRelay::onKeyboardFocus(SP<CWLSurfaceResource> pSurface) {
     if (!pSurface)
         return;
 
-    for (auto const& ti : m_textInputs) {
-        if (!ti->isV3())
-            continue;
-
-        if (ti->client() != pSurface->client())
-            continue;
-
-        ti->enter(pSurface);
-    }
+    watchSurfaceMap(pSurface);
+    enterTextInputsForSurface(pSurface);
 }
 
 CInputPopup* CInputMethodRelay::popupFromCoords(const Vector2D& point) {

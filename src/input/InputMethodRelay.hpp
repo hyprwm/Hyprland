@@ -44,6 +44,9 @@ class CInputMethodRelay {
     WP<CInputMethodV2> m_inputMethod;
 
   private:
+    void                         enterTextInputsForSurface(SP<CWLSurfaceResource> pSurface);
+    void                         watchSurfaceMap(SP<CWLSurfaceResource> pSurface);
+
     std::vector<UP<CTextInput>>  m_textInputs;
     std::vector<UP<CInputPopup>> m_inputMethodPopups;
 
@@ -57,6 +60,7 @@ class CInputMethodRelay {
         CHyprSignalListener destroyIME;
         CHyprSignalListener newPopup;
         CHyprSignalListener keyboardFocus;
+        CHyprSignalListener surfaceMap;
     } m_listeners;
 
     friend class Render::IHyprRenderer;

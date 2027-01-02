@@ -9,6 +9,7 @@
 #include "../protocols/InputCapture.hpp"
 #include "../Compositor.hpp"
 #include "../desktop/state/FocusState.hpp"
+#include "../event/EventBus.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../desktop/view/LayerSurface.hpp"
 #include "../input/InputManager.hpp"
@@ -684,7 +685,7 @@ void CSeatManager::refocusGrab(bool keyboard, bool pointer) {
         // try to find a surf in focus first
         const auto MOUSE = Input::mgr()->getMouseCoordsInternal();
         for (auto const& s : m_seatGrab->m_surfs) {
-            auto surf = s.surface.lock();
+            auto surf = s.lock();
             if (!surf || !surf->m_mapped)
                 continue;
 
@@ -706,22 +707,20 @@ void CSeatManager::refocusGrab(bool keyboard, bool pointer) {
             return;
         }
 
-        SP<CWLSurfaceResource> surf = m_seatGrab->m_surfs.front().surface.lock();
-        if (keyboard) {
-            SP<CWLSurfaceResource> kbSurf = nullptr;
-            for (auto const& s : m_seatGrab->m_surfs) {
-                auto candidate = s.surface.lock();
-                if (!candidate || !candidate->m_mapped)
-                    continue;
-
-                kbSurf = candidate;
+        SP<CWLSurfaceResource> surf;
+        for (auto const& s : m_seatGrab->m_surfs) {
+            surf = s.lock();
+            if (surf)
                 break;
+        }
+        if (keyboard) {
+            if (surf)
+                Desktop::focusState()->rawSurfaceFocus(surf);
+            else {
+                setKeyboardFocus(nullptr);
+                Desktop::focusState()->resetSurfaceFocus();
+                Event::bus()->m_events.input.keyboard.focus.emit(nullptr);
             }
-
-            if (kbSurf)
-                Desktop::focusState()->rawSurfaceFocus(kbSurf);
-            else
-                Desktop::focusState()->clearSurfaceFocus();
         }
         if (pointer)
             setPointerFocus(surf, {});
@@ -824,7 +823,7 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
 
             // Check if keyboard or pointer focus is in the grab
             for (auto const& s : oldGrab->m_surfs) {
-                auto surf = s.surface.lock();
+                auto surf = s.lock();
                 if (surf && (surf == keyboardFocus || surf == pointerFocus)) {
                     focusedSurf = surf;
                     break;
@@ -833,7 +832,7 @@ void CSeatManager::setGrab(SP<CSeatGrab> grab) {
 
             // Fall back to first surface if no focused surface found
             if (!focusedSurf)
-                focusedSurf = oldGrab->m_surfs.front().surface.lock();
+                focusedSurf = oldGrab->m_surfs.front().lock();
 
             if (focusedSurf) {
                 auto hlSurface = Desktop::View::CWLSurface::fromResource(focusedSurf);
@@ -930,33 +929,17 @@ void CSeatManager::resendEnterEvents() {
 
 bool CSeatGrab::accepts(SP<CWLSurfaceResource> surf) {
     if (!m_includeSubsurfaces)
-        return std::ranges::find(m_surfs, surf, &SGrabSurface::surface) != m_surfs.end();
+        return std::ranges::find(m_surfs, surf) != m_surfs.end();
 
-    return std::ranges::any_of(m_surfs, [&surf](const auto& root) { return surfaceInTree(root.surface.lock(), surf); });
+    return std::ranges::any_of(m_surfs, [&surf](const auto& root) { return surfaceInTree(root.lock(), surf); });
 }
 
 void CSeatGrab::add(SP<CWLSurfaceResource> surf) {
-    if (!surf)
-        return;
-
-    auto& entry   = m_surfs.emplace_back();
-    entry.surface = surf;
-    entry.map     = surf->m_events.map.listen([this, surface = entry.surface] {
-        if (!m_keyboard || Seat::mgr()->m_seatGrab.get() != this)
-            return;
-
-        const auto FOCUSED = Seat::mgr()->m_keyboard ? Seat::mgr()->state().keyboardFocus.lock() : Desktop::focusState()->surface();
-        if (FOCUSED && FOCUSED->m_mapped)
-            return;
-
-        // The role may not have updated its geometry yet, so avoid pointer hit testing here.
-        if (const auto MAPPED = surface.lock(); MAPPED && MAPPED->m_mapped)
-            Desktop::focusState()->rawSurfaceFocus(MAPPED);
-    });
+    m_surfs.emplace_back(surf);
 }
 
 void CSeatGrab::remove(SP<CWLSurfaceResource> surf) {
-    if (!std::erase_if(m_surfs, [&surf](const auto& entry) { return entry.surface == surf; }) || Seat::mgr()->m_seatGrab.get() != this)
+    if (!std::erase(m_surfs, surf) || Seat::mgr()->m_seatGrab.get() != this)
         return;
 
     const auto lostFocus = [&](SP<CWLSurfaceResource> focus) {

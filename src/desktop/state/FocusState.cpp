@@ -3,6 +3,7 @@
 #include "../view/window/WindowGroupMembership.hpp"
 #include "../view/window/Window.hpp"
 #include "../view/window/WindowPresentation.hpp"
+#include "../view/Popup.hpp"
 #include "../view/WLSurface.hpp"
 #include "../../ipc/s2/S2.hpp"
 #include "../../input/InputManager.hpp"
@@ -252,6 +253,27 @@ void CFocusState::rawWindowFocus(PHLWINDOW pWindow, eFocusReason reason, SP<CWLS
         pWindow->deactivateGroupMembers();
 }
 
+static bool belongsToSameWindow(SP<Desktop::View::CWLSurface> prevSurface, SP<CWLSurfaceResource> nextSurface) {
+    if (!prevSurface || !nextSurface)
+        return false;
+
+    const auto PREV_WINDOW = Desktop::View::CWindow::fromView(prevSurface->view());
+    if (!PREV_WINDOW)
+        return false;
+
+    const auto NEXT_HLSURFACE = Desktop::View::CWLSurface::fromResource(nextSurface);
+    if (!NEXT_HLSURFACE)
+        return false;
+
+    if (Desktop::View::CWindow::fromView(NEXT_HLSURFACE->view()) == PREV_WINDOW)
+        return true;
+
+    if (const auto POPUP = Desktop::View::CPopup::fromView(NEXT_HLSURFACE->view()))
+        return POPUP->windowOwner() == PREV_WINDOW;
+
+    return false;
+}
+
 void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWindowOwner) {
     if (Seat::mgr()->state().keyboardFocus == pSurface || (pWindowOwner && Seat::mgr()->state().keyboardFocus == pWindowOwner->wlSurface()->resource()))
         return; // Don't focus when already focused on this.
@@ -267,7 +289,7 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
     auto constraintGuard = Input::mgr()->pointerConstraints().suspend();
 
     // Unfocus last surface if should
-    if (const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(m_focusSurface.lock()); HLSURFACE && !pWindowOwner)
+    if (const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(m_focusSurface.lock()); HLSURFACE && !pWindowOwner && !belongsToSameWindow(HLSURFACE, pSurface))
         HLSURFACE->activate(false);
 
     if (!pSurface) {
@@ -293,19 +315,6 @@ void CFocusState::rawSurfaceFocus(SP<CWLSurfaceResource> pSurface, PHLWINDOW pWi
     m_focusSurface = pSurface;
 
     Event::bus()->m_events.input.keyboard.focus.emit(pSurface);
-}
-
-// Clears surface focus without touching window activation or sending activewindow IPC.
-// Used when a seat grab has no mapped surface to focus.
-void CFocusState::clearSurfaceFocus() {
-    if (Seat::mgr()->state().keyboardFocus.expired() && m_focusSurface.expired())
-        return;
-
-    Seat::mgr()->setKeyboardFocus(nullptr);
-
-    m_focusSurface.reset();
-
-    Event::bus()->m_events.input.keyboard.focus.emit(nullptr);
 }
 
 void CFocusState::rawMonitorFocus(PHLMONITOR pMonitor) {

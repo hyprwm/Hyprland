@@ -564,6 +564,8 @@ void CWLSurfaceResource::map() {
 
     m_current.bufferDamage = CBox{{}, m_current.bufferSize};
     m_pending.bufferDamage = CBox{{}, m_pending.bufferSize};
+
+    m_events.map.emit();
 }
 
 void CWLSurfaceResource::unmap() {

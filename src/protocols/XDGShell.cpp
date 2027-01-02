@@ -1006,6 +1006,7 @@ void CXDGShellProtocol::onPopupDestroy(WP<CXDGPopupResource> popup) {
             g->done();
         }
         m_grabbed.clear();
+        m_grab->clear();
         return;
     }
 

@@ -347,3 +347,46 @@ TEST_CASE(popupSubsurfacePointerFocus) {
         EXPECT_CONTAINS(client->command("report"), "scroll=root");
     }
 }
+
+TEST_CASE(popupGrabFollowMouseZeroKeyboardFocus) {
+    CScopeGuard cleanup([&] {
+        EXPECT(Tests::killAllWindows(), true);
+        EXPECT_OK(getFromSocket("/reload"));
+    });
+    OK(getFromSocket("/dispatch hl.dsp.focus({ monitor = 'HEADLESS-2' })"));
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = 'name:popup_grab_focus' })"));
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = '^pointer-constraints$' }, float = true, size = {320, 240}, no_anim = true })"));
+    OK(getFromSocket("/eval hl.config({ input = { follow_mouse = 0 } })"));
+
+    std::optional<CPointerConstraintsClient> client;
+    try {
+        client.emplace();
+    } catch (const std::exception& e) { FAIL_TEST("{}", e.what()); }
+    ASSERT_CONTAINS(waitReport(*client, {"keyboard=root"}), "keyboard=root");
+
+    const auto window = getFromSocket("/activewindow");
+    ASSERT_CONTAINS(window, "class: pointer-constraints\n");
+    int                x = 0, y = 0;
+    char               comma = 0;
+    std::istringstream position(Tests::getAttribute(window, "at"));
+    ASSERT(static_cast<bool>(position >> x >> comma >> y), true);
+    const auto move = [&](int dx, int dy) { return getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", x + dx, y + dy)); };
+
+    // Record a valid press serial on the parent, then move the cursor outside both parent and popup.
+    OK(move(10, 10));
+    ASSERT_CONTAINS(waitReport(*client, {"pointer=root"}), "pointer=root");
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 1)"));
+    OK(getFromSocket("/eval hl.plugin.test.click(272, 0)"));
+    OK(move(-20, -20));
+    ASSERT_CONTAINS(client->command("report"), "keyboard=root ");
+
+    OK(client->command("grab-popup"));
+    OK(getFromSocket("/eval hl.plugin.test.keybind(1, 0, 38)"));
+    OK(getFromSocket("/eval hl.plugin.test.keybind(0, 0, 38)"));
+    const auto grabbed = client->command("report");
+    EXPECT_CONTAINS(grabbed, "keyboard=popup ");
+    EXPECT_CONTAINS(grabbed, "key=popup ");
+
+    OK(client->command("unmap-popup"));
+    EXPECT_CONTAINS(client->command("report"), "keyboard=root ");
+}

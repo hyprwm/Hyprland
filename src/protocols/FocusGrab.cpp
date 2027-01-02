@@ -49,6 +49,11 @@ void CFocusGrab::start() {
         Seat::mgr()->setGrab(m_grab);
     }
 
+    if (Seat::mgr()->m_seatGrab != m_grab) {
+        finish(true);
+        return;
+    }
+
     // Ensure new surfaces are focused if under the mouse when committed.
     Input::mgr()->simulateMouseMovement();
     refocusKeyboard();
@@ -91,8 +96,8 @@ void CFocusGrab::eraseSurface(SP<CWLSurfaceResource> surface) {
 }
 
 void CFocusGrab::refocusKeyboard() {
-    auto keyboardSurface = Seat::mgr()->state().keyboardFocus;
-    if (keyboardSurface && isSurfaceCommitted(keyboardSurface.lock()))
+    auto keyboardSurface = Seat::mgr()->state().keyboardFocus.lock();
+    if (keyboardSurface && isSurfaceCommitted(keyboardSurface))
         return;
 
     SP<CWLSurfaceResource> surface = nullptr;

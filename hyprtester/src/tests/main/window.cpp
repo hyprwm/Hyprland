@@ -1765,10 +1765,8 @@ TEST_CASE(mouseResize) {
     // Position setting works immediately, but updating window sizes interactively doesn't.
     for (size_t i = 0; i < 50; i++) {
         OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 700, y = 200 })"));
-        if (getFromSocket("/clients").contains("size: 700,200")) {
+        if (getFromSocket("/clients").contains("size: 700,200"))
             break;
-        }
-
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
@@ -1788,6 +1786,177 @@ TEST_CASE(mouseResize) {
     OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 700, y = 200 })"));
     OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
     EXPECT_CONTAINS(getFromSocket("/clients"), "size: 700,200");
+
+    //edge resize with aspect ratio preserved
+    RESET_WINDOW();
+    OK(getFromSocket("r/eval hl.bind('mouse:273', hl.dsp.window.resize({ keep_aspect_ratio = true }), { mouse = true })"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 500, y = 240 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 660, y = 440 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/clients"), "size: 800,500");
+    EXPECT_CONTAINS(getFromSocket("/clients"), "at: 0,0");
+
+    //individual edges
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 2; j++) {
+            const int x  = i == 0 ? (j == 0 ? 10 : 630) : 320;
+            const int y  = i == 1 ? (j == 0 ? 10 : 390) : 200;
+            const int dx = i == 0 ? (j == 0 ? 50 : -50) : 0;
+            const int dy = i == 1 ? (j == 0 ? 50 : -50) : 0;
+
+            RESET_WINDOW();
+            OK(getFromSocket("r/eval hl.bind('mouse:273', hl.dsp.window.resize(), { mouse = true })"));
+            OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", x, y)));
+            OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+            OK(getFromSocket(std::format("/dispatch hl.dsp.cursor.move({{ x = {}, y = {} }})", x + dx, y + dy)));
+            OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+            EXPECT_CONTAINS(getFromSocket("/clients"), std::format("size: {},{}", i == 0 ? 590 : 640, i == 1 ? 350 : 400));
+            EXPECT_CONTAINS(getFromSocket("/clients"), std::format("at: {},{}", i == 0 && j == 0 ? 50 : 0, i == 1 && j == 0 ? 50 : 0));
+        }
+    }
+
+    //behavior with edge resizing disabled
+    RESET_WINDOW();
+    OK(getFromSocket("r/eval hl.bind('mouse:273', hl.dsp.window.resize(), { mouse = true })"));
+    OK(getFromSocket("/eval hl.config({ general = { resize_edge = false } })"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 500, y = 240 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 660, y = 440 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/clients"), "size: 800,600");
+    EXPECT_CONTAINS(getFromSocket("/clients"), "at: 0,0");
+
+#undef RESET_WINDOW
+}
+
+TEST_CASE(mouseResizeTiled) {
+#define RESET_WINDOW()                                                                                                                                                             \
+    OK(getFromSocket("r/reload"));                                                                                                                                                 \
+    OK(getFromSocket("r/eval hl.unbind('mouse:273')"));                                                                                                                            \
+    OK(getFromSocket("/dispatch hl.dsp.focus({ window = 'class:a' })"));                                                                                                           \
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 1000, y = 1000 })"));                                                                                                     \
+    OK(getFromSocket("r/eval hl.bind('mouse:273', hl.dsp.window.resize(), { mouse = true })"));
+
+    OK(getFromSocket("/eval hl.window_rule({ match = { class = 'a' }, tile = true })"));
+
+    //scrolling layout specific edge case at window border - parallel to the direction of scrolling
+    Tests::killAllWindows();
+    SPAWN_KITTY("a");
+    SPAWN_KITTY("b");
+    RESET_WINDOW();
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling'} })"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 30, y = 540 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    for (size_t i = 0; i < 50; i++) {
+        OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 510, y = 270 })"));
+        if (getFromSocket("/activewindow").contains("size: 446,1036"))
+            break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 446,1036");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 27,22");
+    RESET_WINDOW();
+
+    //scrolling layout specific edge case at window border - perpendicular to the direction of scrolling
+    Tests::killAllWindows();
+    SPAWN_KITTY("a");
+    SPAWN_KITTY("b");
+    RESET_WINDOW();
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'scrolling'} })"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 480, y = 30 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 960, y = 230 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 926,1036");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 27,22");
+    RESET_WINDOW();
+
+    //dwindle edge resize
+    Tests::killAllWindows();
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'dwindle', } })"));
+    SPAWN_KITTY("a");
+    SPAWN_KITTY("b");
+    SPAWN_KITTY("c");
+    RESET_WINDOW();
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 1000, y = 810 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 900, y = 540 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 1031,511");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 867,547");
+    RESET_WINDOW();
+
+    //dwindle - resize with an edge that is shared with window border
+    Tests::killAllWindows();
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'dwindle'} })"));
+    SPAWN_KITTY("a");
+    SPAWN_KITTY("b");
+    SPAWN_KITTY("c");
+    RESET_WINDOW();
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 30, y = 540 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 510, y = 540 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 931,1036");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 22,22");
+
+    //monocle - fullscreen and no change
+    Tests::killAllWindows();
+    SPAWN_KITTY("a");
+    SPAWN_KITTY("b");
+    SPAWN_KITTY("c");
+    RESET_WINDOW();
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'monocle', } })"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 1000, y = 810 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 900, y = 540 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 1876,1036");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 22,22");
+    RESET_WINDOW();
+
+    //master
+    Tests::killAllWindows();
+    SPAWN_KITTY("a");
+    SPAWN_KITTY("b");
+    SPAWN_KITTY("c");
+    SPAWN_KITTY("d");
+    RESET_WINDOW();
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'master', } })"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 1440, y = 380 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 1000, y = 280 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 837,429");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 1061,277");
+    RESET_WINDOW();
+
+    //pseudo-tiled edge resize
+    Tests::killAllWindows();
+    OK(getFromSocket("r/eval hl.config({ general = { layout = 'dwindle', } })"));
+    SPAWN_KITTY("a");
+    RESET_WINDOW();
+    OK(getFromSocket("/dispatch hl.dsp.window.pseudo()"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 20, y = 540 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 1020, y = 270 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 866,1026");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 527,27");
+
+    //pseudo-tiled resize outside the window(but in box)
+    RESET_WINDOW();
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 20, y = 540 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 1)"));
+    OK(getFromSocket("/dispatch hl.dsp.cursor.move({ x = 220, y = 270 })"));
+    OK(getFromSocket("/eval hl.plugin.test.click(273, 0)"));
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "size: 666,1026");
+    EXPECT_CONTAINS(getFromSocket("/activewindow"), "at: 627,27");
+    RESET_WINDOW();
+
+    Tests::killAllWindows();
 #undef RESET_WINDOW
 }
 

@@ -3,6 +3,7 @@
 #include "../target/Target.hpp"
 #include "../target/WindowGeometry.hpp"
 #include "../algorithm/Algorithm.hpp"
+#include "../supplementary/WorkspaceAlgoMatcher.hpp"
 
 #include "../../debug/log/Logger.hpp"
 #include "../../workspace/HLWorkspace.hpp"
@@ -132,7 +133,43 @@ void CSpace::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRectCorner co
     if (!m_algorithm)
         return;
 
-    m_algorithm->resizeTarget(Δ, target, corner);
+    const auto  PMONITOR         = m_parent->space()->workspace()->m_monitor;
+    const auto  MONITOR_WORKAREA = PMONITOR->logicalBoxMinusReserved();
+    const auto  BOX              = target->position();
+    const bool  DISPLAYLEFT      = STICKS(BOX.x, MONITOR_WORKAREA.x);
+    const bool  DISPLAYRIGHT     = STICKS(BOX.x + BOX.w, MONITOR_WORKAREA.x + MONITOR_WORKAREA.w);
+    const bool  DISPLAYTOP       = STICKS(BOX.y, MONITOR_WORKAREA.y);
+    const bool  DISPLAYBOTTOM    = STICKS(BOX.y + BOX.h, MONITOR_WORKAREA.y + MONITOR_WORKAREA.h);
+
+    const auto& TILED_ALGO = m_algorithm->tiledAlgo();
+    const bool  SCROLLING  = TILED_ALGO && Supplementary::algoMatcher()->getNameForTiledAlgo(TILED_ALGO.get()) == "scrolling";
+
+    bool        SCROLLING_H = false;
+
+    if (SCROLLING) {
+        static const auto PSCROLLINGDIRECTION = CConfigValue<Config::STRING>("scrolling:direction");
+        std::string       DIRECTION           = *PSCROLLINGDIRECTION;
+        if (const auto WORKSPACE = workspace(); WORKSPACE) {
+            const auto WORKSPACERULE = Config::workspaceRuleMgr()->getWorkspaceRuleFor(WORKSPACE);
+            if (WORKSPACERULE && WORKSPACERULE->m_layoutopts.contains("direction"))
+                DIRECTION = WORKSPACERULE->m_layoutopts.at("direction");
+        }
+        SCROLLING_H = DIRECTION != "up" && DIRECTION != "down";
+    }
+
+    auto resizeΔ = Δ;
+    if (corner != CORNER_NONE && (!edgeLeft(corner) && !edgeRight(corner))) {
+        resizeΔ.x = 0;
+        if (!(SCROLLING && !SCROLLING_H) && ((DISPLAYBOTTOM && edgeBottom(corner)) || (DISPLAYTOP && edgeTop(corner))))
+            resizeΔ.y = 0;
+    }
+    if (corner != CORNER_NONE && (!edgeTop(corner) && !edgeBottom(corner))) {
+        resizeΔ.y = 0;
+        if (!(SCROLLING && SCROLLING_H) && ((DISPLAYLEFT && edgeLeft(corner)) || (DISPLAYRIGHT && edgeRight(corner))))
+            resizeΔ.x = 0;
+    }
+
+    m_algorithm->resizeTarget(resizeΔ, target, corner);
 }
 
 void CSpace::moveTarget(const Vector2D& Δ, SP<ITarget> target) {

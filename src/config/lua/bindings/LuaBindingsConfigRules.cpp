@@ -13,6 +13,7 @@
 #include "../types/LuaConfigString.hpp"
 #include "../types/LuaConfigVec2.hpp"
 
+#include "../../values/ConfigValues.hpp"
 #include "../../supplementary/executor/Executor.hpp"
 #include "../../supplementary/propRefresher/PropRefresher.hpp"
 #include "../../shared/animation/AnimationTree.hpp"
@@ -203,6 +204,10 @@ namespace {
          [](ILuaConfigValue* v, Config::CWorkspaceRule& r) { r.m_defaultName = *sc<const Config::STRING*>(v->data()); }},
         {"layout", []() -> ILuaConfigValue* { return new CLuaConfigString(STRVAL_EMPTY); },
          [](ILuaConfigValue* v, Config::CWorkspaceRule& r) { r.m_layout = *sc<const Config::STRING*>(v->data()); }},
+        {"single_window_aspect_ratio", []() -> ILuaConfigValue* { return new CLuaConfigVec2(Config::VEC2{0, 0}, Config::Values::vec2Range(0, 0, 1000, 1000)); },
+         [](ILuaConfigValue* v, Config::CWorkspaceRule& r) { r.m_singleWindowAspectRatio = *sc<const Config::VEC2*>(v->data()); }},
+        {"single_window_aspect_ratio_tolerance", []() -> ILuaConfigValue* { return new CLuaConfigFloat(0.1F, 0.F, 1.F); },
+         [](ILuaConfigValue* v, Config::CWorkspaceRule& r) { r.m_singleWindowAspectRatioTolerance = *sc<const Config::FLOAT*>(v->data()); }},
         {"animation", []() -> ILuaConfigValue* { return new CLuaConfigString(STRVAL_EMPTY); },
          [](ILuaConfigValue* v, Config::CWorkspaceRule& r) { r.m_animationStyle = *sc<const Config::STRING*>(v->data()); }},
     };

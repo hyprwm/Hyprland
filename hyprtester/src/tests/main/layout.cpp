@@ -66,6 +66,74 @@ TEST_CASE(single_window_aspect_ratio) {
     }
 }
 
+TEST_CASE(single_window_aspect_ratio_workspace) {
+    OK(getFromSocket("/eval hl.window_rule({ name = 'hyprtester-aspect-workspace', match = { class = '^ws_aspect_[ab]$' }, suppress_event = 'maximize' })"));
+    OK(getFromSocket("/eval hl.workspace_rule({ workspace = '1', single_window_aspect_ratio = '1 1' })"));
+
+    SPAWN_KITTY("ws_aspect_a");
+
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: ws_aspect_a");
+        EXPECT_CONTAINS(str, "at: 442,22");
+        EXPECT_CONTAINS(str, "size: 1036,1036");
+    }
+
+    // A workspace without the rule keeps following the global option, which is off.
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '2' })"));
+    SPAWN_KITTY("ws_aspect_b");
+
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: ws_aspect_b");
+        EXPECT_CONTAINS(str, "size: 1876,1036");
+    }
+
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '1' })"));
+
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: ws_aspect_a");
+        EXPECT_CONTAINS(str, "size: 1036,1036");
+    }
+
+    // The workspace rule can override the tolerance too, and adding it keeps the ratio.
+    OK(getFromSocket("/eval hl.workspace_rule({ workspace = '1', single_window_aspect_ratio_tolerance = 0.9 })"));
+
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: ws_aspect_a");
+        EXPECT_CONTAINS(str, "size: 1876,1036");
+    }
+
+    OK(getFromSocket("/eval hl.workspace_rule({ workspace = '1', single_window_aspect_ratio_tolerance = 0.1 })"));
+
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: ws_aspect_a");
+        EXPECT_CONTAINS(str, "size: 1036,1036");
+    }
+
+    // The workspace rule overrides the global option both ways: 0 0 turns it off here even when the global has it on.
+    OK(getFromSocket("/eval hl.workspace_rule({ workspace = '1', single_window_aspect_ratio = '0 0' })"));
+    OK(getFromSocket("/eval hl.config({ layout = { single_window_aspect_ratio = '1 1' } })"));
+
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: ws_aspect_a");
+        EXPECT_CONTAINS(str, "size: 1876,1036");
+    }
+
+    // The other workspace, without the rule, now follows the global option.
+    OK(getFromSocket("/dispatch hl.dsp.focus({ workspace = '2' })"));
+
+    {
+        auto str = getFromSocket("/activewindow");
+        EXPECT_CONTAINS(str, "class: ws_aspect_b");
+        EXPECT_CONTAINS(str, "size: 1036,1036");
+    }
+}
+
 // Don't crash when focus after global geometry changes
 TEST_CASE(crashOnGeomUpdate) {
     SPAWN_KITTY("a");

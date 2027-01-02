@@ -2768,6 +2768,7 @@ bool CMonitor::trySetFormat(std::span<const uint32_t> formats) {
             LOG(Log::ERR, "output {} failed basic test on format {}", m_name, fmtName);
         } else {
             LOG(Log::DEBUG, "output {} succeeded basic test on format {}", m_name, fmtName);
+            m_prevDrmFormat = fmt;
             return true;
         }
     }
